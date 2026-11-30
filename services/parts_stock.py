@@ -668,3 +668,27 @@ async def harvest_rename_apply(db: AsyncSession, user, picks: dict, request=None
                     request=request)
         await db.commit()
     return {"ok": True, "renamed": done, "merged": merged}
+
+
+# ── Part fits the tag's model (2026-12-01, Pankaj) ───────────────────────────
+# Part Master rows carry a short model code ("840G6", "1030 G7", "T14 Gen1")
+# while a tag carries the full name ("EliteBook x360 1030 G7"). A part fits
+# when the make is the same and its model code equals the tag's model or the
+# tag model's last words run together ("1030 G7" -> "1030g7"), so "440G1"
+# does not fit a "ProBook 8440G1" and "840G5" does not fit an "840 G6".
+import re as _re
+
+
+def _model_key(v) -> str:
+    s = _re.sub(r"\bgen(?:eration)?(?=\d|\b)", "g", (v or "").lower())
+    return _re.sub(r"[^a-z0-9]", "", s)
+
+
+def fits_model(part_make, part_model, dev_make, dev_model) -> bool:
+    pm = _model_key(part_model)
+    words = [w for w in _re.split(r"[^a-z0-9]+", _re.sub(r"\bgen(?:eration)?(?=\d|\b)", "g", (dev_model or "").lower())) if w]
+    if not pm or not words:
+        return False
+    if _model_key(part_make) and _model_key(dev_make) and _model_key(part_make) != _model_key(dev_make):
+        return False
+    return any("".join(words[i:]) == pm for i in range(len(words)))

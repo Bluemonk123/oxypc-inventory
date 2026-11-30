@@ -2470,6 +2470,8 @@ async def device_detail(
     # not "stock you can use", and including it here would over-report.
     wanted_names = {row["label"].strip().lower() for row in required_rows}
     sp_by_name = {}
+    sp_fit_rows: dict = {}
+    names_other_models: set = set()
     if wanted_names:
         name_rows = (await db.execute(
             select(SparePart).where(
@@ -2477,10 +2479,22 @@ async def device_detail(
                 func.lower(func.trim(SparePart.name)).in_(wanted_names),
             ).order_by(SparePart.qty_in_stock.desc())
         )).scalars().all()
+        # Only this tag's model (2026-12-01, Pankaj): Part Master names are
+        # generic ("Keyboard") and one row exists per make + model + crate, so
+        # the count is the sum over the rows that fit THIS tag's make / model.
+        # A tag with no model keeps the old any-model count.
+        from services.parts_stock import fits_model as _fits
+        _has_model = bool((device.model or "").strip())
         for sp_row in name_rows:
-            # Ordered by stock desc, so setdefault keeps the best-stocked row
-            # when a name is duplicated in Part Master.
-            sp_by_name.setdefault((sp_row.name or "").strip().lower(), sp_row)
+            if _has_model and not _fits(sp_row.make, sp_row.model, device.brand, device.model):
+                continue
+            # Ordered by stock desc: the first fitting row is the part_id used
+            # for requests; stock is summed over every fitting row below.
+            k = (sp_row.name or "").strip().lower()
+            sp_by_name.setdefault(k, sp_row)
+            sp_fit_rows.setdefault(k, []).append(sp_row)
+        if _has_model:
+            names_other_models = {(r.name or "").strip().lower() for r in name_rows} - set(sp_by_name)
 
     # Category roll-up for the labels with no exact name match.
     #
@@ -2493,6 +2507,9 @@ async def device_detail(
     # nets it, so the two pages still reconcile.
     wanted_cats = {row["category"] for row in required_rows if row.get("category")}
     cat_totals: dict[str, int] = {}
+    from services.parts_stock import fits_model as _fits_c
+    _has_model_c = bool((device.model or "").strip())
+    cats_any: set = set()
     if wanted_cats:
         cat_rows = (await db.execute(
             select(SparePart).where(
@@ -2501,6 +2518,9 @@ async def device_detail(
             )
         )).scalars().all()
         for sp_row in cat_rows:
+            cats_any.add(sp_row.category)
+            if _has_model_c and not _fits_c(sp_row.make, sp_row.model, device.brand, device.model):
+                continue          # this tag's model only (2026-12-01)
             net = max(0, int(sp_row.qty_in_stock or 0)
                          - consumed_by_part.get(str(sp_row.id), 0))
             cat_totals[sp_row.category] = cat_totals.get(sp_row.category, 0) + net
@@ -2509,15 +2529,23 @@ async def device_detail(
     for row in required_rows:
         sp = sp_by_name.get(row["label"].strip().lower())
         rolled_up = False
+        other_models_only = False
         if sp is not None:
-            raw_stock = int(sp.qty_in_stock or 0)
-            stock = max(0, raw_stock - consumed_by_part.get(str(sp.id), 0))
+            stock = sum(max(0, int(r_.qty_in_stock or 0) - consumed_by_part.get(str(r_.id), 0))
+                        for r_ in sp_fit_rows.get(row["label"].strip().lower(), [sp]))
+        elif row["label"].strip().lower() in names_other_models:
+            # In Part Master, but only for other models: none for this tag.
+            stock = 0
+            other_models_only = True
         elif row.get("category") in cat_totals:
             # Flagged as a category total in the UI rather than shown bare — it
             # answers a broader question than "how many of this exact part", and
             # presenting it as the latter is how the old code went wrong.
             stock = cat_totals[row["category"]]
             rolled_up = True
+        elif row.get("category") in cats_any:
+            stock = 0                  # the category exists, but not for this model
+            other_models_only = True
         else:
             # Nothing in that category either. Showing 0 would read as "out of
             # stock" when the truth is "we have no record" — a purchasing
@@ -2544,7 +2572,8 @@ async def device_detail(
             "section": row["section"],
             "category": sp.category if sp else row["category"],
             "required": row["required"],
-            "matched": sp is not None,
+            "matched": sp is not None or other_models_only,
+            "other_models_only": other_models_only,
             "rolled_up": rolled_up,
             "in_stock": stock is not None and stock > 0,
             "stock_qty": stock,

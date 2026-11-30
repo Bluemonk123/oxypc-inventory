@@ -15,6 +15,12 @@ class Sale(Base):
     sale_number = Column(String(20), unique=True, nullable=False, index=True)
     device_id = Column(UUID(as_uuid=True), ForeignKey("devices.id"), nullable=False, index=True)
     sale_price = Column(Numeric(12, 2), nullable=False)
+    # Adapters sold with the sale (2026-12-01, Pankaj — approved): saved once per
+    # sale, on its first tag; the invoice adds them as their own last line.
+    # GST-inclusive like sale_price. 0 / NULL = no adapter.
+    adapter_qty = Column(Integer, nullable=True, default=0)
+    adapter_unit_price = Column(Numeric(10, 2), nullable=True)
+    adapter_total = Column(Numeric(12, 2), nullable=True)
     customer_name = Column(String(100), nullable=True)
     customer_phone = Column(String(20), nullable=True)
     customer_state = Column(String(100), nullable=True)  # For GST state determination (intra/inter)

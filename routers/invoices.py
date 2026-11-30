@@ -113,31 +113,81 @@ async def print_invoice(
     _blk = _price_block(current_user, 'sales_list', f"/sales/{sale_id}")   # Pricing Export (2026-11-03)
     if _blk is not None:
         return _blk
-    result = await db.execute(
-        select(Sale, Device, Lot)
-        .join(Device, Sale.device_id == Device.id)
-        .join(Lot, Device.lot_id == Lot.id)
-        .where(Sale.id == sale_id)
-    )
-    row = result.first()
-    if not row:
+    group = await _invoice_group(db, sale_id)
+    if not group:
         return RedirectResponse(url="/sales?error=Sale+not+found", status_code=302)
-    sale, device, lot = row
+    sale, device = group[0]["sale"], group[0]["device"]
+    for g in group:
+        if str(g["sale"].id) == str(sale_id):
+            sale, device = g["sale"], g["device"]
 
     company = await _sale_company(db, sale)
     gst_intra_pct, gst_inter_pct = await _fetch_gst_rates(db)
+    # Every tag on this Invoice Number is a line (2026-12-01, Pankaj), then the
+    # adapters as one last line. Device + Adapter prices (GST-inclusive, like
+    # the Unit Price) = invoice total; Taxable and GST are worked out of it.
+    adp_qty = sum(int(g["sale"].adapter_qty or 0) for g in group)
+    adp_total = sum(float(g["sale"].adapter_total or 0) for g in group if int(g["sale"].adapter_qty or 0) > 0)
+    dev_total = sum(float(g["sale"].sale_price or 0) for g in group)
     gst        = _compute_gst(
-        float(sale.sale_price), company["state"],
+        dev_total + adp_total, company["state"],
         getattr(sale, "customer_state", None) or "Delhi",
         intra_rate=gst_intra_pct, inter_rate=gst_inter_pct,
     )
+    rate = (gst_intra_pct if gst["intra_state"] else gst_inter_pct) or 0
+    items = [{"sale": g["sale"], "device": g["device"],
+              "taxable": round(float(g["sale"].sale_price or 0) / (1 + rate / 100), 2)} for g in group]
+    adapter = None
+    if adp_qty > 0:
+        adp_taxable = round(adp_total / (1 + rate / 100), 2)
+        adapter = {"qty": adp_qty, "taxable": adp_taxable, "rate": round(adp_taxable / adp_qty, 2)}
+    # Lines add up to the Taxable Amount exactly (rounding goes on the last tag).
+    if items:
+        rest = round(gst["taxable"] - (adapter["taxable"] if adapter else 0) - sum(i["taxable"] for i in items[:-1]), 2)
+        items[-1]["taxable"] = rest
+    lines = {"items": items, "adapter": adapter, "device_taxable": items[0]["taxable"] if items else 0}
     invoice_no = getattr(sale, "invoice_no", None) or sale.sale_number
 
     return templates.TemplateResponse("invoices/print.html", {
         "request": request, "current_user": current_user,
-        "sale": sale, "device": device, "lot": lot,
-        "company": company, "invoice_no": invoice_no, "gst": gst,
+        "sale": sale, "device": device, "lot": None,
+        "company": company, "invoice_no": invoice_no, "gst": gst, "lines": lines,
+        "brand": await _brand(db, company.get("id") or sale.company_id),
     })
+
+
+async def _invoice_group(db, sale_id) -> list:
+    """[{sale, device}] for every sale on the same Invoice Number (and the
+    same billing company) as this sale, by Sale No. — just this sale when it
+    has no Invoice Number (2026-12-01)."""
+    import uuid as _uuid
+    try:
+        sid = _uuid.UUID(str(sale_id))
+    except (ValueError, TypeError):
+        return []
+    row = (await db.execute(select(Sale, Device).join(Device, Sale.device_id == Device.id)
+                            .where(Sale.id == sid))).first()
+    if not row:
+        return []
+    sale = row[0]
+    inv = (sale.invoice_no or "").strip()
+    if not inv:
+        return [{"sale": row[0], "device": row[1]}]
+    q = (select(Sale, Device).join(Device, Sale.device_id == Device.id)
+         .where(Sale.invoice_no == sale.invoice_no))
+    if sale.company_id:
+        q = q.where(Sale.company_id == sale.company_id)
+    rows = (await db.execute(q.order_by(Sale.sale_number))).all()
+    return [{"sale": s, "device": d} for s, d in rows] or [{"sale": row[0], "device": row[1]}]
+
+
+async def _brand(db, company_id) -> dict:
+    """Logo + Payment Terms from Company Setting (2026-12-01)."""
+    from services.company_branding import branding
+    try:
+        return await branding(db, company_id, inline=True)
+    except Exception:
+        return {"logo_url": "", "payment_terms": ""}
 
 
 @router.get("/waybill/{sale_id}", response_class=HTMLResponse)
@@ -147,20 +197,19 @@ async def print_waybill(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    result = await db.execute(
-        select(Sale, Device, Lot)
-        .join(Device, Sale.device_id == Device.id)
-        .join(Lot, Device.lot_id == Lot.id)
-        .where(Sale.id == sale_id)
-    )
-    row = result.first()
-    if not row:
+    group = await _invoice_group(db, sale_id)
+    if not group:
         return RedirectResponse(url="/sales?error=Sale+not+found", status_code=302)
-    sale, device, lot = row
+    sale, device = group[0]["sale"], group[0]["device"]
+    for g in group:
+        if str(g["sale"].id) == str(sale_id):
+            sale, device = g["sale"], g["device"]
     company    = await _sale_company(db, sale)
     invoice_no = getattr(sale, "invoice_no", None) or sale.sale_number
+    adp_qty = sum(int(g["sale"].adapter_qty or 0) for g in group)
     return templates.TemplateResponse("invoices/waybill.html", {
         "request": request, "current_user": current_user,
-        "sale": sale, "device": device, "lot": lot,
+        "sale": sale, "device": device, "lot": None, "items": group, "adapter_qty": adp_qty,
         "company": company, "invoice_no": invoice_no,
+        "brand": await _brand(db, company.get("id") or sale.company_id),
     })

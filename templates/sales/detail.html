@@ -117,6 +117,10 @@
             {% if can(current_user, 'sales_list', 'pricing') %}
             <tr><th class="text-muted w-40">Sale Price</th>
                 <td class="fw-bold text-success fs-5">₹{{ ((sale.sale_price) | inr(2)) }}</td></tr>
+            {% if sale.adapter_qty %}
+            <tr><th class="text-muted">Adapters</th>
+                <td>{{ sale.adapter_qty }} × ₹{{ ((sale.adapter_unit_price or 0) | inr(2)) }} = <b>₹{{ ((sale.adapter_total or 0) | inr(2)) }}</b></td></tr>
+            {% endif %}
             {% endif %}
             <tr><th class="text-muted">Payment Mode</th>
                 <td>

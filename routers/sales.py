@@ -1838,6 +1838,42 @@ async def sale_new_from_block(request: Request, block_record_id: str = Form(""),
                                     current_user, block=block)
 
 
+async def _adapter_values(included, qty, unit, total):
+    """(qty, unit price, total) as Decimals for the sale's adapters, or
+    (error text, None, None). No adapters -> (0, None, None)."""
+    from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+    if (included or "").strip().lower() not in ("yes", "1", "true", "on"):
+        return 0, None, None
+    try:
+        q = int(Decimal((qty or "").strip() or "0"))
+    except (InvalidOperation, ValueError):
+        return "Adapter Quantity must be a whole number", None, None
+    if q <= 0:
+        return "Enter the Adapter Quantity (1 or more)", None, None
+    def dec(v):
+        v = (v or "").replace(",", "").strip()
+        if not v:
+            return None
+        try:
+            d = Decimal(v)
+        except InvalidOperation:
+            return "bad"
+        return d
+    u, t = dec(unit), dec(total)
+    if u == "bad" or t == "bad" or (u is not None and u < 0) or (t is not None and t < 0):
+        return "Adapter prices must be numbers of 0 or more", None, None
+    cent = Decimal("0.01")
+    if u is not None:
+        u = u.quantize(cent, ROUND_HALF_UP)
+        t = (u * q).quantize(cent, ROUND_HALF_UP)
+    elif t is not None:
+        t = t.quantize(cent, ROUND_HALF_UP)
+        u = (t / q).quantize(cent, ROUND_HALF_UP)
+    else:
+        return "Enter the Adapter Unit Price or Adapter Total Price", None, None
+    return q, u, t
+
+
 @router.post("/sales/new")
 async def create_sale(
     request: Request,
@@ -1862,6 +1898,10 @@ async def create_sale(
     block_record_id: str = Form(""),
     billing_company_id: str = Form(""),
     back: str = Form(""),
+    adapter_included: str = Form("no"),
+    adapter_qty: str = Form(""),
+    adapter_unit_price: str = Form(""),
+    adapter_total: str = Form(""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(allowed),
     _perm: User = Depends(require_module_perm("sales", "add")),
@@ -2087,6 +2127,14 @@ async def create_sale(
     ] if eligible else []
 
     sold, skipped, warn, events = [], [], None, []
+    # Adapters (2026-12-01, Pankaj): worked out here, never trusted from the
+    # browser — Unit Price x Qty = Total, or Total / Qty = Unit Price when only
+    # the total was typed. Saved once, on the first tag of this sale.
+    adp_qty, adp_unit, adp_total = await _adapter_values(adapter_included, adapter_qty, adapter_unit_price, adapter_total)
+    if isinstance(adp_qty, str):
+        return await _fail(adp_qty)
+    _adapter_pending = adp_qty > 0
+
     _num_idx = 0
     for code in codes:
         device = devices_by_code.get(code)
@@ -2142,6 +2190,9 @@ async def create_sale(
             warranty_expires_at=warranty_expires_at,
             **_company_snapshot_fields(billing_company or company_by_entity.get(device.entity, fallback_company)),
         )
+        if _adapter_pending:          # once per sale, on its first tag
+            sale.adapter_qty, sale.adapter_unit_price, sale.adapter_total = adp_qty, adp_unit, adp_total
+            _adapter_pending = False
         db.add(sale)
 
         prev = device.current_stage

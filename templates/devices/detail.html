@@ -1,4 +1,7 @@
-{% extends "base.html" %}
+{#- Side panel mode (2026-12-01): /devices/<tag>?from=panel is the Parts
+    Consumption slide-out on L1/L2, L3/L4 and RMA Devices — embed page (no
+    sidebar), only the Parts Consumption card; forms keep from=panel. -#}
+{% extends "embed_base.html" if request.query_params.get('from') == 'panel' else "base.html" %}
 {% block title %}{{ device.barcode }} — OxyPC{% endblock %}
 {% block page_title %}Device Profile{% endblock %}
 {# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ device.barcode }}{% endblock %}{% block record_parent %}/devices{% endblock %}{% block record_parent_label %}Inventory Search{% endblock %}
@@ -22,7 +25,18 @@
 {% set _role_val = current_user.role.value if current_user.role.value is defined else current_user.role|string %}
 {% set _psiqc_floor = _role_val != 'admin' and has_explicit_perm(_role_val, 'pre_sale_iqc') and not can(current_user, 'devices', 'edit') %}
 {% set _floor_only = _role_val in _floor_roles or _psiqc_floor %}
-<div id="deviceDetail">
+{% set _panel = request.query_params.get('from') == 'panel' %}
+{% if _panel %}
+<style>
+  /* Parts Consumption slide-out (2026-12-01): only that card. */
+  #deviceDetail.dd-panel .dd-header, #deviceDetail.dd-panel .dd-header-sep { display:none !important; }
+  #deviceDetail.dd-panel > .row > div:not([data-dd-right]) { display:none !important; }
+  #deviceDetail.dd-panel [data-dd-right] { flex:0 0 100%; max-width:100%; }
+  #deviceDetail.dd-panel [data-dd-right] > .card:not(#parts) { display:none !important; }
+  #deviceDetail.dd-panel #parts { margin-bottom:0 !important; }
+</style>
+{% endif %}
+<div id="deviceDetail"{% if _panel %} class="dd-panel"{% endif %}>
 <!-- Header row -->
 {# Category circle (2026-10-29, option C): the device-type tiles' icon
    (Dashboard / All Inventory / Ready for Sale), grey in an outlined circle
@@ -337,7 +351,7 @@
   <!-- ── Right column: Timeline, Repairs, QC, Parts ──
        Full width for floor roles (Parts Consumption is the only section they
        get), col-lg-7 alongside the left column for everyone else. ── -->
-  <div class="{{ 'col-12' if _floor_only else 'col-lg-7' }}">
+  <div class="{{ 'col-12' if _floor_only else 'col-lg-7' }}" data-dd-right>
 
     <!-- Parts Consumption (#10): required parts (from IQC) + live stock + request action -->
     {% if parts_consumption is defined %}
@@ -346,6 +360,8 @@
          to see (bigger, dark border, red when ticked). #}
       <style>
         #parts .pc-part-name { white-space: nowrap; }
+        /* Card header outline buttons: white at rest, filled on hover (2026-12-01). */
+        #parts .card-header .btn-outline-danger.bg-white:not(:disabled):hover { background-color: var(--bs-danger) !important; color: #fff !important; }
         #parts .pc-pna-cell { padding-left: 1rem; padding-right: 1rem; white-space: nowrap; }
         #parts .pna-cb { width: 1.2em; height: 1.2em; margin-top: .1em; border: 2px solid #495057; cursor: pointer; }
         #parts .pna-cb:checked { background-color: #dc3545; border-color: #dc3545; }
@@ -410,12 +426,12 @@
                    as "we hold N of this precise part" — Part Master stocks SKUs
                    ("HP UK Keyboard"), this row is a component type ("Keyboard"). #}
                 <span class="badge bg-info text-dark"
-                      title="Total across all {{ p.category }} parts in Part Master — this component has no single matching SKU">
+                      title="Total of {{ p.category }} parts in Part Master that fit {{ device.brand or '' }} {{ device.model or 'this tag' }}">
                   {{ p.stock_qty }} in {{ p.category }}
                 </span>
                 {% elif not p.matched %}<span class="badge bg-secondary" title="No Part Master entry with this name or category">&mdash; no match</span>
-                {% elif p.in_stock %}<span class="badge bg-success">In Stock &times;{{ p.stock_qty }}</span>
-                {% else %}<span class="badge bg-danger">Out of Stock</span>{% endif %}
+                {% elif p.in_stock %}<span class="badge bg-success" title="Parts that fit {{ device.brand or '' }} {{ device.model or 'this tag' }}">In Stock &times;{{ p.stock_qty }}</span>
+                {% else %}<span class="badge bg-danger"{% if p.other_models_only %} title="In Part Master only for other models — none for {{ device.brand or '' }} {{ device.model or 'this tag' }}"{% endif %}>Out of Stock</span>{% endif %}
               </td>
               {# PNA = Part Not Available. Marked per tag, independent of any
                  request, because the usual case is a part nobody can source so
@@ -1509,4 +1525,29 @@
 })();
 </script>
 {% include "_notes_history_modal.html" %}
+{% if _panel %}
+<script>
+/* Parts Consumption slide-out bridge (2026-12-01): tell the repair page when
+   something changed here (a request raised / verified, a PNA tick) so it
+   refreshes its side panel and table row without reloading. */
+(function () {
+  if (window.parent === window) return;
+  function tell(kind, msg) { try { window.parent.postMessage({ type: 'oxParts', kind: kind, msg: msg || '' }, location.origin); } catch (e) {} }
+  var q = new URLSearchParams(location.search);
+  if (q.get('success')) tell('success', q.get('success'));
+  else if (q.get('error')) tell('danger', q.get('error'));
+  else if (q.get('warning')) tell('warning', q.get('warning'));
+  var f = window.fetch;
+  window.fetch = function (url, opts) {
+    var p = f.apply(this, arguments);
+    if (opts && String(opts.method || '').toUpperCase() === 'POST') {
+      p.then(function () { setTimeout(function () { tell('changed'); }, 50); }, function () {});
+    }
+    return p;
+  };
+  // Toasts raised here show on the repair page instead.
+  window.showTopToast = function (type, message) { tell(type || 'success', message); };
+})();
+</script>
+{% endif %}
 {% endblock %}

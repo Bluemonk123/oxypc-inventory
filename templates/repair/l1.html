@@ -187,7 +187,7 @@
                     <form method="post" action="/repair/back-to-production" class="d-inline">
                       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                       <input type="hidden" name="device_id" value="{{ device.id }}">
-                      <button type="submit" class="btn btn-sm btn-dark"><i class="bi bi-arrow-return-left"></i> Back to Inventory</button>
+                      <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-arrow-return-left"></i> Back to Inventory</button>
                     </form>
                     {% endif %}
                   {% elif device.l1l2_status == 'Repair Started' %}
@@ -951,4 +951,7 @@ function _openBulkPartRequest(requestType, partLabel, category, qty, requested) 
 </script>
 {% endif %}
 {% include "_ajax_row_refresh.html" %}
+{# Row side panel (2026-12-01, Pankaj) #}
+{% set rp_page = 'rma' if RMA else 'l1' %}{% set rp_table = 'l1Table' %}{% set rp_title = 'RMA Devices' if RMA else 'L1/L2 Repair' %}
+{% include "repair/_side_panel.html" %}
 {% endblock %}

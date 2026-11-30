@@ -3,86 +3,144 @@
 <head>
 <meta charset="UTF-8">
 <title>Delivery Challan {{ invoice_no }}</title>
+{#- Delivery Challan (2026-12-01, Pankaj) — same design as the Tax Invoice:
+    billing company with logo, band; Ship To / Transport / Challan details in
+    one row; every tag on the same Invoice Number, then adapters; signature
+    boxes at the bottom of the page. No prices. -#}
 <style>
-  @media print { .no-print { display: none !important; } body { margin: 0; } }
-  body { font-family: Arial, sans-serif; font-size: 12px; color: #111; }
-  .page { max-width: 760px; margin: 16px auto; padding: 20px; border: 1px solid #333; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 12px; }
-  .company-name { font-size: 18px; font-weight: bold; }
-  .title { font-size: 16px; font-weight: bold; text-align: right; letter-spacing: 1px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  th { background: #333; color: #fff; padding: 6px 8px; text-align: left; font-size: 11px; }
-  td { padding: 6px 8px; border-bottom: 1px solid #ddd; font-size: 11px; }
-  .section-title { font-weight: bold; margin: 12px 0 4px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #999; padding-bottom: 2px; }
-  .two-col { display: flex; gap: 20px; }
-  .two-col > div { flex: 1; }
-  .sig-box { border: 1px solid #999; min-height: 50px; margin-top: 24px; padding: 6px; text-align: center; font-size: 10px; color: #666; }
+  @page { size: A4; margin: 10mm; }
+  @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:auto; min-height:277mm; } }
+  * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
+  .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
+  .head { display:flex; }
+  .head .left { flex:1; padding:36px 26px 22px 48px; }
+  .band { flex:0 0 110px; background:#2f3138; position:relative; min-height:250px; }
+  .band span { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-90deg); color:#fff; font-size:22px;
+               font-weight:800; letter-spacing:3px; white-space:nowrap; }
+  .inner { padding:0 48px; }
+  .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
+  .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
+  .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
+  .row3 { margin-top:22px; display:flex; gap:18px; }
+  .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .row3 h4 { margin:0 0 4px; font-size:16px; color:#4a4e57; }
+  .row3 .who { font-size:15px; font-weight:700; margin-bottom:6px; }
+  .row3 .rule { width:60px; height:3px; background:#2f3138; margin:2px 0 8px; }
+  .row3 .muted { color:#6b7280; line-height:1.55; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; }
+  .kv dt { color:#6b7280; } .kv dd { margin:0; font-weight:600; }
+  .blank { display:inline-block; min-width:90px; border-bottom:1px solid #9aa1ab; height:14px; }
+  table.items { width:100%; border-collapse:collapse; border:1px solid #c9cdd3; }
+  table.items th, table.items td { border:1px solid #c9cdd3; }
+  table.items th { background:#2f3138; border-color:#2f3138; color:#fff; font-weight:600; text-align:left; padding:11px 12px; font-size:13px; }
+  table.items td { padding:10px 12px; vertical-align:top; }
+  table.items tbody tr:nth-child(even) td { background:#eceef1; }
+  table.items .num { text-align:right; white-space:nowrap; }
+  table.items .desc b { display:block; font-size:13px; }
+  table.items .desc small { color:#6b7280; }
+  table.items tfoot td { font-weight:700; background:#d7dade; }
+  table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
+  .lower { display:flex; gap:24px; margin-top:auto; padding:22px 48px 0; break-inside:avoid; }
+  .sig { flex:1; border:1px solid #c9cdd3; height:130px; display:flex; align-items:flex-end; justify-content:center; padding:10px; color:#6b7280; font-size:12px; }
+  .declare { padding:14px 48px 26px; font-size:10.5px; color:#6b7280; }
+  .actions { text-align:center; margin:0 0 30px; }
+  .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
+  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
 </style>
 </head>
 <body>
+{% set _items = items if items is defined and items else [{'sale': sale, 'device': device}] %}
+{% set _adp = adapter_qty if adapter_qty is defined else 0 %}
 <div class="page">
-  <div class="header">
-    <div>
-      <div class="company-name">{{ company.name }}</div>
-      <div style="font-size:11px">{{ company.address }}</div>
-      <div style="font-size:11px">GSTIN: {{ company.gstin }} | {{ company.phone }}</div>
-    </div>
-    <div>
-      <div class="title">DELIVERY CHALLAN</div>
-      <div style="font-size:11px;text-align:right"><strong>Challan No:</strong> DC-{{ invoice_no }}</div>
-      <div style="font-size:11px;text-align:right"><strong>Date:</strong> {{ sale.sold_at.strftime('%d %B %Y') }}</div>
-    </div>
-  </div>
-
-  <div class="two-col" style="margin-bottom:12px">
-    <div>
-      <div class="section-title">Consignee (Ship To)</div>
-      <div><strong>{{ sale.customer_name or 'Walk-in Customer' }}</strong></div>
-      {% if sale.customer_phone %}<div>Phone: {{ sale.customer_phone }}</div>{% endif %}
-      <div>State: {{ sale.customer_state or 'Delhi' }}</div>
-    </div>
-    <div>
-      <div class="section-title">Transport Details</div>
-      <div>Mode: ____________________________</div>
-      <div style="margin-top:4px">Tracking No: ____________________</div>
-      <div style="margin-top:4px">Vehicle / Courier: _______________</div>
-    </div>
-  </div>
-
-  <div class="section-title">Items Dispatched</div>
-  <table>
-    <thead>
-      <tr><th>#</th><th>Description</th><th>Tag Number / S/N</th><th>Qty</th><th>Remarks</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>1</td>
-        <td>{{ device.brand }} {{ device.model }}{% if device.ram_gb %} | {{ device.ram_gb }} GB{% endif %}{% if device.storage_gb %} | {{ device.storage_gb }} GB {{ device.storage_type }}{% endif %}</td>
-        <td>{{ device.barcode }}{% if device.serial_no %} / {{ device.serial_no }}{% endif %}</td>
-        <td>1</td>
-        <td>Grade: {{ device.grade | upper if device.grade else '—' }}</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div class="two-col" style="margin-top:24px">
-    <div>
-      <div class="sig-box">
-        <div style="margin-top:30px">Dispatcher Signature &amp; Stamp</div>
+  <div class="head">
+    <div class="left">
+      <div class="brand">
+        {% if brand and brand.logo_url %}<img src="{{ brand.logo_url }}" alt="{{ company.name }}">{% endif %}
+        <div class="name">{{ company.name }}</div>
+        <div class="meta">
+          {% if company.address %}{{ company.address }}<br>{% endif %}
+          {% if company.gstin %}GSTIN: <b>{{ company.gstin }}</b>{% endif %}{% if company.state %} · {{ company.state }}{% if company.state_code %} ({{ company.state_code }}){% endif %}{% endif %}
+          {% if company.phone or company.email %}<br>{% if company.phone %}Phone: {{ company.phone }}{% endif %}{% if company.phone and company.email %} · {% endif %}{% if company.email %}{{ company.email }}{% endif %}{% endif %}
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <h4>Ship To:</h4>
+          <div class="rule"></div>
+          <div class="who">{{ sale.customer_name or 'Walk-in Customer' }}</div>
+          <div class="muted">
+            {% if sale.customer_address %}{{ sale.customer_address }}<br>{% endif %}
+            State: {{ sale.customer_state or 'Delhi' }}
+            {% if sale.customer_phone %}<br>Phone: {{ sale.customer_phone }}{% endif %}
+          </div>
+        </div>
+        <div>
+          <h4>Transport:</h4>
+          <div class="rule"></div>
+          <div class="who">{% if sale.transport_mode %}{{ sale.transport_mode | replace('_', ' ') | title }}{% else %}<span class="blank" style="min-width:120px"></span>{% endif %}</div>
+          <dl class="kv">
+            <dt>Via</dt><dd>{% if sale.transport_via %}{{ sale.transport_via }}{% else %}<span class="blank"></span>{% endif %}</dd>
+            <dt>Tracking</dt><dd>{% if sale.tracking_number %}{{ sale.tracking_number }}{% else %}<span class="blank"></span>{% endif %}</dd>
+            <dt>Dispatch</dt><dd>{% if sale.dispatch_date %}{{ sale.dispatch_date.strftime('%d/%m/%Y') }}{% else %}<span class="blank"></span>{% endif %}</dd>
+          </dl>
+        </div>
+        <div>
+          <h4>Challan Details:</h4>
+          <div class="rule"></div>
+          <div class="who">DC-{{ invoice_no }}</div>
+          <dl class="kv">
+            <dt>Date</dt><dd>{{ sale.sold_at.strftime('%d/%m/%Y') }}</dd>
+            <dt>Invoice</dt><dd>{{ invoice_no }}</dd>
+            <dt>Items</dt><dd>{{ _items | length }} tag{{ 's' if _items | length != 1 else '' }}{% if _adp %} + {{ _adp }} adapter{{ 's' if _adp != 1 else '' }}{% endif %}</dd>
+          </dl>
+        </div>
       </div>
     </div>
-    <div>
-      <div class="sig-box">
-        <div style="margin-top:30px">Receiver Signature &amp; Date</div>
-      </div>
-    </div>
+    <div class="band"><span>DELIVERY CHALLAN</span></div>
   </div>
 
-  <div class="no-print" style="margin-top:16px; text-align:center">
-    <button onclick="window.print()" style="padding:8px 20px;background:#333;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-right:8px">Print Challan</button>
-    <a href="/invoices/print/{{ sale.id }}" style="padding:8px 20px;border:1px solid #666;border-radius:4px;text-decoration:none;color:#333">Print Invoice</a>
-    <a href="/sales" style="padding:8px 20px;border:1px solid #666;border-radius:4px;text-decoration:none;color:#333;margin-left:8px">Back to Sales</a>
+  <div class="inner">
+    <table class="items">
+      <thead>
+        <tr><th style="width:44px">SL.</th><th>Item Description</th><th>Tag Number / S/N</th><th>Grade</th><th class="num">Qty</th></tr>
+      </thead>
+      <tbody>
+        {% for it in _items %}{% set d = it.device %}
+        <tr>
+          <td>{{ '%02d' % loop.index }}.</td>
+          <td class="desc"><b>{{ d.brand }} {{ d.model }}</b>
+            <small>{% if d.cpu %}{{ d.cpu }}{% endif %}{% if d.ram_gb %} · {{ d.ram_gb }} GB RAM{% endif %}{% if d.storage_gb %} · {{ d.storage_gb }} GB {{ d.storage_type or '' }}{% endif %}</small></td>
+          <td>{{ d.barcode }}{% if d.serial_no %}<br><small style="color:#6b7280">{{ d.serial_no }}</small>{% endif %}</td>
+          <td>{{ (d.grade.value if d.grade.value is defined else d.grade) | upper if d.grade else '—' }}</td>
+          <td class="num">1</td>
+        </tr>
+        {% endfor %}
+        {% if _adp %}
+        <tr>
+          <td>{{ '%02d' % (_items | length + 1) }}.</td>
+          <td class="desc"><b>Adapter</b><small>Power adapter</small></td>
+          <td>—</td><td>—</td>
+          <td class="num">{{ _adp }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4" style="text-align:right">Total Quantity</td><td class="num">{{ (_items | length) + _adp }}</td></tr>
+      </tfoot>
+    </table>
   </div>
+
+  <div class="lower">
+    <div class="sig">Dispatcher Signature &amp; Stamp</div>
+    <div class="sig">Receiver Signature &amp; Date</div>
+  </div>
+  <div class="declare">Goods sent as per Tax Invoice {{ invoice_no }}. Not for sale — delivery note only.</div>
+</div>
+<div class="actions no-print">
+  <button onclick="window.print()">Print Challan</button>
+  <a href="/invoices/print/{{ sale.id }}">Print Invoice</a>
+  <a href="/sales">Back to Sales</a>
 </div>
 </body>
 </html>

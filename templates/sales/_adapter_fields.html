@@ -1,0 +1,65 @@
+{#- Adapters (2026-12-01, Pankaj) — New Sale and Tag Sale, the row under
+    Unit Price. Adapter Included Yes shows Quantity, Unit Price and Total
+    Price: typing either price fills the other from the Quantity. The server
+    recomputes them (routers/sales.py _adapter_values); the invoice adds the
+    adapters as their own last line (GST-inclusive like the Unit Price). -#}
+<style>
+  /* Adapter Included toggle: selected = solid blue, the other = grey (2026-12-01). */
+  #adapterRow .adp-opt { background:#f1f3f5; border:1px solid #ced4da; color:#495057; }
+  #adapterRow .adp-opt:hover { background:#e9ecef; color:#212529; }
+  #adapterRow .btn-check:checked + .adp-opt { background:var(--bs-primary); border-color:var(--bs-primary); color:#fff; }
+  #adapterRow .btn-check:focus-visible + .adp-opt { box-shadow:0 0 0 .2rem rgba(13,110,253,.25); }
+</style>
+<div class="row g-3 mt-0" id="adapterRow">
+  <div class="col-md-3">
+    <label class="form-label fw-semibold d-block">Adapter Included</label>
+    <div class="btn-group w-100" role="group" aria-label="Adapter Included">
+      <input type="radio" class="btn-check" name="adapter_included" id="adpNo" value="no" autocomplete="off" checked>
+      <label class="btn adp-opt" for="adpNo">No</label>
+      <input type="radio" class="btn-check" name="adapter_included" id="adpYes" value="yes" autocomplete="off">
+      <label class="btn adp-opt" for="adpYes">Yes</label>
+    </div>
+  </div>
+  <div class="col-md-3 adp-field d-none">
+    <label class="form-label fw-semibold" for="adpQty">Adapter Quantity <span class="text-danger">*</span></label>
+    <input type="number" name="adapter_qty" id="adpQty" class="form-control" min="1" step="1" placeholder="0">
+  </div>
+  <div class="col-md-3 adp-field d-none">
+    <label class="form-label" for="adpUnit">Adapter Unit Price (₹)</label>
+    <div class="input-group"><span class="input-group-text">₹</span>
+      <input type="number" name="adapter_unit_price" id="adpUnit" class="form-control" min="0" step="0.01" placeholder="0"></div>
+  </div>
+  <div class="col-md-3 adp-field d-none">
+    <label class="form-label" for="adpTotal">Adapter Total Price (₹)</label>
+    <div class="input-group"><span class="input-group-text">₹</span>
+      <input type="number" name="adapter_total" id="adpTotal" class="form-control" min="0" step="0.01" placeholder="0"></div>
+    <div class="form-text small text-muted">Either price fills the other</div>
+  </div>
+</div>
+<script>
+(function () {
+  var yes = document.getElementById('adpYes'), no = document.getElementById('adpNo'),
+      qty = document.getElementById('adpQty'), unit = document.getElementById('adpUnit'),
+      total = document.getElementById('adpTotal'), last = 'unit';
+  if (!yes || !qty) return;
+  function round2(n) { return Math.round(n * 100) / 100; }
+  function show() {
+    var on = yes.checked;
+    document.querySelectorAll('#adapterRow .adp-field').forEach(function (el) { el.classList.toggle('d-none', !on); });
+    qty.required = on;
+    if (on && !qty.value) qty.value = 1;
+    if (!on) { qty.value = ''; unit.value = ''; total.value = ''; }
+  }
+  function calc() {
+    var q = parseInt(qty.value, 10);
+    if (!(q > 0)) return;
+    if (last === 'unit' && unit.value !== '') total.value = round2(parseFloat(unit.value) * q).toFixed(2);
+    else if (last === 'total' && total.value !== '') unit.value = round2(parseFloat(total.value) / q).toFixed(2);
+  }
+  yes.addEventListener('change', show); no.addEventListener('change', show);
+  unit.addEventListener('input', function () { last = 'unit'; calc(); });
+  total.addEventListener('input', function () { last = 'total'; calc(); });
+  qty.addEventListener('input', calc);
+  show();
+})();
+</script>

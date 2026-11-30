@@ -5,7 +5,7 @@ Deal detail pages). Application Timezone used to live on this page — it now
 lives on Attendance Config (routers/attendance_group_config.py) only."""
 import uuid
 from urllib.parse import quote
-from fastapi import APIRouter, Depends, Form, Request, HTTPException
+from fastapi import APIRouter, Depends, File, Form, Request, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select, update, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +43,7 @@ async def get_company_settings(db: AsyncSession, company_id: str = None, entity:
     if not company:
         return {"name": "", "address": "", "gstin": "", "state": "", "state_code": "", "phone": "", "email": ""}
     return {
+        "id": str(company.id),
         "name": company.company_name or "",
         "address": company.company_address or "",
         "gstin": company.company_gstin or "",
@@ -73,9 +74,14 @@ async def settings_page(
         except (ValueError, TypeError):
             edit_company = None
 
+    from services.company_branding import branding
+    brand = {str(c.id): await branding(db, c.id) for c in companies}
+    if edit_company and str(edit_company.id) not in brand:
+        brand[str(edit_company.id)] = await branding(db, edit_company.id)
     return templates.TemplateResponse("admin/settings.html", {
         "request": request, "current_user": current_user,
-        "companies": companies, "edit_company": edit_company,
+        "companies": companies, "edit_company": edit_company, "brand": brand,
+        "error": request.query_params.get("error"),
         "entity_choices": await entity_values(db),
         "success": request.query_params.get("success"),
     })
@@ -94,11 +100,24 @@ async def save_company(
     company_state_code: str = Form(""),
     company_phone: str = Form(""),
     company_email: str = Form(""),
+    payment_terms: str = Form(""),
+    remove_logo: str = Form(""),
+    logo: UploadFile = File(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     if current_user.role != UserRole.admin:
         return RedirectResponse(url="/?error=Admin+only", status_code=302)
+
+    # Logo (2026-12-01, Pankaj): PNG / JPG / WEBP, 2 MB — checked before saving anything.
+    from services import company_branding as cb
+    logo_data = b""
+    if logo is not None and getattr(logo, "filename", ""):
+        logo_data = await logo.read()
+        why = cb.logo_problem(logo_data, logo.filename)
+        if why:
+            back = f"/settings?edit={company_id.strip()}&" if company_id.strip() else "/settings?"
+            return RedirectResponse(url=back + "error=" + quote(why), status_code=302)
 
     company = None
     if company_id.strip():
@@ -141,6 +160,13 @@ async def save_company(
         )
         db.add(company)
         msg = "Company+added"
+
+    await db.flush()          # a new company needs its id for the logo / terms rows
+    if remove_logo == "1":
+        await cb.remove_logo(db, company.id, current_user.username)
+    if logo_data:
+        await cb.save_logo(db, company.id, logo_data, current_user.username)
+    await cb.save_terms(db, company.id, payment_terms, current_user.username)
 
     if synced is not None:
         from services.audit_engine import audit

@@ -316,4 +316,7 @@ $(document).ready(function(){
 })();
 </script>
 {% include "_ajax_row_refresh.html" %}
+{# Row side panel (2026-12-01, Pankaj) #}
+{% set rp_page = 'l3l4' %}{% set rp_table = 'l3l4Table' %}{% set rp_title = 'L3/L4 Repair' %}
+{% include "repair/_side_panel.html" %}
 {% endblock %}

@@ -1183,6 +1183,24 @@ async def l3l4_scrap(
     return RedirectResponse(url="/repair/l3l4?success=Scrap+recorded", status_code=302)
 
 
+# ── Side panel on L1/L2, L3/L4 and RMA Devices (2026-12-01, Pankaj) ──────────
+@router.get("/panel-data")
+async def repair_panel_data(device_id: str = Query(...), page: str = Query("l1"),
+                            db: AsyncSession = Depends(get_db),
+                            current_user: User = Depends(get_current_user)):
+    """The clicked row's side panel: spec, PNA, part requests and Failed
+    Reasons (or Return Reason / Notes on RMA) of the tag's current cycle."""
+    from services.repair_panel import build
+    try:
+        did = uuid_module.UUID(device_id)
+    except (ValueError, TypeError):
+        raise HTTPException(400, "Bad device id")
+    d = (await db.execute(select(Device).where(Device.id == did))).scalar_one_or_none()
+    if not d:
+        raise HTTPException(404, "Device not found")
+    return JSONResponse(await build(db, d, page if page in ("l1", "l3l4", "rma") else "l1"))
+
+
 @router.get("/{stage}", response_class=HTMLResponse)
 async def repair_list(stage: str, request: Request,
                       db: AsyncSession = Depends(get_db),
@@ -2272,3 +2290,32 @@ async def rma_replace(
                            "replacement_from_stage": prev.value if prev else None}, request=request)
     await db.commit()
     return back("success", f"{cust.barcode} replaced with {repl.barcode} — {cust.barcode} moved to IQC")
+
+
+# Side panel (2026-12-01): Parts Requested bin.
+@router.post("/panel/cancel-request")
+async def repair_panel_cancel_request(request: Request, req_id: str = Form(...),
+                                      db: AsyncSession = Depends(get_db),
+                                      current_user: User = Depends(get_current_user)):
+    """Bin on a Parts Requested row: cancels a request the Parts Manager has
+    not handed over yet (soft close, status 'cancelled' — same as the Parts
+    Manager's Delete). Handed over / verified requests can't be removed."""
+    try:
+        rid = uuid_module.UUID(req_id)
+    except (ValueError, TypeError):
+        return JSONResponse({"ok": False, "error": "Bad request id"}, status_code=400)
+    pr = (await db.execute(select(PartRequest).where(PartRequest.id == rid))).scalar_one_or_none()
+    if not pr:
+        return JSONResponse({"ok": False, "error": "Request not found"}, status_code=404)
+    if pr.status != "requested":
+        return JSONResponse({"ok": False, "error": "Only a request not yet handed over can be removed"},
+                            status_code=400)
+    pr.status = "cancelled"
+    pr.actioned_at = app_now()
+    pr.actioned_by = current_user.username
+    await audit(db, user=current_user, action="PART_REQUEST_CANCELLED", table_name="part_requests",
+                record_id=str(pr.id), old_value={"status": "requested"},
+                new_value={"status": "cancelled", "part": pr.part_name, "barcode": pr.barcode,
+                           "source": "repair side panel"}, request=request)
+    await db.commit()
+    return JSONResponse({"ok": True})

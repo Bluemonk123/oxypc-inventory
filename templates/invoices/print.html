@@ -3,107 +3,186 @@
 <head>
 <meta charset="UTF-8">
 <title>Invoice {{ invoice_no }}</title>
+{#- Tax Invoice layout (2026-12-01, Pankaj): billing entity with logo, Bill To
+    and invoice details on top; line items (device, then Adapter as its own
+    last line); totals right; dark box bottom-left for Payment Terms (Company
+    Setting, only when filled) and the company's contacts; signature. -#}
 <style>
-  @media print { .no-print { display: none !important; } body { margin: 0; } }
-  body { font-family: Arial, sans-serif; font-size: 13px; color: #111; }
-  .page { max-width: 800px; margin: 20px auto; padding: 24px; border: 2px solid #1565C0; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1565C0; padding-bottom: 12px; margin-bottom: 16px; }
-  .company-name { font-size: 24px; font-weight: bold; color: #1565C0; }
-  .invoice-title { font-size: 20px; font-weight: bold; text-align: right; }
-  table { width: 100%; border-collapse: collapse; }
-  th { background: #1565C0; color: #fff; padding: 8px; text-align: left; }
-  td { padding: 7px 8px; border-bottom: 1px solid #e0e0e0; }
-  .total-row td { font-weight: bold; background: #E3F2FD; }
-  .grand-total td { font-weight: bold; font-size: 15px; background: #1565C0; color: #fff; }
-  .section-title { font-weight: bold; color: #1565C0; margin: 14px 0 6px 0; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
-  .two-col { display: flex; gap: 24px; }
-  .two-col > div { flex: 1; }
-  .badge { background: #E3F2FD; color: #1565C0; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+  @page { size: A4; margin: 10mm; }
+  @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:auto; min-height:277mm; } }
+  * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
+  .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
+  .head { display:flex; }
+  .head .left { flex:1; padding:36px 26px 22px 48px; }
+  .band { flex:0 0 110px; background:#2f3138; position:relative; min-height:250px; }   /* runs down to the table header */
+  .band span { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-90deg); color:#fff; font-size:25px;
+               font-weight:800; letter-spacing:4px; white-space:nowrap; }
+  .inner { padding:0 48px; }
+  .top { display:flex; justify-content:space-between; gap:24px; }
+  .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
+  .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
+  .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
+  .invdl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; }
+  .invdl dt { color:#6b7280; } .invdl dd { margin:0; font-weight:600; }
+  .pill { display:inline-block; background:#eef0f3; border-radius:4px; padding:1px 8px; font-size:11px; font-weight:700; }
+  .billto { margin-top:22px; display:flex; gap:18px; }
+  .billto > div { min-width:0; overflow-wrap:anywhere; }
+  .billto h4 { margin:0 0 4px; font-size:16px; color:#4a4e57; }
+  .billto .who { font-size:15px; font-weight:700; margin-bottom:6px; }
+  .billto .rule { width:60px; height:3px; background:#2f3138; margin:2px 0 8px; }
+  .billto .muted { color:#6b7280; line-height:1.55; }
+  table.items { width:100%; margin-top:0; border-collapse:collapse; position:relative; z-index:1; }
+  table.items th { background:#2f3138; color:#fff; font-weight:600; text-align:left; padding:11px 12px; font-size:13px; }
+  table.items { border:1px solid #c9cdd3; }
+  table.items th, table.items td { border:1px solid #c9cdd3; }
+  table.items th { border-color:#2f3138; }
+  table.items td { padding:12px; vertical-align:top; }
+  table.items tbody tr:nth-child(even) td { background:#eceef1; }
+  table.items .num { text-align:right; white-space:nowrap; }
+  table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
+  .lower { break-inside:avoid; }
+  table.items .desc b { display:block; font-size:13px; }
+  table.items .desc small { color:#6b7280; }
+  .lower { display:flex; margin-top:auto; padding-top:22px; align-items:stretch; }
+  .dark { flex:0 0 52%; background:#2f3138; color:#e8e9ec; padding:22px 28px 22px 48px; }
+  .dark.dark-empty { background:#eceef1; color:#9aa1ab; }
+  .dark.dark-empty h5 { color:#9aa1ab; }
+  .dark h5 { color:#fff; margin:0 0 8px; font-size:15px; }
+  .dark .terms { white-space:pre-wrap; line-height:1.55; font-size:12px; }
+  .dark dl { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; margin:0; }
+  .dark dt { font-weight:700; color:#fff; } .dark dd { margin:0; }
+  .totals { flex:1; padding:0 48px 0 30px; display:flex; flex-direction:column; }
+  .totals table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .totals td { padding:9px 12px; } .totals td:last-child { text-align:right; white-space:nowrap; }
+  .totals tr.shade td { background:#d7dade; }
+  .totals tr.grand td { background:#2f3138; color:#fff; font-weight:700; font-size:15px; }
+  .sign { margin-top:auto; padding-top:96px; text-align:center; }   /* room for signature + stamp */
+  .sign .line { border-top:1.5px solid #6b7280; width:200px; margin:0 auto 6px; }
+  .sign small { color:#6b7280; }
+  .declare { padding:14px 48px 26px; font-size:10.5px; color:#6b7280; }
+  .actions { text-align:center; margin:0 0 30px; }
+  .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
+  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
 </style>
 </head>
 <body>
 <div class="page">
-  <div class="header">
-    <div>
-      <div class="company-name">{{ company.name }}</div>
-      <div>{{ company.address }}</div>
-      <div>GSTIN: <strong>{{ company.gstin }}</strong> | State: {{ company.state }} ({{ company.state_code }})</div>
-      <div>{{ company.phone }} | {{ company.email }}</div>
+  <div class="head">
+  <div class="left">
+    <div class="top">
+      <div class="brand">
+        {% if brand and brand.logo_url %}<img src="{{ brand.logo_url }}" alt="{{ company.name }}">{% endif %}
+        <div class="name">{{ company.name }}</div>
+        <div class="meta">
+          {% if company.address %}{{ company.address }}<br>{% endif %}
+          {% if company.gstin %}GSTIN: <b>{{ company.gstin }}</b>{% endif %}{% if company.state %} · {{ company.state }}{% if company.state_code %} ({{ company.state_code }}){% endif %}{% endif %}
+          {% if company.phone or company.email %}<br>{% if company.phone %}Phone: {{ company.phone }}{% endif %}{% if company.phone and company.email %} · {% endif %}{% if company.email %}{{ company.email }}{% endif %}{% endif %}
+        </div>
+      </div>
     </div>
-    <div style="text-align:right">
-      <div class="invoice-title">TAX INVOICE</div>
-      <div><strong>Invoice No:</strong> {{ invoice_no }}</div>
-      <div><strong>Date:</strong> {{ sale.sold_at.strftime('%d %B %Y') }}</div>
-      <div><span class="badge">{{ sale.payment_mode | upper if sale.payment_mode else 'CASH' }}</span></div>
-    </div>
-  </div>
-
-  <div class="two-col" style="margin-bottom:16px">
-    <div>
-      <div class="section-title">Bill To</div>
-      <div><strong>{{ sale.customer_name or 'Walk-in Customer' }}</strong></div>
-      {% if sale.customer_phone %}<div>{{ sale.customer_phone }}</div>{% endif %}
-      <div>State: {{ sale.customer_state or 'Delhi' }}</div>
-    </div>
-    <div>
-      <div class="section-title">Device Details</div>
-      <div><strong>{{ device.brand }} {{ device.model }}</strong></div>
-      <div>Tag Number: {{ device.barcode }}</div>
-      {% if device.serial_no %}<div>S/N: {{ device.serial_no }}</div>{% endif %}
-      <div>Grade: <strong>{{ device.grade | upper if device.grade else '—' }}</strong></div>
-    </div>
-  </div>
-
-  <div class="section-title">Item Details</div>
-  <table>
-    <thead>
-      <tr><th>#</th><th>Description</th><th>HSN</th><th>Qty</th><th style="text-align:right">Rate (&#8377;)</th><th style="text-align:right">Taxable (&#8377;)</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>1</td>
-        <td>
-          {{ device.brand }} {{ device.model }}
-          {% if device.cpu %} | {{ device.cpu }}{% endif %}
-          {% if device.ram_gb %} | {{ device.ram_gb }} GB RAM{% endif %}
-          {% if device.storage_gb %} | {{ device.storage_gb }} GB {{ device.storage_type }}{% endif %}
-          <br><small style="color:#666">Tag Number: {{ device.barcode }}{% if device.serial_no %} | SN: {{ device.serial_no }}{% endif %}</small>
-        </td>
-        <td>8471</td><td>1</td>
-        <td style="text-align:right">{{ ((gst.taxable) | inr(2)) }}</td>
-        <td style="text-align:right">{{ ((gst.taxable) | inr(2)) }}</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <table style="margin-top:12px">
-    <tbody>
-      <tr><td style="width:60%">Taxable Amount</td><td style="text-align:right">&#8377; {{ ((gst.taxable) | inr(2)) }}</td></tr>
-      {% if gst.intra_state %}
-      <tr><td>CGST @ {{ gst.cgst_rate }}%</td><td style="text-align:right">&#8377; {{ ((gst.cgst) | inr(2)) }}</td></tr>
-      <tr><td>SGST @ {{ gst.sgst_rate }}%</td><td style="text-align:right">&#8377; {{ ((gst.sgst) | inr(2)) }}</td></tr>
-      {% else %}
-      <tr><td>IGST @ {{ gst.igst_rate }}%</td><td style="text-align:right">&#8377; {{ ((gst.igst) | inr(2)) }}</td></tr>
-      {% endif %}
-      <tr class="grand-total"><td>Grand Total</td><td style="text-align:right">&#8377; {{ ((gst.grand_total) | inr(2)) }}</td></tr>
-    </tbody>
-  </table>
-
-  <div class="two-col" style="margin-top:32px">
-    <div>
-      <div class="section-title">Declaration</div>
-      <div style="font-size:11px;color:#555">We declare that this invoice shows the actual price of the goods described and all particulars are true and correct.</div>
-    </div>
-    <div style="text-align:center">
-      <div style="margin-top:40px; border-top:1px solid #999; padding-top:6px; font-size:11px">Authorised Signatory</div>
-      <div style="font-size:11px;color:#555">{{ company.name }}</div>
+    {#- One row (2026-12-01): Bill To, Ship To (the sale's customer details) and Invoice Details. -#}
+    <div class="billto">
+      <div style="flex:1">
+        <h4>Bill To:</h4>
+        <div class="rule"></div>
+        <div class="who">{{ sale.customer_name or 'Walk-in Customer' }}</div>
+        <div class="muted">
+          {% if sale.customer_address %}{{ sale.customer_address }}<br>{% endif %}
+          State: {{ sale.customer_state or 'Delhi' }}
+          {% if sale.customer_phone %}<br>Phone: {{ sale.customer_phone }}{% endif %}
+        </div>
+      </div>
+      <div style="flex:1">
+        <h4>Ship To:</h4>
+        <div class="rule"></div>
+        <div class="who">{{ sale.customer_name or 'Walk-in Customer' }}</div>
+        <div class="muted">
+          {% if sale.customer_address %}{{ sale.customer_address }}<br>{% endif %}
+          State: {{ sale.customer_state or 'Delhi' }}
+          {% if sale.customer_phone %}<br>Phone: {{ sale.customer_phone }}{% endif %}
+        </div>
+      </div>
+      <div style="flex:1">
+        <h4>Invoice Details:</h4>
+        <div class="rule"></div>
+        <div class="who">{{ invoice_no }}</div>
+        <dl class="invdl">
+          <dt>Date</dt><dd>{{ sale.sold_at.strftime('%d/%m/%Y') }}</dd>
+          <dt>Sale No.</dt><dd>{{ sale.sale_number }}</dd>
+          <dt>Payment</dt><dd><span class="pill">{{ sale.payment_mode | upper if sale.payment_mode else 'CASH' }}</span></dd>
+        </dl>
+      </div>
     </div>
   </div>
-
-  <div class="no-print" style="margin-top:20px; text-align:center">
-    <button onclick="window.print()" style="padding:8px 20px;background:#1565C0;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-right:8px">Print Invoice</button>
-    <a href="/sales" style="padding:8px 20px;border:1px solid #666;border-radius:4px;text-decoration:none;color:#333">Back to Sales</a>
+  <div class="band"><span>TAX INVOICE</span></div>
   </div>
+  <div class="inner">
+    <table class="items">
+      <thead>
+        <tr><th style="width:44px">SL.</th><th>Product Description</th><th>HSN</th><th class="num">Price (&#8377;)</th><th class="num">Qty</th><th class="num">Total (&#8377;)</th></tr>
+      </thead>
+      <tbody>
+        {#- Every tag on this Invoice Number (2026-12-01), then Adapters last. -#}
+        {% set _items = lines['items'] if (lines is defined and lines.get('items')) else [{'device': device, 'taxable': (lines.device_taxable if lines is defined else gst.taxable)}] %}
+        {% for it in _items %}{% set d = it.device %}
+        <tr>
+          <td>{{ '%02d' % loop.index }}.</td>
+          <td class="desc"><b>{{ d.brand }} {{ d.model }}</b>
+            <small>{% if d.cpu %}{{ d.cpu }}{% endif %}{% if d.ram_gb %} · {{ d.ram_gb }} GB RAM{% endif %}{% if d.storage_gb %} · {{ d.storage_gb }} GB {{ d.storage_type or '' }}{% endif %}
+            · Tag {{ d.barcode }}{% if d.serial_no %} · SN {{ d.serial_no }}{% endif %}</small></td>
+          <td>8471</td>
+          <td class="num">{{ (it.taxable | inr(2)) }}</td>
+          <td class="num">1</td>
+          <td class="num">{{ (it.taxable | inr(2)) }}</td>
+        </tr>
+        {% endfor %}
+        {% if lines is defined and lines.adapter %}
+        <tr>
+          <td>{{ '%02d' % (_items | length + 1) }}.</td>
+          <td class="desc"><b>Adapter</b><small>Power adapter sold with the device{{ 's' if _items | length > 1 else '' }}</small></td>
+          <td>8504</td>
+          <td class="num">{{ (lines.adapter.rate | inr(2)) }}</td>
+          <td class="num">{{ lines.adapter.qty }}</td>
+          <td class="num">{{ (lines.adapter.taxable | inr(2)) }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="lower">
+    {% if brand and brand.payment_terms %}
+    <div class="dark">
+      <h5>Payment Terms</h5>
+      <div class="terms">{{ brand.payment_terms }}</div>
+    </div>
+    {% else %}
+    <div class="dark dark-empty"><h5>Payment Terms</h5></div>
+    {% endif %}
+    <div class="totals">
+      <table>
+        <tr class="shade"><td>Taxable Amount</td><td>&#8377; {{ (gst.taxable | inr(2)) }}</td></tr>
+        {% if gst.intra_state %}
+        <tr><td>CGST @ {{ gst.cgst_rate }}%</td><td>&#8377; {{ (gst.cgst | inr(2)) }}</td></tr>
+        <tr class="shade"><td>SGST @ {{ gst.sgst_rate }}%</td><td>&#8377; {{ (gst.sgst | inr(2)) }}</td></tr>
+        {% else %}
+        <tr class="shade"><td>IGST @ {{ gst.igst_rate }}%</td><td>&#8377; {{ (gst.igst | inr(2)) }}</td></tr>
+        {% endif %}
+        <tr class="grand"><td>Grand Total</td><td>&#8377; {{ (gst.grand_total | inr(2)) }}</td></tr>
+      </table>
+      <div class="sign">
+        <div class="line"></div>
+        <div>Authorised Signatory</div>
+        <small>{{ company.name }}</small>
+      </div>
+    </div>
+  </div>
+  <div class="declare">We declare that this invoice shows the actual price of the goods described and all particulars are true and correct.</div>
+</div>
+<div class="actions no-print">
+  <button onclick="window.print()">Print Invoice</button>
+  <a href="/sales">Back to Sales</a>
 </div>
 </body>
 </html>

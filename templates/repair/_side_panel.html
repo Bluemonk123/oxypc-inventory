@@ -1,0 +1,365 @@
+{#- Row side panel (2026-12-01, Pankaj) — L1/L2, RMA Devices (repair/l1.html)
+    and L3/L4 (repair/l3l4.html). Clicking a row (not one of its buttons or
+    links) slides in a panel from the right: Hardware Specification, PNA
+    Details, Parts Requested, Failed Reasons (L1/L2, L3/L4) or Return Reason /
+    Return Notes (RMA) — the tag's current cycle only (routers/repair.py
+    /repair/panel-data, services/repair_panel.py). The footer repeats the
+    row's own action buttons (only the ones the row shows right now).
+    "Raise Requests" slides the device page's Parts Consumption card out from
+    behind the panel (/devices/<tag>?from=panel). Every change refreshes the
+    panel, the table row (oxRefreshRow) and the parts card — no page reload.
+
+    Set before including:  rp_page ('l1' | 'rma' | 'l3l4'), rp_table (table id),
+    rp_title (page label). Include after "_ajax_row_refresh.html". -#}
+<style>
+  #rpBackdrop { position:fixed; inset:0; background:rgba(15,23,42,.35); z-index:1040; opacity:0; pointer-events:none; transition:opacity .2s; }
+  #rpBackdrop.open { opacity:1; pointer-events:auto; }
+  #rpPanel { position:fixed; top:0; right:0; bottom:0; width:min(620px, 100vw); background:#f4f6fa; z-index:1045;
+             box-shadow:-12px 0 32px rgba(0,0,0,.18); display:flex; flex-direction:column;
+             transform:translateX(105%); transition:transform .25s ease; }
+  #rpPanel.open { transform:translateX(0); }
+  #rpPanel .rp-head { background:#fff; border-bottom:1px solid #dee2e6; padding:.9rem 1rem .75rem; }
+  #rpPanel .rp-body { flex:1 1 auto; overflow:auto; padding:1rem; }
+  #rpPanel .rp-foot { background:#495057; border-top:1px solid #343a40; padding:.75rem 1rem; display:flex; flex-wrap:wrap; gap:.5rem; justify-content:flex-end; }
+  #rpPanel .card-header { background:#fff; display:flex; align-items:center; gap:.5rem; padding:.55rem .9rem; }
+  #rpPanel .card-header .rp-act { margin-left:auto; }
+  /* Card header buttons (2026-12-01): white, same size as the Parts Consumption card's. */
+  /* White at rest, filled in its own colour on hover (icon + label turn white). */
+  #rpPanel .rp-hbtn { text-transform:none; }
+  #rpPanel .rp-hbtn.btn-outline-primary:hover, #rpPanel .rp-hbtn.btn-outline-primary:focus-visible { background-color:var(--bs-primary) !important; color:#fff !important; }
+  #rpPanel .rp-hbtn.btn-outline-danger:hover, #rpPanel .rp-hbtn.btn-outline-danger:focus-visible { background-color:var(--bs-danger) !important; color:#fff !important; }
+  #rpPanel .rp-hbtn.btn-outline-success:hover, #rpPanel .rp-hbtn.btn-outline-success:focus-visible { background-color:var(--bs-success) !important; color:#fff !important; }
+  #rpPanel .rp-bin { color:#dc3545; padding:0 .25rem; border:0; background:none; }
+  #rpPanel .rp-bin:hover { color:#a71d2a; }
+  #rpPanel .rp-empty { color:#6c757d; font-size:.875rem; padding:.25rem 0; }
+  #rpParts { position:fixed; top:0; bottom:0; right:min(620px, 100vw); width:min(800px, calc(100vw - 620px)); background:#fff;
+             z-index:1044; box-shadow:-12px 0 32px rgba(0,0,0,.18); border-right:1px solid #dee2e6; display:flex; flex-direction:column;
+             transform:translateX(calc(100% + 640px)); transition:transform .3s ease; }
+  #rpParts.open { transform:translateX(0); }
+  #rpParts .rp-parts-head { display:flex; align-items:center; gap:.6rem; padding:.75rem 1rem; border-bottom:1px solid #dee2e6; }
+  #rpParts iframe { flex:1 1 auto; width:100%; border:0; background:#f8f9fa; }
+  @media (max-width: 1199.98px) {   /* not enough room beside the panel: cover it */
+    #rpParts { right:0; width:min(800px, 100vw); z-index:1046; transform:translateX(105%); }
+  }
+  tr.rp-active > td { background-color:rgba(13,110,253,.08) !important; }
+  #{{ rp_table }} tbody tr[data-device-id] { cursor:pointer; }
+</style>
+
+<div id="rpBackdrop"></div>
+<aside id="rpParts" aria-label="Parts Consumption" aria-hidden="true">
+  <div class="rp-parts-head">
+    <button type="button" class="btn bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle" id="rpPartsHide" title="Hide Parts Consumption"><i class="bi bi-chevron-right"></i></button>
+    <h5 class="mb-0"><i class="bi bi-clipboard-plus me-2"></i>Parts Consumption</h5>
+    <span class="small text-muted ms-auto" id="rpPartsTag"></span>
+  </div>
+  <iframe id="rpPartsFrame" title="Parts Consumption"></iframe>
+</aside>
+<aside id="rpPanel" aria-label="Tag details" aria-hidden="true">
+  <div class="rp-head" id="rpHead"></div>
+  <div class="rp-body" id="rpBody"></div>
+  <div class="rp-foot" id="rpFoot"></div>
+</aside>
+
+<script>
+(function () {
+  if (window.__rpPanel) return;
+  window.__rpPanel = true;
+  var PAGE = {{ rp_page | tojson }}, TABLE_ID = {{ rp_table | tojson }}, TITLE = {{ rp_title | tojson }};
+  var panel = document.getElementById('rpPanel'), backdrop = document.getElementById('rpBackdrop'),
+      head = document.getElementById('rpHead'), body = document.getElementById('rpBody'), foot = document.getElementById('rpFoot'),
+      parts = document.getElementById('rpParts'), frame = document.getElementById('rpPartsFrame');
+  var cur = null;   // {id, data}
+  var frameTag = null;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/); return m ? decodeURIComponent(m[1]) : ''; }
+  function toast(type, msg) { if (msg && window.showTopToast) window.showTopToast(type, msg); else if (msg && type !== 'success') alert(msg); }
+  function rowFor(id) { return document.querySelector('#' + TABLE_ID + ' tbody tr[data-device-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); }
+  function post(url, fields, headers) {
+    var b = new URLSearchParams(); b.append('csrf_token', csrf());
+    Object.keys(fields || {}).forEach(function (k) { b.append(k, fields[k]); });
+    return fetch(url, { method: 'POST', credentials: 'same-origin', body: b,
+      headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf(),
+                               'X-Requested-With': 'XMLHttpRequest' }, headers || {}) })
+      .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }).then(function (d) {
+        if (!r.ok || (d && d.ok === false)) throw new Error((d && (d.error || d.detail)) || ('Failed (' + r.status + ')'));
+        return d; }); });
+  }
+
+  // ── Row buttons in the footer ───────────────────────────────────────────
+  function rowActions(tr) {
+    if (!tr) return [];
+    var cells = tr.cells, last = cells[cells.length - 1], out = [];
+    var els = Array.prototype.slice.call(tr.querySelectorAll('form.ajax-pick-form button[type="submit"]'));
+    if (last) els = els.concat(Array.prototype.slice.call(last.querySelectorAll('button, a.btn')));
+    els.forEach(function (el) {
+      if (el.hidden || el.classList.contains('d-none') || el.closest('[hidden], .d-none')) return;
+      var label = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!label) return;
+      out.push({ el: el, label: label });
+    });
+    return out;
+  }
+  function look(label) {
+    var l = label.toLowerCase();
+    if (/^(mark complete|ready)$/.test(l)) return { name: 'Ready', icon: 'bi-check2-circle', rank: 1 };
+    if (/start repair/.test(l)) return { name: 'Start Repair', icon: 'bi-play-circle', rank: 2 };
+    if (/pick this/.test(l)) return { name: 'Pick This', icon: 'bi-hand-index-thumb', rank: 3 };
+    if (/request part/.test(l)) return { name: 'Raise Requests', icon: 'bi-box-seam', tone: 'warning', parts: true };
+    if (/l3\/l4/.test(l)) return { name: 'Request L3/L4', icon: 'bi-cpu', tone: 'secondary' };
+    if (/scrap/.test(l)) return { name: 'Scrap', icon: 'bi-trash3', tone: 'danger' };
+    if (/back to/.test(l)) return { name: label, icon: 'bi-arrow-return-left', tone: 'danger' };
+    if (/replace/.test(l)) return { name: 'Replace', icon: 'bi-arrow-left-right', tone: 'info' };
+    return { name: label, icon: '', tone: 'secondary' };
+  }
+  function renderFoot() {
+    var acts = rowActions(rowFor(cur.id)), best = null;
+    acts.forEach(function (a, i) { a.look = look(a.label); a.i = i; });
+    foot.innerHTML = '';
+    // Not this user's tag (2026-12-01, Pankaj): only Pick This, with a hint.
+    var pick = acts.filter(function (a) { return a.look.name === 'Pick This'; })[0];
+    if (pick) {
+      acts = [pick];
+      var hint = document.createElement('span');
+      hint.className = 'small text-white me-auto align-self-center';
+      hint.innerHTML = '<i class="bi bi-info-circle me-1"></i>First pick this Tag for yourself';
+      foot.appendChild(hint);
+    }
+    // Back to Inventory shown: no Raise Requests. Request L3/L4 goes last.
+    if (acts.some(function (a) { return /^back to/i.test(a.label); })) {
+      acts = acts.filter(function (a) { return !a.look.parts; });
+    }
+    acts = acts.filter(function (a) { return a.look.name !== 'Request L3/L4'; })
+      .concat(acts.filter(function (a) { return a.look.name === 'Request L3/L4'; }));
+    acts.forEach(function (a) { if (a.look.rank && (!best || a.look.rank < best.look.rank)) best = a; });
+    if (!acts.length) { foot.innerHTML = '<span class="small text-white-50 me-auto">No actions for this tag right now</span>'; return; }
+    acts.forEach(function (a) {
+      var b = document.createElement('button'), lk = a.look, primary = a === best, tone = lk.tone || 'secondary';
+      b.type = 'button';
+      b.className = primary ? (lk.name === 'Ready' ? 'btn btn-success' : 'btn btn-primary')
+        : 'btn bg-' + tone + '-subtle text-' + tone + '-emphasis border border-' + tone + '-subtle';
+      b.innerHTML = (lk.icon ? '<i class="bi ' + lk.icon + ' me-1"></i>' : '') + esc(lk.name);
+      // Ready held back by open PNAs: just disabled here, no pop-up (2026-12-01).
+      var blocked = a.el.disabled || a.el.classList.contains('opacity-50') || a.el.classList.contains('mark-complete-pna-btn');
+      if (blocked) {
+        b.disabled = true;
+        var wrap = document.createElement('span');
+        wrap.className = 'd-inline-block';
+        wrap.title = a.el.title || 'Not available yet';
+        wrap.appendChild(b);
+        foot.appendChild(wrap);
+        return;
+      }
+      if (a.el.title) b.title = a.el.title;
+      b.addEventListener('click', function () {
+        if (lk.parts) { openParts(); return; }
+        var again = rowActions(rowFor(cur.id)).filter(function (x) { return x.label === a.label; })[0];
+        if (again) again.el.click();
+      });
+      foot.appendChild(b);
+    });
+  }
+
+  // ── Panel ───────────────────────────────────────────────────────────────
+  function section(icon, tone, title, count, action, inner) {
+    return '<div class="card border-0 shadow-sm mb-3"><div class="card-header"><i class="bi ' + icon + ' text-' + tone + '"></i>'
+      + '<span class="fw-semibold">' + title + '</span>'
+      + (count === null ? '' : '<span class="badge rounded-pill bg-' + tone + '-subtle text-' + tone + '-emphasis">' + count + '</span>')
+      + (action ? '<span class="rp-act">' + action + '</span>' : '') + '</div><div class="card-body py-2">' + inner + '</div></div>';
+  }
+  function statusPill(r) {
+    var t = { requested: 'warning', handed_over: 'info', received: 'success', not_in_stock: 'danger', procure: 'primary' }[r.status] || 'secondary';
+    return '<span class="badge rounded-pill bg-' + t + '-subtle text-' + t + '-emphasis">' + esc(r.status_label) + '</span>';
+  }
+  function render(d) {
+    var tr = rowFor(d.device_id), who = '';
+    if (tr && tr.cells[1]) {
+      var c = tr.cells[1].cloneNode(true);
+      Array.prototype.forEach.call(c.querySelectorAll('form, button, .d-none'), function (x) { x.remove(); });
+      who = c.textContent.replace(/\s+/g, ' ').trim();
+    }
+    head.innerHTML = '<div class="d-flex align-items-start"><div class="me-2">'
+      + '<div class="small text-muted">' + esc(TITLE) + (who ? ' · ' + esc(who) : '') + '</div>'
+      + '<div class="d-flex flex-wrap align-items-center gap-2"><span class="fs-5 fw-bold font-monospace text-primary">' + esc(d.barcode) + '</span>'
+      + '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">' + esc(d.stage) + '</span></div>'
+      + '<div class="small">' + esc(d.model) + '</div></div>'
+      + '<button type="button" class="btn-close ms-auto" id="rpClose" aria-label="Close"></button></div>'
+      + '<div class="mt-2 d-flex flex-wrap align-items-center gap-1"><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">'
+      + '<i class="bi bi-arrow-repeat me-1"></i>' + (d.sold_at ? 'Current cycle: after sale on ' + esc(d.sold_at) : 'Current cycle: not sold yet')
+      + '</span><span class="small text-muted ms-1">Only entries from this cycle</span></div>';
+    document.getElementById('rpClose').addEventListener('click', close);
+
+    var canEdit = !!(tr && tr.querySelector('.spec-edit-btn'));
+    var h = section('bi-cpu', 'primary', 'Hardware Specification', null,
+      canEdit ? '<button type="button" class="btn btn-sm btn-outline-primary bg-white py-0 px-2 rp-hbtn" data-rp="edit-spec"><i class="bi bi-pencil-square me-1"></i>Edit</button>' : '',
+      '<div class="row g-2">' + d.spec.map(function (s) {
+        return '<div class="col-6"><div class="small text-muted">' + esc(s.k) + '</div><div class="fw-semibold">' + esc(s.v) + '</div></div>'; }).join('') + '</div>');
+
+    h += section('bi-exclamation-triangle', 'danger', 'PNA Details', d.pna.length,
+      d.pna.length ? '<button type="button" class="btn btn-sm btn-outline-danger bg-white py-0 px-2 rp-hbtn" data-rp="pna-all"><i class="bi bi-x-circle me-1"></i>Remove All PNA</button>' : '',
+      d.pna.length ? '<table class="table table-sm align-middle mb-0"><thead><tr class="small text-muted"><th>Part</th><th>Marked by</th><th>Date</th><th></th></tr></thead><tbody>'
+        + d.pna.map(function (p, i) { return '<tr><td>' + esc(p.part_name) + '</td><td>' + esc(p.by || '—') + '</td><td class="text-nowrap">' + esc(p.at) + '</td>'
+          + '<td class="text-end"><button type="button" class="rp-bin" data-rp="pna" data-i="' + i + '" title="Remove PNA"><i class="bi bi-trash3"></i></button></td></tr>'; }).join('')
+        + '</tbody></table>' : '<div class="rp-empty">No PNA parts in this cycle</div>');
+
+    var canVerify = d.requests.some(function (r) { return r.can_verify; }),
+        canRemove = d.requests.some(function (r) { return r.can_remove; });
+    h += section('bi-box-seam', 'warning', 'Parts Requested', d.requests.length,
+      (canRemove ? '<button type="button" class="btn btn-sm btn-outline-danger bg-white py-0 px-2 rp-hbtn me-1" data-rp="req-all" title="Remove every request not handed over yet"><i class="bi bi-x-circle me-1"></i>Remove All</button>' : '')
+      + (canVerify ? '<button type="button" class="btn btn-sm btn-outline-success bg-white py-0 px-2 rp-hbtn" data-rp="verify-all"><i class="bi bi-check2-circle me-1"></i>Verify All</button>' : ''),
+      d.requests.length ? '<table class="table table-sm align-middle mb-0"><thead><tr class="small text-muted"><th>Part</th><th>Qty</th><th>Status</th><th>Requested</th><th></th></tr></thead><tbody>'
+        + d.requests.map(function (r, i) { return '<tr><td>' + esc(r.part_name) + (r.type && r.type !== 'New' ? ' <span class="small text-muted">(' + esc(r.type) + ')</span>' : '') + '</td>'
+          + '<td>' + esc(r.qty) + '</td><td>' + statusPill(r) + '</td><td class="text-nowrap">' + esc(r.at) + '</td><td class="text-end">'
+          + (r.can_remove ? '<button type="button" class="rp-bin" data-rp="req" data-i="' + i + '" title="Remove this request"><i class="bi bi-trash3"></i></button>' : '')
+          + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="rp-empty">No part requests in this cycle</div>');
+
+    if (PAGE === 'rma') {
+      var r = d.return || {};
+      h += section('bi-arrow-return-left', 'info', 'Return Reason', null, '',
+        r.reason ? '<b>' + esc(r.reason) + '</b>' + (r.condition ? ' <span class="badge rounded-pill bg-info-subtle text-info-emphasis ms-1">' + esc(r.condition) + '</span>' : '')
+          + (r.complaint ? '<div class="small mt-1">' + esc(r.complaint) + '</div>' : '')
+          + '<div class="small text-muted mt-1">' + [r.invoice ? 'Sale ' + esc(r.invoice) : '', r.sale_date ? 'Sold ' + esc(r.sale_date) : '', r.return_date ? 'Returned ' + esc(r.return_date) : ''].filter(Boolean).join(' · ') + '</div>'
+          : '<div class="rp-empty">No return reason recorded</div>');
+      h += section('bi-chat-left-text', 'secondary', 'Return Notes', null, '',
+        r.notes ? '<div class="small" style="white-space:pre-wrap">' + esc(r.notes) + '</div>' + (r.by ? '<div class="small text-muted mt-1">' + esc(r.by) + '</div>' : '')
+          : '<div class="rp-empty">No return notes</div>');
+    } else {
+      var f = d.fails || [];
+      h += section('bi-x-octagon', 'danger', 'Failed Reasons', f.length, '',
+        f.length ? '<ul class="list-unstyled mb-0 small">' + f.map(function (x) {
+          return '<li class="d-flex mb-2"><span class="badge rounded-pill bg-danger-subtle text-danger-emphasis me-2 align-self-start text-nowrap">' + esc(x.stage) + '</span>'
+            + '<div><div>' + esc(x.note) + '</div><div class="text-muted">' + esc(x.by) + (x.at ? ' · ' + esc(x.at) : '') + '</div></div></li>'; }).join('') + '</ul>'
+          : '<div class="rp-empty">No failed reasons in this cycle</div>');
+    }
+    body.innerHTML = h;
+    renderFoot();
+  }
+
+  function load(id) {
+    return fetch('/repair/panel-data?device_id=' + encodeURIComponent(id) + '&page=' + encodeURIComponent(PAGE),
+                 { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { if (!r.ok) throw new Error('Could not load (' + r.status + ')'); return r.json(); })
+      .then(function (d) { if (cur && cur.id === id) { cur.data = d; render(d); } });
+  }
+  function open(id) {
+    if (cur && cur.id !== id) hideParts(true);
+    cur = { id: id, data: null };
+    document.querySelectorAll('#' + TABLE_ID + ' tr.rp-active').forEach(function (t) { t.classList.remove('rp-active'); });
+    var tr = rowFor(id); if (tr) tr.classList.add('rp-active');
+    head.innerHTML = '<div class="d-flex"><span class="text-muted small">Loading…</span><button type="button" class="btn-close ms-auto" id="rpClose"></button></div>';
+    document.getElementById('rpClose').addEventListener('click', close);
+    body.innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</div>';
+    foot.innerHTML = '';
+    panel.classList.add('open'); backdrop.classList.add('open'); panel.setAttribute('aria-hidden', 'false');
+    load(id).catch(function (e) { body.innerHTML = '<div class="alert alert-danger">' + esc(e.message) + '</div>'; });
+  }
+  function close() {
+    hideParts(true);
+    panel.classList.remove('open'); backdrop.classList.remove('open'); panel.setAttribute('aria-hidden', 'true');
+    document.querySelectorAll('#' + TABLE_ID + ' tr.rp-active').forEach(function (t) { t.classList.remove('rp-active'); });
+    cur = null;
+  }
+
+  // ── Parts Consumption slide-out ─────────────────────────────────────────
+  function openParts() {
+    if (!cur || !cur.data) return;
+    var tag = cur.data.barcode;
+    document.getElementById('rpPartsTag').textContent = tag;
+    if (frameTag !== tag) { frame.src = '/devices/' + encodeURIComponent(tag) + '?from=panel'; frameTag = tag; }
+    parts.classList.add('open'); parts.setAttribute('aria-hidden', 'false');
+  }
+  function hideParts(forget) {
+    parts.classList.remove('open'); parts.setAttribute('aria-hidden', 'true');
+    if (forget) { frameTag = null; frame.removeAttribute('src'); }
+  }
+  document.getElementById('rpPartsHide').addEventListener('click', function () { hideParts(false); });
+
+  // Something changed: refresh the panel, the table row and the parts card.
+  function refreshAll(opts) {
+    if (!cur) return;
+    var id = cur.id;
+    load(id).catch(function () {});
+    if (window.oxRefreshRow) window.oxRefreshRow(id, true);
+    if (!(opts && opts.keepFrame) && frameTag && frame.contentWindow) {
+      try { frame.contentWindow.location.reload(); } catch (e) { frame.src = frame.src; }
+    }
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'oxParts' || e.source !== frame.contentWindow) return;
+    if (e.data.kind !== 'changed') toast(e.data.kind, e.data.msg);
+    refreshAll({ keepFrame: true });
+  });
+
+  // Row refreshes made by the page itself (Pick This) also refresh the panel.
+  if (window.oxRefreshRow) {
+    var _orr = window.oxRefreshRow;
+    window.oxRefreshRow = function (id, fromPanel) {
+      return Promise.resolve(_orr(id)).then(function (r) {
+        var tr = rowFor(id);
+        if (cur && tr && cur.id === id) tr.classList.add('rp-active');
+        if (!fromPanel && cur && cur.id === id) load(id).catch(function () {});
+        else if (cur && cur.id === id && cur.data) renderFoot();
+        return r;
+      });
+    };
+  }
+
+  // ── Panel actions (same endpoints as the device page) ───────────────────
+  body.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rp]'); if (!b || !cur || !cur.data) return;
+    var d = cur.data, kind = b.getAttribute('data-rp'), i = +b.getAttribute('data-i'), tag = d.barcode, job;
+    if (kind === 'edit-spec') {      // the row's own Edit Tag Details pencil (same modal)
+      var eb = (rowFor(cur.id) || document).querySelector('.spec-edit-btn');
+      if (eb) eb.click();
+      return;
+    }
+    if (kind === 'pna') {
+      var p = d.pna[i];
+      if (!confirm('Remove PNA from ' + p.part_name + ' on ' + tag + '?')) return;
+      job = post('/devices/' + encodeURIComponent(tag) + '/pna', { part_name: p.part_name, part_category: p.part_category,
+        part_id: p.part_id, marked: '0', source: 'parts_consumption' }).then(function () { toast('success', 'PNA removed from ' + p.part_name + ' on ' + tag + '.'); });
+    } else if (kind === 'pna-all') {
+      if (!confirm('Remove PNA from all ' + d.pna.length + ' part(s) on ' + tag + '?')) return;
+      job = post('/devices/' + encodeURIComponent(tag) + '/pna/clear-all', {})
+        .then(function (r) { toast('success', 'PNA removed from ' + ((r && r.cleared) || d.pna.length) + ' part(s).'); });
+    } else if (kind === 'req') {
+      var q = d.requests[i];
+      if (!confirm('Remove the request for ' + q.part_name + '? It has not been handed over yet.')) return;
+      job = post('/repair/panel/cancel-request', { req_id: q.id }).then(function () { toast('success', 'Request for ' + q.part_name + ' removed.'); });
+    } else if (kind === 'req-all') {
+      var gone = d.requests.filter(function (r) { return r.can_remove; });
+      if (!confirm('Remove all ' + gone.length + ' part request(s) not handed over yet on ' + tag + '?')) return;
+      job = gone.reduce(function (pr, r) { return pr.then(function () { return post('/repair/panel/cancel-request', { req_id: r.id }); }); }, Promise.resolve())
+        .then(function () { toast('success', gone.length + ' part request(s) removed on ' + tag + '.'); });
+    } else if (kind === 'verify-all') {
+      var todo = d.requests.filter(function (r) { return r.can_verify; });
+      if (!confirm('Verify all ' + todo.length + ' handed-over part(s) as received on ' + tag + '?')) return;
+      job = todo.reduce(function (pr, r) { return pr.then(function () { return post('/part-requests/' + r.id + '/validate-receiving', {}); }); }, Promise.resolve())
+        .then(function () { toast('success', todo.length + ' part(s) verified on ' + tag + '.'); });
+    }
+    if (!job) return;
+    b.disabled = true;
+    job.catch(function (err) { toast('danger', 'Not done: ' + err.message); }).then(function () { refreshAll(); });
+  });
+
+  // ── Open on row click (not on its links, buttons or inputs) ─────────────
+  document.addEventListener('click', function (e) {
+    var tr = e.target.closest('#' + TABLE_ID + ' tbody tr[data-device-id]');
+    if (!tr) return;
+    if (e.target.closest('a, button, input, select, textarea, label, form, .dropdown-menu, [data-bs-toggle], [contenteditable]')) return;
+    if (window.getSelection && String(window.getSelection())) return;   // selecting text to copy
+    open(tr.getAttribute('data-device-id'));
+  });
+  // Edit Tag Details saved (its modal closes): show the new spec in the panel.
+  var specModal = document.getElementById('specEditModal');
+  if (specModal) specModal.addEventListener('hidden.bs.modal', function () {
+    if (cur) setTimeout(function () { if (cur) load(cur.id).catch(function () {}); }, 600);
+  });
+  backdrop.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || document.querySelector('.modal.show')) return;
+    if (parts.classList.contains('open')) hideParts(false); else if (cur) close();
+  });
+})();
+</script>

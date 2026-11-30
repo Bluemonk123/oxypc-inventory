@@ -34,7 +34,20 @@
         var table = tr.closest('table');
         if (window.jQuery && table && jQuery.fn.dataTable && jQuery.fn.dataTable.isDataTable(table)) {
           var dt = jQuery(table).DataTable(), row = dt.row(tr), cur = row.data();
-          var cells = Array.prototype.map.call(ntr.cells, function (c) { return c.innerHTML; });
+          // A cell with data-order / data-search is held by DataTables as an
+          // object ({display, @data-order}); keep that shape (2026-12-01) —
+          // a plain string there raised "Requested unknown parameter".
+          var cells = Array.prototype.map.call(ntr.cells, function (c, i) {
+            var old = Array.isArray(cur) ? cur[i] : null;
+            if (old && typeof old === 'object') {
+              var o = {};
+              Object.keys(old).forEach(function (k) {
+                o[k] = k.charAt(0) === '@' ? (c.getAttribute(k.slice(1)) || '') : c.innerHTML;
+              });
+              return o;
+            }
+            return c.innerHTML;
+          });
           if (!Array.isArray(cur) || cur.length !== cells.length) return false;
           row.data(cells);   // no draw(): the row stays where it is, not re-sorted away
           var vis = dt.columns().visible().toArray(), k = 0;

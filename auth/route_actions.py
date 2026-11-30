@@ -113,7 +113,8 @@ ROUTE_ACTIONS = {
     ('POST', '/repair/rma/start'): ('rma_devices', 'edit'),  # rma_start
     ('POST', '/repair/rma/ready'): ('rma_devices', 'edit'),  # rma_ready: L1/L2 Mark Complete renamed
     ('POST', '/repair/rma/bulk-part-request'): ('rma_devices', 'add'),  # rma_bulk_part_request
-    ('POST', '/repair/rma/replace'): ('rma_devices', 'edit'),  # rma_replace: customer tag to IQC, replacement tag Ready
+    ('POST', '/repair/rma/replace'): ('rma_devices', 'edit'),
+    ('POST', '/repair/panel/cancel-request'): None,  # (2026-12-01) side panel bin on a Parts Requested row: removes a not-yet-handed-over request — open to every signed-in user like raising it (/part-requests/create)  # rma_replace: customer tag to IQC, replacement tag Ready
     ('POST', '/repair/back-to-production'): (('repair_l1', 'repair_l2'), 'edit'),  # back_to_production: module by device.current_stage (l1|l2)
     ('POST', '/repair/l3l4-start'): ('repair_l3', 'edit'),  # l3l4_start: L3/L4 page; repair_l3 is the permission key (repair_l3l4 is label-only)
     ('POST', '/repair/l3l4-pick'): ('repair_l3', 'edit'),  # l3l4_pick: repair_l3 is the L3/L4 permission key
