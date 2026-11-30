@@ -490,6 +490,10 @@ def _qc_verdict(group, to_stage) -> str:
 _COSMETIC_VALUES = ("cosmetic_received", "cleaning", "putty", "dry_sanding", "masking",
                     "painting", "water_sanding", "cosmetic_completed")
 _COSMETIC_EXIT_TO = ("final_qc", "l1", "l2", "l3")
+# The hands-on Cosmetic steps (Cosmetic card Pass = moved out of one of these
+# to Cosmetic Completed / Final QC, 2026-12-01).
+_COSMETIC_WORK_STAGES = [DeviceStage.cleaning, DeviceStage.putty, DeviceStage.dry_sanding,
+                         DeviceStage.masking, DeviceStage.painting, DeviceStage.water_sanding]
 
 
 def _cosmetic_result(wo, dev_movements, now):
@@ -2062,8 +2066,13 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         # Cosmetic Completed / Final QC in the range, a tag once per day
         # (Water Sanding -> Painting is a paint fail, not counted).
         _lo, _hi = _day_range(_w_range)
+        # 2026-12-01 (Pankaj): from ANY Cosmetic work step (Cleaning ..
+        # Water Sanding), not only Water Sanding — Cleaning's "Cosmetic
+        # Complete" / "Move to Final QC" tags were never counted as Pass.
+        # Water Sanding -> Painting (paint fail) and moves out of Cosmetic
+        # Received / Completed still don't count.
         _pq = (select(StageMovement.device_id, StageMovement.moved_at)
-               .where(StageMovement.from_stage == DeviceStage.water_sanding,
+               .where(StageMovement.from_stage.in_(_COSMETIC_WORK_STAGES),
                       StageMovement.to_stage.in_([DeviceStage.cosmetic_completed, DeviceStage.final_qc]),
                       StageMovement.moved_at >= _lo, StageMovement.moved_at <= _hi))
         if _tag_ids is not None:

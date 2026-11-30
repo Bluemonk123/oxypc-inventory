@@ -90,3 +90,53 @@ async def main():
         await db.commit()
 asyncio.run(main())
 """)
+
+
+def test_cleaning_cosmetic_complete_counts_as_pass(app_client, make_user):  # noqa: F811
+    """2026-12-01 (Pankaj): Cleaning's "Cosmetic Complete" (Cleaning ->
+    Cosmetic Completed) and an old Cleaning -> Final QC move count as the
+    Cosmetic card's Pass, like a move out of Water Sanding."""
+    sfx = uuid.uuid4().hex[:6].upper()
+    tags = [f"CCL{sfx}A", f"CCL{sfx}B"]
+    _run(f"""
+import asyncio, sys, uuid
+from datetime import datetime
+sys.path.insert(0, r"{ROOT}")
+from sqlalchemy import text
+from database import AsyncSessionLocal
+from models.device import Device, DeviceStage, StageMovement
+async def main():
+    async with AsyncSessionLocal() as db:
+        lot = (await db.execute(text("select id from lots limit 1"))).scalar()
+        for tag, to in (("{tags[0]}", DeviceStage.cosmetic_completed), ("{tags[1]}", DeviceStage.final_qc)):
+            d = Device(id=uuid.uuid4(), barcode=tag, lot_id=lot, current_stage=to)
+            db.add(d); await db.flush()
+            db.add(StageMovement(device_id=d.id, from_stage=DeviceStage.cosmetic_received,
+                                 to_stage=DeviceStage.cleaning, moved_at=datetime(2026, 10, 25, 10, 0), moved_by="ccl"))
+            db.add(StageMovement(device_id=d.id, from_stage=DeviceStage.cleaning,
+                                 to_stage=to, moved_at=datetime(2026, 10, 26, 11, 0), moved_by="ccl"))
+        await db.commit()
+asyncio.run(main())
+""")
+    try:
+        u, p = make_user("admin")
+        _login(app_client, u, p)
+        import re
+        h = app_client.get(f"/workid-status?tag=CCL{sfx}&work_from=2026-10-26&work_to=2026-10-26").text
+        c = h.split('data-group="cosmetic"', 1)[1].split('data-group="final_qc"', 1)[0]
+        got = dict((k, int(v)) for v, k in re.findall(r'data-server="(\d+)">\d+</span><span class="oxt-mlabel">([^<]+)', c))
+        assert got.get("Pass") == 2, got
+    finally:
+        _run(f"""
+import asyncio, sys
+sys.path.insert(0, r"{ROOT}")
+from sqlalchemy import text
+from database import AsyncSessionLocal
+async def main():
+    async with AsyncSessionLocal() as db:
+        ids = "select id from devices where barcode like :t"
+        await db.execute(text(f"delete from stage_movements where device_id in ({{ids}})"), {{"t": "CCL{sfx}%"}})
+        await db.execute(text("delete from devices where barcode like :t"), {{"t": "CCL{sfx}%"}})
+        await db.commit()
+asyncio.run(main())
+""")

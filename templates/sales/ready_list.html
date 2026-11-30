@@ -217,7 +217,7 @@
       {# Bulk QC (2026-10-28): the ticked tags' QC reports in one zip #}
       <button {% if not can(current_user, _pm, 'export') %}hidden {% endif %}type="button" id="bulkQcBtn" class="btn btn-sm btn-outline-primary d-none" disabled
               title="Download the QC report of every ticked tag (zip)">
-        <i class="bi bi-download me-1"></i>Bulk QC (<span id="readySelCount5">0</span>)
+        <i class="bi bi-download me-1"></i>QC (<span id="readySelCount5">0</span>)
       </button>
       <button {% if _ps or not can(current_user, _pm, 'add') or not can(current_user, _pm, 'pricing_add') %}hidden {% endif %}type="button" id="multiSellBtn" class="btn btn-sm btn-outline-success d-none" disabled>
         <i class="bi bi-cart-plus me-1"></i>Multi-Sell (<span id="readySelCount2">0</span>)
@@ -226,13 +226,14 @@
          page (per-tag prices, no quantity cap). Multi-Sell above is unchanged. #}
       <button {% if _ps or not can(current_user, _pm, 'add') or not can(current_user, _pm, 'pricing_add') %}hidden {% endif %}type="button" id="newBulkSaleBtn" class="btn btn-sm btn-success d-none" disabled
               title="Open the New Tag Sale page with the selected tags">
-        <i class="bi bi-plus-circle me-1"></i>Add Bulk Sale (<span id="readySelCount4">0</span>)
+        <i class="bi bi-plus-circle me-1"></i>Bulk-Sale (<span id="readySelCount4">0</span>)
       </button>
       {# Assign to Pre-Sale (2026-10-29): queues the ticked tags for Pre-Sale
          IQC; nothing changes on this page. Shown to everyone on Ready for
          Sale (2026-10-30), not only Pre-Sale IQC roles. #}
+      {# Hidden (2026-12-01, Pankaj): Pre-Sale QC adds tags itself. #}
       {% if not _ps %}
-      <button type="button" id="assignPsiqcBtn" class="btn btn-sm btn-outline-dark d-none" disabled
+      <button hidden type="button" id="assignPsiqcBtn" class="btn btn-sm btn-outline-dark d-none" disabled
               title="Move the ticked tags to the Pre-Sale IQC queue">
         <i class="bi bi-clipboard2-check me-1"></i>Assign to Pre-Sale (<span id="readySelCount6">0</span>)
       </button>
