@@ -87,7 +87,7 @@
   <div class="col-md-6">
     <label class="form-label fw-semibold">{{ label }}</label>
     <input type="text" name="{{ num_name }}" {{ extra }} class="form-control kyc-upper" style="text-transform:uppercase"
-           value="{{ (contact[num_name] or '') if contact else '' }}" placeholder="{{ num_ph }}"{% if maxlen %} maxlength="{{ maxlen }}"{% endif %}>
+           value="{{ (mask_aadhaar(contact[num_name]) if num_name.startswith('director') else (contact[num_name] or '')) if contact else '' }}" placeholder="{{ num_ph }}"{% if maxlen %} maxlength="{{ maxlen }}"{% endif %}>
     {% if num_name == 'gstin' %}<div class="invalid-feedback" id="gstinDup"></div>{% endif %}
   </div>
   <div class="col-md-6">

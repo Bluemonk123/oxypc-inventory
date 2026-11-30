@@ -97,6 +97,8 @@ async def login(
             )
         )
         if (fail_r.scalar() or 0) >= MAX_FAILED_ATTEMPTS:
+            from services.security_alerts import account_locked   # E9 (2026-11-29)
+            await account_locked(db, user.username, request.client.host)
             return _login_error_resp(request,
                 f"Account locked — too many failed attempts. "
                 f"Try again in {LOCKOUT_MINUTES} minutes.")
@@ -108,16 +110,33 @@ async def login(
             db.add(LoginLog(user_id=user.id, action="login_failed",
                             ip_address=request.client.host))
             await db.commit()
+            from services.security_alerts import check_failed_login_spike   # E9 (2026-11-29)
+            await check_failed_login_spike(db)
         return _login_error_resp(request, "Invalid username or password")
     if not user.status:
         return _login_error_resp(request, "Account is disabled. Contact admin.")
 
+    # 2-Step Login (2026-11-29): roles switched on in Master Data → MFA must
+    # also pass an authenticator code — unless this computer is remembered.
+    from services import mfa as _mfa
+    if await _mfa.requires_mfa(db, user) and not _mfa.is_trusted(request.cookies.get(_mfa.TRUST_COOKIE), user):
+        resp = RedirectResponse(url="/auth/mfa" if user.mfa_enabled else "/auth/mfa/setup", status_code=302)
+        resp.set_cookie(_mfa.PENDING_COOKIE, _mfa.pending_token(user), httponly=True, samesite="strict",
+                        max_age=_mfa.PENDING_MINUTES * 60, secure=COOKIE_SECURE)
+        return resp
+    return await _start_session(db, request, user)
+
+
+async def _start_session(db, request, user, note=None, response=None):
+    """Issue the login session (cookies + login log) — after the password, or
+    after the password AND the 2-step code. `response` lets the MFA setup page
+    carry the cookies while it shows the backup codes."""
     token = create_access_token({"sub": user.username, "role": user.role})
 
     await db.execute(
         update(User).where(User.id == user.id).values(last_login=app_now())
     )
-    log = LoginLog(user_id=user.id, action="login", ip_address=request.client.host)
+    log = LoginLog(user_id=user.id, action="login", ip_address=request.client.host, notes=note)
     db.add(log)
     await db.commit()
 
@@ -125,7 +144,8 @@ async def login(
     # Landing page set for the role in Master Data (2026-11-15), else the old rule
     from services.landing import landing_for
     landing = await landing_for(db, getattr(user.role, "value", None) or str(user.role))
-    response = RedirectResponse(url=landing, status_code=302)
+    if response is None:
+        response = RedirectResponse(url=landing, status_code=302)
     _max_age = ACCESS_TOKEN_EXPIRE_MINUTES * 60
     _expires_epoch = int(time.time()) + _max_age
     response.set_cookie("access_token", token, httponly=True, samesite="strict",
@@ -135,7 +155,130 @@ async def login(
     # session_expires: non-httponly so JS can read it for the warning popup
     response.set_cookie("session_expires", str(_expires_epoch), httponly=False,
                         samesite="strict", max_age=_max_age, secure=COOKIE_SECURE)
+    response.delete_cookie("mfa_pending", path="/")
     return response
+
+
+# ── 2-Step Login pages (2026-11-29) ───────────────────────────────────────────
+async def _pending_user(request, db):
+    from services import mfa as _mfa
+    uname = _mfa.read_pending(request.cookies.get(_mfa.PENDING_COOKIE))
+    if not uname:
+        return None
+    u = (await db.execute(select(User).where(User.username == uname))).scalar_one_or_none()
+    return u if (u and u.status) else None
+
+
+def _mfa_page(request, mode, user, error=None, **extra):
+    tok = request.cookies.get("csrf_token") or secrets.token_hex(32)
+    resp = templates.TemplateResponse("auth_mfa.html", {
+        "request": request, "mode": mode, "full_name": user.full_name or user.username,
+        "error": error, "csrf": tok, **extra})
+    if not request.cookies.get("csrf_token"):
+        resp.set_cookie("csrf_token", tok, httponly=False, samesite="strict", secure=COOKIE_SECURE)
+    return resp
+
+
+def _csrf_ok(request, csrf_token):
+    c = request.cookies.get("csrf_token", "")
+    return bool(c and csrf_token and secrets.compare_digest(c, csrf_token))
+
+
+async def _mfa_locked(db, user) -> bool:
+    cutoff = app_now() - timedelta(minutes=LOCKOUT_MINUTES)
+    n = (await db.execute(select(func.count(LoginLog.id)).where(
+        LoginLog.user_id == user.id, LoginLog.action == "mfa_failed", LoginLog.timestamp >= cutoff))).scalar() or 0
+    return n >= MAX_FAILED_ATTEMPTS
+
+
+@router.get("/mfa", response_class=HTMLResponse)
+async def mfa_page(request: Request, db: AsyncSession = Depends(get_db)):
+    user = await _pending_user(request, db)
+    if user is None:
+        return RedirectResponse(url="/auth/login", status_code=302)
+    if not user.mfa_enabled:
+        return RedirectResponse(url="/auth/mfa/setup", status_code=302)
+    return _mfa_page(request, "verify", user)
+
+
+@router.post("/mfa")
+@limiter.limit("10/minute", key_func=ip_key_func)
+async def mfa_verify(request: Request, code: str = Form(""), remember: str = Form(""),
+                     csrf_token: str = Form(""), db: AsyncSession = Depends(get_db)):
+    from services import mfa as _mfa
+    user = await _pending_user(request, db)
+    if user is None:
+        return RedirectResponse(url="/auth/login", status_code=302)
+    if not user.mfa_enabled:
+        return RedirectResponse(url="/auth/mfa/setup", status_code=302)
+    if not _csrf_ok(request, csrf_token):
+        return _mfa_page(request, "verify", user, "The page had expired — enter the code again.")
+    if await _mfa_locked(db, user):
+        return _mfa_page(request, "verify", user,
+                         f"Too many wrong codes — try again in {LOCKOUT_MINUTES} minutes.")
+    raw = _mfa.decrypt_secret(user.mfa_secret)
+    note = None
+    if raw and _mfa.verify_totp(raw, code):
+        note = "2-step: app code"
+    elif _mfa.use_backup_code(user, code):
+        note = f"2-step: backup code ({_mfa.backup_codes_left(user)} left)"
+    if note is None:
+        db.add(LoginLog(user_id=user.id, action="mfa_failed", ip_address=request.client.host))
+        await db.commit()
+        from services.security_alerts import check_failed_login_spike   # E9
+        await check_failed_login_spike(db)
+        return _mfa_page(request, "verify", user, "That code is not right. Check the time on your phone and try again.")
+    resp = await _start_session(db, request, user, note=note)
+    if remember:
+        resp.set_cookie(_mfa.TRUST_COOKIE, _mfa.trust_token(user), httponly=True, samesite="strict",
+                        max_age=_mfa.TRUST_DAYS * 86400, secure=COOKIE_SECURE)
+    return resp
+
+
+@router.get("/mfa/setup", response_class=HTMLResponse)
+async def mfa_setup_page(request: Request, db: AsyncSession = Depends(get_db)):
+    from services import mfa as _mfa
+    user = await _pending_user(request, db)
+    if user is None:
+        return RedirectResponse(url="/auth/login", status_code=302)
+    if user.mfa_enabled:
+        return RedirectResponse(url="/auth/mfa", status_code=302)
+    raw = _mfa.decrypt_secret(user.mfa_secret) if user.mfa_secret else None
+    if not raw:   # first visit (or a secret from an old SECRET_KEY): new one
+        raw = _mfa.new_secret()
+        user.mfa_secret = _mfa.encrypt_secret(raw)
+        await db.commit()
+    return _mfa_page(request, "setup", user, qr_svg=_mfa.qr_svg(_mfa.provisioning_uri(raw, user.username)),
+                     manual_key=" ".join(raw[i:i + 4] for i in range(0, len(raw), 4)))
+
+
+@router.post("/mfa/setup")
+@limiter.limit("10/minute", key_func=ip_key_func)
+async def mfa_setup_confirm(request: Request, code: str = Form(""), csrf_token: str = Form(""),
+                            db: AsyncSession = Depends(get_db)):
+    from services import mfa as _mfa
+    from services.audit_engine import audit
+    user = await _pending_user(request, db)
+    if user is None:
+        return RedirectResponse(url="/auth/login", status_code=302)
+    if user.mfa_enabled:
+        return RedirectResponse(url="/auth/mfa", status_code=302)
+    raw = _mfa.decrypt_secret(user.mfa_secret)
+    if not _csrf_ok(request, csrf_token) or not raw or not _mfa.verify_totp(raw, code):
+        if raw:
+            return _mfa_page(request, "setup", user, "That code is not right — scan the QR again and enter the new code.",
+                             qr_svg=_mfa.qr_svg(_mfa.provisioning_uri(raw, user.username)),
+                             manual_key=" ".join(raw[i:i + 4] for i in range(0, len(raw), 4)))
+        return RedirectResponse(url="/auth/mfa/setup", status_code=302)
+    plain, hashes = _mfa.new_backup_codes()
+    user.mfa_enabled, user.mfa_backup_codes = True, hashes
+    await audit(db, user=user, action="MFA_SETUP", table_name="users", record_id=str(user.id),
+                new_value={"username": user.username}, request=request)
+    from services.landing import landing_for
+    landing = await landing_for(db, getattr(user.role, "value", None) or str(user.role))
+    page = _mfa_page(request, "codes", user, backup_codes=plain, next_url=landing)
+    page.headers["Cache-Control"] = "no-store"
+    return await _start_session(db, request, user, note="2-step: setup", response=page)
 
 
 @router.post("/logout")
@@ -153,6 +296,31 @@ async def logout(request: Request, db: AsyncSession = Depends(get_db)):
     page. A method-preserving redirect turns this into POST /auth/login, which
     rejects it and redirects again — the ERR_TOO_MANY_REDIRECTS loop.
     """
+    # End this session server-side too (Data Security Checklist E3, 2026-11-29):
+    # remember the token id until its expiry, so a copied cookie stops working.
+    # Never blocks the logout itself.
+    try:
+        import time as _t
+        from jose import jwt as _jwt
+        from config import SECRET_KEY as _SK
+        from auth.dependencies import ALGORITHM as _ALG, REVOKED_PREFIX
+        from models.settings import AppSetting
+        from sqlalchemy import delete as _delete
+        _tok = request.cookies.get("access_token")
+        if _tok:
+            _p = _jwt.decode(_tok, _SK, algorithms=[_ALG])
+            if _p.get("jti"):
+                _key = REVOKED_PREFIX + str(_p["jti"])[:40]
+                if await db.get(AppSetting, _key) is None:
+                    db.add(AppSetting(key=_key, value=str(int(_p.get("exp") or 0)),
+                                      description="Logged-out session", updated_by=_p.get("sub")))
+                # tidy: drop entries whose token has expired anyway
+                await db.execute(_delete(AppSetting).where(
+                    AppSetting.key.like(REVOKED_PREFIX + "%"),
+                    AppSetting.value < str(int(_t.time()))))
+                await db.commit()
+    except Exception:
+        await db.rollback()
     response = RedirectResponse(url="/auth/login", status_code=303)
     # session_expires was previously left behind: a stale expiry cookie makes
     # the session watcher on the next page think the session already died.
@@ -207,10 +375,11 @@ async def change_password(
             "request": request, "current_user": current_user,
             "pw_error": "New passwords do not match",
         })
-    if len(new_password) < 6:
+    from utils.password_policy import password_problem   # Data Security Checklist E4 (2026-11-29)
+    _bad = password_problem(new_password, current_user.username)
+    if _bad:
         return templates.TemplateResponse("profile.html", {
-            "request": request, "current_user": current_user,
-            "pw_error": "New password must be at least 6 characters",
+            "request": request, "current_user": current_user, "pw_error": _bad,
         })
     await db.execute(
         update(User).where(User.id == current_user.id).values(
@@ -219,6 +388,47 @@ async def change_password(
     )
     await db.commit()
     return RedirectResponse(url="/auth/profile?success=Password+changed+successfully", status_code=302)
+
+
+# ── Set own password after an admin reset (D2, 2026-11-29) ───────────────────
+# No "current password" asked: the user has just signed in with the password
+# the admin gave them. services/password_reset.py holds the flag.
+@router.get("/set-password", response_class=HTMLResponse)
+async def set_password_page(request: Request, current_user: User = Depends(get_current_user),
+                            db: AsyncSession = Depends(get_db)):
+    from services import password_reset as _pwr
+    if not await _pwr.is_pending(db, current_user.id):
+        return RedirectResponse(url="/dashboard", status_code=302)
+    return _mfa_page(request, "setpw", current_user)
+
+
+@router.post("/set-password")
+async def set_password_save(request: Request, new_password: str = Form(""), confirm_password: str = Form(""),
+                            csrf_token: str = Form(""), current_user: User = Depends(get_current_user),
+                            db: AsyncSession = Depends(get_db)):
+    from services import password_reset as _pwr
+    from utils.password_policy import password_problem
+    if not await _pwr.is_pending(db, current_user.id):
+        return RedirectResponse(url="/dashboard", status_code=302)
+    if not _csrf_ok(request, csrf_token):
+        return _mfa_page(request, "setpw", current_user, "Your session form expired. Please try again.")
+    if new_password != confirm_password:
+        return _mfa_page(request, "setpw", current_user, "The two passwords do not match.")
+    bad = password_problem(new_password, current_user.username)
+    if bad:
+        return _mfa_page(request, "setpw", current_user, bad)
+    if await verify_password_async(new_password, current_user.password_hash):
+        return _mfa_page(request, "setpw", current_user,
+                         "Choose a different password from the one the admin gave you.")
+    await db.execute(update(User).where(User.id == current_user.id).values(
+        password_hash=await hash_password_async(new_password)))
+    await _pwr.clear(db, current_user.id)
+    db.add(LoginLog(user_id=current_user.id, action="password_set", ip_address=request.client.host,
+                    notes="Own password set after admin reset"))
+    await db.commit()
+    from services.landing import landing_for
+    landing = await landing_for(db, getattr(current_user.role, "value", None) or str(current_user.role))
+    return RedirectResponse(url=landing, status_code=302)
 
 
 @router.get("/extend-session")

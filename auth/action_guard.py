@@ -76,14 +76,10 @@ def clear_role_cache(username: str | None = None) -> None:
 
 
 def _match_route(request: Request):
-    for route in request.app.router.routes:
-        try:
-            match, child = route.matches(request.scope)
-        except Exception:
-            continue
-        if match == Match.FULL:
-            return route, child.get("path_params", {})
-    return None, {}
+    # utils.route_compat: works on FastAPI 0.115 (flat app.routes) and newer
+    # FastAPI (included routers kept nested) — B8 upgrade, 2026-11-29.
+    from utils.route_compat import match_route
+    return match_route(request)
 
 
 def _wants_json(request: Request) -> bool:

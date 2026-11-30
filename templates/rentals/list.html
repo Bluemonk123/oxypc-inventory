@@ -10,13 +10,20 @@
 {% macro tip_line(label, value) %}{% if value %}<b>{{ label }}:</b> {{ value }}<br>{% endif %}{% endmacro %}
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">
-    <span class="fw-semibold"><i class="bi bi-calendar2-range me-2"></i>Rental Records</span>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <span class="fw-semibold"><i class="bi bi-calendar2-range me-2"></i>Short Term Out Records</span>
+      {# Rentals / Returnables pills (2026-11-28, Pankaj). #}
+      <ul class="nav nav-pills small">
+        <li class="nav-item"><a class="nav-link py-1 px-3 {{ 'active' if kind == 'rental' else '' }}" href="/rentals">Rentals <span class="badge bg-secondary ms-1">{{ kind_counts.rental }}</span></a></li>
+        <li class="nav-item"><a class="nav-link py-1 px-3 {{ 'active' if kind == 'returnable' else '' }}" href="/rentals?kind=returnable">Returnables <span class="badge bg-secondary ms-1">{{ kind_counts.returnable }}</span></a></li>
+      </ul>
+    </div>
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end">
       <button {% if not can(current_user, 'rentals', 'export') %}hidden {% endif %}type="button" class="btn btn-sm btn-outline-success text-nowrap" id="rentalExportBtn"
               title="Export the rows shown (current filter / search) to CSV">
         <i class="bi bi-download me-1"></i>Export (<span id="rentalExportCount">{{ rows | length }}</span>)
       </button>
-      {% if can(current_user, 'rentals', 'add') %}<a href="/rentals/new" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-plus-circle me-1"></i>Add Rental</a>{% endif %}
+      {% if can(current_user, 'rentals', 'add') %}<a href="/rentals/new{{ '?type=returnable' if kind == 'returnable' else '' }}" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-plus-circle me-1"></i>{{ 'Add Returnable' if kind == 'returnable' else 'Add Rental' }}</a>{% endif %}
     </div>
   </div>
   <div class="card-body">
@@ -24,8 +31,8 @@
     <ul class="nav nav-tabs main-tabs mb-3">
       {% for key, label, _st in tabs %}
       <li class="nav-item">
-        <a class="nav-link {{ 'active' if tab == key else '' }}" href="/rentals?tab={{ key }}">
-          {{ label }} <span class="badge {{ 'bg-warning text-dark' if key == 'payment_due' and tab_counts[key] else 'bg-secondary' }} ms-1">{{ tab_counts[key] }}</span>
+        <a class="nav-link {{ 'active' if tab == key else '' }}" href="/rentals?tab={{ key }}{{ '&kind=returnable' if kind == 'returnable' else '' }}">
+          {{ label }} <span class="badge {{ 'bg-warning text-dark' if key in ('payment_due', 'due') and tab_counts[key] else 'bg-secondary' }} ms-1">{{ tab_counts[key] }}</span>
         </a>
       </li>
       {% endfor %}
@@ -106,6 +113,7 @@
                 </button>
                 <ul class="dropdown-menu">
                   <li><a class="dropdown-item" href="/rentals/{{ r.id }}/print" target="_blank"><i class="bi bi-file-earmark-pdf me-2"></i>Summary (PDF)</a></li>
+                  {% if r.rental_type == 'returnable' %}<li><a class="dropdown-item" href="/rentals/{{ r.id }}/challan" target="_blank"><i class="bi bi-truck me-2"></i>Delivery Challan</a></li>{% endif %}
                   <li><a class="dropdown-item" href="/rentals/{{ r.id }}/tags.csv"><i class="bi bi-filetype-csv me-2"></i>Tags CSV</a></li>
                   {% for x in row.returns %}
                   {% if loop.first %}<li><hr class="dropdown-divider"></li>{% endif %}

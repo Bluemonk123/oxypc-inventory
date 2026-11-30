@@ -35,6 +35,12 @@ ROUTE_ACTIONS = {
     ('POST', '/care/api/v1/token/rotate'): None,  # rotate_token: care device-agent API
     # ===== routers/auth.py =====
     ('POST', '/auth/logout'): None,  # logout: logout
+    ('POST', '/auth/mfa'): None,  # mfa_verify: 2-Step Login code after the password
+    ('POST', '/auth/mfa/setup'): None,  # mfa_setup_confirm: first-time authenticator setup
+    ('POST', '/auth/set-password'): None,  # set_password_save: own password after an admin reset (D2)
+    ('POST', '/terms/new'): ('software_terms', 'add'),  # terms_new: add a Software Terms page (2026-11-29)
+    ('POST', '/terms/{slug}/save'): ('software_terms', 'edit'),  # terms_save: edit page text / title / public
+    ('POST', '/terms/{slug}/delete'): ('software_terms', 'delete'),  # terms_delete: remove a page (audited first)
     ('POST', '/auth/profile'): None,  # profile_update: own profile update
     ('POST', '/auth/change-password'): None,  # change_password: own password change
     # ===== routers/fieldops.py =====
@@ -188,6 +194,8 @@ ROUTE_ACTIONS = {
     ('GET', '/admin/master/export/{category}'): ('admin_master', 'export'),  # export_category_csv: Master Data category export
     ('GET', '/admin/master/template/{category}'): ('admin_master', 'export'),  # download_category_template: Master Data / Bulk Upload master template
     ('POST', '/admin/master/global-visibility/toggle'): None,  # toggle_global_visibility: admin-only master data / visibility config
+    ('POST', '/admin/master/mfa/roles'): None,  # mfa_role_toggle: admin-only — 2-Step Login per role (2026-11-29)
+    ('POST', '/admin/master/mfa/reset/{user_id}'): None,  # mfa_reset_user: admin-only — lost phone reset
     ('POST', '/admin/master/system-colors/save'): ('extra_settings', 'edit'),  # save_system_colors: Extra Settings → System Colors (2026-11-16)
     ('POST', '/admin/master/system-colors/reset'): ('extra_settings', 'edit'),
     ('POST', '/admin/master/email/settings'): None,  # save_email_settings: admin-only Email tab, writes SMTP keys to .env (2026-11-11)
@@ -339,6 +347,7 @@ ROUTE_ACTIONS = {
     # ===== routers/rentals.py =====
     ('GET', '/rentals/returns/{return_id}/receipt'): ('rentals', 'export'),  # rental_return_receipt
     ('GET', '/rentals/{rental_id}/print'): ('rentals', 'export'),  # rental_print: printable rental document
+    ('GET', '/rentals/{rental_id}/challan'): ('rentals', 'export'),  # rental_challan: Returnable's Delivery Challan
     ('GET', '/rentals/{rental_id}/tags.csv'): ('rentals', 'export'),  # rental_tags_csv
     ('POST', '/rentals/tags/details'): None,  # rental_tag_details: read-only tag lookup
     ('POST', '/rentals/tags/upload'): None,  # rental_tag_upload: parses tag list for lookup (read-only)

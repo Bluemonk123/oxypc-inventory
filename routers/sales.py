@@ -1,6 +1,7 @@
 """
 Sales Router — sale block enforcement + return re-entry to IQC + audit
 """
+import logging
 from templates_config import templates
 from urllib.parse import quote, quote_plus
 from utils.price_export import strip_price_columns as _strip_prices   # Pricing Export (2026-11-03)
@@ -79,7 +80,7 @@ async def _remember_grn_stock(db, device_ids):
         async with db.begin_nested():
             await remember_tags(db, list(device_ids))
     except Exception as e:  # noqa: BLE001
-        print(f"  [GRNStocked] could not remember tags: {e}")
+        logging.getLogger(__name__).warning(f"  [GRNStocked] could not remember tags: {e}")
 allowed = require_roles(UserRole.admin, UserRole.sales, UserRole.sales_manager, UserRole.telecaller)
 # Opened to every role (2026-09-03) — was require_roles(admin, sales,
 # sales_manager, telecaller), same as `allowed` above. Reused by the page
@@ -192,8 +193,8 @@ def _avail_passes(device, availability: str) -> bool:
 
 def location_zone_options() -> list:
     """Ready for Sale Location filter (2026-11-13): zone names + No Location."""
-    from models.location import ZONE_LABELS
-    return list(ZONE_LABELS.values()) + ["No Location"]
+    from models.location import ZONE_PICK_LABELS   # retired zones left out (2026-11-28)
+    return list(ZONE_PICK_LABELS.values()) + ["No Location"]
 
 
 def _location_clause(location: str):
@@ -1630,6 +1631,28 @@ def _sale_back(value) -> str | None:
     return v if v in _SALE_BACK_PAGES else None
 
 
+async def _billing_companies(db, user):
+    """Billing From on New Sale / New Tag Sale (2026-11-28, Pankaj): the active
+    companies of the seller's entities (all active ones if none match), and the
+    default — the company of the user's Primary entity."""
+    rows = (await db.execute(
+        select(Company).where(Company.is_active == True).order_by(Company.created_at)
+    )).scalars().all()
+    ents = [e.strip().lower() for e in _user_entities(user)]
+    mine = [c for c in rows if (c.company_entity or "").strip().lower() in ents]
+    rows = mine or list(rows)
+    default = None
+    for e in ents:   # Primary entity first, then the Additional ones
+        default = next((c for c in rows if (c.company_entity or "").strip().lower() == e), None)
+        if default:
+            break
+    default = default or (rows[0] if rows else None)
+    return ([{"id": str(c.id), "name": c.company_name, "entity": c.company_entity or "",
+              "gstin": c.company_gstin or "", "address": c.company_address or "",
+              "state": c.company_state or "", "email": c.company_email or ""} for c in rows],
+            str(default.id) if default else "")
+
+
 async def _sale_new_response(request: Request, barcode: str, barcodes: str, qty: int,
                              embed: int, db: AsyncSession, current_user: User,
                              template: str = "sales/new.html", block: dict | None = None,
@@ -1692,6 +1715,7 @@ async def _sale_new_response(request: Request, barcode: str, barcodes: str, qty:
                 approved_qty = appr.qty_requested
             stock_price = _unit_stock_price(device, lot)
     next_num = await _next_sale_number(db)
+    _bc, _bd = await _billing_companies(db, current_user)
     from utils.sales_person import sales_person_options, sales_person_user_options, internal_buyer_options
     return templates.TemplateResponse(template, {
         "request": request, "device": device, "lot": lot,
@@ -1704,6 +1728,7 @@ async def _sale_new_response(request: Request, barcode: str, barcodes: str, qty:
         "prefill_qty": prefill_qty, "multi_count": multi_count,
         "embed": bool(embed), "today": app_today().isoformat(),
         "block": block, "back_url": _sale_back(back),
+        "billing_companies": _bc, "billing_default": _bd,
     } | ({"error": error} if error else {}))
 
 
@@ -1835,6 +1860,7 @@ async def create_sale(
     warranty_type: str = Form("none"),
     sale_date: str = Form(""),
     block_record_id: str = Form(""),
+    billing_company_id: str = Form(""),
     back: str = Form(""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(allowed),
@@ -1857,6 +1883,7 @@ async def create_sale(
                  if block_rec else None)
 
     async def _fail(message: str, device=None, lot=None, status: int = 400):
+        _bc, _bd = await _billing_companies(db, current_user)
         if xhr:
             return JSONResponse({"ok": False, "error": message}, status_code=status)
         if block_ctx:
@@ -1875,6 +1902,7 @@ async def create_sale(
             # thousands of tags would be a punishing way to report "no price".
             "prefill_barcode": (barcode or None) if sale_page == "tag" else None,
             "back_url": _sale_back(back),
+            "billing_companies": _bc, "billing_default": billing_company_id or _bd,
         })
 
     # ── Multi-sale support: barcode field may be a comma-separated tag list ──
@@ -1959,6 +1987,14 @@ async def create_sale(
     for c in active_companies:
         company_by_entity.setdefault(c.company_entity, c)
     fallback_company = active_companies[0] if active_companies else None
+    # Billing From (2026-11-28, Pankaj): the company picked on the form bills
+    # every tag of this sale. Tags of another entity are refused below.
+    # Callers that send no Billing From keep the per-tag-entity company.
+    billing_company = None
+    if (billing_company_id or "").strip():
+        billing_company = next((c for c in active_companies if str(c.id) == billing_company_id.strip()), None)
+        if billing_company is None:
+            return await _fail("Billing From company not found or inactive — pick another one.")
 
     def _company_snapshot_fields(company):
         if not company:
@@ -2006,6 +2042,11 @@ async def create_sale(
                 f"Incorrect entity — tag {d.barcode} belongs to '{dev_entity or 'no entity'}'"
                 + (f", your {'entities are' if len(_ents) > 1 else 'entity is'} '{user_entity}'." if user_entity
                    else "; your user profile has no entity set, so you can't sell tags.")))
+        _bent = (getattr(billing_company, "company_entity", None) or "").strip()
+        if _bent and dev_entity.lower() != _bent.lower():
+            raise HTTPException(status_code=403, detail=(
+                f"Tag {d.barcode} belongs to '{dev_entity or 'no entity'}' — Billing From is "
+                f"{billing_company.company_name} ({_bent}). Pick the matching Billing From."))
         if d.id in block_items:
             return  # Block hold waived for this block's own tags.
         await validate_sale_allowed(d)
@@ -2099,7 +2140,7 @@ async def create_sale(
             sold_at=sold_at,
             warranty_type=wtype, warranty_days=warranty_days_selected,
             warranty_expires_at=warranty_expires_at,
-            **_company_snapshot_fields(company_by_entity.get(device.entity, fallback_company)),
+            **_company_snapshot_fields(billing_company or company_by_entity.get(device.entity, fallback_company)),
         )
         db.add(sale)
 

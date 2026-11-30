@@ -87,7 +87,22 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode = data.copy()
     expire = datetime.utcnow() + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode["exp"] = expire
+    # Token id so Logout can end THIS session server-side (Data Security
+    # Checklist E3, 2026-11-29) — see REVOKED_PREFIX / routers/auth.py logout.
+    to_encode.setdefault("jti", __import__("uuid").uuid4().hex)
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+
+# A logged-out token is remembered as app_settings row "revoked:<jti>"
+# (value = its expiry epoch) until it would have expired anyway.
+REVOKED_PREFIX = "revoked:"
+
+
+async def is_token_revoked(db, jti) -> bool:
+    if not jti:
+        return False   # tokens issued before this change carry no id
+    from models.settings import AppSetting
+    return (await db.get(AppSetting, REVOKED_PREFIX + str(jti)[:40])) is not None
 
 
 async def get_current_user(request: Request, db: AsyncSession = Depends(get_db)) -> User:
@@ -101,11 +116,18 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
             raise HTTPException(status_code=302, headers={"Location": "/auth/login"})
     except JWTError:
         raise HTTPException(status_code=302, headers={"Location": "/auth/login"})
+    if await is_token_revoked(db, payload.get("jti")):   # logged out — the cookie copy is dead
+        raise HTTPException(status_code=302, headers={"Location": "/auth/login"})
 
     result = await db.execute(select(User).where(User.username == username))
     user = result.scalar_one_or_none()
     if not user or not user.status:
         raise HTTPException(status_code=302, headers={"Location": "/auth/login"})
+    # Password was reset by an admin -> the user sets their own before any page
+    # (Data Security Checklist D2, 2026-11-29; services/password_reset.py).
+    from services import password_reset as _pwr
+    if request.url.path not in _pwr.ALLOWED_PATHS and await _pwr.is_pending(db, user.id):
+        raise HTTPException(status_code=302, headers={"Location": _pwr.SET_PAGE})
     # Who is acting, for automatic log rows written at flush time
     # (services/repair_location.py — repair stages -> TRC Floor).
     try:

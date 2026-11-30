@@ -8,7 +8,7 @@ templates and gates them by RBAC.
 """
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, FileResponse
-from fastapi.templating import Jinja2Templates
+from templates_config import Jinja2Templates   # old + new TemplateResponse style (B8)
 
 from auth.dependencies import get_current_user, ROLE_PERMISSIONS
 from models.user import User

@@ -12,7 +12,7 @@
   <div class="col-xl-7">
     <div class="card border-0 shadow-sm mb-3">
       <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <span class="fw-semibold"><i class="bi bi-upc-scan me-2"></i>Tags <span class="text-muted small fw-normal">(Ready to Sale only)</span></span>
+        <span class="fw-semibold"><i class="bi bi-upc-scan me-2"></i>Tags <span class="text-muted small fw-normal">(any stage except On Rent / Sold)</span></span>
         <div class="d-flex gap-2">
           <input type="file" id="tagFile" accept=".csv,.txt" class="d-none">
           <button type="button" class="btn btn-sm btn-outline-primary" onclick="document.getElementById('tagFile').click()">
@@ -83,15 +83,65 @@
   {# ── Right: billing, duration, price ─────────────────────────────────── #}
   <div class="col-xl-5">
     <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-building me-2"></i>Billing Entity</div>
+      <div class="card-header bg-transparent fw-semibold d-flex align-items-center justify-content-between gap-2">
+        <span><i class="bi bi-receipt me-2"></i>Rental Terms</span>
+        {# Rentals / Returnables pills (2026-11-28, Pankaj): only the first row differs. #}
+        <ul class="nav nav-pills small" id="termTabs">
+          <li class="nav-item"><button type="button" class="nav-link active py-1 px-3" data-term="rental">Rentals</button></li>
+          <li class="nav-item"><button type="button" class="nav-link py-1 px-3" data-term="returnable">Returnables</button></li>
+        </ul>
+      </div>
       <div class="card-body">
-        <select name="billing_company_id" id="fCompany" class="form-select form-select-sm" required>
-          <option value="">— Select Billing Entity —</option>
-          {% for c in companies %}
-          <option value="{{ c.id }}">{{ c.company_name }}{% if c.company_entity %} ({{ c.company_entity }}){% endif %}</option>
-          {% endfor %}
-        </select>
-        <div id="companyCard" class="border rounded bg-light p-2 mt-2 small d-none"></div>
+        <input type="hidden" name="rental_type" id="fType" value="rental">
+        <div class="row g-2">
+          <div class="col-md-7 term-rental">
+            <label class="form-label small mb-0">Rental Duration <span class="text-danger">*</span></label>
+            <div class="input-group input-group-sm" id="durGroup">
+              <input type="number" name="duration_value" id="fDur" class="form-control" min="1" step="1" required placeholder="e.g. 6">
+              <select name="duration_unit" id="fUnit" class="form-select" style="max-width:110px">
+                {% for val, label in units %}
+                <option value="{{ val }}" {% if val == 'months' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="col-md-5 term-rental">
+            <label class="form-label small mb-0">Start Date</label>
+            <input type="date" name="start_date" id="fStart" class="form-control form-control-sm" value="{{ today }}">
+          </div>
+          <div class="col-md-4 term-returnable d-none">
+            <label class="form-label small mb-0">Returnable Duration <span class="text-danger">*</span></label>
+            <select name="duration_value" id="fRetDur" class="form-select form-select-sm" disabled>
+              <option value="5">5 Days</option>
+              <option value="10">10 Days</option>
+              <option value="15">15 Days (Max)</option>
+            </select>
+            <input type="hidden" name="duration_unit" value="days" disabled>
+          </div>
+          <div class="col-md-4 term-returnable d-none">
+            <label class="form-label small mb-0">Start Date</label>
+            <input type="date" name="start_date" id="fRetStart" class="form-control form-control-sm" value="{{ today }}" disabled>
+          </div>
+          <div class="col-md-4 term-returnable d-none">
+            <label class="form-label small mb-0">Delivery Challan</label>
+            <input type="text" name="delivery_challan" id="fDC" class="form-control form-control-sm" maxlength="50" placeholder="DC number" disabled>
+          </div>
+          <div class="col-12 mt-0"><div class="small text-muted" id="durText">&nbsp;</div></div>
+          <div class="col-md-5">
+            <label class="form-label small mb-0">Total Quantity</label>
+            <input type="text" id="fQty" class="form-control form-control-sm" value="0" readonly>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small mb-0">Total Price (₹)</label>
+            <input type="number" name="total_price" id="fPrice" class="form-control form-control-sm" min="0" step="0.01">
+            <div class="form-text mt-0">Total Min Selling Price: ₹<span id="suggested">0</span>
+              <a href="#" id="resetPrice" class="ms-1 d-none">use this</a></div>
+          </div>
+          <div class="col-12">
+            <label class="form-label small mb-0">Additional Notes</label>
+            <input type="text" name="notes" class="form-control form-control-sm">
+          </div>
+        </div>
       </div>
     </div>
 
@@ -108,62 +158,41 @@
             <label class="form-check-label" for="btIndividual">Individual</label>
           </div>
         </div>
+        {# 2 rows (2026-11-28, Pankaj): Person Name, Phone, Email / City, State, Address — all single line. #}
         <div class="row g-2">
           <div class="col-md-7 biz-only"><label class="form-label small mb-0">Company Name <span class="text-danger">*</span></label>
             <input type="text" name="customer_company" id="fCustCompany" class="form-control form-control-sm" maxlength="200"></div>
           <div class="col-md-5 biz-only"><label class="form-label small mb-0">GSTIN</label>
             <input type="text" name="customer_gstin" class="form-control form-control-sm text-uppercase" maxlength="15"></div>
-          <div class="col-md-6"><label class="form-label small mb-0">Person Name <span class="text-danger">*</span></label>
+          <div class="col-md-4"><label class="form-label small mb-0">Person Name <span class="text-danger">*</span></label>
             <input type="text" name="person_name" id="fPerson" class="form-control form-control-sm" maxlength="150" required></div>
-          <div class="col-md-6"><label class="form-label small mb-0">Phone</label>
+          <div class="col-md-4"><label class="form-label small mb-0">Phone</label>
             <input type="tel" name="phone" class="form-control form-control-sm" maxlength="20"></div>
-          <div class="col-md-12"><label class="form-label small mb-0">Email</label>
+          <div class="col-md-4"><label class="form-label small mb-0">Email</label>
             <input type="email" name="email" class="form-control form-control-sm" maxlength="150"></div>
-          <div class="col-md-6"><label class="form-label small mb-0">City</label>
+          <div class="col-md-4"><label class="form-label small mb-0">City</label>
             <input type="text" name="city" class="form-control form-control-sm" maxlength="100"></div>
-          <div class="col-md-6"><label class="form-label small mb-0">State</label>
-            <input type="text" name="state" class="form-control form-control-sm" maxlength="100"></div>
-          <div class="col-12"><label class="form-label small mb-0">Address</label>
-            <textarea name="address" rows="2" class="form-control form-control-sm"></textarea></div>
+          <div class="col-md-4"><label class="form-label small mb-0">State</label>
+            <select name="state" class="form-select form-select-sm">
+              <option value="">— Select —</option>
+              {% for st in ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'] %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+            </select></div>
+          <div class="col-md-4"><label class="form-label small mb-0">Address</label>
+            <input type="text" name="address" class="form-control form-control-sm" maxlength="500"></div>
         </div>
       </div>
     </div>
 
     <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-receipt me-2"></i>Rental Terms</div>
+      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-building me-2"></i>Billing From</div>
       <div class="card-body">
-        <div class="row g-2">
-          <div class="col-md-7">
-            <label class="form-label small mb-0">Rental Duration <span class="text-danger">*</span></label>
-            <div class="input-group input-group-sm" id="durGroup">
-              <input type="number" name="duration_value" id="fDur" class="form-control" min="1" step="1" required placeholder="e.g. 6">
-              <select name="duration_unit" id="fUnit" class="form-select" style="max-width:110px">
-                {% for val, label in units %}
-                <option value="{{ val }}" {% if val == 'months' %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
-            </div>
-          </div>
-          <div class="col-md-5">
-            <label class="form-label small mb-0">Start Date</label>
-            <input type="date" name="start_date" id="fStart" class="form-control form-control-sm" value="{{ today }}">
-          </div>
-          <div class="col-12"><div class="small text-muted" id="durText">&nbsp;</div></div>
-          <div class="col-md-5">
-            <label class="form-label small mb-0">Total Quantity</label>
-            <input type="text" id="fQty" class="form-control form-control-sm" value="0" readonly>
-          </div>
-          <div class="col-md-7">
-            <label class="form-label small mb-0">Total Price (₹)</label>
-            <input type="number" name="total_price" id="fPrice" class="form-control form-control-sm" min="0" step="0.01">
-            <div class="form-text mt-0">Total Min Selling Price: ₹<span id="suggested">0</span>
-              <a href="#" id="resetPrice" class="ms-1 d-none">use this</a></div>
-          </div>
-          <div class="col-12">
-            <label class="form-label small mb-0">Additional Notes</label>
-            <textarea name="notes" rows="2" class="form-control form-control-sm"></textarea>
-          </div>
-        </div>
+        <select name="billing_company_id" id="fCompany" class="form-select form-select-sm" required>
+          <option value="">— Select Billing From —</option>
+          {% for c in companies %}
+          <option value="{{ c.id }}">{{ c.company_name }}{% if c.company_entity %} ({{ c.company_entity }}){% endif %}</option>
+          {% endfor %}
+        </select>
+        <div id="companyCard" class="border rounded bg-light p-2 mt-2 small d-none"></div>
       </div>
     </div>
 
@@ -223,9 +252,9 @@
               esc(((t.make || '') + ' ' + (t.model || '')).trim()) + (t.grade ? ' · Grade ' + esc(t.grade) : '') +
               (have ? ' — already in Selected tags' : ''), have ? 'text-muted' : 'text-success');
     } else if (list.length > 1) {
-      setHint(list.length + (list.length >= 50 ? '+' : '') + ' Ready to Sale tags match — type the full Tag Number or Serial.', 'text-warning-emphasis');
+      setHint(list.length + (list.length >= 50 ? '+' : '') + ' tags match — type the full Tag Number or Serial.', 'text-warning-emphasis');
     } else {
-      setHint('No Ready to Sale tag matches "' + esc(q) + '".', 'text-danger');
+      setHint('No rentable tag matches "' + esc(q) + '".', 'text-danger');
     }
     return t;
   }
@@ -260,8 +289,8 @@
     var body = document.getElementById('searchBody');
     var fresh = results.filter(function (t) { return !selected.has(t.barcode.toUpperCase()); });
     document.getElementById('searchInfo').textContent = results.length
-      ? results.length + ' Ready to Sale tag(s) from the file, ' + fresh.length + ' not yet added'
-      : 'No Ready to Sale tags in the file.';
+      ? results.length + ' tag(s) from the file, ' + fresh.length + ' not yet added'
+      : 'No rentable tags in the file.';
     body.innerHTML = results.map(function (t, i) {
       var added = selected.has(t.barcode.toUpperCase());
       return '<tr class="' + (added ? 'text-muted' : '') + '"><td>' +
@@ -302,8 +331,8 @@
       results = data.tags || [];
       renderResults();
       document.getElementById('searchBox').classList.toggle('d-none', !results.length);
-      var parts = ['<b>' + results.length + '</b> Ready to Sale tag(s) listed below — tick and <b>Add ticked</b>, or <b>Add all</b>.'];
-      if ((data.not_ready || []).length) parts.push('<b>' + data.not_ready.length + '</b> not in Ready to Sale: ' +
+      var parts = ['<b>' + results.length + '</b> tag(s) listed below — tick and <b>Add ticked</b>, or <b>Add all</b>.'];
+      if ((data.not_ready || []).length) parts.push('<b>' + data.not_ready.length + '</b> already On Rent / Sold: ' +
         data.not_ready.slice(0, 15).map(function (x) { return esc(x.barcode) + ' <span class="text-muted">(' + esc(x.stage) + ')</span>'; }).join(', ') +
         (data.not_ready.length > 15 ? ' …' : ''));
       if ((data.not_found || []).length) parts.push('<b>' + data.not_found.length + '</b> not found: ' +
@@ -418,9 +447,11 @@
   }
   var durTipHtml = 'Enter a duration';
   new bootstrap.Tooltip(document.getElementById('durGroup'), { html: true, placement: 'top', title: function () { return durTipHtml; } });
+  function isRet() { return document.getElementById('fType').value === 'returnable'; }
   function syncDuration() {
-    var n = parseInt(document.getElementById('fDur').value, 10), unit = document.getElementById('fUnit').value;
-    var s = document.getElementById('fStart').value, text = ' ', tip = 'Enter a duration';
+    var n = parseInt(document.getElementById(isRet() ? 'fRetDur' : 'fDur').value, 10);
+    var unit = isRet() ? 'days' : document.getElementById('fUnit').value;
+    var s = document.getElementById(isRet() ? 'fRetStart' : 'fStart').value, text = ' ', tip = 'Enter a duration';
     if (n > 0 && s) {
       var p = s.split('-'), start = new Date(+p[0], +p[1] - 1, +p[2]);
       var end = endDate(start, n, unit);
@@ -428,18 +459,39 @@
       text = 'Start ' + fmt(start) + ' → End ' + fmt(end);
     }
     document.getElementById('durText').textContent = text;
+    document.getElementById('durText').parentNode.classList.toggle('d-none', !(n > 0 && s));   // no empty gap row
     durTipHtml = tip;
   }
-  ['fDur', 'fUnit', 'fStart'].forEach(function (id) {
+  // ── Rentals / Returnables pills: only the active tab's first-row fields post ──
+  document.querySelectorAll('#termTabs [data-term]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var t = btn.getAttribute('data-term');
+      document.getElementById('fType').value = t;
+      document.querySelectorAll('#termTabs [data-term]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      ['rental', 'returnable'].forEach(function (k) {
+        document.querySelectorAll('.term-' + k).forEach(function (col) {
+          col.classList.toggle('d-none', k !== t);
+          col.querySelectorAll('input, select').forEach(function (el) { el.disabled = k !== t; });
+        });
+      });
+      document.getElementById('fDur').required = t === 'rental';
+      syncDuration();
+    });
+  });
+  ['fDur', 'fUnit', 'fStart', 'fRetDur', 'fRetStart'].forEach(function (id) {
+
     document.getElementById(id).addEventListener('input', syncDuration);
     document.getElementById(id).addEventListener('change', syncDuration);
   });
   syncDuration();
 
+  // Opened from the Returnables tab (?type=returnable): start on Returnables.
+  if ({{ (rental_type == 'returnable') | tojson }}) document.querySelector('#termTabs [data-term="returnable"]').click();
+
   // ── Submit ──
   document.getElementById('rentalForm').addEventListener('submit', function (e) {
     if (!selected.size) { e.preventDefault(); alert('Add at least one tag.'); return; }
-    if (!document.getElementById('fCompany').value) { e.preventDefault(); alert('Select the Billing Entity.'); return; }
+    if (!document.getElementById('fCompany').value) { e.preventDefault(); alert('Select the Billing From company.'); return; }
     document.getElementById('fBarcodes').value = Array.from(selected.values()).map(function (t) { return t.barcode; }).join(',');
     document.getElementById('submitBtn').disabled = true;
   });

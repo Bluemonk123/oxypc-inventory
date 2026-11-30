@@ -11,7 +11,9 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from templates_config import Jinja2Templates   # old + new TemplateResponse style (B8)
+from utils.fastapi_compat import apply as _fastapi_compat
+_fastapi_compat()   # empty form text stays "" on every FastAPI version (B8)
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.exc import ProgrammingError, DataError, DBAPIError
@@ -29,7 +31,14 @@ DEBUG = os.environ.get("OXYPC_DEBUG", "0") == "1"
 if not os.path.exists(os.path.join(os.path.dirname(__file__), "config.ini")):
     write_default_config()
 
-app = FastAPI(title=APP_NAME, version="1.0.0")
+# API docs (Data Security Checklist C3, 2026-11-29): /docs, /redoc and
+# /openapi.json are off unless OXYPC_API_DOCS=1 (a ready map of every route
+# for an attacker). Set it on a dev machine when the docs are needed.
+_API_DOCS = os.environ.get("OXYPC_API_DOCS", "0").strip().lower() in ("1", "true", "yes")
+app = FastAPI(title=APP_NAME, version="1.0.0",
+              docs_url="/docs" if _API_DOCS else None,
+              redoc_url="/redoc" if _API_DOCS else None,
+              openapi_url="/openapi.json" if _API_DOCS else None)
 
 # Rate limiting — global default: 100/min per IP; login is overridden to 5/min
 app.state.limiter = limiter
@@ -116,6 +125,48 @@ async def _force_https(request: Request, call_next):
 # — see auth/action_guard.py and auth/route_actions.py.
 from auth.action_guard import action_permission_middleware as _action_perm_mw
 app.middleware("http")(_action_perm_mw)
+# Idle logout after 3 hours without activity (Data Security Checklist E3, 2026-11-29).
+# Added after the guard so it runs first: an idle session is sent to login
+# before anything else looks at the request.
+from utils.idle_session import idle_middleware as _idle_mw
+app.middleware("http")(_idle_mw)
+
+
+# ── Security headers (Data Security Checklist E1 / C9 / C1, 2026-11-29) ──────
+# Added to every response unless a route already set its own. The CSP is
+# REPORT-ONLY: browsers log what it would block (DevTools console) but block
+# nothing, so no page can break; switch to enforcing once the console is clean.
+# HSTS only on HTTPS requests and only with OXYPC_HSTS=1 — it tells browsers to
+# refuse plain HTTP for the site, so turn it on once HTTPS is final.
+_CSP_REPORT_ONLY = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+                    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
+                    "connect-src 'self' http://127.0.0.1:8765; frame-src 'self' blob: https://www.google.com https://maps.google.com; "
+                    "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+# ENFORCED part (2026-11-29, VAPT prep): rules no page relies on breaking, so
+# they are safe to enforce now — no plugins/objects, no <base> hijack, forms
+# only post to us, only our own pages may frame us. The script/style rules
+# stay report-only until the inline onclick="" handlers are moved into files.
+_CSP_ENFORCED = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+_HSTS = os.environ.get("OXYPC_HSTS", "0").strip().lower() in ("1", "true", "yes")
+_SECURITY_HEADERS = {
+    "X-Frame-Options": "SAMEORIGIN",              # our own pages may frame each other (QC report, previews)
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self)",
+    "Content-Security-Policy-Report-Only": _CSP_REPORT_ONLY,
+    "Content-Security-Policy": _CSP_ENFORCED,
+}
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    for k, v in _SECURITY_HEADERS.items():
+        if k not in resp.headers:          # a route that sets its own header keeps it
+            resp.headers[k] = v
+    if _HSTS and request.url.scheme == "https":
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=15552000")
+    return resp
 
 
 @app.middleware("http")
@@ -184,7 +235,9 @@ async def favicon():
 # Uploads directory — CRM file attachments (product records, etc.)
 _uploads_dir = os.path.join(BASE_DIR, "uploads")
 os.makedirs(os.path.join(_uploads_dir, "crm"), exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=_uploads_dir), name="uploads")
+# Login required for every uploaded file (KYC documents etc.) — 2026-11-29
+from utils.protected_uploads import ProtectedUploads
+app.mount("/uploads", ProtectedUploads(directory=_uploads_dir), name="uploads")
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 # Import and include all routers
@@ -376,6 +429,8 @@ app.include_router(crm_assign_leads_router)
 app.include_router(assign_dealer_leads_router)
 app.include_router(tickets_router)
 app.include_router(ticket_board_router)
+from routers.software_terms import router as software_terms_router   # Software Terms (2026-11-29)
+app.include_router(software_terms_router)
 app.include_router(settings_router)
 app.include_router(trash_router)
 app.include_router(notifications_router)
@@ -574,6 +629,10 @@ async def startup_event():
     print(f"\n{'='*50}")
     print(f"  {APP_NAME} starting...")
     print(f"{'='*50}")
+    # Data Security Checklist (2026-11-29): say so when a secret is a built-in default.
+    from config import SECURITY_WARNINGS
+    for _w in SECURITY_WARNINGS:
+        logging.getLogger("oxypc.security").warning("[Security] %s", _w)
 
     # ── Reliance FieldOps (standalone app at /fieldops) ───────────────────────
     # Its own database and accounts. Failures here must never stop OxyPC from
@@ -715,6 +774,9 @@ async def startup_event():
         async with _ASL3() as _sess3:
             await load_sidebar_labels_to_cache(_sess3)
         print("  [SidebarConfig] Custom label cache loaded")
+        from services.software_terms import load_pages as _ltp
+        async with _ASL3() as _sess3:
+            await _ltp(_sess3)
         from services.sidebar_layout import load_alignment_to_cache
         async with _ASL3() as _sess3:
             await load_alignment_to_cache(_sess3)
@@ -962,6 +1024,9 @@ async def startup_event():
                 from routers.sidebar_config import load_sidebar_labels_to_cache as _sc
                 async with _ASL_periodic() as _sess:
                     await _sc(_sess)
+                from services.software_terms import load_pages as _ltp
+                async with _ASL_periodic() as _sess:
+                    await _ltp(_sess)
                 from routers.landing_pages import load_page_titles_to_cache as _pt
                 async with _ASL_periodic() as _sess:
                     await _pt(_sess)
@@ -1547,5 +1612,6 @@ if __name__ == "__main__":
         # the real client scheme. Without this the HTTPS-redirect middleware loops.
         proxy_headers=True,
         forwarded_allow_ips="*",
+        server_header=False,   # don't advertise uvicorn (Data Security Checklist E2)
     )
 

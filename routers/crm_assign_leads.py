@@ -403,7 +403,11 @@ async def import_leads(
     if not group:
         return JSONResponse({"error": "Group not found"}, status_code=404)
 
-    content = await file.read()
+    from utils.uploads import read_upload, UploadRejected, CSV_EXTS, MB   # Data Security Checklist A6
+    try:
+        content = await read_upload(file, max_bytes=5 * MB, allowed_exts=CSV_EXTS, label="Leads file")
+    except UploadRejected as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
     try:
         text = content.decode("utf-8-sig")
     except Exception:

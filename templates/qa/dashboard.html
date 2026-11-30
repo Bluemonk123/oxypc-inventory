@@ -156,7 +156,7 @@
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-transparent fw-semibold small text-uppercase d-flex justify-content-between">
         <span><i class="bi bi-rocket me-2"></i>Releases{% if recent_releases %} <span class="badge bg-light text-secondary border fw-normal">{{ recent_releases|length }}</span>{% endif %}</span>
-        <a href="/qa/releases" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:.75rem">All Releases</a>
+        <a href="/qa/releases" class="btn btn-xs btn-outline-secondary">All Releases</a>
       </div>
       {# All releases (2026-11-04): the list fills the card's height (set by the
          SRS card beside it) and scrolls inside it; header row stays visible. #}
@@ -182,7 +182,7 @@
                 {{ rel.planned_date.strftime('%d %b %Y') if rel.planned_date else '—' }}
               </td>
               <td>
-                <a href="/qa/releases" class="btn btn-xs btn-outline-secondary py-0 px-1" style="font-size:.7rem">
+                <a href="/qa/releases" class="btn btn-xs btn-outline-secondary">
                   <i class="bi bi-pencil"></i>
                 </a>
               </td>

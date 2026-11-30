@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rental {{ r.rental_number }} — OxyPC Inventory</title>
+  <title>{{ "Delivery Challan" if challan else "Rental" }} {{ r.rental_number }} — OxyPC Inventory</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #222; background: #fff; padding: 28px 36px; }
@@ -54,7 +54,9 @@
       </div>
     </div>
     <div class="doc-title">
-      <h2>RENTAL SUMMARY</h2>
+      {# Delivery Challan for a Returnable (2026-11-28): no prices / GST. #}
+      <h2>{{ 'DELIVERY CHALLAN' if challan else ('RETURNABLE SUMMARY' if r.rental_type == 'returnable' else 'RENTAL SUMMARY') }}</h2>
+      {% if challan and r.delivery_challan %}<div class="num">DC No: {{ r.delivery_challan }}</div>{% endif %}
       <div class="num">{{ r.rental_number }}</div>
       <div class="muted" style="font-size:9pt">Date: {{ r.created_at | ist_date }}</div>
       <div class="status">{{ statuses.get(r.status, r.status) }}</div>
@@ -76,7 +78,7 @@
       </p>
     </div>
     <div class="meta-block">
-      <h4>Rental Terms</h4>
+      <h4>{{ 'Returnable Terms' if r.rental_type == 'returnable' else 'Rental Terms' }}</h4>
       <p>
         Duration: <strong>{{ duration }}</strong><br>
         Start Date: {{ r.start_date.strftime('%d-%m-%Y') }}<br>
@@ -99,12 +101,30 @@
     </tbody>
   </table>
 
+  {% if challan %}
+  <div class="totals"><table>
+    <tr class="grand"><td>Total Quantity</td><td class="r">{{ r.total_quantity }}</td></tr>
+  </table></div>
+  <div class="notes"><strong>Returnable goods</strong> — sent on loan, not for sale. To be returned by
+    {{ r.end_date.strftime('%d-%m-%Y') }}.</div>
+  {% else %}
   <div class="totals">
     <table>
       <tr><td>Total Quantity</td><td class="r">{{ r.total_quantity }}</td></tr>
-      <tr class="grand"><td>Total Rental Price</td><td class="r">₹{{ r.total_price | inr(2) }}</td></tr>
+      {# GST split (2026-11-28): same state → CGST + SGST, else IGST; price is GST-inclusive. #}
+      {% if gst %}
+      <tr><td>Taxable Value</td><td class="r">₹{{ gst.taxable | inr(2) }}</td></tr>
+      {% if gst.intra_state %}
+      <tr><td>CGST @ {{ gst.cgst_rate }}%</td><td class="r">₹{{ gst.cgst | inr(2) }}</td></tr>
+      <tr><td>SGST @ {{ gst.sgst_rate }}%</td><td class="r">₹{{ gst.sgst | inr(2) }}</td></tr>
+      {% else %}
+      <tr><td>IGST @ {{ gst.igst_rate }}%</td><td class="r">₹{{ gst.igst | inr(2) }}</td></tr>
+      {% endif %}
+      {% endif %}
+      <tr class="grand"><td>Total Rental Price{% if gst %} (incl. GST){% endif %}</td><td class="r">₹{{ r.total_price | inr(2) }}</td></tr>
     </table>
   </div>
+  {% endif %}
 
   {% if r.notes %}<div class="notes"><strong>Notes:</strong> {{ r.notes }}</div>{% endif %}
 

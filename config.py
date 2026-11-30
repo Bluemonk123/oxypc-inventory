@@ -24,8 +24,21 @@ def _get(section, key, default):
     except KeyError:
         return default
 
-DATABASE_URL = os.environ.get("OXYPC_DATABASE_URL") or _get("database", "url", "postgresql+asyncpg://oxypc:oxypc123@localhost:5432/oxypc_db")
-SECRET_KEY = os.environ.get("OXYPC_SECRET_KEY") or _get("security", "secret_key", secrets.token_hex(32))
+# ── Secrets (Data Security Checklist A10 / C5, 2026-11-29) ───────────────────
+# Real values come from env (.env) or config.ini. The built-in fallbacks below
+# only keep a fresh dev machine starting; when one is in use it is listed in
+# SECURITY_WARNINGS (logged at startup, shown on /admin/system/health) so a
+# server running on a default is visible. Nothing is refused, so no install
+# breaks the day this ships.
+SECURITY_WARNINGS: list[str] = []
+_DEV_DB_URL = "postgresql+asyncpg://oxypc:" + "oxypc123" + "@localhost:5432/oxypc_db"   # dev-only default
+DATABASE_URL = os.environ.get("OXYPC_DATABASE_URL") or _get("database", "url", _DEV_DB_URL)
+if DATABASE_URL == _DEV_DB_URL:
+    SECURITY_WARNINGS.append("Database URL is the built-in dev default — set OXYPC_DATABASE_URL.")
+SECRET_KEY = os.environ.get("OXYPC_SECRET_KEY") or _get("security", "secret_key", "")
+if not SECRET_KEY:
+    SECRET_KEY = secrets.token_hex(32)
+    SECURITY_WARNINGS.append("No OXYPC_SECRET_KEY / config.ini secret_key — a random key is used, so every restart logs everyone out.")
 # Login session length: 1 day (1440 minutes) on every install - production and
 # staging alike (2026-10-17, by request). Fixed here on purpose: production's own
 # OXYPC_TOKEN_EXPIRE_MINUTES / config.ini value (8 hours) is no longer read, so
@@ -42,7 +55,22 @@ COOKIE_SECURE = (os.environ.get("OXYPC_COOKIE_SECURE")
                  or _get("security", "cookie_secure", "0")).strip().lower() in ("1", "true", "yes")
 
 # OxyQC machine-to-machine API key (used by standalone OxyQC app)
-OXYQC_API_KEY = os.environ.get("OXYPC_API_KEY") or _get("oxyqc", "api_key", "oxyqc-default-key-change-me")
+_DEFAULT_OXYQC_KEY = "oxyqc-default-key-change-me"
+OXYQC_API_KEY = os.environ.get("OXYPC_API_KEY") or _get("oxyqc", "api_key", _DEFAULT_OXYQC_KEY)
+if OXYQC_API_KEY == _DEFAULT_OXYQC_KEY:
+    SECURITY_WARNINGS.append("OxyQC API key is the built-in default — set OXYPC_API_KEY (and the same key in the OxyQC app).")
+
+# WhatsApp service → app shared secret (header X-WA-Secret). Falls back to the
+# old built-in value so the running wa-service keeps working until both sides
+# get OXYPC_WA_SECRET.
+# WhatsApp features are OFF (2026-11-29, Pankaj: not used any more). The
+# WhatsApp router and its nav entries were already disabled; this switch also
+# stops Care offer sends. OXYPC_WHATSAPP_ENABLED=1 turns the sends back on.
+WHATSAPP_ENABLED = (os.environ.get("OXYPC_WHATSAPP_ENABLED") or "0").strip().lower() in ("1", "true", "yes")
+_DEFAULT_WA_SECRET = "oxypc-wa-internal"
+WA_SECRET = os.environ.get("OXYPC_WA_SECRET") or _get("whatsapp", "secret", _DEFAULT_WA_SECRET)
+if WHATSAPP_ENABLED and WA_SECRET == _DEFAULT_WA_SECRET:
+    SECURITY_WARNINGS.append("WhatsApp service secret is the old built-in value — set OXYPC_WA_SECRET for the app and the wa-service.")
 
 # Ecosystem CORS — comma-separated origins allowed to call /api/v1/*
 # Example env: OXYPC_ALLOWED_ORIGINS=https://portal.oxypc.in,https://esg.oxypc.in

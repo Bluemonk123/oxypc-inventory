@@ -1,3 +1,4 @@
+import logging
 from templates_config import templates
 from utils.price_export import strip_price_columns as _strip_prices   # Pricing Export (2026-11-03)
 import csv
@@ -37,7 +38,7 @@ async def _remember_grn_stock(db, device_ids):
         async with db.begin_nested():
             await remember_tags(db, list(device_ids))
     except Exception as e:  # noqa: BLE001
-        print(f"  [GRNStocked] could not remember tags: {e}")
+        logging.getLogger(__name__).warning(f"  [GRNStocked] could not remember tags: {e}")
 
 
 def _keep_after_rollback(db, obj):
@@ -66,7 +67,7 @@ def _keep_after_rollback(db, obj):
     normally off the now-healthy session instead of crashing. The actual
     /iqc/new bug was unrelated to this ordering: an unguarded
     `current_user.username` read inside _iqc_form_boundary's own diagnostic
-    print(), before rollback ever ran — see that function.
+    logging.getLogger(__name__).warning(), before rollback ever ran — see that function.
     """
     try:
         db.expunge(obj)
@@ -116,11 +117,10 @@ def _iqc_form_boundary(fn):
                 username_for_log = current_user.username if current_user is not None else "?"
             except Exception:
                 username_for_log = "?"
-            print(f"\n{'='*60}\nIQC ENTRY FAILED for "
+            logging.getLogger(__name__).warning(f"\n{'='*60}\nIQC ENTRY FAILED for "
                   f"{username_for_log} "
                   f"barcode={kwargs.get('barcode', '?')!r}\n"
-                  f"{type(exc).__name__}: {exc}\n{_tb.format_exc()}{'='*60}",
-                  flush=True)
+                  f"{type(exc).__name__}: {exc}\n{_tb.format_exc()}{'='*60}")
             lots = []
             if db is not None:
                 try:

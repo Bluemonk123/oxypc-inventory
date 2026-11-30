@@ -17,6 +17,8 @@ class ZoneType(str, enum.Enum):
     dispatch        = "dispatch"
     warehouse       = "warehouse"
     holding         = "holding"
+    rental          = "rental"       # tags out on rent (2026-11-28, Pankaj, approved)
+    returnable      = "returnable"   # tags out on a Delivery Challan (2026-11-28)
 
 
 ZONE_LABELS = {
@@ -28,7 +30,16 @@ ZONE_LABELS = {
     ZoneType.dispatch:     "Dispatch Area",
     ZoneType.warehouse:    "Plant-Floor",   # was "Warehouse"; renamed 2026-10-22 (only PLANT-FLOOR uses it). Stored value unchanged.
     ZoneType.holding:      "TRC Store",
+    ZoneType.rental:       "Rental",
+    ZoneType.returnable:   "Returnable",
 }
+
+# Retired zones (2026-11-28, Pankaj): no longer offered in any zone list or
+# filter. Kept in the enum and ZONE_LABELS so an old location / log still
+# shows its name (Postgres can't drop an enum value in place).
+RETIRED_ZONES = {ZoneType.ground_floor, ZoneType.first_floor, ZoneType.second_floor, ZoneType.dispatch}
+# Zone names for pick lists / filters — every zone except the retired ones.
+ZONE_PICK_LABELS = {z: l for z, l in ZONE_LABELS.items() if z not in RETIRED_ZONES}
 
 
 class UnitType(str, enum.Enum):

@@ -110,6 +110,11 @@ class User(Base):
     # names (they never contain a comma), NOT including the primary `entity`
     # above. Read through all_entities. Added by db_validator at startup.
     entities = Column(Text, nullable=True)
+    # MFA / 2-Step Login (2026-11-29, Pankaj, approved): authenticator-app
+    # codes for roles switched on in Master Data → MFA (2-Step Login).
+    mfa_secret = Column(String(255), nullable=True)        # TOTP secret, encrypted (services/mfa.py)
+    mfa_enabled = Column(Boolean, nullable=True, default=False)   # setup finished
+    mfa_backup_codes = Column(Text, nullable=True)          # JSON list of salted SHA-256 hashes, one-time
 
     login_logs = relationship("LoginLog", back_populates="user", lazy="select")
 

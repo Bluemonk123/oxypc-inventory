@@ -271,6 +271,9 @@ async def send_offer_whatsapp(phone: str, message: str, staff_username: str) -> 
     _wa() helper — deliberately not importing from a router module, so this
     stays callable from care_service without a routers->routers dependency.
     Returns (status_code, response_dict)."""
+    from config import WHATSAPP_ENABLED
+    if not WHATSAPP_ENABLED:   # WhatsApp features off (2026-11-29)
+        return 0, {"error": "WhatsApp is turned off"}
     try:
         async with httpx.AsyncClient(timeout=WA_TIMEOUT) as c:
             r = await c.post(f"{WA_SERVICE_URL}/send", json={

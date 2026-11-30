@@ -1,3 +1,4 @@
+import logging
 from utils.price_export import blank_prices as _blank_prices   # Pricing View (2026-11-03)
 """
 Device Management — Search, Detail, Edit
@@ -25,7 +26,7 @@ from models.lot import Lot
 from models.repair import RepairJob, RepairStatus
 from models.qc import QCCheck
 from models.spare_parts import SparePartConsumption, SparePart
-from models.location import DeviceLocationLog, StorageLocation, LocationAction, UNIT_TYPE_LABELS, ZONE_LABELS, ZoneType
+from models.location import DeviceLocationLog, StorageLocation, LocationAction, UNIT_TYPE_LABELS, ZONE_LABELS, ZONE_PICK_LABELS, ZoneType
 from routers.inventory_location import _zone_dropdown_options
 from models.iqc_inspection import IQCInspection
 from models.part_request import PartRequest
@@ -1172,7 +1173,7 @@ async def device_search(
         "lot_summary": lot_summary,
         "ms_make_options": ms_make_options,
         # Model Summary Location filter (2026-11-16): zones + No Location
-        "ms_loc_options": list(ZONE_LABELS.values()) + ["No Location"],
+        "ms_loc_options": list(ZONE_PICK_LABELS.values()) + ["No Location"],   # retired zones left out (2026-11-28)
         "ms_dtype_options": ms_dtype_options,
         "entity_counts": entity_counts,
     })
@@ -1765,9 +1766,14 @@ _EXPORT_HEADER = [
     "L3/L4 Scrap Reason", "L3/L4 Scrap Notes", "Final QC Fail Reason", "Final QC Fail Notes",
     "Pre-Sale QC Fail Reason", "Pre-Sale QC Fail Notes",
     "Location ID", "Bin Location", "Zone", "Notes", "Created", "Updated", "Stage History",
+    # Rentals / Returnables (2026-11-28, Pankaj): the tag's latest (not
+    # cancelled) rental and returnable — start date and duration.
+    "Rental Date", "Rental Duration", "Returnable Date", "Returnable Duration",
 ] + [c for name, _s in _AGE_GROUPS for c in (f"{name} (Date)", f"{name} (Ageing)")]
+# Filled by name after the positional row is built (not in _ROW_ORDER).
+_RENTAL_COLS = ("Rental Date", "Rental Duration", "Returnable Date", "Returnable Duration")
 assert len(set(_ROW_ORDER)) == len(_ROW_ORDER), "duplicate name in _ROW_ORDER"
-assert set(_EXPORT_HEADER) <= set(_ROW_ORDER), set(_EXPORT_HEADER) - set(_ROW_ORDER)
+assert set(_EXPORT_HEADER) <= set(_ROW_ORDER) | set(_RENTAL_COLS), set(_EXPORT_HEADER) - set(_ROW_ORDER)
 
 # Excel header colours (2026-11-18, Pankaj's sheet): (fill, font colour).
 _HDR_DARK_BLUE = ("17375E", "FFFFFF")     # Barcode … Serial No
@@ -2023,6 +2029,20 @@ async def _export_rows(db: AsyncSession, rows, hide=()) -> Response:
             fail_cols.setdefault(did, {}).update({f"{kind} Reason": reason, f"{kind} Notes": notes})
     _mark("fails")
 
+    # Rental / Returnable columns (2026-11-28): latest non-cancelled record of each type per tag.
+    from models.rental import RentalItem as _RI, RentalRecord as _RR
+    from routers.rentals import _duration_text as _rent_dur
+    rental_cols = {}
+    _dev_ids = [d.id for d, _l in rows]
+    for i in range(0, len(_dev_ids), 5000):
+        for did, rr in (await db.execute(
+                select(_RI.device_id, _RR).join(_RR, _RR.id == _RI.rental_id)
+                .where(_RI.device_id.in_(_dev_ids[i:i + 5000]), _RR.status != "cancelled")
+                .order_by(_RR.created_at))).all():
+            k = "Returnable" if rr.rental_type == "returnable" else "Rental"
+            rental_cols.setdefault(did, {}).update({f"{k} Date": rr.start_date, f"{k} Duration": _rent_dur(rr)})
+    _mark("rentals")
+
     # GRN Date column (2026-11-26, after GRN): the GRN record's own GRN Date
     # for the tag's current GRN number; blank when that GRN has none.
     from models.grn_import import GRNImport as _GRNImport
@@ -2157,6 +2177,7 @@ async def _export_rows(db: AsyncSession, rows, hide=()) -> Response:
             f"expected {len(_ROW_ORDER)} — column mapping is out of sync with _ROW_ORDER."
         )
         vals = dict(zip(_ROW_ORDER, row))   # by name, then written in file order
+        vals.update({c: "" for c in _RENTAL_COLS} | rental_cols.get(device.id, {}))
         out_rows.append([_norm(i, _xl(vals[h])) for i, h in enumerate(cols)])
         n_rows += 1
     _mark("rows")
@@ -2223,6 +2244,8 @@ async def export_devices(
     rows = (await db.execute(query)).all()
     from utils.price_export import can_export_prices
     resp = await _export_rows(db, rows, hide=() if can_export_prices(current_user, "devices") else ["Device Price"])   # Pricing Export (2026-11-03)
+    from services.security_alerts import large_export   # E9: admins told about big full exports (2026-11-29)
+    await large_export(db, current_user.username, "the All Inventory export", len(rows))
     resp.headers["Server-Timing"] = (f"total;dur={(_time.perf_counter() - t0) * 1000:.0f}, "
                                      + resp.headers.get("Server-Timing", ""))
     return resp
@@ -2656,11 +2679,10 @@ def _device_edit_boundary(fn):
                 username_for_log = current_user.username if current_user is not None else "?"
             except Exception:
                 username_for_log = "?"
-            print(f"\n{'='*60}\nDEVICE EDIT FAILED for "
+            logging.getLogger(__name__).warning(f"\n{'='*60}\nDEVICE EDIT FAILED for "
                   f"{username_for_log} barcode={barcode!r}\n"
                   f"form={form_snapshot!r}\n"
-                  f"{type(exc).__name__}: {exc}\n{_tb.format_exc()}{'='*60}",
-                  flush=True)
+                  f"{type(exc).__name__}: {exc}\n{_tb.format_exc()}{'='*60}")
             if db is not None:
                 # Expunge BEFORE rollback (see routers/iqc.py's
                 # _keep_after_rollback docstring for the full story — briefly

@@ -97,17 +97,42 @@ def _parse_locations(form) -> list[dict]:
     return locations
 
 
+KYC_MAX_MB = 10   # Data Security Checklist A6 (2026-11-29)
+
+
+async def _kyc_upload_problem(*uploads) -> str | None:
+    """Type and size check for KYC documents, done before anything is saved:
+    PDF or image only, 10 MB each. Returns the message to show, or None."""
+    from utils.uploads import DOC_EXTS, MB
+    for up in uploads:
+        if not up or not getattr(up, "filename", ""):
+            continue
+        ext = os.path.splitext(up.filename)[1].lower()
+        if ext not in DOC_EXTS:
+            return f"'{up.filename}' is not allowed — upload PDF, JPG, PNG, WEBP or HEIC."
+        size = getattr(up, "size", None)
+        if size is None:
+            data = await up.read()
+            size = len(data)
+            await up.seek(0)
+        if size > KYC_MAX_MB * MB:
+            return f"'{up.filename}' is larger than {KYC_MAX_MB} MB."
+    return None
+
+
 async def _save_kyc_upload(upload: UploadFile):
     """Save a KYC document under uploads/crm/ with a UUID-hex safe name,
-    same pattern as CRM Sourcing's document uploads."""
+    same pattern as CRM Sourcing's document uploads. Type/size are checked
+    first by _kyc_upload_problem(); read_upload() re-checks the size."""
     if not upload or not upload.filename:
         return None
+    from utils.uploads import DOC_EXTS, MB, read_upload
     ext = os.path.splitext(upload.filename)[1].lower()
+    content = await read_upload(upload, max_bytes=KYC_MAX_MB * MB, allowed_exts=DOC_EXTS, label="KYC document")
     uploads_dir = os.path.join(UPLOADS_DIR, "crm")
     os.makedirs(uploads_dir, exist_ok=True)
     safe_name = f"{_uuid.uuid4().hex}{ext}"
     dest = os.path.join(uploads_dir, safe_name)
-    content = await upload.read()
     with open(dest, "wb") as f:
         f.write(content)
     return safe_name
@@ -135,6 +160,9 @@ async def upload_kyc_sample(item: str, request: Request, sample: UploadFile = Fi
         return JSONResponse({"ok": False, "error": "Admin only"}, status_code=403)
     if item not in ITEM or not sample or not sample.filename:
         return JSONResponse({"ok": False, "error": "Choose a file"}, status_code=400)
+    _bad = await _kyc_upload_problem(sample)
+    if _bad:
+        return JSONResponse({"ok": False, "error": _bad}, status_code=400)
     old, name = await save_sample(db, item, sample, current_user)
     await audit(db, user=current_user, action="KYC_SAMPLE_UPLOADED", table_name="app_settings",
                 record_id=("kyc_sample_" + item)[:50], old_value={"file": old}, new_value={"file": name}, request=request)
@@ -1660,6 +1688,10 @@ async def create_contact(
     current_user: User = Depends(get_current_user),
     _perm: User = Depends(require_module_perm("crm_contacts", "add")),
 ):
+    _bad = await _kyc_upload_problem(gstin_doc, pan_doc, bank_cheque_doc, msme_doc, director1_doc, director2_doc, vendor_form_doc)
+    if _bad:
+        from urllib.parse import quote_plus
+        return RedirectResponse(url="/crm/contacts/new?error=" + quote_plus(_bad + " Not saved."), status_code=302)
     # GST is unique per Account (2026-11-11, Pankaj)
     _dup = await _gst_owner(db, gstin)
     if _dup:
@@ -1966,6 +1998,10 @@ async def update_contact(
     if not contact:
         return RedirectResponse(url="/crm/contacts?error=Not+found", status_code=302)
 
+    _bad = await _kyc_upload_problem(gstin_doc, pan_doc, bank_cheque_doc, msme_doc, director1_doc, director2_doc, vendor_form_doc)
+    if _bad:
+        from urllib.parse import quote_plus
+        return RedirectResponse(url=f"/crm/contacts/{contact.id}/edit?error=" + quote_plus(_bad + " Not saved."), status_code=302)
     # GST is unique per Account (2026-11-11, Pankaj)
     _dup = await _gst_owner(db, gstin, contact.id)
     if _dup:
@@ -1999,8 +2035,12 @@ async def update_contact(
     contact.assigned_to = assigned_to
     contact.bank_cheque_number = _kyc_up(bank_cheque_number)
     contact.msme_number = _kyc_up(msme_number)
-    contact.director1_id_number = _kyc_up(director1_id_number)
-    contact.director2_id_number = _kyc_up(director2_id_number)
+    # The form shows Aadhaar masked (XXXX-XXXX-1234); an unchanged masked value keeps the stored number
+    from utils.masking import is_masked
+    if not is_masked(director1_id_number):
+        contact.director1_id_number = _kyc_up(director1_id_number)
+    if not is_masked(director2_id_number):
+        contact.director2_id_number = _kyc_up(director2_id_number)
     contact.vendor_form_number = _kyc_up(vendor_form_number)
     # Uploads only overwrite the stored document when a new file is actually
     # selected — leaving the existing one in place otherwise.

@@ -218,6 +218,9 @@ async def create_user(
 ):
     entity = entity.strip()
     entity_error = None if entity and entity in await _entity_options(db) else "Select the user's Entity"
+    if not entity_error:   # password rule (Data Security Checklist E4, 2026-11-29)
+        from utils.password_policy import password_problem
+        entity_error = password_problem(password, username)
     existing = await db.execute(select(User).where(User.username == username))
     if entity_error or existing.scalar_one_or_none():
         role_choices, role_label_map = await _role_data(db)
@@ -386,9 +389,19 @@ async def reset_password(
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(404)
+    from utils.password_policy import password_problem   # Data Security Checklist E4
+    _bad = password_problem(new_password, user.username)
+    if _bad:
+        from urllib.parse import quote_plus
+        return RedirectResponse(url="/admin/users?error=" + quote_plus(f"Password not reset: {_bad}"), status_code=302)
     user.password_hash = await hash_password_async(new_password)
+    # The user must choose their own password at next login (D2, 2026-11-29)
+    from services import password_reset as _pwr
+    await _pwr.mark(db, user.id, current_user.username)
     await db.commit()
-    return RedirectResponse(url="/admin/users?success=Password+reset", status_code=302)
+    from urllib.parse import quote_plus
+    return RedirectResponse(url="/admin/users?success=" + quote_plus(
+        f"Password reset. {user.username} will set a new password at next login."), status_code=302)
 
 
 @router.get("/users/{user_id}/permissions", response_class=HTMLResponse)

@@ -34,6 +34,11 @@ class RentalRecord(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rental_number = Column(String(20), unique=True, nullable=False, index=True)   # RNT-2026-0001
     status = Column(String(20), nullable=False, default="active", index=True)
+    # Rentals / Returnables (2026-11-28, Pankaj, approved): a Returnable is a
+    # short loan (5 / 10 / 15 days) sent on a Delivery Challan, no GST.
+    # NULL (rows before this) = rental.
+    rental_type = Column(String(20), nullable=True, default="rental", index=True)   # rental | returnable
+    delivery_challan = Column(String(50), nullable=True)                              # DC number (returnable)
 
     billing_company_id = Column(UUID(as_uuid=True), ForeignKey("companies.id"), nullable=True)
     billing_entity_name = Column(String(200), nullable=True)

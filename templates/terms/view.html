@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} — Software Terms{% endblock %}
+{% block page_title %}Software Terms{% endblock %}
+{% block content %}
+{# Software Terms (2026-11-29): DPDP-readiness policy pages, editable by
+   admin / roles with Software Terms ticked. services/software_terms.py #}
+{% include "terms/_style.html" %}
+<div class="card shadow-sm">
+  <div class="tm-body">
+    <div class="tm-list">
+      {% for p in pages %}
+      <a href="/terms/{{ p.slug }}" class="tm-item {% if p.slug == page.slug %}active{% endif %}">
+        <i class="bi {{ p.icon or 'bi-file-earmark-text' }}"></i><span class="flex-grow-1">{{ p.title }}</span>
+        {% if p.public %}<i class="bi bi-globe2 small" title="Public page"></i>{% endif %}
+      </a>
+      {% endfor %}
+      {% if can_add %}
+      <form method="post" action="/terms/new" class="px-3 pt-3">
+        <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+        <div class="input-group input-group-sm">
+          <input type="text" name="title" class="form-control" placeholder="New page name" maxlength="60" required>
+          <button class="btn btn-outline-primary" title="Add page"><i class="bi bi-plus-lg"></i></button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+    <div class="tm-read">
+      <div class="tm-page">
+        {% if success %}<div class="alert alert-success py-2 small">{{ success }}</div>{% endif %}
+        {% if error %}<div class="alert alert-danger py-2 small">{{ error }}</div>{% endif %}
+        <div class="d-flex align-items-start gap-2 mb-1">
+          <h1 class="tm-title flex-grow-1"><i class="bi {{ page.icon or 'bi-file-earmark-text' }} me-2"></i>{{ page.title }}</h1>
+          {% if can_edit %}<a href="/terms/{{ page.slug }}/edit" class="btn btn-sm btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+          {% if can_delete %}
+          <form method="post" action="/terms/{{ page.slug }}/delete" class="tm-del-form">
+            <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+            <button class="btn btn-sm btn-outline-danger" title="Delete page"><i class="bi bi-trash"></i></button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="tm-meta mb-3">
+          {% if is_draft %}<span class="badge bg-warning text-dark">Built-in draft — not yet saved</span>
+          {% else %}Last updated {{ updated_at | ist_datetime if updated_at else '' }}{% if updated_by %} by {{ updated_by }}{% endif %}{% endif %}
+          {% if page.public %} · <i class="bi bi-globe2"></i> Public: <a href="/terms/p/{{ page.slug }}" target="_blank">/terms/p/{{ page.slug }}</a>{% endif %}
+        </div>
+        <div class="tm-text">{{ body | safe }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.tm-del-form').forEach(function (f) {
+  f.addEventListener('submit', function (e) {
+    if (!confirm('Delete this page? Its text is kept in the audit log.')) e.preventDefault();
+  });
+});
+</script>
+{% endblock %}

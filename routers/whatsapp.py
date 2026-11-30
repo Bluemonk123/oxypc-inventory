@@ -405,7 +405,9 @@ async def incoming_group_message(
     db: AsyncSession = Depends(get_db),
 ):
     # Simple shared-secret guard — wa-service sends this header
-    if request.headers.get("X-WA-Secret") != "oxypc-wa-internal":
+    import hmac as _hmac
+    from config import WA_SECRET   # env OXYPC_WA_SECRET (Data Security Checklist A8)
+    if not _hmac.compare_digest((request.headers.get("X-WA-Secret") or "").encode(), WA_SECRET.encode()):
         from fastapi import HTTPException
         raise HTTPException(status_code=403, detail="Forbidden")
 

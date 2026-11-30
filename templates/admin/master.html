@@ -50,6 +50,11 @@
       <i class="bi bi-eye-slash me-1"></i>Global Visibility
     </a>
   </li>
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if main_tab == 'mfa' else '' }}" href="/admin/master?main_tab=mfa">
+      <i class="bi bi-shield-check me-1"></i>MFA (2-Step Login)
+    </a>
+  </li>
   {# System Colors and Email moved to Admin Settings → Extra Settings (2026-11-16) #}
 </ul>
 
@@ -710,6 +715,86 @@ function toggleAllSubAdmin(state) {
 {# ═══════════════════════════════════════════════════════════════════════════ #}
 {# TAB 6 — GLOBAL VISIBILITY                                                  #}
 {# ═══════════════════════════════════════════════════════════════════════════ #}
+{# ═══ MFA (2-Step Login) (2026-11-29, Pankaj) ═══════════════════════════════ #}
+{% if main_tab == 'mfa' %}
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header bg-white">
+    <h6 class="mb-0 fw-semibold"><i class="bi bi-shield-check me-2"></i>MFA (2-Step Login)</h6>
+    <p class="text-muted small mb-0 mt-1">
+      Switch a role on and its users must also enter a 6-digit code from an authenticator app
+      (Google / Microsoft Authenticator — no email or SMS). At their next login they scan a QR code once
+      and get 10 backup codes. "Remember this computer" skips the code for 30 days on that computer.
+      All roles are off by default. Each switch saves instantly.
+    </p>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light"><tr><th>Role</th><th style="width:110px" class="text-end">Active users</th><th style="width:180px">2-Step Login</th></tr></thead>
+      <tbody>
+        {% for rv, rl, on, cnt in mfa_role_rows %}
+        <tr>
+          <td>{{ rl }} <span class="text-muted small">({{ rv }})</span></td>
+          <td class="text-end">{{ cnt }}</td>
+          <td>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input mfa-role-toggle" type="checkbox" role="switch" id="mfa-{{ rv }}"
+                     data-role="{{ rv }}" {% if on %}checked{% endif %}>
+              <label class="form-check-label small" for="mfa-{{ rv }}"><span id="mfa-label-{{ rv }}">{{ 'Required' if on else 'Off' }}</span></label>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white">
+    <h6 class="mb-0 fw-semibold"><i class="bi bi-phone me-2"></i>Users with 2-Step Login</h6>
+    <p class="text-muted small mb-0 mt-1">Lost or changed phone? <strong>Reset</strong> clears their setup; they scan a new QR code at their next login.</p>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light"><tr><th>User</th><th>Role</th><th>Status</th><th class="text-end">Backup codes left</th><th style="width:110px"></th></tr></thead>
+      <tbody>
+        {% for u in mfa_users %}
+        <tr>
+          <td>{{ u.name }} <span class="text-muted small">({{ u.username }})</span></td>
+          <td>{{ u.role }}</td>
+          <td>{% if u.done %}<span class="badge bg-success">Set up</span>{% else %}<span class="badge bg-warning text-dark">Setup not finished</span>{% endif %}</td>
+          <td class="text-end">{{ u.codes_left if u.done else '—' }}</td>
+          <td>
+            <form method="post" action="/admin/master/mfa/reset/{{ u.id }}" onsubmit="return confirm('Reset 2-Step Login for {{ u.name|e }}? They will scan a new QR code at next login.');">
+              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+              <button class="btn btn-sm btn-outline-danger">Reset</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted small py-3">No one has set up 2-Step Login yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.mfa-role-toggle').forEach(function (cb) {
+  cb.addEventListener('change', function () {
+    var role = cb.dataset.role, on = cb.checked, lbl = document.getElementById('mfa-label-' + role);
+    var fd = new FormData();
+    fd.append('role', role); fd.append('enabled', on ? '1' : '0');
+    var m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/); var tok = m ? decodeURIComponent(m[1]) : '';
+    fd.append('csrf_token', tok);
+    fetch('/admin/master/mfa/roles', { method: 'POST', body: fd, headers: { 'X-CSRF-Token': tok }, credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.success) throw new Error(j.error || 'Save failed'); return j; }); })
+      .then(function () { lbl.textContent = on ? 'Required' : 'Off'; })
+      .catch(function (e) { cb.checked = !on; alert(e.message); });
+  });
+});
+</script>
+{% endif %}
+
 {% if main_tab == 'global_visibility' %}
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-white">

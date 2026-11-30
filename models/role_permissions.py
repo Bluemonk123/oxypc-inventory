@@ -238,6 +238,7 @@ DEFAULT_DISABLED_MODULES = frozenset({
     "ticket_board",            # Ticket Board (2026-11-13) — admin only unless ticked
     "sales_coordinator",       # Sales Coordinator (2026-11-14) — admin only unless ticked
     "extra_settings",          # Extra Settings (2026-11-16) — admin only unless ticked
+    "software_terms",          # Software Terms (2026-11-29) — Add/Edit/Delete off for every role until ticked (reading is open to all)
 })
 
 

@@ -15,6 +15,7 @@ A 9 PM file is a snapshot: sales dated that day but keyed in later (after 9 PM,
 or back-dated entries made the next day) are not in it. Days before the feature
 existed were generated afterwards from the Stage Movement log (see backfill).
 """
+import logging
 import asyncio
 import os
 import re
@@ -97,9 +98,9 @@ async def generate_missing(now: datetime | None = None) -> list[str]:
             async with AsyncSessionLocal() as db:
                 await generate_report(db, day)
             done.append(day.isoformat())
-            print(f"  [DailyReport] generated {day.isoformat()}")
+            logging.getLogger(__name__).info(f"  [DailyReport] generated {day.isoformat()}")
         except Exception as exc:               # noqa: BLE001 — retried on the next check
-            print(f"  [DailyReport] {day.isoformat()} failed (will retry): {exc}")
+            logging.getLogger(__name__).warning(f"  [DailyReport] {day.isoformat()} failed (will retry): {exc}")
     return done
 
 
@@ -115,7 +116,7 @@ async def scheduler_loop() -> None:
             with hidden_tags_scope():
                 await generate_missing()
         except Exception as exc:               # noqa: BLE001
-            print(f"  [DailyReport] scheduler error: {exc}")
+            logging.getLogger(__name__).warning(f"  [DailyReport] scheduler error: {exc}")
         await asyncio.sleep(_CHECK_EVERY_SECONDS)
 
 
@@ -131,6 +132,6 @@ async def backfill(start: date | None = None, end: date | None = None, force: bo
             async with AsyncSessionLocal() as db:
                 await generate_report(db, day)
             done.append(day.isoformat())
-            print(f"  [DailyReport] backfilled {day.isoformat()}", flush=True)
+            logging.getLogger(__name__).info(f"  [DailyReport] backfilled {day.isoformat()}")
         day += timedelta(days=1)
     return done

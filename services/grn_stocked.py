@@ -23,6 +23,7 @@ restored tag counts again.
                                         e.g. REGRN_TAG) are added to it.
     stocked_counts(db, grns)            {grn_number: count} for the page.
 """
+import logging
 import json
 import uuid
 
@@ -80,7 +81,7 @@ async def remember_safely(db, device_ids) -> None:
         async with db.begin_nested():
             await remember_tags(db, list(device_ids))
     except Exception as e:  # noqa: BLE001
-        print(f"  [GRNStocked] could not remember tags: {e}")
+        logging.getLogger(__name__).warning(f"  [GRNStocked] could not remember tags: {e}")
 
 
 async def rebuild_for_rule_once(db) -> int | None:

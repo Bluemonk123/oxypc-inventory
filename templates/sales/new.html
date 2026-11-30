@@ -57,6 +57,8 @@
           {# Field order = Tag Sale (2026-11-18, Pankaj): Sale Date, Invoice No., Quantity,
              Sales person / Sale Price, Total, Payment Mode, Warranty / Customer Name,
              Phone, Address, State. #}
+          {# Invoice section (2026-11-28, Pankaj): same panel as Billing (.billing-box in _customer_fields). #}
+          <div class="border rounded px-3 pt-3 pb-3 billing-box">
           <div class="row g-3">
             <div class="col-md-3">
               <label class="form-label fw-semibold">Invoice Date</label>
@@ -118,6 +120,7 @@
               </select>
             </div>
           </div>
+          </div>{# /invoice section #}
           {# Customer row — becomes Entity + autofilled read-only details when Internal Only is ticked. #}
           {% include "sales/_customer_fields.html" %}
           <div class="row g-3 mt-0">

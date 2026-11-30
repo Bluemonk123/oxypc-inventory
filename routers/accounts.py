@@ -275,7 +275,8 @@ async def accounts_kyc_zip(
             path = _kyc_file(getattr(c, path_attr, None))
             if not path:
                 continue
-            num = getattr(c, num_attr, None) or ""
+            from utils.masking import mask_aadhaar   # no full Aadhaar in file names (2026-11-29)
+            num = mask_aadhaar(getattr(c, num_attr, None))
             base = _re.sub(r"[^A-Za-z0-9._ -]+", "_", f"{label} {num}".strip())
             zf.write(path, base + os.path.splitext(path)[1].lower())
             n += 1

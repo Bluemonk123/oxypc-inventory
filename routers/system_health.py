@@ -16,6 +16,7 @@ Why: db_validator swallows non-fatal errors at startup (prints a warning and
 keeps serving), and with OXYPC_AUTO_FIX=0 a missing table is only logged —
 so a new module's page 500s while every other page looks healthy.
 """
+import logging
 import os
 import time
 import traceback
@@ -94,6 +95,8 @@ async def system_health(current_user: User = Depends(admin_only)):
         "live_check": live,
         "startup": STARTUP_SCHEMA,
         "auto_fix_env": os.environ.get("OXYPC_AUTO_FIX", "(unset → on)"),
+        # Data Security Checklist (2026-11-29): defaults / missing secrets on this server.
+        "security_warnings": __import__("config").SECURITY_WARNINGS,
         "asset_version": ASSET_VERSION,
         "process_uptime_seconds": int(time.time() - _PROCESS_START),
     })
@@ -2022,7 +2025,7 @@ async def model_name_fix(request: Request, current_user: User = Depends(admin_on
     try:
         return await _model_name_fix(request, current_user)
     except SQLAlchemyError as e:
-        print(f"\n500 POST /admin/system/model-name-fix\n{_tb2.format_exc()}", flush=True)
+        logging.getLogger(__name__).warning(f"\n500 POST /admin/system/model-name-fix\n{_tb2.format_exc()}")
         first = (str(getattr(e, "orig", None) or e).strip().splitlines() or [""])[0][:300]
         return JSONResponse({"ok": False, "error": f"Model Name Apply failed — {type(e).__name__}: {first}"},
                             status_code=500)

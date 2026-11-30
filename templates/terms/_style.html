@@ -1,0 +1,21 @@
+<style>
+  .tm-body { display: flex; min-height: calc(100vh - 175px); }
+  .tm-list { width: 260px; flex-shrink: 0; border-right: 1px solid #e6ebf1; padding: .6rem 0 1rem; }
+  .tm-item { display: flex; align-items: center; gap: .6rem; padding: .45rem 1rem; font-size: .88rem; color: #1f2d3d;
+             border-left: 3px solid transparent; text-decoration: none; }
+  .tm-item i { color: #5b7090; width: 1rem; text-align: center; }
+  .tm-item:hover { background: #f4f7fb; color: #1f2d3d; }
+  .tm-item.active { background: #e6f0fa; color: #0e3a7a; font-weight: 600; border-left-color: #0d6efd; }
+  .tm-read { flex: 1; min-width: 0; }
+  .tm-page { padding: 1.4rem 2.2rem 2.5rem; max-width: 860px; }
+  .tm-title { font-size: 1.4rem; font-weight: 700; color: #0e3a7a; margin: 0; }
+  .tm-meta { font-size: .78rem; color: #6b7785; }
+  .tm-text { color: #2b3644; line-height: 1.7; font-size: .93rem; }
+  .tm-text h3 { font-size: 1.15rem; font-weight: 700; color: #0e3a7a; margin: 1.4rem 0 .6rem; }
+  .tm-text h4 { font-size: 1rem; font-weight: 700; color: #1f2d3d; margin: 1.2rem 0 .5rem; }
+  .tm-text h5 { font-size: .92rem; font-weight: 700; margin: 1rem 0 .4rem; }
+  .tm-text ul, .tm-text ol { padding-left: 1.3rem; }
+  .tm-text li { margin-bottom: .25rem; }
+  @media (max-width: 767px) { .tm-body { flex-direction: column; } .tm-list { width: auto; border-right: 0; border-bottom: 1px solid #e6ebf1; }
+                              .tm-page { padding: 1rem; } }
+</style>

@@ -1015,6 +1015,26 @@
           <i class="bi bi-book me-2"></i> {{ sidebar_label('manuals', 'Manuals') }}
         </a>
       </li>
+      {# Software Terms (2026-11-29): DPDP policy pages, editable in-app.
+         services/software_terms.py; pages list cached (terms_pages()). #}
+      {% set _terms_active = request.url.path.startswith('/terms') %}
+      <li class="nav-item" data-sb="#termsCollapse" style="order: {{ sb_order('#termsCollapse') }}">
+        <a href="#termsCollapse" class="nav-link d-flex align-items-center {% if _terms_active %}active{% endif %}"
+           data-bs-toggle="collapse" role="button"
+           aria-expanded="{{ 'true' if _terms_active else 'false' }}" aria-controls="termsCollapse">
+          <i class="bi bi-file-earmark-lock me-2"></i> Software Terms
+          <i class="bi bi-chevron-down ms-auto small transition-icon"></i>
+        </a>
+        <div class="collapse {% if _terms_active %}show{% endif %}" id="termsCollapse">
+          <ul class="nav flex-column ps-3 pb-1">
+            {% for tp in terms_pages() %}
+            <li><a href="/terms/{{ tp.slug }}" class="nav-link py-1 small {% if request.url.path == '/terms/' ~ tp.slug or request.url.path.startswith('/terms/' ~ tp.slug ~ '/') %}active{% endif %}">
+              <i class="bi {{ tp.icon or 'bi-file-earmark-text' }} me-2"></i> {{ tp.title }}
+            </a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </li>
     </ul>
     <div class="sidebar-footer px-3 py-2">
       <small class="text-muted">{{ app_version() }} &bull; BlueMonk</small>

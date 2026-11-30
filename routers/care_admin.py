@@ -497,6 +497,9 @@ async def send_offer(
     offer = (await db.execute(select(CareOffer).where(CareOffer.id == offer_id))).scalar_one_or_none()
     if not offer:
         raise HTTPException(status_code=404, detail="Offer not found")
+    from config import WHATSAPP_ENABLED
+    if not WHATSAPP_ENABLED:   # WhatsApp features off (2026-11-29)
+        return RedirectResponse(url="/care-support/offers?error=WhatsApp+is+turned+off", status_code=302)
     if offer.channel not in ("whatsapp", "both"):
         return RedirectResponse(url="/care-support/offers?error=Offer+channel+has+no+WhatsApp+send+step",
                                status_code=302)

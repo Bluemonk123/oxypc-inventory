@@ -142,16 +142,16 @@
             <td class="text-muted text-nowrap">{{ e.posted_date | ist if e.posted_date else '—' }}</td>
             <td>
               <div class="d-flex gap-1">
-                {% if can(current_user, 'market', 'edit') and can(current_user, 'market', 'pricing_add') %}<a href="/market/{{ e.id }}/edit" class="btn btn-xs btn-outline-secondary" style="padding:2px 6px;font-size:0.72rem"><i class="bi bi-pencil"></i></a>{% endif %}
+                {% if can(current_user, 'market', 'edit') and can(current_user, 'market', 'pricing_add') %}<a href="/market/{{ e.id }}/edit" class="btn btn-xs btn-outline-secondary"><i class="bi bi-pencil"></i></a>{% endif %}
                 {% if can(current_user, 'market', 'edit') %}
                 <form method="post" action="/market/{{ e.id }}/toggle" class="d-inline">
                   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
                   {% if e.is_active %}
-                  <button class="btn btn-xs btn-outline-danger" style="padding:2px 6px;font-size:0.72rem" title="Mark as Closed/Dealt">
+                  <button class="btn btn-xs btn-outline-danger" title="Mark as Closed/Dealt">
                     <i class="bi bi-x-circle me-1"></i>Close
                   </button>
                   {% else %}
-                  <button class="btn btn-xs btn-outline-success" style="padding:2px 6px;font-size:0.72rem" title="Reopen">
+                  <button class="btn btn-xs btn-outline-success" title="Reopen">
                     <i class="bi bi-check-circle me-1"></i>Reopen
                   </button>
                   {% endif %}
@@ -208,7 +208,7 @@
             </td>
             <td>
               {% if can(current_user, 'market', 'edit') %}
-              <button class="btn btn-sm btn-outline-primary" style="padding:2px 8px;font-size:0.75rem"
+              <button class="btn btn-sm btn-outline-primary"
                       onclick="openLinkModal('{{ g.group_wa_id }}','{{ g.group_name }}','{{ g.group_category }}','{{ g.linked_dealer_id or '' }}')">
                 <i class="bi bi-pencil me-1"></i>Edit
               </button>

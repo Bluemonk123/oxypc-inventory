@@ -167,7 +167,11 @@ async def parts_master_upload(request: Request, category: str, file: UploadFile 
     _perm(current_user, "upload")
     if category not in _CATS:
         raise HTTPException(400, "Not a parts list")
-    data = await file.read()
+    from utils.uploads import read_upload, UploadRejected, CSV_EXTS, MB   # Data Security Checklist A6
+    try:
+        data = await read_upload(file, max_bytes=5 * MB, allowed_exts=CSV_EXTS, label="Parts list")
+    except UploadRejected as exc:
+        return _back(err=str(exc))
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:

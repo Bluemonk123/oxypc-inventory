@@ -80,6 +80,9 @@ async def main():
     async with AsyncSessionLocal() as db:
         dev = (await db.execute(select(Device).where(Device.barcode == "{barcode}"))).scalar_one_or_none()
         if dev:
+            from sqlalchemy import text as _t0
+            for t in ("iqc_snapshots", "work_orders"):
+                await db.execute(_t0(f"delete from {{t}} where device_id = :d"), {{"d": dev.id}})
             for r in (await db.execute(select(Return).where(Return.device_id == dev.id))).scalars().all():
                 await db.delete(r)
             for s in (await db.execute(select(Sale).where(Sale.device_id == dev.id))).scalars().all():

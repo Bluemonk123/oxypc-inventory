@@ -18,7 +18,7 @@ from datetime import datetime
 from utils.timezone import app_now
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select, func
@@ -36,9 +36,30 @@ router = APIRouter(prefix="/iqc/api", tags=["iqc-machine-api"])
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
-async def _require_api_key(x_oxyqc_key: str = Header(..., alias="X-OxyQC-Key")):
-    if x_oxyqc_key != OXYQC_API_KEY:
+# Wrong-key throttle (Data Security Checklist B6, 2026-11-29): after
+# _KEY_MAX_FAILS wrong keys from one IP within _KEY_WINDOW seconds, that IP
+# gets 429 until the window passes — guessing the key stops being practical.
+# In-memory per worker; a restart clears it (fine for a throttle).
+_KEY_MAX_FAILS, _KEY_WINDOW = 10, 300
+_key_fails: dict = {}
+
+
+async def _require_api_key(request: Request, x_oxyqc_key: str = Header(..., alias="X-OxyQC-Key")):
+    import hmac as _hmac   # constant-time compare (Data Security Checklist)
+    import time as _time
+    from limiter import ip_key_func
+    ip, now = ip_key_func(request), _time.monotonic()
+    fails = [t for t in _key_fails.get(ip, []) if now - t < _KEY_WINDOW]
+    if len(fails) >= _KEY_MAX_FAILS:
+        _key_fails[ip] = fails
+        raise HTTPException(status_code=429, detail="Too many wrong API keys — try again in a few minutes")
+    if not _hmac.compare_digest((x_oxyqc_key or "").encode(), OXYQC_API_KEY.encode()):
+        fails.append(now)
+        _key_fails[ip] = fails
+        if len(_key_fails) > 5000:   # keep memory bounded
+            _key_fails.clear()
         raise HTTPException(status_code=401, detail="Invalid OxyQC API key")
+    _key_fails.pop(ip, None)
 
 
 # ── Health ────────────────────────────────────────────────────────────────────

@@ -363,13 +363,19 @@ async def changed_parts_by_device(db: AsyncSession, device_ids) -> dict[str, dic
     return out
 
 
-def _badge(icon: str, color: str, title: str) -> str:
+# Brand icons (2026-11-29, scripts/brand_icons.py -> static/img/brand/):
+#   pending -> chip_swap (part being swapped, not yet through Final QC)
+#   passed  -> tick_refresh (green tick)
+#   sold    -> tick_refresh with the colours swapped (blue tick)
+_BADGE_IMG = {"pending": "parts-pending.svg", "passed": "parts-passed.svg", "sold": "parts-sold.svg"}
+
+
+def _badge(state: str, title: str) -> str:
     # White disc behind the icon so it stays readable on a highlighted row
     # (e.g. the selected card on Final QC's blue list).
-    cls, style = (("", f"color:{ORANGE};") if color == "orange" else (f" text-{color}", ""))
-    return (f'<i class="bi {icon}{cls} ms-1 bg-white rounded-circle" '
-            f'style="{style}cursor:help;padding:0 1px" '
-            f'title="{escape(title)}" aria-label="Parts changed"></i>')
+    return (f'<img src="/static/img/brand/{_BADGE_IMG[state]}" width="20" height="20" alt="Parts changed" '
+            f'class="parts-badge ms-1 bg-white rounded-circle align-text-bottom" style="cursor:help;padding:1px" '
+            f'title="{escape(title)}" aria-label="Parts changed">')
 
 
 def _badges_from(data: dict) -> dict[str, str]:
@@ -382,19 +388,19 @@ def _badges_from(data: dict) -> dict[str, str]:
                          + f" ({it['stage']}, {it['date']}) — {it['status_label']}")
         title = "Parts changed:\n" + "\n".join(lines)
         if any(it["state"] == "pending" for it in items):
-            out[did] = _badge("bi-arrow-repeat", "orange", title)
+            out[did] = _badge("pending", title)
         elif items[-1]["state"] == "sold":
-            out[did] = _badge("bi-check-circle-fill", "primary", title)
+            out[did] = _badge("sold", title)
         else:
-            out[did] = _badge("bi-check-circle-fill", "success", title)
+            out[did] = _badge("passed", title)
     return out
 
 
 async def parts_badge_map(db: AsyncSession, device_ids) -> dict[str, str]:
     """{device_id: badge HTML} for the Tag Number cell on pipeline pages.
 
-    Pending change -> orange arrows; all QC-passed -> green check; the latest
-    passed change already sold -> blue check. Hover lists every change."""
+    Pending change -> chip-swap icon; all QC-passed -> green-tick icon; the
+    latest passed change already sold -> blue-tick icon. Hover lists every change."""
     return _badges_from(await changed_parts_by_device(db, device_ids))
 
 

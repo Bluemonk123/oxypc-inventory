@@ -305,7 +305,7 @@
               <div class="mt-1"><span class="badge bg-info text-dark">{{ d.tag_return_status }}</span></div>
               {% elif row.replaced_with %}
               {# RMA Replace (2026-11-27): this tag goes to the customer in place of their returned tag. #}
-              <div class="mt-1"><span class="badge bg-info text-dark">Replaced with {{ row.replaced_with }}</span></div>
+              <div class="mt-1"><span class="badge rounded-pill tag-pill bg-info-subtle text-info-emphasis">Replaced with {{ row.replaced_with }}</span></div>
               {% endif %}
             </td>
             <td>{{ d.serial_no or '—' }}</td>
@@ -1018,7 +1018,7 @@ function loadBucketTable(){
         // Name cell opens the same Tags-in-Bucket modal as the number cell —
         // blank names still get a clickable placeholder so the row behaves the same.
         '<td><a href="#" class="text-decoration-none view-bkt-tags" data-id="'+b.id+'" data-number="'+b.bucket_number+'">'+(b.name ? esc(b.name) : '—')+
-          (b.is_customer_return ? '<br><span class="badge bg-info text-dark">Customer Return</span>' : '')+
+          (b.is_customer_return ? '<br><span class="badge rounded-pill tag-pill bg-info-subtle text-info-emphasis">Customer Return</span>' : '')+
         '</a></td>'+
         '<td>'+(b.location||'—')+'</td>'+
         '<td>'+(b.category||'—')+'</td>'+

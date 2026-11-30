@@ -37,7 +37,7 @@
               {% set wo = work_map.get(device.id|string) if work_map is defined else None %}
               <tr>
                 <td><a href="/devices/{{ device.barcode }}" class="font-monospace text-decoration-none">{{ device.barcode }}</a>{{ parts_badge(parts_badges, device.id) }}</td>
-                <td>{% if wo %}<span class="font-monospace fw-bold">{{ wo.work_id }}</span><br><small class="text-muted">{{ wo.assigned_name }}</small>{% else %}<span class="text-muted">—</span>{% endif %}{% if parts_alert_map is defined and parts_alert_map.get(device.id|string) %}<br><span class="badge bg-danger mt-1" title="Requested part not in stock">⚠ Part N/A</span>{% endif %}</td>
+                <td>{% if wo %}<span class="d-none">{{ wo.work_id }}</span><small class="text-muted" title="WorkID {{ wo.work_id }}">{{ wo.assigned_name }}</small>{% else %}<span class="text-muted">—</span>{% endif %}{% if parts_alert_map is defined and parts_alert_map.get(device.id|string) %}<br><span class="badge bg-danger mt-1" title="Requested part not in stock">⚠ Part N/A</span>{% endif %}</td>
                 <td>
                   {% set st = device.l1l2_status or 'New' %}
                   <span class="badge bg-{{ 'info' if st == 'Repair Started' else ('primary' if st == 'Requested to L3/L4' else 'warning text-dark' if st == 'Returned from L3/L4' else 'secondary') }}">{{ st }}</span>

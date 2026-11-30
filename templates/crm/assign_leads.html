@@ -853,8 +853,8 @@ function newGroupItemHtml(gid, name) {
         </span>
       </button>
       <div class="d-flex align-items-center gap-1 pe-2 flex-shrink-0">
-        {% if can(current_user, 'crm_assign_leads', 'export') %}<a href="/crm/assign-social-leads/sample" class="btn btn-outline-teal py-0 px-2" style="font-size:.75rem;line-height:1.6">Sample</a>{% endif %}
-        {% if can(current_user, 'crm_assign_leads', 'upload') %}<button type="button" class="btn btn-outline-primary py-0 px-2" style="font-size:.75rem;line-height:1.6" onclick="showImportModal('${gid}')">Import</button>{% endif %}
+        {% if can(current_user, 'crm_assign_leads', 'export') %}<a href="/crm/assign-social-leads/sample" class="btn btn-outline-teal">Sample</a>{% endif %}
+        {% if can(current_user, 'crm_assign_leads', 'upload') %}<button type="button" class="btn btn-outline-primary" onclick="showImportModal('${gid}')">Import</button>{% endif %}
         {% if can(current_user, 'crm_assign_leads', 'add') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-1" onclick="showAddLeadModal('${gid}', '${esc(name)}')" title="Add Lead"><i class="bi bi-plus-lg"></i></button>{% endif %}
         {% if can(current_user, 'crm_assign_leads', 'edit') %}<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="showEditGroupModal('${gid}', '${esc(name)}')" title="Edit Group Name"><i class="bi bi-pencil"></i></button>{% endif %}
       </div>

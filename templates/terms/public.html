@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page.title }} — OxyPC Computers</title>
+  <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <style>body{background:#f4f6f8}</style>
+  {% include "terms/_style.html" %}
+</head>
+<body>
+  <div class="container py-4" style="max-width: 900px">
+    {% if public_pages | length > 1 %}
+    <nav class="mb-3 small">
+      {% for p in public_pages %}<a href="/terms/p/{{ p.slug }}" class="me-3 {% if p.slug == page.slug %}fw-bold{% endif %}">{{ p.title }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    <div class="card shadow-sm"><div class="tm-page">
+      <h1 class="tm-title mb-1"><i class="bi {{ page.icon or 'bi-file-earmark-text' }} me-2"></i>{{ page.title }}</h1>
+      {% if updated_at %}<div class="tm-meta mb-3">Last updated {{ updated_at.strftime('%d %b %Y') }}</div>{% endif %}
+      <div class="tm-text">{{ body | safe }}</div>
+    </div></div>
+    <div class="text-center text-muted small mt-3">OxyPC Computers</div>
+  </div>
+</body>
+</html>

@@ -26,8 +26,10 @@
       <div class="col-md-2">
         <select name="channel" class="form-select form-select-sm">
           <option value="in_app">In-app only</option>
+          {% if whatsapp_enabled %}
           <option value="whatsapp">WhatsApp only</option>
           <option value="both">In-app + WhatsApp</option>
+          {% endif %}
         </select>
       </div>
       <div class="col-md-2"><input class="form-control form-control-sm" name="cta_label" placeholder="CTA label"></div>
@@ -60,7 +62,7 @@
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                 {% if can(current_user, 'care_support', 'edit') %}<button class="btn btn-sm btn-outline-secondary">{{ 'Deactivate' if o.is_active else 'Activate' }}</button>{% endif %}
               </form>
-              {% if o.channel in ('whatsapp','both') %}
+              {% if whatsapp_enabled and o.channel in ('whatsapp','both') %}
               <form method="post" action="/care-support/offers/{{ o.id }}/send"
                     onsubmit="return confirm('Send this offer via WhatsApp to matching, consented customers now?');">
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
@@ -78,11 +80,13 @@
   </div>
 </div>
 
+{% if whatsapp_enabled %}
 <p class="small text-muted mt-3">
   WhatsApp sends require the sending staff member's own WA session to be connected (see /whatsapp),
   and only reach pairings with <code>marketing_opt_in=True</code> when consent is required — that flag
   defaults False everywhere until a customer opts in via a future tray privacy screen, so sends may
   legitimately show 0 sent / N skipped until that exists.
 </p>
+{% endif %}
 
 {% endblock %}

@@ -28,7 +28,7 @@ from models.device import Device, DeviceStage
 from models.location import (
     StorageLocation, DeviceLocationLog, InventoryAudit, AuditScanItem,
     LocationAction, AuditStatus, ScanStatus, ZoneType, UnitType,
-    ZONE_LABELS, UNIT_TYPE_LABELS,
+    ZONE_LABELS, UNIT_TYPE_LABELS, RETIRED_ZONES,
 )
 from models.audit_record import AuditRecord, AuditRecordItem
 from models.bucket import Bucket
@@ -44,7 +44,8 @@ from sqlalchemy.exc import IntegrityError
 # empty. _zone_dropdown_options() below is the normal path once that
 # category has rows.
 _DEFAULT_ZONE_DROPDOWN_OPTIONS = [
-    ZoneType.workshop, ZoneType.holding, ZoneType.dispatch, ZoneType.showroom, ZoneType.warehouse,
+    ZoneType.workshop, ZoneType.holding, ZoneType.showroom, ZoneType.warehouse,
+    ZoneType.rental, ZoneType.returnable,
 ]
 
 
@@ -90,7 +91,12 @@ async def _zone_dropdown_options(db: AsyncSession) -> list:
     options = []
     for raw in rows:
         z = by_name.get((raw or "").strip().lower().replace(" ", "_")) or by_name.get((raw or "").strip().lower())
-        if z and z not in options:
+        if z and z not in options and z not in RETIRED_ZONES:   # retired zones never offered (2026-11-28)
+            options.append(z)
+    # Rental / Returnable (2026-11-28) are always offered — the rental flow
+    # puts tags there even when Master Data doesn't list them.
+    for z in (ZoneType.rental, ZoneType.returnable):
+        if options and z not in options:
             options.append(z)
     return options or _DEFAULT_ZONE_DROPDOWN_OPTIONS
 

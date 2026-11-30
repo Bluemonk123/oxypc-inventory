@@ -30,6 +30,13 @@ async def create_webhook(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(admin_only),
 ):
+    # SSRF guard (Data Security Checklist A5): refuse internal targets up front.
+    from fastapi import HTTPException
+    from utils.net_guard import check_url, BlockedURL
+    try:
+        await check_url(str(body.url))
+    except BlockedURL as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     webhook = Webhook(
         name=body.name,
         url=body.url,

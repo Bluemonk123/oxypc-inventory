@@ -20,8 +20,9 @@
 
 {% macro spec_edit_btn(device, allowed) -%}
 {%- if allowed -%}
-<button type="button" class="btn btn-primary rounded-circle p-0 ms-1 spec-edit-btn d-inline-flex align-items-center justify-content-center align-middle"
-        style="width:20px;height:20px;font-size:.65rem"
+{#- Plain blue pencil-square icon (2026-11-29, Pankaj) — was a filled blue circle -#}
+<button type="button" class="btn btn-link p-0 ms-1 spec-edit-btn text-primary align-baseline border-0 text-decoration-none"
+        style="font-size:.85rem;line-height:1"
         title="Edit Serial Number, CPU, Make, Model, RAM, Hard Drive"
         data-barcode="{{ device.barcode }}"
         data-serial="{{ device.serial_no or '' }}"
@@ -31,7 +32,7 @@
         data-model="{{ device.model or '' }}"
         data-ram="{{ _gb(device.ram_gb) }}"
         data-hdd="{{ _gb(device.storage_gb) }}"
-        data-grade="{{ (device.grade.value if device.grade.value is defined else device.grade) or '' }}"><i class="bi bi-pencil-fill"></i></button>
+        data-grade="{{ (device.grade.value if device.grade.value is defined else device.grade) or '' }}"><i class="bi bi-pencil-square"></i></button>
 {%- endif -%}
 {%- endmacro %}
 

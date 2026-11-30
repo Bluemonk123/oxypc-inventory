@@ -9,6 +9,7 @@ Exit code 1 if anything is reported. Expected output: "0 unmapped, 0 stale, 0 ba
 """
 import sys
 from fastapi.routing import APIRoute
+from utils.route_compat import iter_routes   # old + new FastAPI (B8)
 
 from main import app
 from auth.route_actions import ROUTE_ACTIONS
@@ -22,8 +23,8 @@ import re
 EXPORT_GET = re.compile(r"export|download|csv|xlsx|excel|pdf|print|template|zip|invoice|waybill|receipt", re.I)
 live = set()
 live_get = set()
-for r in app.routes:
-    if isinstance(r, APIRoute):
+for r in iter_routes(app):
+    if isinstance(getattr(r, "original_route", r), APIRoute):
         for m in sorted(set(r.methods) - {"GET", "HEAD", "OPTIONS"}):
             live.add((m, r.path))
         if "GET" in r.methods:

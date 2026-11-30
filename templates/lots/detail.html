@@ -693,7 +693,8 @@ function updateLiPreview() {
   else if (!p.has_storage) specs.push('No HDD/SSD');
   const label = [p.sub_category, p.brand, p.model, specs.length ? `[${specs.join(', ')}]` : ''].filter(Boolean).join(' — ');
   const total = ((p.unit_price || 0) * p.qty).toLocaleString('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0});
-  document.getElementById('liPreview').innerHTML = `<strong>${label}</strong> &nbsp;·&nbsp; ₹${(p.unit_price || 0).toLocaleString('en-IN')} × ${p.qty} = <strong>${total}</strong>`;
+  const _e = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));   // A4
+  document.getElementById('liPreview').innerHTML = `<strong>${_e(label)}</strong> &nbsp;·&nbsp; ₹${(p.unit_price || 0).toLocaleString('en-IN')} × ${p.qty} = <strong>${total}</strong>`;
 }
 
 ['liSubCat','liBrand','liModel','liCpu','liGen','liScreen','liRam','liHasRam','liStorageGb','liStorageType','liHasStorage','liGrade','liUnitPrice','liQty','liNotes'].forEach(id => {

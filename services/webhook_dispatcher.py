@@ -70,6 +70,15 @@ async def dispatch_webhook(
     client_kwargs: dict = {"timeout": DISPATCH_TIMEOUT}
     if transport is not None:
         client_kwargs["transport"] = transport
+    else:
+        # SSRF guard (Data Security Checklist A5): no internal targets unless
+        # allowed in OXYPC_OUTBOUND_ALLOW. (Test transports skip the network.)
+        from utils.net_guard import check_url, BlockedURL
+        try:
+            await check_url(hook.url)
+        except BlockedURL as exc:
+            logger.warning("Webhook '%s' not sent: %s", hook.url, exc)
+            return None
 
     try:
         async with httpx.AsyncClient(**client_kwargs) as client:

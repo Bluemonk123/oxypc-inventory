@@ -123,7 +123,8 @@ def test_ready_to_sale_has_new_buttons_and_old_ones_remain():
 
 def test_new_tag_sale_routes_registered_and_tag_info_is_post():
     import main
-    routes = [(r.path, set(r.methods)) for r in main.app.routes if hasattr(r, "methods")]
+    from utils.route_compat import iter_routes   # old + new FastAPI (B8)
+    routes = [(r.path, set(r.methods)) for r in iter_routes(main.app) if getattr(r, "methods", None)]
     assert any(p == "/sales/new-tag-sale" and "GET" in m for p, m in routes)
     assert any(p == "/sales/new-tag-sale/prefill" and "POST" in m for p, m in routes)
     assert any(p == "/sales/new-tag-sale/tag-info" and "POST" in m for p, m in routes)

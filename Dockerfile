@@ -70,4 +70,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 # meaningless and best avoided inside a container.
 # --workers 1 is a hard requirement, not tunable here — see main.py's inline
 # comment on _PERM_CACHE/_transitions_cache going stale across worker processes.
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--no-server-header"]

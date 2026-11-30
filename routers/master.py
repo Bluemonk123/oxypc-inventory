@@ -249,6 +249,7 @@ PERM_MODULES = [
     ("qa_ux",                "UX Journeys"),
     ("ticket_board",         "Ticket Board"),          # 2026-11-13: helpdesk for raised tickets
     ("manuals",              "Manuals"),
+    ("software_terms",       "Software Terms"),        # 2026-11-29: view = all; add/edit/delete need this ticked
     # ── APPLICATION SETTINGS (admin-only by default; grantable via matrix) ─
     ("move_device_internal", "Move Device Internal"),
     ("stage_control",        "Stage Control"),
@@ -722,6 +723,7 @@ async def master_list(
         "sub_admin_role": SUB_ADMIN_ROLE,
         # Global Visibility tab data
         "global_visibility_rows": global_visibility_rows,
+        **(await _mfa_tab_data(db) if main_tab == "mfa" else {}),
     })
 
 
@@ -927,6 +929,74 @@ async def save_email_settings(
     label = "Backup" if box == "backup" else "Main"
     msg = f"{label} mailbox turned off" if form.get("turn_off") == "1" else f"{label} mailbox saved — send a test email to check it"
     return RedirectResponse(url=back + "&success=" + quote_plus(msg), status_code=302)
+
+
+# ── MFA (2-Step Login) tab (2026-11-29, Pankaj) ──────────────────────────────
+async def _mfa_tab_data(db) -> dict:
+    from services.mfa import mfa_roles, backup_codes_left
+    on = set(await mfa_roles(db))
+    all_roles, _ = await _role_data(db)
+    counts = dict((await db.execute(
+        select(User.role, func.count()).where(User.status == True).group_by(User.role))).all())   # noqa: E712
+    counts = {getattr(k, "value", None) or str(k): v for k, v in counts.items()}
+    users = (await db.execute(select(User).where(User.mfa_secret.isnot(None)).order_by(User.full_name))).scalars().all()
+    return {
+        "mfa_role_rows": [(rv, rl, rv in on, counts.get(rv, 0)) for rv, rl in all_roles],
+        "mfa_users": [{"id": str(u.id), "name": u.full_name or u.username, "username": u.username,
+                       "role": getattr(u.role, "value", None) or str(u.role), "done": bool(u.mfa_enabled),
+                       "codes_left": backup_codes_left(u)} for u in users],
+    }
+
+
+@router.post("/mfa/roles")
+async def mfa_role_toggle(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(admin_only),
+):
+    """AJAX switch: a role must (or no longer must) use 2-Step Login."""
+    from services.mfa import mfa_roles, set_mfa_roles
+    from services.audit_engine import audit
+    form = await request.form()
+    role = (form.get("role") or "").strip()
+    enabled = (form.get("enabled") or "").strip() == "1"
+    all_roles, _ = await _role_data(db)
+    if role not in {rv for rv, _l in all_roles}:
+        return JSONResponse({"error": "Unknown role"}, status_code=400)
+    roles = set(await mfa_roles(db))
+    roles.add(role) if enabled else roles.discard(role)
+    await set_mfa_roles(db, roles, current_user.username)
+    await audit(db, user=current_user, action="MFA_ROLE_ON" if enabled else "MFA_ROLE_OFF",
+                table_name="app_settings", record_id="mfa_roles", new_value={"role": role, "enabled": enabled},
+                request=request)
+    await db.commit()
+    return JSONResponse({"success": True, "role": role, "enabled": enabled})
+
+
+@router.post("/mfa/reset/{user_id}")
+async def mfa_reset_user(
+    user_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(admin_only),
+):
+    """Lost phone: clear a user's 2-Step Login setup — they scan a new QR at
+    their next login (if their role still needs it)."""
+    import uuid as _uuid
+    from services.audit_engine import audit
+    try:
+        u = await db.get(User, _uuid.UUID(user_id))
+    except ValueError:
+        u = None
+    if u is None:
+        return RedirectResponse(url="/admin/master?main_tab=mfa&error=User+not+found", status_code=303)
+    u.mfa_secret, u.mfa_enabled, u.mfa_backup_codes = None, False, None
+    await audit(db, user=current_user, action="MFA_RESET", table_name="users", record_id=str(u.id),
+                new_value={"username": u.username}, request=request)
+    await db.commit()
+    from urllib.parse import quote
+    return RedirectResponse(url="/admin/master?main_tab=mfa&success=" + quote(
+        f"2-Step Login reset for {u.full_name or u.username}"), status_code=303)
 
 
 @router.post("/global-visibility/toggle")

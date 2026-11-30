@@ -23,6 +23,7 @@ lists {field: "changed <dd-mm-yyyy>"} for the not-recorded ones. Nothing is
 overwritten — tags / sales that already have a copy are skipped.
 """
 from __future__ import annotations
+import logging
 
 import json
 import re
@@ -234,7 +235,7 @@ async def run_rebuild(by: str = "system", pause: float = 0.2):
             await db.commit()
     except Exception as e:                       # keep what was saved; show the error on the card
         STATE["error"] = f"{type(e).__name__}: {e}"[:300]
-        print(f"[IQC rebuild] stopped: {STATE['error']}")
+        logging.getLogger(__name__).warning(f"[IQC rebuild] stopped: {STATE['error']}")
     finally:
         STATE["running"] = False
         STATE["finished_at"] = app_now()

@@ -6,9 +6,18 @@
     as customer_name (company name, else the entity) — the text box is disabled
     meanwhile so only one customer_name is sent. Options: internal_buyers from
     utils/sales_person.internal_buyer_options. -#}
+{# "Billing Details" section (2026-11-28, Pankaj): the buyer (Customer Name,
+   Phone, Address, State) and, at the bottom, Billing From (our company). #}
+<div class="mt-3" id="billingToBox">
+<style>
+  /* Same background as Tag Sale's Model Variations panel (2026-11-28). */
+  .billing-box { background:#f4f6f8; border-color:var(--oxy-border) !important; }
+  [data-bs-theme=dark] .billing-box { background:#1f2630; }
+</style>
+<div class="border rounded px-3 pb-3 billing-box">
 <div class="row g-3 mt-0 cust-row">
   <div class="col-md-3">
-    <label class="form-label cust-name-lbl">Customer Name</label>
+    <label class="form-label cust-name-lbl">Customer Name (Billing To)</label>
     <input type="text" name="customer_name" class="form-control cust-name" placeholder="Customer name">
     <select name="customer_name" class="form-select cust-entity d-none" disabled>
       <option value="">— Select entity —</option>
@@ -31,9 +40,13 @@
     {% include "sales/_customer_state_select.html" %}
   </div>
 </div>
+{% include "sales/_billing_from.html" %}
+</div>
+</div>{# /billingToBox #}
 <script>
 (function () {
   var row = document.currentScript.previousElementSibling;
+  if (row && !row.classList.contains('cust-row')) row = row.querySelector('.cust-row');   // inside Billing To
   var cb = document.getElementById('spInternal');
   if (!cb || !row) return;
   var name = row.querySelector('.cust-name'), ent = row.querySelector('.cust-entity');
@@ -73,7 +86,7 @@
     name.classList.toggle('d-none', on); name.disabled = on;
     ent.classList.toggle('d-none', !on); ent.disabled = !on; ent.required = on;
     help.classList.toggle('d-none', !on);
-    lbl.textContent = on ? 'Entity' : 'Customer Name';
+    lbl.textContent = on ? 'Entity Name (Billing To)' : 'Customer Name (Billing To)';
     [phone, addr].forEach(function (el) {
       el.readOnly = on; el.classList.toggle('bg-body-secondary', on);
     });

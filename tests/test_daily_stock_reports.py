@@ -112,5 +112,6 @@ def test_scheduler_started_from_startup_and_download_route_registered():
     import inspect
     import main
     assert "daily_stock_reports" in inspect.getsource(main.startup_event)
-    routes = [(r.path, set(r.methods)) for r in main.app.routes if hasattr(r, "methods")]
+    from utils.route_compat import iter_routes   # old + new FastAPI (B8)
+    routes = [(r.path, set(r.methods)) for r in iter_routes(main.app) if getattr(r, "methods", None)]
     assert any(p == "/reports/daily-stock/report/{report_date}/{kind}" and "GET" in m for p, m in routes)

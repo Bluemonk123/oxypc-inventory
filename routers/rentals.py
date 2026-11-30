@@ -81,13 +81,15 @@ def _tag_json(d, min_price, rented_in=None) -> dict:
 
 
 async def _ready_tags(db: AsyncSession, barcodes=None, q: str = "", limit: int = 0):
-    """Ready to Sale, non-trashed tags with their Min Selling Price (saved Set
+    """Rentable, non-trashed tags with their Min Selling Price (saved Set
     price, else the Ready to Sale formula). By barcodes (case-insensitive) or a
-    search term (tag / serial / make / model)."""
+    search term (tag / serial / make / model).
+    Any stage (2026-11-28, Pankaj) except one already On Rent or Sold."""
     rates = await load_ready_rates(db)
     query = (select(Device, Lot.buying_price, Lot.qty)
              .outerjoin(Lot, Device.lot_id == Lot.id)
-             .where(Device.current_stage == DeviceStage.ready_to_sale, Device.is_trashed.isnot(True)))
+             .where(Device.current_stage.notin_([DeviceStage.on_rent, DeviceStage.sold]),
+                    Device.is_trashed.isnot(True)))
     if barcodes is not None:
         keys = list({b.strip().upper() for b in barcodes if b and b.strip()})
         if not keys:
@@ -260,6 +262,51 @@ async def _move_stage(db, devices, to_stage, username, note, now):
         d.updated_at = now
 
 
+# Rental / Returnable locations (2026-11-28, Pankaj): a tag On Rent sits at
+# Location ID RENTAL or RETURNABLE (zone Rental / Returnable, floor space), created
+# the first time it is needed. Back from rent -> the Showroom floor.
+_SHORT_TERM_LOCATIONS = {"rental": ("RENTAL", "Rental — tags out on rent"),
+                         "returnable": ("RETURNABLE", "Returnable — tags out on a Delivery Challan")}
+
+
+async def _short_term_location(db, kind: str):
+    from models.location import StorageLocation, UnitType, ZoneType
+    unit_id, desc = _SHORT_TERM_LOCATIONS["returnable" if kind == "returnable" else "rental"]
+    zone = ZoneType.returnable if kind == "returnable" else ZoneType.rental
+    loc = (await db.execute(select(StorageLocation).where(StorageLocation.unit_id == unit_id))).scalar_one_or_none()
+    if loc is None:
+        loc = StorageLocation(zone=zone, unit_type=UnitType.floor, unit_id=unit_id,
+                              description=desc, is_active=True)
+        db.add(loc)
+        await db.flush()
+    elif loc.zone != zone:
+        loc.zone = zone   # an earlier build made them in Dispatch Area
+    return loc
+
+
+async def _move_location(db, devices, loc, user, note):
+    """Log a location move for each device (same bookkeeping as Transfers)."""
+    from models.location import DeviceLocationLog, LocationAction
+    if loc is None:
+        return
+    for d in devices:
+        if d.location_id == loc.id:
+            continue
+        d.location_id = loc.id
+        d.warehouse = loc.display_name
+        d.bin_location = None   # a new Location ID resets the bin
+        db.add(DeviceLocationLog(device_id=d.id, location_id=loc.id, action=LocationAction.moved,
+                                 actor_id=user.id, actor_name=user.full_name or user.username, notes=note))
+
+
+async def _back_to_showroom(db, devices, user, note):
+    from models.location import StorageLocation
+    from routers.pre_sale_iqc import _showroom_location_id
+    sid = await _showroom_location_id(db)
+    if sid and devices:
+        await _move_location(db, devices, await db.get(StorageLocation, sid), user, note)
+
+
 async def _items_of(db, rental_ids) -> dict:
     out: dict = {}
     if not rental_ids:
@@ -277,19 +324,50 @@ async def _items_of(db, rental_ids) -> dict:
 # Returned) counts as Complete.
 RENTAL_TABS = [("active", "Active", ("active",)), ("complete", "Complete", ("complete", "returned")),
                ("cancelled", "Cancelled", ("cancelled",)), ("payment_due", "Payment Due", ("payment_due",))]
+# Returnables sub tabs (2026-11-28, Pankaj): Active = out, return date not
+# passed; Due = out and the return date has passed; Completed = returned;
+# Cancelled = cancelled.
+RETURNABLE_TABS = [("active", "Active", ("active",)), ("complete", "Completed", ("complete", "returned")),
+                   ("cancelled", "Cancelled", ("cancelled",)), ("due", "Due", ("active",))]
+RETURNABLE_DAYS = (5, 10, 15)
+
+
+def _is_returnable():
+    return RentalRecord.rental_type == "returnable"
 
 
 @router.get("", response_class=HTMLResponse)
 async def rental_records(request: Request, tab: str = Query(default="active"),
+                         kind: str = Query(default="rental"),
                          db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
-    tabs = {k: st for k, _l, st in RENTAL_TABS}
+    # Rentals / Returnables pills (2026-11-28): NULL rental_type = rental.
+    kind = "returnable" if kind == "returnable" else "rental"
+    kind_cond = _is_returnable() if kind == "returnable" else or_(RentalRecord.rental_type.is_(None),
+                                                                   RentalRecord.rental_type != "returnable")
+    tab_list = RETURNABLE_TABS if kind == "returnable" else RENTAL_TABS
+    tabs = {k: st for k, _l, st in tab_list}
     if tab not in tabs:
         tab = "active"
+    today = app_today()
+    overdue = RentalRecord.end_date < today
     counts = dict((await db.execute(
-        select(RentalRecord.status, func.count()).group_by(RentalRecord.status))).all())
+        select(RentalRecord.status, func.count()).where(kind_cond).group_by(RentalRecord.status))).all())
     tab_counts = {k: sum(counts.get(x, 0) for x in st) for k, st in tabs.items()}
-    q = (select(RentalRecord).where(RentalRecord.status.in_(tabs[tab]))
+    if kind == "returnable":
+        _due = (await db.execute(select(func.count()).where(
+            kind_cond, RentalRecord.status == "active", overdue))).scalar() or 0
+        tab_counts["due"] = _due
+        tab_counts["active"] = max(tab_counts["active"] - _due, 0)
+    kind_counts = {}
+    for _k, _c in (("rental", or_(RentalRecord.rental_type.is_(None), RentalRecord.rental_type != "returnable")),
+                   ("returnable", _is_returnable())):
+        kind_counts[_k] = (await db.execute(select(func.count()).where(_c))).scalar() or 0
+    q = (select(RentalRecord).where(kind_cond, RentalRecord.status.in_(tabs[tab]))
          .order_by(RentalRecord.created_at.desc()))
+    if kind == "returnable" and tab == "due":
+        q = q.where(overdue)
+    elif kind == "returnable" and tab == "active":
+        q = q.where(~overdue)
     rentals = (await db.execute(q)).scalars().all()
     items = await _items_of(db, [r.id for r in rentals])
     returns = await _returns_of(db, [r.id for r in rentals])
@@ -348,14 +426,15 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
                      }})
     return templates.TemplateResponse("rentals/list.html", {
         "request": request, "current_user": current_user, "rows": rows, "tab": tab,
-        "tabs": RENTAL_TABS, "tab_counts": tab_counts,
+        "tabs": tab_list, "tab_counts": tab_counts, "kind": kind, "kind_counts": kind_counts,
         "statuses": RENTAL_STATUSES, "status_labels": dict(RENTAL_STATUSES),
         "bill_types": dict(BILL_TYPES), "today": app_today(),
     })
 
 
 @router.get("/new", response_class=HTMLResponse)
-async def rental_new(request: Request, db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
+async def rental_new(request: Request, type: str = Query(default="rental"),
+                     db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
     from utils.price_export import price_add_block   # a rental sets its price (2026-11-03)
     _blk = price_add_block(current_user, "rentals", "/rentals")
     if _blk is not None:
@@ -369,6 +448,7 @@ async def rental_new(request: Request, db: AsyncSession = Depends(get_db), curre
     return templates.TemplateResponse("rentals/form.html", {
         "request": request, "current_user": current_user, "companies": companies,
         "company_json": company_json, "units": DURATION_UNITS, "today": app_today().isoformat(),
+        "rental_type": "returnable" if type == "returnable" else "rental",
     })
 
 
@@ -418,10 +498,15 @@ async def rental_create(
     start_date: str = Form(""),
     total_price: str = Form(""),
     notes: str = Form(""),
+    rental_type: str = Form("rental"),
+    delivery_challan: str = Form(""),
     db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed),
 ):
+    returnable = rental_type == "returnable"
+
     def back(msg):
-        return RedirectResponse(url="/rentals/new?error=" + quote(msg), status_code=302)
+        return RedirectResponse(url="/rentals/new?error=" + quote(msg)
+                                + ("&type=returnable" if returnable else ""), status_code=302)
 
     # Billing entity (copied onto the record)
     try:
@@ -442,12 +527,14 @@ async def rental_create(
         dur = 0
     if dur <= 0 or duration_unit not in _UNIT_LABELS:
         return back("Enter the Rental Duration (a number and a unit).")
+    if returnable and (duration_unit != "days" or dur not in RETURNABLE_DAYS):
+        return back("Returnable Duration must be 5, 10 or 15 days.")
     try:
         start = date.fromisoformat(start_date) if start_date else app_today()
     except ValueError:
         return back("Start Date is not a valid date.")
 
-    # Tags: re-checked here — every one must still be Ready to Sale.
+    # Tags: re-checked here — any stage except On Rent / Sold (2026-11-28).
     wanted = [b for b in barcodes.replace("\n", ",").split(",") if b.strip()]
     if not wanted:
         return back("Add at least one tag.")
@@ -455,7 +542,7 @@ async def rental_create(
     found_keys = {d.barcode.upper() for d, _ in found}
     missing = sorted({b.strip() for b in wanted if b.strip().upper() not in found_keys})
     if missing:
-        return back(f"No longer Ready to Sale (or not found): {', '.join(missing[:20])}"
+        return back(f"Already On Rent / Sold (or not found): {', '.join(missing[:20])}"
                     + (f" and {len(missing) - 20} more" if len(missing) > 20 else ""))
 
     quantity = len(found)
@@ -485,6 +572,8 @@ async def rental_create(
             end_date=_end_date(start, dur, duration_unit),
             total_quantity=quantity, suggested_price=suggested, total_price=price.quantize(Decimal("0.01")),
             notes=notes.strip() or None, created_by=current_user.username,
+            rental_type="returnable" if returnable else "rental",
+            delivery_challan=(delivery_challan.strip()[:50] or None) if returnable else None,
         )
         db.add(r)
         try:
@@ -506,17 +595,22 @@ async def rental_create(
         ))
     await _move_stage(db, devices, DeviceStage.on_rent, current_user.username,
                       f"On Rent — {r.rental_number}", now)
+    await _move_location(db, devices, await _short_term_location(db, r.rental_type), current_user,
+                         f"{'Returnable' if returnable else 'Rental'} — {r.rental_number}")
     await audit(db, user=current_user, action="RENTAL_CREATED", table_name="rental_records",
                 record_id=r.rental_number,
                 new_value={"rental_number": r.rental_number, "billing_entity": r.billing_entity_name,
                            "bill_type": bill_type, "customer": r.customer_company or r.person_name,
                            "tags": quantity, "duration": f"{dur} {duration_unit}",
                            "start_date": start.isoformat(), "suggested_price": str(suggested),
-                           "total_price": str(r.total_price)},
+                           "total_price": str(r.total_price),
+                           "rental_type": r.rental_type,
+                           **({"delivery_challan": r.delivery_challan} if r.delivery_challan else {})},
                 request=request)
     await db.commit()
-    return RedirectResponse(url=f"/rentals?success=" + quote(
-        f"Rental {r.rental_number} created — {quantity} tag(s) moved to On Rent"), status_code=302)
+    return RedirectResponse(url=("/rentals?kind=returnable&success=" if returnable else "/rentals?success=") + quote(
+        f"{'Returnable' if returnable else 'Rental'} {r.rental_number} created — {quantity} tag(s) moved to On Rent"),
+        status_code=302)
 
 
 # ── Rental Return (2026-10-24) ───────────────────────────────────────────────
@@ -742,6 +836,7 @@ async def rental_return_submit(
     on_rent = [d for d in devices if d.current_stage == DeviceStage.on_rent]
     await _move_stage(db, on_rent, DeviceStage.ready_to_sale, current_user.username,
                       f"Rental Return {ret.return_number} — {rental.rental_number}", now)
+    await _back_to_showroom(db, on_rent, current_user, f"Rental Return {ret.return_number} — {rental.rental_number}")
     await db.flush()
     await _refresh_status(db, rental, current_user.username, now)
     await audit(db, user=current_user, action="RENTAL_RETURN", table_name="rental_returns",
@@ -855,9 +950,41 @@ async def rental_print(request: Request, rental_id: str, db: AsyncSession = Depe
     r = await _get_rental(db, rental_id)
     its = (await _items_of(db, [r.id])).get(r.id, [])
     company = (await _companies_by_id(db, [r])).get(r.billing_company_id)
+    ent = _entity(r, company)
+    # GST on the receipt (2026-11-28, Pankaj): the Total Rental Price is GST-
+    # inclusive, split the same way as a sale's Tax Invoice — Billing From
+    # state = Billing To state → CGST + SGST, else IGST. No customer state →
+    # treated as the same state.
+    # Rentals only — a Returnable carries no GST (its document is the Delivery Challan).
+    gst = None
+    if r.rental_type != "returnable":
+        from routers.invoices import _compute_gst, _fetch_gst_rates
+        _intra, _inter = await _fetch_gst_rates(db)
+        gst = _compute_gst(float(r.total_price or 0), ent["state"] or "",
+                           (r.state or "").strip() or (ent["state"] or ""),
+                           intra_rate=_intra, inter_rate=_inter)
     return templates.TemplateResponse("rentals/print.html", {
         "request": request, "current_user": current_user, "r": r, "items": its,
-        "ent": _entity(r, company),
+        "ent": ent, "gst": gst,
+        "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
+        "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
+    })
+
+
+@router.get("/{rental_id}/challan", response_class=HTMLResponse)
+async def rental_challan(request: Request, rental_id: str, db: AsyncSession = Depends(get_db),
+                         current_user: User = Depends(allowed)):
+    """Delivery Challan for a Returnable (2026-11-28, Pankaj) — items and
+    quantities, no prices / GST. Browser Print / Save as PDF."""
+    _blk = _price_block(current_user, 'rentals', f"/rentals/{rental_id}")   # same Download gate as Summary
+    if _blk is not None:
+        return _blk
+    r = await _get_rental(db, rental_id)
+    its = (await _items_of(db, [r.id])).get(r.id, [])
+    company = (await _companies_by_id(db, [r])).get(r.billing_company_id)
+    return templates.TemplateResponse("rentals/print.html", {
+        "request": request, "current_user": current_user, "r": r, "items": its,
+        "ent": _entity(r, company), "gst": None, "challan": True,
         "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
         "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
     })
@@ -913,6 +1040,7 @@ async def _close(request, rental_id, new_status, db, current_user):
     on_rent = [d for d in devices if d.current_stage == DeviceStage.on_rent]   # others moved on since — left untouched
     await _move_stage(db, on_rent, DeviceStage.ready_to_sale, current_user.username,
                       f"Rental {label} — {r.rental_number}", now)
+    await _back_to_showroom(db, on_rent, current_user, f"Rental {label} — {r.rental_number}")
     back = len(on_rent)
     r.status = new_status
     r.closed_at = now
@@ -954,6 +1082,7 @@ async def rental_delete(request: Request, rental_id: str, db: AsyncSession = Dep
     now = app_now()
     await _move_stage(db, on_rent, DeviceStage.ready_to_sale, current_user.username,
                       f"Rental Deleted — {r.rental_number}", now)
+    await _back_to_showroom(db, on_rent, current_user, f"Rental Deleted — {r.rental_number}")
     snapshot = {c.name: (str(getattr(r, c.name)) if getattr(r, c.name) is not None else None)
                 for c in RentalRecord.__table__.columns}
     snapshot["tags"] = [it.barcode for it in its]

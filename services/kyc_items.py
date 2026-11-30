@@ -127,7 +127,8 @@ def doc_list(contact, st=None) -> list[dict]:
         name = getattr(contact, path_attr, None)
         on_disk = bool(name) and os.path.isfile(os.path.join(UPLOADS_DIR, "crm", os.path.basename(name)))
         row = st.get(key)
-        out.append({"key": key, "label": label, "number": getattr(contact, num_attr, None) or "",
+        from utils.masking import mask_aadhaar   # Aadhaar shown as XXXX-XXXX-1234 (2026-11-29)
+        out.append({"key": key, "label": label, "number": mask_aadhaar(getattr(contact, num_attr, None)),
                     "url": ("/uploads/crm/%s" % os.path.basename(name)) if on_disk else None,
                     "has": has_data(contact, it), "status": row.status if row else "pending",
                     "note": (row.note or "") if row else ""})

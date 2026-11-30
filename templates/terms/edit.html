@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ page.title }} — Software Terms{% endblock %}
+{% block page_title %}Software Terms{% endblock %}
+{% block content %}
+{% include "terms/_style.html" %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post" action="/terms/{{ page.slug }}/save">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+      <div class="row g-3 mb-3">
+        <div class="col-md-5">
+          <label class="form-label small fw-semibold mb-1">Page name</label>
+          <input type="text" name="title" class="form-control" value="{{ page.title }}" maxlength="60" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">Icon</label>
+          <select name="icon" class="form-select">
+            {% for ic in icons %}<option value="{{ ic }}" {% if ic == page.icon %}selected{% endif %}>{{ ic.replace('bi-','').replace('-',' ') }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="public" value="1" id="tmPublic" {% if page.public %}checked{% endif %}>
+            <label class="form-check-label small" for="tmPublic">Public — readable without login at <code>/terms/p/{{ page.slug }}</code></label>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <label class="form-label small fw-semibold mb-1">Text</label>
+          <textarea name="text" class="form-control font-monospace" rows="26" maxlength="100000" style="font-size:.85rem">{{ text }}</textarea>
+          <div class="form-text">
+            <code># Heading</code> · <code>## Sub heading</code> · <code>- bullet</code> · <code>1. numbered</code> ·
+            <code>**bold**</code> · <code>*italic*</code> · <code>[text](https://…)</code> · blank line = new paragraph · <code>---</code> = line
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <label class="form-label small fw-semibold mb-1">Saved version (preview)</label>
+          <div class="border rounded p-3 tm-text bg-light" style="max-height: 620px; overflow-y: auto">{{ preview | safe }}</div>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save</button>
+        <a href="/terms/{{ page.slug }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

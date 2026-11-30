@@ -8,6 +8,7 @@ app shortly after start-up, then every 10 minutes, as an active admin, so the
 cache is already filled when anyone signs in. No network, no browser, nothing
 written; a failure only prints a line and is tried again next time.
 """
+import logging
 import asyncio
 
 INTERVAL = 600      # seconds between warm-ups
@@ -40,7 +41,7 @@ async def loop(app):
             import time
             t0 = time.perf_counter()
             code = await _warm_once(app)
-            print(f"  [DashWarmup] Dashboard cache warmed ({code}) in {time.perf_counter() - t0:.1f}s")
+            logging.getLogger(__name__).info(f"  [DashWarmup] Dashboard cache warmed ({code}) in {time.perf_counter() - t0:.1f}s")
         except Exception as e:             # never break the app
-            print(f"  [DashWarmup] Warm-up failed (will retry): {e}")
+            logging.getLogger(__name__).warning(f"  [DashWarmup] Warm-up failed (will retry): {e}")
         await asyncio.sleep(INTERVAL)

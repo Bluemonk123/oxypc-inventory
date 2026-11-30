@@ -285,14 +285,18 @@ def _bind(as_of: datetime, open_as_of: datetime | None) -> dict:
 
 
 def _entity_filter_clause(entities: list | None) -> str:
-    """Appended to any query already aliasing devices as `d` — `entities`
-    comes from a server-rendered multi-select (master_options('entity')),
-    never free text, so inlining the escaped values is safe the same way
-    _EXCLUDED_DAILY_STOCK_USERNAMES is."""
+    """Appended to any query already aliasing devices as `d`. The values are
+    a bound parameter (:entities, see _bind / _ent_params) — never pasted into
+    the SQL text (Data Security Checklist A1, 2026-11-29)."""
     if not entities:
         return ""
-    quoted = ", ".join("'" + e.replace("'", "''") + "'" for e in entities)
-    return f"AND d.entity IN ({quoted})"
+    return "AND d.entity = ANY(:entities)"
+
+
+def _ent_params(params: dict, entities: list | None) -> dict:
+    if entities:
+        params["entities"] = [str(e) for e in entities]
+    return params
 
 
 async def _stock_as_of(db: AsyncSession, as_of: datetime, exclude_admin: bool = False,
@@ -317,7 +321,7 @@ async def _stock_as_of(db: AsyncSession, as_of: datetime, exclude_admin: bool = 
         {_stock_scope_sql(exclude_admin, "open_as_of" if open_as_of is not None else None)}
         {_entity_filter_clause(entities)}
         GROUP BY latest.to_stage
-    """), _bind(as_of, open_as_of))).all()
+    """), _ent_params(_bind(as_of, open_as_of), entities))).all()
     return {r[0]: r[1] for r in rows}
 
 
@@ -340,7 +344,7 @@ async def _sold_in_day(db: AsyncSession, day_start: datetime, day_end: datetime,
                 AND od.is_active AND NOT od.is_trashed
                 AND (od.trashed_at IS NULL OR od.trashed_at > :open_as_of))
         {_entity_filter_clause(entities)}
-    """), {"as_of": day_end, "open_as_of": day_start})).scalar() or 0
+    """), _ent_params({"as_of": day_end, "open_as_of": day_start}, entities))).scalar() or 0
 
 
 async def _stock_tags_as_of(db: AsyncSession, as_of: datetime, exclude_admin: bool = False,
@@ -364,7 +368,7 @@ async def _stock_tags_as_of(db: AsyncSession, as_of: datetime, exclude_admin: bo
         {_stock_scope_sql(exclude_admin, "open_as_of" if open_as_of is not None else None)}
         {_entity_filter_clause(entities)}
         ORDER BY latest.to_stage, d.barcode
-    """), _bind(as_of, open_as_of))).all()
+    """), _ent_params(_bind(as_of, open_as_of), entities))).all()
     return [tuple(r) for r in rows]
 
 
@@ -397,7 +401,7 @@ async def _stock_by_zone_as_of(db: AsyncSession, as_of: datetime, exclude_admin:
         {_stock_scope_sql(exclude_admin, "open_as_of" if open_as_of is not None else None)}
         {_entity_filter_clause(entities)}
         GROUP BY latest.to_stage, COALESCE(latest_loc.zone::text, cur_sl.zone::text, 'unassigned')
-    """), _bind(as_of, open_as_of))).all()
+    """), _ent_params(_bind(as_of, open_as_of), entities))).all()
     return {(r[0], r[1]): r[2] for r in rows}
 
 

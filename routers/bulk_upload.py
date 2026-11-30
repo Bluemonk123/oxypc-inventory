@@ -1,3 +1,4 @@
+import logging
 from utils.price_export import strip_price_keys as _strip_price_keys
 import csv
 import io
@@ -39,7 +40,7 @@ async def _remember_grn_stock(db, device_ids):
         async with db.begin_nested():
             await remember_tags(db, list(device_ids))
     except Exception as e:  # noqa: BLE001
-        print(f"  [GRNStocked] could not remember tags: {e}")
+        logging.getLogger(__name__).warning(f"  [GRNStocked] could not remember tags: {e}")
 allowed = require_roles(UserRole.admin, UserRole.inventory_manager)
 
 # ── Devices template column order — mirrors every field on the IQC entry

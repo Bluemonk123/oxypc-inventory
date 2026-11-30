@@ -1,7 +1,28 @@
 import os
-from fastapi.templating import Jinja2Templates
+from fastapi.templating import Jinja2Templates as _StarletteJinja2Templates
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+class Jinja2Templates(_StarletteJinja2Templates):
+    """Accepts both TemplateResponse call styles (2026-11-29, Data Security
+    Checklist B8): the app's long-standing TemplateResponse("page.html",
+    {"request": request, ...}) and Starlette 1.x's required
+    TemplateResponse(request, "page.html", {...}). Starlette 1.x removed the
+    old style; this keeps every existing call working on old and new
+    Starlette, so the framework can be upgraded for its security fixes."""
+
+    def TemplateResponse(self, *args, **kwargs):   # noqa: N802 — Starlette's name
+        if args and isinstance(args[0], str):
+            name = args[0]
+            context = args[1] if len(args) > 1 else kwargs.pop("context", {}) or {}
+            request = context.get("request") if isinstance(context, dict) else None
+            rest = args[2:]
+            if request is not None:
+                return super().TemplateResponse(request, name, context, *rest, **kwargs)
+        return super().TemplateResponse(*args, **kwargs)
+
+
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 # ── Static asset cache-busting ────────────────────────────────────────────────
@@ -66,6 +87,8 @@ try:
 except (OSError, ValueError):
     ASSET_VERSION = "1"
 templates.env.globals["ASSET_VERSION"] = ASSET_VERSION
+from config import WHATSAPP_ENABLED as _WA_ON
+templates.env.globals["whatsapp_enabled"] = _WA_ON   # WhatsApp features off unless OXYPC_WHATSAPP_ENABLED=1 (2026-11-29)
 
 
 # ── Datetime display filters ──────────────────────────────────────────────────
@@ -421,6 +444,10 @@ templates.env.globals["can_set_price"] = _can_set_price
 templates.env.globals["breadcrumb_enabled"] = _breadcrumb_enabled
 templates.env.globals["module_hidden"] = _module_hidden
 templates.env.globals["sidebar_label"] = _sidebar_label
+from services.software_terms import cached_pages as _terms_pages  # noqa: E402  Software Terms sidebar (2026-11-29)
+templates.env.globals["terms_pages"] = _terms_pages
+from utils.masking import mask_aadhaar as _mask_aadhaar  # noqa: E402  Aadhaar shown masked (2026-11-29)
+templates.env.globals["mask_aadhaar"] = _mask_aadhaar
 # Sidebar Alignment (2026-11-16): CSS order of each sidebar <li> — services/sidebar_layout.py
 from services.sidebar_layout import sb_order as _sb_order  # noqa: E402
 templates.env.globals["sb_order"] = _sb_order

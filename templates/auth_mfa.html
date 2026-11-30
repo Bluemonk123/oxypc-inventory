@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if mode == 'setpw' %}Set Password{% else %}2-Step Login{% endif %} — Inventory Lifecycle</title>
+  <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
+  <link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
+  <style>
+    body { background: #0f1923; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .mfa-card { width: 420px; max-width: 100%; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+    .mfa-head { background: linear-gradient(135deg, #0377c2 0%, #0e3a7a 100%); padding: 1.4rem 2rem; color: #fff; }
+    .mfa-body { background: #fff; padding: 1.6rem 2rem; }
+    .code-input { font-size: 1.6rem; letter-spacing: .5rem; text-align: center; font-family: ui-monospace, monospace; }
+    .qr-box { display: flex; justify-content: center; }
+    .qr-box svg { width: 200px; height: 200px; }
+    .backup-list { columns: 2; font-family: ui-monospace, monospace; font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+{# 2-Step Login (2026-11-29). mode: verify | setup | codes #}
+<div class="mfa-card">
+  <div class="mfa-head">
+    <div class="small text-white-50">Inventory Lifecycle</div>
+    <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock me-2"></i>{% if mode == 'setpw' %}Set your password{% else %}2-Step Login{% endif %}</h5>
+  </div>
+  <div class="mfa-body">
+    {% if error %}<div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</div>{% endif %}
+
+    {% if mode == 'setpw' %}
+    <p class="mb-3">Hi <strong>{{ full_name }}</strong>, your password was reset by an admin. Choose your own new password to continue.</p>
+    <form method="post" action="/auth/set-password" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label class="form-label small fw-semibold mb-1">New password</label>
+      <input type="password" name="new_password" class="form-control mb-3" minlength="8" autocomplete="new-password" autofocus required>
+      <label class="form-label small fw-semibold mb-1">Confirm new password</label>
+      <input type="password" name="confirm_password" class="form-control mb-2" minlength="8" autocomplete="new-password" required>
+      <div class="form-text mb-3">At least 8 characters, with letters and numbers. Not your username.</div>
+      <button class="btn btn-primary w-100 fw-semibold">Save and continue</button>
+    </form>
+    <form method="post" action="/auth/logout" class="text-center mt-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button class="btn btn-link btn-sm text-muted p-0">Sign out</button>
+    </form>
+
+    {% elif mode == 'verify' %}
+    <p class="mb-3">Hi <strong>{{ full_name }}</strong>, open your authenticator app and enter the 6-digit code for <strong>OxyPC Inventory</strong>.</p>
+    <form method="post" action="/auth/mfa" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input type="text" name="code" class="form-control code-input mb-2" inputmode="numeric" maxlength="11"
+             placeholder="000000" autofocus required>
+      <div class="form-text mb-3">Lost your phone? Enter one of your backup codes (like <code>AB12-CD34</code>) instead.</div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="remember" value="1" id="mfaRemember">
+        <label class="form-check-label" for="mfaRemember">Remember this computer for 30 days</label>
+      </div>
+      <button class="btn btn-primary w-100 fw-semibold">Verify</button>
+    </form>
+
+    {% elif mode == 'setup' %}
+    <p class="mb-2"><strong>{{ full_name }}</strong>, your role now needs 2-Step Login. One-time setup:</p>
+    <ol class="small ps-3 mb-3">
+      <li>Install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> on your phone.</li>
+      <li>In the app tap <strong>+</strong> → <strong>Scan a QR code</strong> and scan this:</li>
+    </ol>
+    <div class="qr-box mb-2">{{ qr_svg | safe }}</div>
+    <div class="text-center small text-muted mb-3">Can't scan? Enter this key in the app:<br>
+      <code class="user-select-all">{{ manual_key }}</code></div>
+    <form method="post" action="/auth/mfa/setup" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label class="form-label small mb-1">3. Enter the 6-digit code the app shows</label>
+      <input type="text" name="code" class="form-control code-input mb-3" inputmode="numeric" maxlength="6"
+             placeholder="000000" required>
+      <button class="btn btn-primary w-100 fw-semibold">Turn on 2-Step Login</button>
+    </form>
+
+    {% elif mode == 'codes' %}
+    <div class="alert alert-success py-2"><i class="bi bi-check-circle me-2"></i>2-Step Login is on.</div>
+    <p class="mb-2"><strong>Backup codes</strong> — each works once if you lose your phone. Write them down or print this page now; they are not shown again.</p>
+    <div class="border rounded p-3 mb-3 backup-list">
+      {% for c in backup_codes %}<div>{{ c }}</div>{% endfor %}
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+      <a href="{{ next_url }}" class="btn btn-primary flex-grow-1 fw-semibold">Continue to OxyPC</a>
+    </div>
+    {% endif %}
+
+    <div class="text-center mt-3"><a href="/auth/login" class="small">Back to sign in</a></div>
+  </div>
+</div>
+</body>
+</html>

@@ -19,6 +19,7 @@ website with a short pause, 15 s timeouts, a plain User-Agent. Nothing about
 users is sent. Stdlib HTML parsing (no extra dependency on the server).
 """
 from __future__ import annotations
+import logging
 
 import asyncio
 import json
@@ -387,7 +388,12 @@ async def _run(triggered_by, client):
     summary = {"started_at": PROGRESS["started_at"], "by": triggered_by, "sites": {}}
     own_client = client is None
     if own_client:
+        # SSRF guard (Data Security Checklist A5): every request — redirects
+        # included — must go to a public host; a blocked one raises and the
+        # site's _get() treats it as "no prices".
+        from utils.net_guard import httpx_request_hook
         client = httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True,
+                                   event_hooks={"request": [httpx_request_hook]},
                                    headers={"User-Agent": USER_AGENT, "Accept-Language": "en-IN,en;q=0.8"})
     try:
         async with AsyncSessionLocal() as db:
@@ -500,5 +506,5 @@ async def daily_loop() -> None:
                 if run_now:
                     await run_fetch("daily")
         except Exception as exc:     # noqa: BLE001 — never kill the loop
-            print(f"  [CompetitorFetch] daily run error: {exc}")
+            logging.getLogger(__name__).warning(f"  [CompetitorFetch] daily run error: {exc}")
         await asyncio.sleep(300)

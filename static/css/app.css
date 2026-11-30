@@ -1577,7 +1577,8 @@ table.gtable2 > tfoot td:first-child { z-index:2; }
    static/js/filter-fields.js puts each filter's name inside its box (small
    grey capitals above the value) in the main page filter bar only (Global
    Card header filters keep their plain 31px look and apply on change), and
-   filters there wait for Apply (blue, before the icon-only Reset). 46px tall.
+   filters there wait for Apply (blue, before the icon-only Reset). 44px tall
+   (= btn-lg on the button scale, 2026-11-30).
    Dark theme: translucent boxes, white values, white Apply. */
 .hf { position: relative; }
 span.hf { display: inline-block; vertical-align: middle; }
@@ -1588,13 +1589,13 @@ span.hf { display: inline-block; vertical-align: middle; }
   max-width: calc(100% - 34px); overflow: hidden; text-overflow: ellipsis; }
 .hf :is(.form-control, .form-select, .ss-btn, .dr-input):not(.ms-search),
 .hf.ms-filter > .btn, .hf .ms-filter > .btn {
-  height: 46px !important; min-height: 46px !important; padding-top: 19px !important; padding-bottom: 4px !important;
+  height: 44px !important; min-height: 44px !important; padding-top: 18px !important; padding-bottom: 4px !important;
   padding-left: 12px !important; font-weight: 600 !important; border-radius: 10px !important; line-height: 1.3 !important;
   color: var(--oxy-text-main) !important; }
 .hf .form-select, .hf .ss-btn { background-position: right .7rem top 62%; }
 .hf .dr-icon { top: 62%; }
-.hdr-apply { height: 46px; padding: 0 22px !important; font-weight: 700 !important; border-radius: 10px !important; font-size: .9rem; }
-.filter-bar .hdr-reset { width: 46px !important; height: 46px !important; border-radius: 10px !important;
+.hdr-apply { height: 44px; padding: 0 22px !important; font-weight: 700 !important; border-radius: 10px !important; font-size: .9rem; }
+.filter-bar .hdr-reset { width: 44px !important; height: 44px !important; border-radius: 10px !important;
   display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; font-size: 1rem; }
 .filter-bar .hdr-reset { color: #6c757d !important; border: 1px solid var(--oxy-border) !important; background: var(--oxy-surface) !important; }
 .filter-bar-row { align-items: center; }
@@ -1707,3 +1708,44 @@ span.hf { display: inline-block; vertical-align: middle; }
 .mcd-tt.on { box-shadow:0 0 0 2px var(--oxy-surface), 0 0 0 3.5px #6c757d; }
 .mcd-tt-all { background:var(--oxy-light); color:var(--oxy-text-main); border:1px solid var(--oxy-border); }
 .mcd-gpill { display:inline-block; min-width:26px; text-align:center; color:#fff; font-weight:600; font-size:11px; border-radius:4px; padding:1px 6px; }
+
+/* Tinted pills under the tag number (2026-11-29): Failed from Final QC,
+   Replaced with …, Customer Return — light tint + coloured text instead of a
+   solid dark badge. Used with Bootstrap's bg-*-subtle / text-*-emphasis. */
+.tag-pill { font-weight: 600; font-size: .72rem; padding: .32em .75em; letter-spacing: .01em; }
+
+/* ══ Button size scale (2026-11-30, Pankaj) ═══════════════════════════════
+   Only four sizes, fixed heights, everywhere:
+     .btn-xs   24 px · 12 px text — table rows (all table cells)
+     .btn-sm   30 px · 13 px text — other card headers, filters, toolbars
+     .btn      36 px · 14 px text — forms / pop-ups (Save, Cancel)
+     .btn-lg   44 px · 16 px text — main page actions, bench / phone screens
+   (Context rules repeat .btn so they outrank .btn-sm / .btn-lg.)
+   Fixed height means old one-off tweaks (py-0, py-1 …) no longer change a
+   button's height. Text-style buttons (.btn-link, .p-0) and .btn-close keep
+   their own size; buttons inside an .input-group stretch to the field. */
+.btn:not(.btn-link):not(.p-0):not(.btn-close) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  height: 36px; padding-top: 0; padding-bottom: 0; padding-left: .95rem; padding-right: .95rem;
+  font-size: .875rem; line-height: 1.2; border-radius: .45rem; white-space: nowrap; vertical-align: middle;
+}
+.btn.btn-sm:not(.btn-link):not(.p-0):not(.btn-close) {
+  height: 30px; padding-left: .7rem; padding-right: .7rem; font-size: .8125rem; border-radius: .4rem;
+}
+.btn.btn-lg:not(.btn-link):not(.p-0):not(.btn-close) {
+  height: 44px; padding-left: 1.25rem; padding-right: 1.25rem; font-size: 1rem; border-radius: .55rem;
+}
+.btn.btn-xs:not(.btn-link):not(.p-0):not(.btn-close),
+table .btn.btn:not(.btn-link):not(.p-0):not(.btn-close) {
+  height: 24px; padding-left: .5rem; padding-right: .5rem; font-size: .75rem; border-radius: .3rem; gap: .25rem;
+}
+.btn.btn-xs > .bi, table .btn > .bi { font-size: .8rem; }
+/* Square icon-only buttons: add .btn-icon */
+.btn.btn-icon:not(.btn-link):not(.p-0) { width: 36px; padding-left: 0; padding-right: 0; }
+.btn.btn-icon.btn-sm:not(.btn-link):not(.p-0) { width: 30px; }
+.btn.btn-icon.btn-lg:not(.btn-link):not(.p-0) { width: 44px; }
+.btn.btn-icon.btn-xs:not(.btn-link):not(.p-0), table .btn.btn.btn-icon:not(.btn-link):not(.p-0) { width: 24px; }
+/* Inside a field group the button matches the field's height */
+.input-group > .btn:not(.btn-link):not(.p-0):not(.btn-close) { height: auto; }
+/* Filter bar: Apply matches the 44 px fields and Reset (= btn-lg on the scale) */
+.btn.btn.hdr-apply:not(.btn-link):not(.p-0) { height: 44px; padding-left: 22px; padding-right: 22px; font-size: .9rem; border-radius: 10px; }

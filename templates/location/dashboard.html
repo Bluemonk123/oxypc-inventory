@@ -141,6 +141,8 @@
 
 {% block scripts %}
 <script>
+// Escape values before they go into innerHTML (Data Security Checklist A4, 2026-11-29).
+function _e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 async function lookupDevice() {
   const bc = document.getElementById('quickBarcode').value.trim();
   if (!bc) return;
@@ -148,21 +150,21 @@ async function lookupDevice() {
   const div = document.getElementById('lookupResult');
   if (res.ok) {
     const d = await res.json();
-    const loc = d.current_location || '<span class="text-danger">No location recorded</span>';
-    const action = d.last_action ? `<span class="badge bg-warning text-dark">${d.last_action}</span>` : '';
+    const loc = d.current_location ? _e(d.current_location) : '<span class="text-danger">No location recorded</span>';
+    const action = d.last_action ? `<span class="badge bg-warning text-dark">${_e(d.last_action)}</span>` : '';
     div.innerHTML = `
       <div class="alert alert-info py-2 mb-0">
-        <strong>${d.barcode}</strong> — ${d.brand} ${d.model}
-        <span class="badge bg-secondary ms-2">${d.stage}</span>
+        <strong>${_e(d.barcode)}</strong> — ${_e(d.brand)} ${_e(d.model)}
+        <span class="badge bg-secondary ms-2">${_e(d.stage)}</span>
         <br>
         <i class="bi bi-geo-alt me-1"></i> ${loc} ${action}
-        ${d.last_actor ? `<span class="text-muted ms-2">by ${d.last_actor}</span>` : ''}
-        <a href="/locations/device/${d.device_id}" class="btn btn-sm btn-outline-primary ms-3">
+        ${d.last_actor ? `<span class="text-muted ms-2">by ${_e(d.last_actor)}</span>` : ''}
+        <a href="/locations/device/${encodeURIComponent(d.device_id)}" class="btn btn-sm btn-outline-primary ms-3">
           Manage Location
         </a>
       </div>`;
   } else {
-    div.innerHTML = `<div class="alert alert-danger py-2 mb-0">Device not found: ${bc}</div>`;
+    div.innerHTML = `<div class="alert alert-danger py-2 mb-0">Device not found: ${_e(bc)}</div>`;
   }
 }
 document.getElementById('quickBarcode').addEventListener('keydown', e => {

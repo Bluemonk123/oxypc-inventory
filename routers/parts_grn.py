@@ -66,7 +66,8 @@ def _parse_date(s: str | None) -> datetime | None:
 async def _save_upload(upload: UploadFile | None, prefix: str) -> str | None:
     if not upload or not upload.filename:
         return None
-    data = await upload.read()
+    from utils.uploads import read_upload, DOC_EXTS, MB
+    data = await read_upload(upload, max_bytes=10 * MB, allowed_exts=DOC_EXTS)   # checked up front too
     if not data:
         return None
     safe = upload.filename.replace("/", "_").replace("\\", "_")
@@ -185,6 +186,22 @@ async def grn_create(
     _px = _cap(current_user, "spare_parts_purchase")
     if not _px:
         invoice_value = sgst = cgst = igst = tax_amount = total_amount_invoice = ""
+    # Upload limits (Data Security Checklist A6, 2026-11-29): PDF / image only,
+    # 10 MB each — refused before anything is saved.
+    import os as _os
+    from utils.uploads import DOC_EXTS as _DOC, MB as _MB
+    for _lbl, _up in (("PO", po_file), ("Invoice", invoice_file), ("E-way Bill", eway_bill_file),
+                      ("Vehicle Seal", vehicle_seal_file), ("Vehicle Image", vehicle_image_file)):
+        if _up is None or not getattr(_up, "filename", ""):
+            continue
+        _bad = None
+        if _os.path.splitext(_up.filename)[1].lower() not in _DOC:
+            _bad = f"{_lbl} file must be PDF or an image (JPG, PNG, WEBP, HEIC)"
+        elif (getattr(_up, "size", None) or 0) > 10 * _MB:
+            _bad = f"{_lbl} file is larger than 10 MB"
+        if _bad:
+            from urllib.parse import quote_plus
+            return RedirectResponse(url="/parts-grn/new?error=" + quote_plus("GRN not saved: " + _bad), status_code=303)
     from services.parts_stock import crate_conflict, conflict_text, group_key as _gk, norm as _norm
     try:
         _items = json.loads(line_items_json or "[]")

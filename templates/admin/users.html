@@ -112,7 +112,7 @@
         <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
         <div class="modal-body">
           <p class="small text-muted mb-2">Resetting password for: <strong id="resetUsername"></strong></p>
-          <input type="password" name="new_password" class="form-control" placeholder="New password" required minlength="6">
+          <input type="password" name="new_password" class="form-control" placeholder="8+ characters, letters and numbers" required minlength="8">
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>

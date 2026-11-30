@@ -82,7 +82,7 @@
             <div class="text-muted" style="font-size:.72rem" title="Invoice / UTR">{{ ret.payment_reference }}</div>
             {% elif ret.charge_decision == 'payment_due' %}
             <div class="d-flex align-items-center gap-1 flex-nowrap"><span class="badge bg-danger">Payment Due</span>
-              {% if can(current_user, 'returns', 'edit') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-1" style="font-size:.7rem"
+              {% if can(current_user, 'returns', 'edit') %}<button type="button" class="btn btn-sm btn-outline-success"
                       data-bs-toggle="modal" data-bs-target="#returnPaidModal" data-id="{{ ret.id }}" data-tag="{{ barcode }}"
                       data-amount="{{ ((ret.refund_amount or 0) | inr) if can(current_user, 'returns', 'pricing') else '—' }}">Mark Paid</button>{% endif %}</div>
             {% endif %}

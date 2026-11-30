@@ -1,0 +1,38 @@
+# Uptime monitor for staging (Data Security Checklist E9, 2026-11-29).
+# Every 15 minutes GitHub checks https://app.oxypc.com/health from outside our
+# network. If the site is down or the database check fails, the run fails and
+# GitHub emails the person who last changed this file (Settings → Notifications
+# → Actions: "Send notifications for failed workflows only").
+# Production (10.199.206.109) is on the office network, so GitHub can't reach
+# it — monitor it from inside the office (see docs/security-incident-and-access-runbook.md).
+# Note: GitHub pauses scheduled workflows after 60 days with no repository activity.
+name: Uptime - staging
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check https://app.oxypc.com/health
+        run: |
+          set -u
+          for attempt in 1 2 3; do
+            body=$(curl -sS --max-time 20 -w '\n%{http_code}' https://app.oxypc.com/health || true)
+            code=$(printf '%s' "$body" | tail -n1)
+            json=$(printf '%s' "$body" | sed '$d')
+            echo "Attempt $attempt: HTTP $code $json"
+            if [ "$code" = "200" ] && printf '%s' "$json" | grep -q '"db":"ok"'; then
+              echo "Staging is up."; exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Staging https://app.oxypc.com is DOWN or its database check failed (last HTTP $code)."
+          exit 1
