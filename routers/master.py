@@ -862,7 +862,6 @@ async def save_email_settings(
     import os
     from urllib.parse import quote_plus
     from services.audit_engine import audit
-    from services.env_settings import update_env
     form = await request.form()
     box = "backup" if form.get("box") == "backup" else "main"
     prefix = "OXYPC_SMTP2" if box == "backup" else "OXYPC_SMTP"
@@ -915,14 +914,18 @@ async def save_email_settings(
         changes["OXYPC_PUBLIC_URL"] = g("public_url").rstrip("/")
     _secret = lambda k: k.endswith("_PASSWORD") or k.endswith("_CLIENT_SECRET")  # noqa: E731
     old = {k: ("(set)" if _secret(k) and os.environ.get(k) else os.environ.get(k) or "") for k in changes}
+    # Saved in the database (2026-11-30): .env inside the Docker container was
+    # lost on every rebuild. Passwords are encrypted (services/email_store.py).
+    from services import email_store
     try:
-        changed = update_env(changes)
-    except (ValueError, OSError) as e:
+        changed = await email_store.save(db, changes, current_user.username)
+    except ValueError as e:
         return RedirectResponse(url=back + "&error=" + quote_plus(f"Not saved: {e}"[:300]), status_code=302)
     if not changed:
+        await db.commit()
         return RedirectResponse(url=back + "&success=" + quote_plus("Nothing changed"), status_code=302)
     new = {k: ("(set)" if _secret(k) and v else v) for k, v in changes.items()}
-    await audit(db, action="EMAIL_SETTINGS_SAVED", user=current_user, table_name=".env",
+    await audit(db, action="EMAIL_SETTINGS_SAVED", user=current_user, table_name="app_settings",
                 record_id=box, old_value={k: old[k] for k in changed},
                 new_value={k: new[k] for k in changed}, request=request)   # never the password itself
     await db.commit()

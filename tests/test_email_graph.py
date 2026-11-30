@@ -175,8 +175,27 @@ def test_save_graph_settings_route(clean_env, app_client):
         r = app_client.post("/admin/master/email/settings", follow_redirects=False, data={
             "box": "main", "method": "graph", "tenant_id": "zzz", "client_id": "c", "client_secret": "s", "from": "a@b.com"})
         assert en.settings()["tenant_id"] == "tid-9"
+        # 2026-11-30: kept in the database (survives a container rebuild), secret encrypted
+        import json as _j
+        from sqlalchemy import text as _t
+        from database import AsyncSessionLocal
+
+        async def _read():
+            async with AsyncSessionLocal() as s:
+                return (await s.execute(_t("select value from app_settings where key='email_settings'"))).scalar()
+        stored = _j.loads(asyncio.run(_read()))
+        assert stored["OXYPC_SMTP_TENANT_ID"] == "tid-9"
+        assert stored["OXYPC_SMTP_CLIENT_SECRET"].startswith("enc:") and "very-secret" not in str(stored)
     finally:
         main.app.dependency_overrides.pop(gcu, None)
+        from sqlalchemy import text as _t2
+        from database import AsyncSessionLocal as _A
+
+        async def _clean():
+            async with _A() as s:
+                await s.execute(_t2("delete from app_settings where key='email_settings'"))
+                await s.commit()
+        asyncio.run(_clean())
 
 
 def test_test_email_route_admin_only(clean_env, app_client):

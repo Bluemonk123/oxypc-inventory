@@ -44,7 +44,7 @@ import os
 import smtplib
 import ssl
 from email.message import EmailMessage
-from email.utils import formataddr, parseaddr
+from email.utils import formataddr, formatdate, make_msgid, parseaddr
 from html import escape
 
 from sqlalchemy import event, select
@@ -139,7 +139,12 @@ def _build(cfg: dict, to: list, bcc: list, title: str, message: str, details: di
     if cfg.get("reply_to"):
         msg["Reply-To"] = cfg["reply_to"]
     msg["Subject"] = f"[OxyPC] {title}"
-    rows = [(k, v) for k, v in details.items() if v]
+    # Date + Message-ID (2026-11-30): without them Gmail and many mail servers
+    # silently drop or junk the email even though the SMTP server accepted it.
+    msg["Date"] = formatdate(localtime=True)
+    _dom = (addr or cfg["from"]).rpartition("@")[2].strip(" >") or None
+    msg["Message-ID"] = make_msgid(domain=_dom)
+    rows =[(k, v) for k, v in details.items() if v]
     text = [message, ""] + [f"{k}: {v}" for k, v in rows]
     if cfg["public_url"]:
         text += ["", f"Open OxyPC: {cfg['public_url']}"]
@@ -236,6 +241,9 @@ async def send_now(to: list, title: str, message: str, details: dict | None = No
     """Send one email right away (the admin "Send test email"). box: "main"
     or "backup" tests that one mailbox. Raises on failure so the caller can
     show the error; returns the mailbox used."""
+    from config import STAGING
+    if STAGING:   # 2026-11-30: staging holds a copy of real staff emails — never mail them
+        raise RuntimeError("This is the staging server: it never sends emails (OXYPC_STAGING=1).")
     cfg = backup_settings() if box == "backup" else settings()
     if not _ready(cfg):
         raise RuntimeError(f"The {box} mailbox is not set up on the server.")
@@ -245,6 +253,9 @@ async def send_now(to: list, title: str, message: str, details: dict | None = No
 
 async def _deliver(items: list) -> None:
     """Background task: look up recipients and send. Never raises."""
+    from config import STAGING
+    if STAGING:   # 2026-11-30: the staging server never emails staff
+        return
     try:
         if not _boxes():
             return

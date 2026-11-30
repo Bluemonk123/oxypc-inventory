@@ -49,7 +49,7 @@
         {% else %}
         <p class="small mb-2">{{ 'Fill in the company mailbox and Save — emails start at once, no restart.' if b.key == 'main' else 'Optional. Used only when the main mailbox fails to send.' }}</p>
         {% endif %}
-        {# Saved into the server's .env (services/env_settings.py, 2026-11-11). The password is never shown. #}
+        {# Saved in the database, password encrypted (services/email_store.py, 2026-11-30). The password is never shown. #}
         <form method="post" action="/admin/master/email/settings" class="{{ 'collapse mt-3' if b.ready else '' }} border-top pt-3" id="emEdit_{{ b.key }}" autocomplete="off">
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
           <input type="hidden" name="box" value="{{ b.key }}">
@@ -98,7 +98,7 @@
           <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
             <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-save me-1"></i>Save</button>
             {% if b.ready %}<button type="submit" name="turn_off" value="1" formnovalidate class="btn btn-sm btn-outline-danger"><i class="bi bi-power me-1"></i>Turn off</button>{% endif %}
-            <span class="small text-muted">Saved in the server's .env file; the password is never shown again.</span>
+            <span class="small text-muted">Saved on this server (password encrypted); the password is never shown again.</span>
           </div>
           <p class="small text-muted mb-0 mt-2">Gmail: smtp.gmail.com, port 587, STARTTLS, with a 16-letter App Password. Microsoft 365: choose the Microsoft 365 (Graph) method — no password or OTP needed.</p>
         </form>

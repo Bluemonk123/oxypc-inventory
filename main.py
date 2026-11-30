@@ -634,6 +634,18 @@ async def startup_event():
     for _w in SECURITY_WARNINGS:
         logging.getLogger("oxypc.security").warning("[Security] %s", _w)
 
+    # Email tab settings live in the database (2026-11-30) so they survive a
+    # container rebuild; put them back into os.environ. Never blocks start-up.
+    try:
+        from database import AsyncSessionLocal as _ASL
+        from services import email_store as _es
+        async with _ASL() as _db:
+            _n = await _es.load_into_env(_db)
+        if _n:
+            print(f"  [email] {_n} saved mailbox settings loaded")
+    except Exception as _em_err:      # noqa: BLE001
+        print(f"  [email] saved settings not loaded: {_em_err}")
+
     # ── Reliance FieldOps (standalone app at /fieldops) ───────────────────────
     # Its own database and accounts. Failures here must never stop OxyPC from
     # serving: the FieldOps routes report themselves unavailable instead.
