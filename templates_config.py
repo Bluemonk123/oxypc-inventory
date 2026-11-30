@@ -90,6 +90,19 @@ templates.env.globals["ASSET_VERSION"] = ASSET_VERSION
 from config import WHATSAPP_ENABLED as _WA_ON
 templates.env.globals["whatsapp_enabled"] = _WA_ON   # WhatsApp features off unless OXYPC_WHATSAPP_ENABLED=1 (2026-11-29)
 
+from config import STAGING as _STAGING, MAIN_SERVER_URL as _MAIN_URL
+
+
+def _is_staging(request=None) -> bool:
+    """True only on the staging server, i.e. when OXYPC_STAGING=1 is set there
+    (2026-11-30). Deliberately not guessed from the host name: app.oxypc.org
+    points at the current production box until the server swap is done."""
+    return _STAGING
+
+
+templates.env.globals["is_staging"] = _is_staging
+templates.env.globals["MAIN_SERVER_URL"] = _MAIN_URL
+
 
 # ── Datetime display filters ──────────────────────────────────────────────────
 # Timestamps are now stored in the configured app timezone (default: IST/Asia/Kolkata).

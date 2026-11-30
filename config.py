@@ -83,6 +83,12 @@ ALLOWED_ORIGINS: list[str] = [
     if o.strip()
 ]
 
+# Staging banner (2026-11-30). Set OXYPC_STAGING=1 on the staging server
+# (app.oxypc.org / 10.199.206.109) so every page says it is not the main server.
+STAGING = (os.environ.get("OXYPC_STAGING") or "0").strip().lower() in ("1", "true", "yes")
+MAIN_SERVER_URL = (os.environ.get("OXYPC_MAIN_URL") or "https://app.oxypc.com").strip()
+
+
 def write_default_config():
     cfg = configparser.ConfigParser()
     cfg["database"] = {"url": DATABASE_URL.replace("%", "%%")}

@@ -95,6 +95,7 @@
   {% block head %}{% endblock %}
 </head>
 <body data-username="{{ current_user.username|default('anon', true) }}">
+{% include "_staging_banner.html" %}
 <div id="sidebar-overlay"></div>
 <div class="d-flex" id="wrapper">
   <!-- Sidebar -->
