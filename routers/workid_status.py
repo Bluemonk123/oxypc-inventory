@@ -283,10 +283,12 @@ async def _psiqc_tile_counts(db, w_range, visible_usernames=None) -> dict:
             r = (_json.loads(nv or "{}") or {}).get("result")
         except (TypeError, ValueError):
             r = None
-        if r == "pass":
-            passed += 1
-        elif r == "fail":
+        if r == "fail":
             failed += 1
+        else:
+            # "pass", or no result: completed before Pass / Fail existed —
+            # counted as Pass (2026-12-01, Pankaj).
+            passed += 1
     return {"moved": await assigned_tag_count(db, lo, hi),
             "started": (await db.execute(q)).scalar() or 0,
             "pass": passed, "fail": failed,
@@ -1801,6 +1803,11 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
                 if _it is not None and _v.get("result") in ("pass", "fail"):
                     _it["qc_result"] = _v["result"]
                     _it["qc_at"] = _it.get("completed_at") or _it.get("wo_completed_at")
+        # Completed before Pass / Fail existed: no result saved — Pass (2026-12-01).
+        for _it in _ps_done.values():
+            if not _it.get("qc_result"):
+                _it["qc_result"] = "pass"
+                _it["qc_at"] = _it.get("completed_at") or _it.get("wo_completed_at")
     _w_range = ((wf or datetime(1900, 1, 1)),
                 (wt.replace(hour=23, minute=59, second=59) if wt else datetime(2999, 1, 1))) if (wf or wt) else None
     if wf or wt:

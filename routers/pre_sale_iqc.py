@@ -136,10 +136,12 @@ def _esc(v):
 
 
 async def psiqc_result_map(db, state: dict) -> dict:
-    """{device_id: "pass" | "fail"} for tags whose latest Pre-Sale QC WorkID
-    is completed with a result picked in Mark Complete (2026-11-03) — read
-    from that WorkID's PRE_SALE_IQC_COMPLETED audit entry. Completions before
-    the Pass / Fail choice (or by Bulk Complete) have none."""
+    """{device_id: "pass" | "fail" | "pass_old"} for tags whose latest
+    Pre-Sale QC WorkID is completed — the result picked in Mark Complete
+    (2026-11-03), read from that WorkID's PRE_SALE_IQC_COMPLETED audit entry.
+    "pass_old" (2026-12-01, Pankaj): completed before Pass / Fail existed, so
+    no result was saved — counted and shown as Pass (the tag stayed in Ready
+    for Sale)."""
     import json as _json
     from models.engines import AuditLog
     done = {str(did): wo.work_id for did, wo in state.items() if wo is not None and wo.status == "completed"}
@@ -158,7 +160,12 @@ async def psiqc_result_map(db, state: dict) -> dict:
                 continue
             if v.get("work_id") == done.get(rid) and v.get("result") in ("pass", "fail"):
                 out[rid] = v["result"]
+    for rid in done:
+        out.setdefault(rid, "pass_old")
     return out
+
+
+OLD_PASS_TITLE = "Completed before Pass/Fail existed — counted as Pass"
 
 
 async def psiqc_state_map(db: AsyncSession, device_ids):

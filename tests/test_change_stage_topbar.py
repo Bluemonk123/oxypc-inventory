@@ -40,3 +40,10 @@ def test_topbar_change_stage_inventory_manager(app_client, make_user):  # noqa: 
     _login(app_client, u, p)
     html = app_client.get("/devices", follow_redirects=True).text
     assert 'id="tbChangeStageBtn"' in html and 'id="changeEngineerModal"' in html
+
+
+def test_quick_add_plus_hidden():
+    """Top bar "+" (Quick Add) hidden (2026-12-01, Pankaj)."""
+    from pathlib import Path
+    src = Path(__file__).resolve().parent.parent.joinpath("templates/base.html").read_text(encoding="utf-8")
+    assert "{% set _show_quick_add = false %}" in src

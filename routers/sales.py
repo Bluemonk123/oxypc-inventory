@@ -598,6 +598,8 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
         if psiqc:   # Status after Tag (2026-11-03): Mark Complete's Pass / Fail
             _r = _ps_result.get(did)
             cells.insert(2, '<span class="badge bg-success">Pass</span>' if _r == "pass"
+                         # completed before Pass / Fail existed (2026-12-01)
+                         else '<span class="badge bg-success" title="Completed before Pass/Fail existed — counted as Pass">Pass</span>' if _r == "pass_old"
                          else '<span class="badge bg-danger">Fail</span>' if _r == "fail"
                          else '<span class="text-muted">—</span>')
             # Notes right after Tag (2026-11-14): from Send / Assign to Pre-Sale.

@@ -120,6 +120,7 @@
                     {% if r.wo.assigned_name %}<div class="sc-spec">{{ r.wo.assigned_name }}</div>{% endif %}
                   {% elif r.result == 'fail' %}<span class="badge bg-danger">Fail</span>
                   {% elif r.result == 'pass' %}<span class="badge bg-success">Pass</span>
+                  {% elif r.result == 'pass_old' %}<span class="badge bg-success" title="Completed before Pass/Fail existed — counted as Pass">Pass</span>
                   {% else %}<span class="badge bg-success bg-opacity-75" title="Completed without a Pass / Fail result">Completed</span>{% endif %}
                   {% if r.wo.completed_at and r.wo.status == 'completed' %}<div class="sc-spec">{{ r.wo.completed_at.strftime('%d-%m-%Y') }}</div>{% endif %}
                 </td>

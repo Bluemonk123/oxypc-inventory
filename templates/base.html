@@ -1118,7 +1118,10 @@
         </button>
         {# Quick Add "+" (2026-11-08): every Add this user's Permission Matrix
            allows (services/quick_add.py). Hidden when there is none. #}
-        {% set _qa = quick_add_menu(current_user) %}
+        {# Hidden (2026-12-01, Pankaj): the "+" is off the top bar; set
+           _show_quick_add to true to bring it back. #}
+        {% set _show_quick_add = false %}
+        {% set _qa = quick_add_menu(current_user) if _show_quick_add else [] %}
         {% if _qa %}
         <div class="dropdown" id="quickAddWrap">
           {# Round blue "+" (2026-11-16; was Raise Ticket's btn-sm shape) — app.css #quickAddWrap .qa-btn. #}
