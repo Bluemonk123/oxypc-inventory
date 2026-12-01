@@ -2133,5 +2133,54 @@ function closeNotifPanel() {
 {# Change Stage modal (2026-11-22): for the top-bar button (can_change_stage)
    and the Production Manager page's own button (change_stage_page). #}
 {% if can_change_stage(current_user) or (change_stage_page is defined and change_stage_page) %}{% include "_change_stage_modal.html" %}{% endif %}
+{# Login attendance prompt (2026-12-02, Pankaj): right after login (att_prompt
+   cookie set by routers/auth.py _start_session) ask once. Shown only when the
+   user has not checked in today and it is between 6:00 AM and the 2:00 PM cutoff
+   (/attendance/prompt-status); after the cutoff nothing happens. #}
+{% if current_user is defined and current_user and request.cookies.get('att_prompt') %}
+<div class="modal fade" id="attPromptModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-box-arrow-in-right me-2"></i>Submit Your Attendance</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body d-flex gap-3 justify-content-center py-4">
+        <form method="post" action="/attendance/checkin" class="att-prompt-form">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+          <input type="hidden" name="mode" value="in_office">
+          <input type="hidden" name="next" value="">
+          <button type="submit" class="btn btn-primary btn-lg px-4"><i class="bi bi-building me-2"></i>In-Office</button>
+        </form>
+        <form method="post" action="/attendance/checkin" class="att-prompt-form">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+          <input type="hidden" name="mode" value="wfh">
+          <input type="hidden" name="next" value="">
+          <button type="submit" class="btn btn-outline-primary btn-lg px-4"><i class="bi bi-house me-2"></i>Work From Home</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  // Ask once: clear the flag straight away, so reloads / other pages don't ask.
+  document.cookie = 'att_prompt=; path=/; max-age=0; SameSite=Strict';
+  var m = document.getElementById('attPromptModal');
+  if (!m || !window.bootstrap) return;
+  var here = location.pathname + location.search;
+  m.querySelectorAll('input[name=next]').forEach(function (i) { i.value = here; });
+  m.querySelectorAll('.att-prompt-form').forEach(function (f) {
+    f.addEventListener('submit', function () {   // once only, no double check-in
+      setTimeout(function () { m.querySelectorAll('button[type=submit]').forEach(function (b) { b.disabled = true; }); }, 0);
+    });
+  });
+  fetch('/attendance/prompt-status', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+    .then(function (r) { return r.ok ? r.json() : { show: false }; })
+    .then(function (d) { if (d && d.show) bootstrap.Modal.getOrCreateInstance(m).show(); })
+    .catch(function () {});
+})();
+</script>
+{% endif %}
 </body>
 </html>

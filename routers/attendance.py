@@ -187,6 +187,7 @@ async def attendance_index(
 CHECKIN_LATE_MINUTES = 10 * 60        # after 10:00 AM -> late
 CHECKIN_HALF_DAY_MINUTES = 13 * 60    # after 1:00 PM -> half_day
 CHECKIN_ABSENT_MINUTES = 14 * 60      # after 2:00 PM -> absent
+PROMPT_START_MINUTES = 6 * 60         # login prompt opens from 6:00 AM IST (2026-12-02)
 DUTY_CUTOFF_HOUR = 19                 # 7:00 PM — end of day for duration calc
 
 
@@ -225,10 +226,43 @@ def compute_duration(check_in: datetime | None, check_out: datetime | None, d: d
     return hours, f"{hours:.1f}h"
 
 
+def _safe_next(url: str) -> str:
+    """A same-site path to go back to after the login attendance prompt
+    (2026-12-02). Anything else (absolute URLs, //host) falls back to ''."""
+    url = (url or "").strip()
+    if url.startswith("/") and not url.startswith("//") and "\\" not in url:
+        return url
+    return ""
+
+
+def attendance_prompt_open(now: datetime) -> bool:
+    """The login prompt shows from 6:00 AM up to the Absent cutoff (2:00 PM)
+    IST; outside that window (night logins, or after 2:00 PM when a check-in
+    only records Absent) nothing is shown."""
+    minutes = now.hour * 60 + now.minute
+    return PROMPT_START_MINUTES <= minutes <= CHECKIN_ABSENT_MINUTES
+
+
+@router.get("/prompt-status")
+async def prompt_status(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Login attendance prompt (2026-12-02, Pankaj): show "Submit Your
+    Attendance" right after login when the user has not checked in today and
+    it is still before the cutoff. Read-only."""
+    now = app_now()
+    if not attendance_prompt_open(now):
+        return JSONResponse({"show": False})
+    rec = await _day_record(db, current_user.id, now.date())
+    return JSONResponse({"show": not (rec and rec.check_in is not None)})
+
+
 @router.post("/checkin")
 async def checkin(
     request: Request,
     mode: str = Form(default="in_office"),
+    next: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -275,6 +309,9 @@ async def checkin(
         return RedirectResponse(
             url="/attendance?error=Already+checked+in+today", status_code=302
         )
+    back = _safe_next(next)
+    if back:   # from the login prompt: stay on the page the user landed on
+        return RedirectResponse(url=back, status_code=302)
     return RedirectResponse(
         url="/attendance?success=Checked+in+successfully", status_code=302
     )

@@ -156,6 +156,10 @@ async def _start_session(db, request, user, note=None, response=None):
     response.set_cookie("session_expires", str(_expires_epoch), httponly=False,
                         samesite="strict", max_age=_max_age, secure=COOKIE_SECURE)
     response.delete_cookie("mfa_pending", path="/")
+    # Login attendance prompt (2026-12-02): the first page after login asks
+    # "Submit Your Attendance" once (base.html reads and clears this flag).
+    response.set_cookie("att_prompt", "1", httponly=False, samesite="strict",
+                        max_age=600, secure=COOKIE_SECURE)
     return response
 
 
