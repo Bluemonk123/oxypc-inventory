@@ -1874,12 +1874,35 @@ window.showFlash = function (type, message) {
     return EXCLUDED_PATHS.some(function (p) { return url.indexOf(p) !== -1; });
   }
 
+  // Session ended mid-page (account deactivated, logged out elsewhere,
+  // 2026-12-01): an AJAX call that the server bounced to the login page
+  // takes the whole tab there, instead of the page silently doing nothing.
+  function toLoginIfBounced(url) {
+    try {
+      var u = new URL(url, location.href);
+      if (u.origin === location.origin && u.pathname === '/auth/login' && location.pathname !== '/auth/login') {
+        location.href = u.pathname + u.search;
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  window.oxToLoginIfBounced = toLoginIfBounced;
   var origFetch = window.fetch;
   window.fetch = function (input) {
-    if (isExcluded(input)) return origFetch.apply(this, arguments);
+    var p = origFetch.apply(this, arguments).then(function (r) {
+      if (r && r.redirected) toLoginIfBounced(r.url);
+      return r;
+    });
+    if (isExcluded(input)) return p;
     show();
-    return origFetch.apply(this, arguments).finally(hide);
+    return p.finally(hide);
   };
+  if (window.jQuery) {
+    jQuery(document).ajaxComplete(function (e, xhr) {
+      if (xhr && xhr.responseURL) toLoginIfBounced(xhr.responseURL);
+    });
+  }
 })();
 </script>
 <script>

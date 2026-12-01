@@ -42,19 +42,33 @@
               title="Download the users shown in the table as CSV">
         <i class="bi bi-download me-1"></i>Export
       </button>
+      {#- Bulk Deactivate (2026-12-01): shows once users are ticked. -#}
+      {% if can(current_user, 'admin_users', 'edit') %}
+      <button type="button" id="bulkDeactBtn" class="btn btn-sm btn-outline-danger text-nowrap d-none"
+              title="Deactivate the ticked users (they can be re-enabled from Edit)">
+        <i class="bi bi-person-x me-1"></i><span id="bulkDeactCount">Deactivate (0)</span>
+      </button>
+      {% endif %}
       {% if can(current_user, 'admin_users', 'add') %}
       <a href="/admin/users/new" class="btn btn-sm btn-primary text-nowrap">
         <i class="bi bi-plus-circle me-1"></i>Add User
       </a>
       {% endif %}
     </form>
+    {% if can(current_user, 'admin_users', 'edit') %}
+    <form id="bulkDeactForm" method="post" action="/admin/users/bulk-deactivate" class="d-none">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+    </form>
+    {% endif %}
   </div>
   <div class="card-body p-0">
     <table id="usersTable" class="table table-hover mb-0">
-      <thead class="table-dark"><tr><th>Full Name</th><th>Role</th><th>Designation</th><th>Reports To</th><th>Last Login</th><th>Username</th><th>Created By</th><th>Entities</th><th>Status</th><th>Actions</th></tr></thead>
+      {% set _bulk = can(current_user, 'admin_users', 'edit') %}
+      <thead class="table-dark"><tr>{% if _bulk %}<th class="sel-col" style="width:34px"><input type="checkbox" class="form-check-input" id="userSelAll" title="Select all active users on this page"></th>{% endif %}<th>Full Name</th><th>Role</th><th>Designation</th><th>Reports To</th><th>Last Login</th><th>Username</th><th>Created By</th><th>Entities</th><th>Status</th><th>Actions</th></tr></thead>
       <tbody>
         {% for user in users %}
         <tr>
+          {% if _bulk %}<td class="sel-col">{% if user.status and user.id != current_user.id %}<input type="checkbox" class="form-check-input user-sel" value="{{ user.id }}" aria-label="Select {{ user.username }}">{% endif %}</td>{% endif %}
           <td>{{ user.full_name }}</td>
           <td>
             <span class="badge {{ 'bg-danger' if user.role.value == 'admin' else 'bg-primary' if user.role.value == 'sales' else 'bg-info text-dark' }}">
@@ -213,17 +227,42 @@
 {% block scripts %}
 <script>
 $(document).ready(function(){
-  var dtUsers = initGlobalTable('#usersTable', { order: [], columnDefs: [{ orderable: false, targets: -1 }] });
+  var hasSel = $('#usersTable thead th.sel-col').length > 0;
+  var dtUsers = initGlobalTable('#usersTable', { order: [], columnDefs: [{ orderable: false, targets: hasSel ? [0, -1] : -1 }] });
+  // Bulk Deactivate (2026-12-01): ticks are kept across pages and searches.
+  function selCount() {
+    var n = $(dtUsers.rows().nodes()).find('.user-sel:checked').length;
+    $('#bulkDeactCount').text('Deactivate (' + n + ')');
+    $('#bulkDeactBtn').toggleClass('d-none', n === 0);
+    var pageBoxes = $(dtUsers.rows({ page: 'current', search: 'applied' }).nodes()).find('.user-sel');
+    $('#userSelAll').prop('checked', pageBoxes.length > 0 && pageBoxes.filter(':checked').length === pageBoxes.length);
+  }
+  $(document).on('change', '#usersTable .user-sel', selCount);
+  $(document).on('change', '#userSelAll', function () {
+    $(dtUsers.rows({ page: 'current', search: 'applied' }).nodes()).find('.user-sel').prop('checked', this.checked);
+    selCount();
+  });
+  dtUsers.on('draw', selCount);
+  $('#bulkDeactBtn').on('click', function () {
+    var boxes = $(dtUsers.rows().nodes()).find('.user-sel:checked');
+    if (!boxes.length) return;
+    if (!confirm('Deactivate ' + boxes.length + ' user' + (boxes.length === 1 ? '' : 's') + '? They will not be able to log in. Each can be re-enabled from Edit.')) return;
+    var form = $('#bulkDeactForm');
+    form.find('input[name=user_ids]').remove();
+    boxes.each(function () { $('<input type="hidden" name="user_ids">').val(this.value).appendTo(form); });
+    form[0].submit();
+  });
   // Export: every user the table is showing (all pages, honouring its search
   // and the page filters) as CSV — the Actions column is left out.
   $('#usersExportBtn').on('click', function () {
     function q(v) { return '"' + String(v).trim().replace(/\s+/g, ' ').replace(/"/g, '""') + '"'; }
     var head = [];
-    $('#usersTable thead th').each(function (i, th) { if (i < $('#usersTable thead th').length - 1) head.push(q($(th).text())); });
+    var ths = $('#usersTable thead th').not('.sel-col');
+    ths.each(function (i, th) { if (i < ths.length - 1) head.push(q($(th).text())); });
     var lines = [head.join(',')];
     dtUsers.rows({ search: 'applied' }).nodes().each(function (tr) {
       var cells = [];
-      $(tr).find('td').each(function (i, td) { if (i < head.length) cells.push(q($(td).text())); });
+      $(tr).find('td').not('.sel-col').each(function (i, td) { if (i < head.length) cells.push(q($(td).text())); });
       lines.push(cells.join(','));
     });
     if (lines.length < 2) { alert('No users to export.'); return; }

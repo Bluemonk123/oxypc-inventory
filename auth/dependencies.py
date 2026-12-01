@@ -121,8 +121,15 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
 
     result = await db.execute(select(User).where(User.username == username))
     user = result.scalar_one_or_none()
-    if not user or not user.status:
+    if not user:
         raise HTTPException(status_code=302, headers={"Location": "/auth/login"})
+    if not user.status:
+        # Deactivated while logged in (2026-12-01): the next action ends the
+        # session — the cookie is cleared and the login page says why.
+        raise HTTPException(status_code=302, headers={
+            "Location": "/auth/login?error=Your+account+has+been+deactivated.+Contact+your+admin.",
+            "Set-Cookie": "access_token=; Max-Age=0; Path=/; HttpOnly; SameSite=strict",
+        })
     # Password was reset by an admin -> the user sets their own before any page
     # (Data Security Checklist D2, 2026-11-29; services/password_reset.py).
     from services import password_reset as _pwr

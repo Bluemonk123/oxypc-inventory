@@ -6,6 +6,7 @@ import sys
 from datetime import datetime
 from utils.timezone import app_now, app_from_timestamp, get_app_timezone_name
 from decimal import Decimal
+from urllib.parse import quote_plus
 from pathlib import Path
 from fastapi import APIRouter, Depends, Form, Request, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -376,6 +377,39 @@ async def delete_user(
                 old_value=old_vals, new_value={"status": False})
     await db.commit()
     return RedirectResponse(url=f"/admin/users?success=User+{user.username}+deleted", status_code=302)
+
+
+@router.post("/users/bulk-deactivate")
+async def bulk_deactivate_users(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Bulk Deactivate (2026-12-01, Pankaj): the users ticked on the list get
+    status=False — same soft deactivation as Delete / unticking "Account
+    Active"; never a row delete. Your own account and already-inactive users
+    are skipped. One USER_DISABLED audit row per user."""
+    form = await request.form()
+    ids = [i for i in dict.fromkeys(form.getlist("user_ids")) if i]
+    if not ids:
+        return RedirectResponse(url="/admin/users?error=" + quote_plus("Select at least one user"), status_code=302)
+    users = (await db.execute(select(User).where(User.id.in_(ids)))).scalars().all()
+    done = []
+    for u in users:
+        if u.id == current_user.id or not u.status:
+            continue
+        await audit(db, action="USER_DISABLED", user=current_user,
+                    table_name="users", record_id=str(u.id),
+                    old_value={"full_name": u.full_name, "role": u.role.value, "status": True},
+                    new_value={"status": False, "via": "bulk_deactivate"})
+        u.status = False
+        done.append(u.username)
+    await db.commit()
+    skipped = len(ids) - len(done)
+    msg = f"{len(done)} user{'s' if len(done) != 1 else ''} deactivated"
+    if skipped:
+        msg += f" ({skipped} skipped: your own account or already inactive)"
+    return RedirectResponse(url="/admin/users?success=" + quote_plus(msg), status_code=302)
 
 
 @router.post("/users/{user_id}/reset-password")

@@ -511,6 +511,8 @@ async def redirect_handler(request: Request, exc):
     resp = RedirectResponse(url=exc.headers.get("Location", "/auth/login"),
                             status_code=303)
     resp.headers["Cache-Control"] = "no-store"  # never let a browser cache an auth redirect
+    if (exc.headers or {}).get("Set-Cookie"):   # deactivated user: session cookie cleared (2026-12-01)
+        resp.headers["Set-Cookie"] = exc.headers["Set-Cookie"]
     return resp
 
 
@@ -534,6 +536,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         resp = RedirectResponse(url=(exc.headers or {}).get("Location", "/auth/login"),
                                 status_code=303)
         resp.headers["Cache-Control"] = "no-store"
+        if (exc.headers or {}).get("Set-Cookie"):   # e.g. deactivated user: session cookie cleared
+            resp.headers["Set-Cookie"] = exc.headers["Set-Cookie"]
         return resp
     # A gateway-class failure on the login page means the backend behind us is
     # unhealthy (database unreachable, dependency down). An error card telling

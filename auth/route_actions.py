@@ -59,6 +59,7 @@ ROUTE_ACTIONS = {
     ('POST', '/admin/users/new'): ('admin_users', 'add'),  # create_user
     ('POST', '/admin/users/{user_id}/edit'): ('admin_users', 'edit'),  # update_user
     ('POST', '/admin/users/{user_id}/delete'): ('admin_users', 'delete'),  # delete_user
+    ('POST', '/admin/users/bulk-deactivate'): ('admin_users', 'edit'),  # bulk_deactivate_users: Active/Inactive toggle = edit
     ('POST', '/admin/users/{user_id}/reset-password'): ('admin_users', 'edit'),  # reset_password
     ('POST', '/admin/users/{user_id}/permissions'): None,  # save_permissions: per-user permission grants: admin-only permission page (privilege escalation risk)
     ('POST', '/admin/cost-config'): ('cost_config', 'pricing_add'),  # cost_config_save: cost config prices; already require_module_perm('cost_config','edit')
