@@ -1273,6 +1273,38 @@
 
 <script src="/static/vendor/jquery/jquery-3.7.1.min.js"></script>
 <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+/* Dropdowns inside tables (2026-12-01): a table's scroll box clipped them
+   (e.g. Rentals / Returnables "Download" menu on the last rows). Before
+   Bootstrap opens one for the first time, it is told to position the menu
+   against the window instead, so nothing around it can cut it off. */
+// On window, capture phase: Bootstrap's own click handler sits on document
+// (also capture), so this has to run before it.
+window.addEventListener('click', function (e) {
+  var t = e.target.closest && e.target.closest('[data-bs-toggle="dropdown"]');
+  if (t && !t.hasAttribute('data-bs-config') && t.closest('table, .table-responsive, .gtable-scroll-wrap, .dataTables_wrapper')) {
+    t.setAttribute('data-bs-config', '{"popperConfig":{"strategy":"fixed"}}');
+    // A dropdown already set up before this click keeps its old settings — redo it.
+    var inst = window.bootstrap && bootstrap.Dropdown.getInstance(t);
+    if (inst) inst.dispose();
+  }
+}, true);
+// The table's scroll box also has a clip-path (rounded corners), which cuts off
+// even a fixed menu — so while open, the menu sits directly on the page body.
+document.addEventListener('shown.bs.dropdown', function (e) {
+  var t = e.target;
+  if (!t.closest || !t.closest('table, .table-responsive, .gtable-scroll-wrap, .dataTables_wrapper')) return;
+  var inst = bootstrap.Dropdown.getInstance(t), menu = inst && inst._menu;
+  if (!menu || menu.parentElement === document.body) return;
+  menu._oxHome = menu.parentElement;
+  document.body.appendChild(menu);
+  if (inst._popper) inst._popper.update();
+});
+document.addEventListener('hidden.bs.dropdown', function (e) {
+  var inst = window.bootstrap && bootstrap.Dropdown.getInstance(e.target), menu = inst && inst._menu;
+  if (menu && menu._oxHome && menu.parentElement === document.body) { menu._oxHome.appendChild(menu); menu._oxHome = null; }
+});
+</script>
 <script src="/static/vendor/datatables/js/jquery.dataTables.min.js"></script>
 <script src="/static/vendor/datatables/js/dataTables.bootstrap5.min.js"></script>
 <script>
