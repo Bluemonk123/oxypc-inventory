@@ -38,9 +38,9 @@ def test_post_1500_tags(app_client, make_user):  # noqa: F811
     assert r.status_code == 200, r.text[:300]
     r = app_client.post("/trash/bulk/devices/check", data={"csrf_token": csrf, "barcodes": tags})
     assert r.status_code == 200 and r.json()["selected"] == 1500
-    # One field per tag is still refused by the server — why the pages join them.
+    # One field per tag also works now (main.py raised the 1,000-field form limit).
     many = [("csrf_token", csrf)] + [("barcodes", f"ITNOPE{i:05d}") for i in range(1500)]
     body = "&".join(f"{k}={v}" for k, v in many)
     r = app_client.post("/devices/export", content=body,
                         headers={"Content-Type": "application/x-www-form-urlencoded"})
-    assert r.status_code == 400
+    assert r.status_code == 200

@@ -104,16 +104,20 @@ def stage_allowed(stage: str):
 # digits → 12 chars total, which fits the column without a widening migration.
 async def _gen_prefixed_work_id(db: AsyncSession, prefix: str) -> str:
     width = 12 - len(prefix)
-    base = (await db.execute(
-        select(func.count(WorkOrder.id)).where(WorkOrder.work_id.like(f"{prefix}%"))
-    )).scalar() or 0
-    n = base + 1
+    # Starting count taken once per request per prefix (2026-12-01, bulk moves).
+    key = f"_next_work_id:{prefix}"
+    n = db.info.get(key)
+    if n is None:
+        n = ((await db.execute(
+            select(func.count(WorkOrder.id)).where(WorkOrder.work_id.like(f"{prefix}%"))
+        )).scalar() or 0) + 1
     for _ in range(100000):
         wid = f"{prefix}{str(n).zfill(width)}"
         taken = (await db.execute(
             select(WorkOrder.id).where(WorkOrder.work_id == wid)
         )).scalar_one_or_none()
         if not taken:
+            db.info[key] = n + 1
             return wid
         n += 1
     raise HTTPException(500, "Could not allocate a WorkID")

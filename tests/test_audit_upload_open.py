@@ -30,3 +30,11 @@ def test_upload_has_no_tag_limit():
     import pathlib
     src = (pathlib.Path(__file__).resolve().parent.parent / "routers/physical_audits.py").read_text(encoding="utf-8")
     assert "5,000 or fewer" not in src
+
+
+def test_upload_finds_barcode_column():
+    """A GRN sheet: Entity first (blank), tags under "barcode", blank rows after."""
+    from routers.physical_audits import _tags_from_upload
+    raw = b"entity,barcode,serial_no\n,T100,S1\n,t200,S2\n,,\n,,\n"
+    assert _tags_from_upload("New_GRN.csv", raw) == ["T100", "t200"]
+    assert _tags_from_upload("tags.txt", b"A1\nA2\n") == ["A1", "A2"]           # no header: first column

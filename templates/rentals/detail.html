@@ -23,6 +23,14 @@
       <i class="bi bi-box-arrow-in-down-left me-1"></i>Rental Return</a>
     {% endif %}
     {% endif %}
+    {#- Convert to Returnable (2026-12-01, admin only): one-time, only RNT-2026-0002/0003/0004 (made as Rentals before Returnables existed). -#}
+    {% if can_convert and role_allowed(current_user.role, 'admin') %}
+    <form method="post" action="/rentals/{{ r.id }}/convert-to-returnable" class="d-inline"
+          onsubmit="return confirm('Convert {{ r.rental_number }} to a Returnable? It gets a new RTB- number and moves to the Returnables tab; its tags still out move to Location RETURNABLE. Duration, dates and price stay as they are.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-left-right me-1"></i>Convert to Returnable</button>
+    </form>
+    {% endif %}
     {% if r.status == 'active' %}
     {% if can(current_user, 'rentals', 'edit') %}
     <form method="post" action="/rentals/{{ r.id }}/cancel" class="d-inline"

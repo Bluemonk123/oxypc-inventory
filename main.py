@@ -35,6 +35,24 @@ if not os.path.exists(os.path.join(os.path.dirname(__file__), "config.ini")):
 # /openapi.json are off unless OXYPC_API_DOCS=1 (a ready map of every route
 # for an attacker). Set it on a dev machine when the docs are needed.
 _API_DOCS = os.environ.get("OXYPC_API_DOCS", "0").strip().lower() in ("1", "true", "yes")
+# Form size limits (2026-12-01): Starlette reads at most 1,000 fields per form,
+# so a bulk action on more than ~1,000 ticked tags (one field per tag) failed
+# with "400 Too many fields" — e.g. All Inventory > Customise > Stage on 3,500
+# tags. Raised for every form: FastAPI's own Form parsing AND the direct
+# request.form() calls (the CSRF check included).
+FORM_MAX_FIELDS = 200_000
+FORM_MAX_PART_SIZE = 16 * 1024 * 1024     # one text field (e.g. a joined tag list)
+from starlette.requests import Request as _StarletteRequest
+_orig_request_form = _StarletteRequest.form
+
+
+def _roomy_form(self, *, max_files=1000, max_fields=FORM_MAX_FIELDS, max_part_size=FORM_MAX_PART_SIZE):
+    return _orig_request_form(self, max_files=max_files, max_fields=max(max_fields, FORM_MAX_FIELDS),
+                              max_part_size=max(max_part_size, FORM_MAX_PART_SIZE))
+
+
+_StarletteRequest.form = _roomy_form
+
 app = FastAPI(title=APP_NAME, version="1.0.0",
               docs_url="/docs" if _API_DOCS else None,
               redoc_url="/redoc" if _API_DOCS else None,

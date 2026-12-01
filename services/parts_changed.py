@@ -530,17 +530,22 @@ async def apply_spec_changes_on_pass(db: AsyncSession, device, user=None, reques
     from models.device import StageMovement, DeviceStage
     from services.audit_engine import audit
 
+    q = select(PartRequest).where(
+        PartRequest.device_id == device.id, PartRequest.status == "received")
+    rows = (await db.execute(
+        q.order_by(PartRequest.actioned_at.asc().nulls_last(), PartRequest.created_at.asc())
+    )).scalars().all()
+    if not rows:
+        # No verified part changes = nothing to write (2026-12-01): skip the
+        # audit-log look-ups below (~15 ms per tag; a 3,500-tag bulk move to
+        # Ready to Sale spent ~50 s on them).
+        return []
     last_pass = (await db.execute(
         select(StageMovement.moved_at)
         .where(StageMovement.device_id == device.id,
                StageMovement.to_stage == DeviceStage.final_qc_pass_hold)
         .order_by(StageMovement.moved_at.desc()).limit(1)
     )).scalar_one_or_none()
-    q = select(PartRequest).where(
-        PartRequest.device_id == device.id, PartRequest.status == "received")
-    rows = (await db.execute(
-        q.order_by(PartRequest.actioned_at.asc().nulls_last(), PartRequest.created_at.asc())
-    )).scalars().all()
     sps = await spare_parts_for(db, rows)
     # Never write the same change twice (a "New" RAM/Hard Drive adds
     # capacity): changes already applied — at an earlier pass, on a move

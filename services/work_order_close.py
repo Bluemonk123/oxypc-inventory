@@ -44,22 +44,24 @@ async def close_open_work_orders(db: AsyncSession, device_id: uuid.UUID, at=None
 
 
 async def reassign_open_work_orders(db: AsyncSession, device_id: uuid.UUID, at=None,
-                                    keep_id: uuid.UUID | None = None) -> int:
+                                    keep_id: uuid.UUID | None = None, sync: bool = True) -> int:
     """The tag is being taken off its current engineer(s) before they finished:
     close every open (non-"asgn") WorkOrder as "reassigned" (not completed).
     Used by Pick This (L1/L2, L3/L4), Change Engineer and stage moves from the
     Customise modal / Move Device page."""
-    return await _close(db, device_id, "reassigned", at, keep_id)
+    return await _close(db, device_id, "reassigned", at, keep_id, sync)
 
 
-async def _close(db, device_id, status, at, keep_id) -> int:
+async def _close(db, device_id, status, at, keep_id, sync=True) -> int:
     conds = [WorkOrder.device_id == device_id, wo_open(), WorkOrder.stage != "asgn"]
     if keep_id is not None:
         conds.append(WorkOrder.id != keep_id)
-    result = await db.execute(
-        update(WorkOrder).where(*conds)
-        .values(status=status, completed_at=at or app_now())
-    )
+    stmt = update(WorkOrder).where(*conds).values(status=status, completed_at=at or app_now())
+    if not sync:
+        # Bulk moves (2026-12-01): skip matching against every object in the
+        # session — with thousands of tags loaded that scan was quadratic.
+        stmt = stmt.execution_options(synchronize_session=False)
+    result = await db.execute(stmt)
     return result.rowcount or 0
 
 

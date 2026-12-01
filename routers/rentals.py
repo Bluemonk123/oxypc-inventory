@@ -195,6 +195,16 @@ def _entity(r, company=None) -> dict:
             "phone": r.billing_entity_phone or "", "email": r.billing_entity_email or ""}
 
 
+async def _rental_brand(db, r, company=None) -> dict:
+    """Billing company's logo + Payment Terms for the printed documents
+    (2026-12-01, same as the Tax Invoice); the logo inline so Save as PDF keeps it."""
+    from services.company_branding import branding
+    try:
+        return await branding(db, (company.id if company is not None else None) or r.billing_company_id, inline=True)
+    except Exception:
+        return {"logo_url": "", "payment_terms": ""}
+
+
 async def _companies_by_id(db, rentals) -> dict:
     ids = list({r.billing_company_id for r in rentals if r.billing_company_id})
     if not ids:
@@ -213,9 +223,11 @@ def _item_dict(it: RentalItem) -> dict:
             "grade": it.grade or "", "min_price": float(it.min_selling_price) if it.min_selling_price is not None else None}
 
 
-async def _next_rental_number(db: AsyncSession) -> str:
+async def _next_rental_number(db: AsyncSession, kind: str = "rental") -> str:
+    # Returnables get their own series RTB-<year>-NNNN (2026-12-01, Pankaj);
+    # Rentals stay RNT-<year>-NNNN.
     year = app_today().year
-    prefix = f"RNT-{year}-"
+    prefix = f"{'RTB' if kind == 'returnable' else 'RNT'}-{year}-"
     last = (await db.execute(
         select(RentalRecord.rental_number).where(RentalRecord.rental_number.like(prefix + "%"))
         .order_by(RentalRecord.rental_number.desc()).limit(1))).scalar_one_or_none()
@@ -561,7 +573,7 @@ async def rental_create(
     r = None
     for _attempt in range(3):
         r = RentalRecord(
-            rental_number=await _next_rental_number(db), status="active", **entity,
+            rental_number=await _next_rental_number(db, "returnable" if returnable else "rental"), status="active", **entity,
             bill_type=bill_type,
             customer_company=(customer_company.strip()[:200] or None) if bill_type == "business" else None,
             customer_gstin=(customer_gstin.strip().upper()[:20] or None) if bill_type == "business" else None,
@@ -929,7 +941,7 @@ async def rental_view(request: Request, rental_id: str, db: AsyncSession = Depen
     company = (await _companies_by_id(db, [r])).get(r.billing_company_id)
     return templates.TemplateResponse("rentals/detail.html", {
         "request": request, "current_user": current_user, "r": r, "items": its,
-        "ent": _entity(r, company),
+        "ent": _entity(r, company), "can_convert": _can_convert(r),
         "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
         "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
     })
@@ -965,7 +977,7 @@ async def rental_print(request: Request, rental_id: str, db: AsyncSession = Depe
                            intra_rate=_intra, inter_rate=_inter)
     return templates.TemplateResponse("rentals/print.html", {
         "request": request, "current_user": current_user, "r": r, "items": its,
-        "ent": ent, "gst": gst,
+        "ent": ent, "gst": gst, "brand": await _rental_brand(db, r, company),
         "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
         "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
     })
@@ -984,7 +996,7 @@ async def rental_challan(request: Request, rental_id: str, db: AsyncSession = De
     company = (await _companies_by_id(db, [r])).get(r.billing_company_id)
     return templates.TemplateResponse("rentals/print.html", {
         "request": request, "current_user": current_user, "r": r, "items": its,
-        "ent": _entity(r, company), "gst": None, "challan": True,
+        "ent": _entity(r, company), "gst": None, "challan": True, "brand": await _rental_brand(db, r, company),
         "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
         "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
     })
@@ -1059,6 +1071,57 @@ async def _close(request, rental_id, new_status, db, current_user):
 async def rental_return(request: Request, rental_id: str, db: AsyncSession = Depends(get_db),
                         current_user: User = Depends(allowed)):
     return await _close(request, rental_id, "returned", db, current_user)
+
+
+# One-time fix (2026-12-01, Pankaj): these were recorded as Rentals before
+# Returnables existed. Only they can be converted — once converted they are
+# Returnables and the button is gone for good.
+CONVERTIBLE_TO_RETURNABLE = {"RNT-2026-0002", "RNT-2026-0003", "RNT-2026-0004"}
+
+
+def _can_convert(r) -> bool:
+    return r.rental_type != "returnable" and r.rental_number in CONVERTIBLE_TO_RETURNABLE
+
+
+@router.post("/{rental_id}/convert-to-returnable")
+async def rental_convert_to_returnable(request: Request, rental_id: str, db: AsyncSession = Depends(get_db),
+                                       current_user: User = Depends(allowed)):
+    """Admin only (2026-12-01, Pankaj): a record made as a Rental before
+    Returnables existed becomes a Returnable — new RTB- number, moved to the
+    Returnables tab, tags still out move from Location RENTAL to RETURNABLE.
+    Duration, dates, price, customer and tags stay as they are."""
+    if getattr(current_user.role, "value", current_user.role) != "admin":
+        raise HTTPException(403, "Only an admin can convert a rental")
+    r = await _get_rental(db, rental_id)
+    if not _can_convert(r):
+        return RedirectResponse(url=f"/rentals/{r.id}?error=" + quote(f"{r.rental_number} can't be converted to a Returnable"),
+                                status_code=302)
+    old = r.rental_number
+    for _attempt in range(3):
+        r.rental_number = await _next_rental_number(db, "returnable")
+        r.rental_type = "returnable"
+        try:
+            await db.flush()
+            break
+        except IntegrityError:
+            await db.rollback()
+            r = await _get_rental(db, rental_id)
+    else:
+        return RedirectResponse(url=f"/rentals/{rental_id}?error=" + quote("Could not allocate a Returnable ID — try again"),
+                                status_code=302)
+    its = (await _items_of(db, [r.id])).get(r.id, [])
+    ids = [it.device_id for it in its]
+    devices = (await db.execute(select(Device).where(Device.id.in_(ids)))).scalars().all() if ids else []
+    out = [d for d in devices if d.current_stage == DeviceStage.on_rent] if r.status in ("active", "payment_due") else []
+    await _move_location(db, out, await _short_term_location(db, "returnable"), current_user,
+                         f"Returnable — {r.rental_number} (was Rental {old})")
+    await audit(db, user=current_user, action="RENTAL_CONVERTED_TO_RETURNABLE", table_name="rental_records",
+                record_id=r.rental_number, old_value={"rental_number": old, "rental_type": "rental"},
+                new_value={"rental_number": r.rental_number, "rental_type": "returnable",
+                           "tags_moved_to_returnable_location": len(out)}, request=request)
+    await db.commit()
+    return RedirectResponse(url=f"/rentals/{r.id}?success=" + quote(
+        f"{old} is now Returnable {r.rental_number} — {len(out)} tag(s) moved to Location RETURNABLE"), status_code=302)
 
 
 @router.post("/{rental_id}/cancel")

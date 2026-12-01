@@ -626,20 +626,23 @@ _HEADER_WORDS = {"tag", "tags", "tag number", "tag no", "tag_number", "barcode",
 
 
 def _tags_from_upload(filename: str, raw: bytes) -> list:
-    """Tag numbers from the first column of a .xlsx / .csv / .txt file, in
-    file order, blank cells and a header row skipped."""
+    """Tag numbers from a .xlsx / .csv / .txt file, in file order, blank cells
+    skipped. The tag column is the one headed Tag / Tag Number / Barcode
+    (2026-12-01: a GRN sheet has Entity first and the tags in "barcode", so
+    reading only the first column found none); with no such header, the
+    first column as before."""
     name = (filename or "").lower()
-    vals = []
+    rows = []
     if name.endswith((".xlsx", ".xlsm")):
         from openpyxl import load_workbook
         wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
-        for row in wb.worksheets[0].iter_rows(min_col=1, max_col=1, values_only=True):
-            v = row[0] if row else None
-            if v is None:
-                continue
-            if isinstance(v, float) and v.is_integer():
-                v = int(v)
-            vals.append(str(v))
+        for row in wb.worksheets[0].iter_rows(values_only=True):
+            cells = []
+            for v in (row or ()):
+                if isinstance(v, float) and v.is_integer():
+                    v = int(v)
+                cells.append("" if v is None else str(v))
+            rows.append(cells)
         wb.close()
     else:
         text = None
@@ -649,15 +652,20 @@ def _tags_from_upload(filename: str, raw: bytes) -> list:
                 break
             except UnicodeDecodeError:
                 continue
-        for row in csv.reader(io.StringIO(text or "")):
-            if row:
-                vals.append(row[0])
+        rows = [r for r in csv.reader(io.StringIO(text or ""))]
+    col, first = 0, 0
+    for i, r in enumerate(rows[:5]):          # header within the first few rows
+        heads = [(c or "").strip().lower() for c in r]
+        hit = next((j for j, h in enumerate(heads) if h in _HEADER_WORDS), None)
+        if hit is not None:
+            col, first = hit, i + 1
+            break
     out = []
-    for i, v in enumerate(vals):
-        v = (v or "").strip()
-        if not v or (i == 0 and v.lower() in _HEADER_WORDS):
-            continue
-        out.append(v[:100])
+    for r in rows[first:]:
+        v = (r[col] if len(r) > col else "") or ""
+        v = v.strip()
+        if v:
+            out.append(v[:100])
     return out
 
 

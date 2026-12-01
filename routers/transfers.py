@@ -114,15 +114,23 @@ async def _maybe_create_scrap_batch(db: AsyncSession, transfer_type: str, assign
 
 
 async def _gen_work_id(db: AsyncSession) -> str:
-    """Generate a unique 12-digit numeric WorkID."""
-    base = (await db.execute(select(func.count(WorkOrder.id)))).scalar() or 0
-    n = base + 1
+    """Generate a unique 12-digit numeric WorkID.
+
+    The count of all WorkOrders (the starting point) is taken once per
+    request and remembered on the session (2026-12-01): a bulk move of 3,500
+    tags to L1/L2 counted the whole table 3,500 times (~45 s). Each ID is
+    still checked against the table, and the next call in the same request
+    starts after the last one handed out."""
+    n = db.info.get("_next_numeric_work_id")
+    if n is None:
+        n = ((await db.execute(select(func.count(WorkOrder.id)))).scalar() or 0) + 1
     for _ in range(10000):
         wid = str(n).zfill(12)
         taken = (await db.execute(
             select(WorkOrder.id).where(WorkOrder.work_id == wid)
         )).scalar_one_or_none()
         if not taken:
+            db.info["_next_numeric_work_id"] = n + 1
             return wid
         n += 1
     return str(n).zfill(12)

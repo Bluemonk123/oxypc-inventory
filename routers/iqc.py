@@ -1232,8 +1232,13 @@ async def iqc_bulk_apply_grade_type(
         if new_stage is not None:
             if new_stage == DeviceStage.sold and device.current_stage == DeviceStage.sold:
                 continue   # already Sold — never a second sale for the same tag
+            # Bulk speed (2026-12-01): the look-ups below don't depend on the
+            # other tags' unsaved changes, so they skip the session autoflush —
+            # flushing thousands of loaded tags before every query made a
+            # 3,500-tag move take ~90 s. Everything is saved at the commit.
             try:
-                await validate_transition(device, new_stage, db, override_admin=override_transitions)
+                with db.no_autoflush:
+                    await validate_transition(device, new_stage, db, override_admin=override_transitions)
             except HTTPException:
                 skipped_moves.append(device.barcode)
                 continue
@@ -1241,7 +1246,8 @@ async def iqc_bulk_apply_grade_type(
             # Into Pass Hold / Ready to Sale without the Final QC Pass button:
             # write verified RAM/Hard Drive changes onto the spec (2026-10-15).
             from services.parts_changed import apply_spec_changes_if_past_final_qc
-            await apply_spec_changes_if_past_final_qc(db, device, prev, new_stage, current_user, request)
+            with db.no_autoflush:
+                await apply_spec_changes_if_past_final_qc(db, device, prev, new_stage, current_user, request)
             device.current_stage = new_stage
             from models.device import reset_repair_cycle_on_entry
             reset_repair_cycle_on_entry(device, prev, new_stage)
@@ -1260,11 +1266,12 @@ async def iqc_bulk_apply_grade_type(
             # as "reassigned": closed, but not counted as that engineer's work.
             if prev != new_stage:
                 from services.work_order_close import reassign_open_work_orders
-                await reassign_open_work_orders(db, device.id)
-                # Arrived at L1/L2, L3/L4, Stress or Final QC: one pending
-                # WorkID, to be picked (2026-10-27); other stages: nothing.
                 from services.stage_work_orders import open_for_stage
-                await open_for_stage(db, device, new_stage, created_by=current_user.username)
+                with db.no_autoflush:
+                    await reassign_open_work_orders(db, device.id, sync=False)
+                    # Arrived at L1/L2, L3/L4, Stress or Final QC: one pending
+                    # WorkID, to be picked (2026-10-27); other stages: nothing.
+                    await open_for_stage(db, device, new_stage, created_by=current_user.username)
             db.add(StageMovement(device_id=device.id, from_stage=prev, to_stage=new_stage,
                                   moved_by=current_user.username, notes="Bulk Customise modal — bulk Move to Stage"))
             if new_stage == DeviceStage.sold:

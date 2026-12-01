@@ -1,149 +1,240 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ "Delivery Challan" if challan else "Rental" }} {{ r.rental_number }} — OxyPC Inventory</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #222; background: #fff; padding: 28px 36px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start;
-              border-bottom: 3px solid #0377c2; padding-bottom: 14px; margin-bottom: 18px; }
-    .company-name { font-size: 18pt; font-weight: bold; color: #0377c2; }
-    .company-sub { font-size: 9pt; color: #555; margin-top: 2px; line-height: 1.4; }
-    .doc-title { text-align: right; }
-    .doc-title h2 { font-size: 16pt; color: #0377c2; }
-    .doc-title .num { font-size: 11pt; color: #444; margin-top: 2px; }
-    .doc-title .status { display: inline-block; margin-top: 4px; font-size: 8.5pt; padding: 2px 8px;
-                         border-radius: 10px; background: #e7f1fb; color: #0377c2; text-transform: uppercase; }
-    .meta { display: flex; gap: 32px; margin-bottom: 18px; }
-    .meta-block { flex: 1; }
-    .meta-block h4 { font-size: 8.5pt; text-transform: uppercase; color: #888; letter-spacing: .5px;
-                     border-bottom: 1px solid #eee; padding-bottom: 3px; margin-bottom: 5px; }
-    .meta-block p { line-height: 1.5; }
-    .muted { color: #777; }
-    h3 { font-size: 10pt; text-transform: uppercase; color: #0377c2; letter-spacing: .5px; margin: 14px 0 6px; }
-    table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-    th { background: #0377c2; color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
-    td { padding: 5px 8px; border-bottom: 1px solid #e6e6e6; vertical-align: top; }
-    tr:nth-child(even) td { background: #fafafa; }
-    .r { text-align: right; }
-    .totals { margin-top: 12px; display: flex; justify-content: flex-end; }
-    .totals table { width: 300px; }
-    .totals td { border: none; padding: 4px 8px; }
-    .totals .grand td { font-size: 12pt; font-weight: bold; color: #0377c2; border-top: 2px solid #0377c2; }
-    .notes { margin-top: 14px; padding: 8px 10px; border: 1px solid #eee; background: #fcfcfc; }
-    .footer { margin-top: 28px; display: flex; justify-content: space-between; font-size: 9pt; color: #666; }
-    .sign { margin-top: 40px; border-top: 1px solid #999; width: 200px; text-align: center; padding-top: 4px; }
-    .no-print { margin-bottom: 14px; }
-    .no-print button { padding: 6px 14px; background: #0377c2; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
-    @media print { .no-print { display: none; } body { padding: 0 6mm; } @page { margin: 12mm; } }
-  </style>
+<meta charset="UTF-8">
+{% set doc_title = 'DELIVERY CHALLAN' if challan else ('RETURNABLE SUMMARY' if r.rental_type == 'returnable' else 'RENTAL SUMMARY') %}
+{% set kind = 'Returnable' if r.rental_type == 'returnable' else 'Rental' %}
+<title>{{ doc_title | title }} {{ r.rental_number }}</title>
+{#- Rental / Returnable Summary and Delivery Challan (2026-12-01, Pankaj): same
+    design as the Tax Invoice — billing company with logo, dark band, Billing
+    To / Terms / Document details in one row, Model Summary lines, Payment
+    Terms box + totals + signature pinned to the bottom. Page 2: every tag as
+    "Added Item Tags - Annexure A". -#}
+<style>
+  @page { size: A4; margin: 10mm; }
+  @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:auto; min-height:277mm; } .page + .page { break-before:page; } }
+  * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
+  .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
+  .head { display:flex; }
+  .head .left { flex:1; padding:36px 26px 22px 48px; }
+  .band { flex:0 0 110px; background:#2f3138; position:relative; min-height:250px; }
+  .band span { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-90deg); color:#fff; font-size:22px;
+               font-weight:800; letter-spacing:3px; white-space:nowrap; }
+  .inner { padding:0 48px; }
+  .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
+  .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
+  .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
+  .row3 { margin-top:22px; display:flex; gap:18px; }
+  .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .row3 h4 { margin:0; font-size:16px; color:#4a4e57; }
+  .row3 .rule { width:60px; height:3px; background:#2f3138; margin:2px 0 8px; }
+  .row3 .who { font-size:15px; font-weight:700; margin-bottom:6px; }
+  .row3 .muted { color:#6b7280; line-height:1.55; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; }
+  .kv dt { color:#6b7280; } .kv dd { margin:0; font-weight:600; }
+  .pill { display:inline-block; background:#eef0f3; border-radius:4px; padding:1px 8px; font-size:11px; font-weight:700; text-transform:uppercase; }
+  table.items { width:100%; border-collapse:collapse; border:1px solid #c9cdd3; }
+  table.items th, table.items td { border:1px solid #c9cdd3; }
+  table.items th { background:#2f3138; border-color:#2f3138; color:#fff; font-weight:600; text-align:left; padding:11px 12px; font-size:13px; }
+  table.items td { padding:10px 12px; vertical-align:top; }
+  table.items tbody tr:nth-child(even) td { background:#eceef1; }
+  table.items .num { text-align:right; white-space:nowrap; }
+  table.items .desc b { display:block; font-size:13px; }
+  table.items .desc small { color:#6b7280; }
+  table.items tfoot td { font-weight:700; background:#d7dade; }
+  table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
+  .note { margin-top:14px; padding:10px 12px; border:1px solid #c9cdd3; background:#f7f8f9; line-height:1.5; }
+  .lower { display:flex; margin-top:auto; padding-top:22px; align-items:stretch; break-inside:avoid; }
+  .dark { flex:0 0 52%; background:#2f3138; color:#e8e9ec; padding:22px 28px 22px 48px; }
+  .dark.dark-empty { background:#eceef1; color:#9aa1ab; }
+  .dark.dark-empty h5 { color:#9aa1ab; }
+  .dark h5 { color:#fff; margin:0 0 8px; font-size:15px; }
+  .dark .terms { white-space:pre-wrap; line-height:1.55; font-size:12px; }
+  .totals { flex:1; padding:0 48px 0 30px; display:flex; flex-direction:column; }
+  .totals table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .totals td { padding:9px 12px; } .totals td:last-child { text-align:right; white-space:nowrap; }
+  .totals tr.shade td { background:#d7dade; }
+  .totals tr.grand td { background:#2f3138; color:#fff; font-weight:700; font-size:15px; }
+  .sign { margin-top:auto; padding-top:96px; text-align:center; }
+  .sign .line { border-top:1.5px solid #6b7280; width:200px; margin:0 auto 6px; }
+  .sign small { color:#6b7280; }
+  .sigrow { display:flex; gap:24px; margin-top:auto; padding:22px 48px 0; break-inside:avoid; }
+  .sigbox { flex:1; border:1px solid #c9cdd3; height:130px; display:flex; align-items:flex-end; justify-content:center; padding:10px; color:#6b7280; font-size:12px; }
+  .declare { padding:14px 48px 26px; font-size:10.5px; color:#6b7280; }
+  .annex-head { display:flex; justify-content:space-between; align-items:flex-end; padding:36px 48px 18px; border-bottom:3px solid #2f3138; margin-bottom:18px; }
+  .annex-head h2 { margin:0; font-size:22px; color:#2f3138; letter-spacing:1px; }
+  .annex-head .sub { color:#6b7280; margin-top:4px; }
+  .annex-head .ref { text-align:right; color:#4a4e57; font-weight:600; line-height:1.5; }
+  .actions { text-align:center; margin:0 0 30px; }
+  .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
+  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
+</style>
 </head>
 <body>
-  <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
-
-  <div class="header">
-    <div>
-      <div class="company-name">{{ ent.name or 'OxyPC Computers' }}</div>
-      <div class="company-sub">
-        {% if ent.address %}{{ ent.address }}<br>{% endif %}
-        {% if ent.state %}{{ ent.state }}{% endif %}
-        {% if ent.gstin %}{% if ent.state %} · {% endif %}GSTIN: {{ ent.gstin }}{% endif %}
-        {% if ent.phone or ent.email %}<br>{{ [ent.phone, ent.email] | select | join(' · ') }}{% endif %}
+<div class="page">
+  <div class="head">
+    <div class="left">
+      <div class="brand">
+        {% if brand and brand.logo_url %}<img src="{{ brand.logo_url }}" alt="{{ ent.name }}">{% endif %}
+        <div class="name">{{ ent.name or 'OxyPC Computers' }}</div>
+        <div class="meta">
+          {% if ent.address %}{{ ent.address }}<br>{% endif %}
+          {% if ent.gstin %}GSTIN: <b>{{ ent.gstin }}</b>{% endif %}{% if ent.state %}{% if ent.gstin %} · {% endif %}{{ ent.state }}{% endif %}
+          {% if ent.phone or ent.email %}<br>{{ [ent.phone, ent.email] | select | join(' · ') }}{% endif %}
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <h4>{{ 'Ship To:' if challan else 'Billing To:' }}</h4>
+          <div class="rule"></div>
+          {% if r.bill_type == 'business' and r.customer_company %}
+          <div class="who">{{ r.customer_company }}</div>
+          <div class="muted">
+            {% if r.customer_gstin %}GSTIN: {{ r.customer_gstin }}<br>{% endif %}
+            Attn: {{ r.person_name }}<br>
+          {% else %}
+          <div class="who">{{ r.person_name }}</div>
+          <div class="muted">
+          {% endif %}
+            {% if r.address %}{{ r.address }}<br>{% endif %}
+            {% if r.city or r.state %}{{ [r.city, r.state] | select | join(', ') }}<br>{% endif %}
+            {% if r.phone %}Phone: {{ r.phone }}<br>{% endif %}
+            {% if r.email %}{{ r.email }}{% endif %}
+          </div>
+        </div>
+        <div>
+          <h4>{{ kind }} Terms:</h4>
+          <div class="rule"></div>
+          <div class="who">{{ duration }}</div>
+          <dl class="kv">
+            <dt>Start</dt><dd>{{ r.start_date.strftime('%d/%m/%Y') }}</dd>
+            <dt>{{ 'Return by' if r.rental_type == 'returnable' else 'End' }}</dt><dd>{{ r.end_date.strftime('%d/%m/%Y') }}</dd>
+            <dt>Type</dt><dd>{{ bill_types.get(r.bill_type, r.bill_type) }}</dd>
+          </dl>
+        </div>
+        <div>
+          <h4>{{ 'Challan Details:' if challan else kind ~ ' Details:' }}</h4>
+          <div class="rule"></div>
+          <div class="who">{{ r.rental_number }}</div>
+          <dl class="kv">
+            <dt>Date</dt><dd>{{ r.created_at | ist_date }}</dd>
+            {% if r.delivery_challan %}<dt>DC No.</dt><dd>{{ r.delivery_challan }}</dd>{% endif %}
+            <dt>Tags</dt><dd>{{ items | length }}</dd>
+            <dt>Status</dt><dd><span class="pill">{{ statuses.get(r.status, r.status) }}</span></dd>
+          </dl>
+        </div>
       </div>
     </div>
-    <div class="doc-title">
-      {# Delivery Challan for a Returnable (2026-11-28): no prices / GST. #}
-      <h2>{{ 'DELIVERY CHALLAN' if challan else ('RETURNABLE SUMMARY' if r.rental_type == 'returnable' else 'RENTAL SUMMARY') }}</h2>
-      {% if challan and r.delivery_challan %}<div class="num">DC No: {{ r.delivery_challan }}</div>{% endif %}
-      <div class="num">{{ r.rental_number }}</div>
-      <div class="muted" style="font-size:9pt">Date: {{ r.created_at | ist_date }}</div>
-      <div class="status">{{ statuses.get(r.status, r.status) }}</div>
-    </div>
+    <div class="band"><span>{{ doc_title }}</span></div>
   </div>
 
-  <div class="meta">
-    <div class="meta-block">
-      <h4>Billing To ({{ bill_types.get(r.bill_type, r.bill_type) }})</h4>
-      <p>
-        {% if r.bill_type == 'business' and r.customer_company %}<strong>{{ r.customer_company }}</strong><br>
-          {% if r.customer_gstin %}GSTIN: {{ r.customer_gstin }}<br>{% endif %}
-          Attn: {{ r.person_name }}<br>
-        {% else %}<strong>{{ r.person_name }}</strong><br>{% endif %}
-        {% if r.address %}{{ r.address }}<br>{% endif %}
-        {% if r.city or r.state %}{{ [r.city, r.state] | select | join(', ') }}<br>{% endif %}
-        {% if r.phone %}Phone: {{ r.phone }}<br>{% endif %}
-        {% if r.email %}Email: {{ r.email }}{% endif %}
-      </p>
-    </div>
-    <div class="meta-block">
-      <h4>{{ 'Returnable Terms' if r.rental_type == 'returnable' else 'Rental Terms' }}</h4>
-      <p>
-        Duration: <strong>{{ duration }}</strong><br>
-        Start Date: {{ r.start_date.strftime('%d-%m-%Y') }}<br>
-        End Date: {{ r.end_date.strftime('%d-%m-%Y') }}<br>
-        Total Quantity: {{ r.total_quantity }}
-      </p>
-    </div>
+  <div class="inner">
+    <table class="items">
+      <thead>
+        <tr><th style="width:44px">SL.</th><th>Model Description</th><th>Grades</th><th class="num">Qty</th></tr>
+      </thead>
+      <tbody>
+        {% for g in summary %}
+        <tr>
+          <td>{{ '%02d' % loop.index }}.</td>
+          <td class="desc"><b>{{ g.make }} {{ g.model }}</b>
+            <small>{{ [g.cpu, g.gen, g.ram, g.storage] | select | join(' · ') }}</small></td>
+          <td>{% for k, n in g.grades %}{{ k }}: {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+          <td class="num">{{ g.qty }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="3" style="text-align:right">Total Quantity</td><td class="num">{{ r.total_quantity }}</td></tr>
+      </tfoot>
+    </table>
+    {% if challan %}
+    <div class="note"><b>Returnable goods</b> — sent on loan, not for sale. To be returned by {{ r.end_date.strftime('%d/%m/%Y') }}.
+      Tag-wise list in Annexure A.</div>
+    {% endif %}
+    {% if r.notes %}<div class="note"><b>Notes:</b> {{ r.notes }}</div>{% endif %}
   </div>
-
-  <h3>Model Summary</h3>
-  <table>
-    <thead><tr><th>#</th><th>Make / Model</th><th>CPU</th><th>Gen</th><th>RAM</th><th>Storage</th><th>Grades</th><th class="r">Qty</th></tr></thead>
-    <tbody>
-      {% for g in summary %}
-      <tr><td>{{ loop.index }}</td><td><strong>{{ g.make }} {{ g.model }}</strong></td><td>{{ g.cpu }}</td><td>{{ g.gen }}</td>
-        <td>{{ g.ram }}</td><td>{{ g.storage }}</td>
-        <td>{% for k, n in g.grades %}{{ k }}: {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
-        <td class="r">{{ g.qty }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
 
   {% if challan %}
-  <div class="totals"><table>
-    <tr class="grand"><td>Total Quantity</td><td class="r">{{ r.total_quantity }}</td></tr>
-  </table></div>
-  <div class="notes"><strong>Returnable goods</strong> — sent on loan, not for sale. To be returned by
-    {{ r.end_date.strftime('%d-%m-%Y') }}.</div>
+  <div class="sigrow">
+    <div class="sigbox">Dispatcher Signature &amp; Stamp</div>
+    <div class="sigbox">Receiver Signature &amp; Date</div>
+  </div>
+  <div class="declare">Delivery note only — goods remain the property of {{ ent.name or 'OxyPC Computers' }}.</div>
   {% else %}
-  <div class="totals">
-    <table>
-      <tr><td>Total Quantity</td><td class="r">{{ r.total_quantity }}</td></tr>
-      {# GST split (2026-11-28): same state → CGST + SGST, else IGST; price is GST-inclusive. #}
-      {% if gst %}
-      <tr><td>Taxable Value</td><td class="r">₹{{ gst.taxable | inr(2) }}</td></tr>
-      {% if gst.intra_state %}
-      <tr><td>CGST @ {{ gst.cgst_rate }}%</td><td class="r">₹{{ gst.cgst | inr(2) }}</td></tr>
-      <tr><td>SGST @ {{ gst.sgst_rate }}%</td><td class="r">₹{{ gst.sgst | inr(2) }}</td></tr>
-      {% else %}
-      <tr><td>IGST @ {{ gst.igst_rate }}%</td><td class="r">₹{{ gst.igst | inr(2) }}</td></tr>
-      {% endif %}
-      {% endif %}
-      <tr class="grand"><td>Total Rental Price{% if gst %} (incl. GST){% endif %}</td><td class="r">₹{{ r.total_price | inr(2) }}</td></tr>
+  <div class="lower">
+    {% if brand and brand.payment_terms %}
+    <div class="dark"><h5>Payment Terms</h5><div class="terms">{{ brand.payment_terms }}</div></div>
+    {% else %}
+    <div class="dark dark-empty"><h5>Payment Terms</h5></div>
+    {% endif %}
+    <div class="totals">
+      <table>
+        {% if gst %}
+        <tr class="shade"><td>Taxable Value</td><td>&#8377; {{ gst.taxable | inr(2) }}</td></tr>
+        {% if gst.intra_state %}
+        <tr><td>CGST @ {{ gst.cgst_rate }}%</td><td>&#8377; {{ gst.cgst | inr(2) }}</td></tr>
+        <tr class="shade"><td>SGST @ {{ gst.sgst_rate }}%</td><td>&#8377; {{ gst.sgst | inr(2) }}</td></tr>
+        {% else %}
+        <tr class="shade"><td>IGST @ {{ gst.igst_rate }}%</td><td>&#8377; {{ gst.igst | inr(2) }}</td></tr>
+        {% endif %}
+        {% else %}
+        <tr class="shade"><td>Total Quantity</td><td>{{ r.total_quantity }}</td></tr>
+        {% endif %}
+        <tr class="grand"><td>Total {{ kind }} Price{% if gst %} (incl. GST){% endif %}</td><td>&#8377; {{ r.total_price | inr(2) }}</td></tr>
+      </table>
+      <div class="sign">
+        <div class="line"></div>
+        <div>Authorised Signatory</div>
+        <small>{{ ent.name or 'OxyPC Computers' }}</small>
+      </div>
+    </div>
+  </div>
+  <div class="declare">Customer acknowledges receipt of the goods listed in Annexure A in good condition, to be returned by {{ r.end_date.strftime('%d/%m/%Y') }}.</div>
+  {% endif %}
+</div>
+
+{#- Page 2 (2026-12-01): every tag on this record. -#}
+<div class="page">
+  <div class="annex-head">
+    <div>
+      <h2>Added Item Tags - Annexure A</h2>
+      <div class="sub">{{ doc_title | title }} {{ r.rental_number }} · {{ ent.name or 'OxyPC Computers' }}</div>
+    </div>
+    <div class="ref">{{ r.rental_number }}<br>{{ r.created_at | ist_date }}<br>{{ items | length }} tag{{ 's' if items | length != 1 else '' }}</div>
+  </div>
+  <div class="inner">
+    <table class="items">
+      <thead>
+        <tr><th style="width:44px">SL.</th><th>Tag Number</th><th>Make / Model</th><th>Specs</th><th>Grade</th></tr>
+      </thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td>{{ '%02d' % loop.index }}.</td>
+          <td><b>{{ it.barcode }}</b></td>
+          <td>{{ it.make or '' }} {{ it.model or '' }}</td>
+          <td>{{ [it.cpu, it.generation, it.ram, it.storage] | select | join(' · ') }}</td>
+          <td>{{ it.grade or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4" style="text-align:right">Total Tags</td><td>{{ items | length }}</td></tr>
+      </tfoot>
     </table>
   </div>
-  {% endif %}
-
-  {% if r.notes %}<div class="notes"><strong>Notes:</strong> {{ r.notes }}</div>{% endif %}
-
-  <h3>Tags ({{ items | length }})</h3>
-  <table>
-    <thead><tr><th>#</th><th>Tag</th><th>Make / Model</th><th>CPU</th><th>Gen</th><th>RAM</th><th>Storage</th><th>Grade</th></tr></thead>
-    <tbody>
-      {% for it in items %}
-      <tr><td>{{ loop.index }}</td><td>{{ it.barcode }}</td><td>{{ it.make or '' }} {{ it.model or '' }}</td><td>{{ it.cpu or '' }}</td>
-        <td>{{ it.generation or '' }}</td><td>{{ it.ram or '' }}</td><td>{{ it.storage or '' }}</td><td>{{ it.grade or '' }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <div class="footer">
-    <div><div class="sign">Customer Signature</div></div>
-    <div><div class="sign">For {{ ent.name or 'OxyPC Computers' }}</div></div>
+  <div class="sigrow" style="padding-bottom:30px">
+    <div class="sigbox">Customer Signature</div>
+    <div class="sigbox">For {{ ent.name or 'OxyPC Computers' }}</div>
   </div>
+</div>
 
-  <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+<div class="actions no-print">
+  <button onclick="window.print()">Print / Save as PDF</button>
+  <a href="/rentals/{{ r.id }}">Back to {{ kind }}</a>
+</div>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
 </body>
 </html>

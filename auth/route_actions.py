@@ -357,6 +357,7 @@ ROUTE_ACTIONS = {
     ('POST', '/rentals/return/submit'): ('rentals', 'edit'),  # rental_return_submit
     ('POST', '/rentals/{rental_id}/paid'): ('rentals', 'edit'),  # rental_mark_paid
     ('POST', '/rentals/{rental_id}/return'): ('rentals', 'edit'),  # rental_return
+    ('POST', '/rentals/{rental_id}/convert-to-returnable'): ('rentals', 'edit'),  # rental_convert_to_returnable: admin only, Rental -> Returnable (new RTB- number)
     ('POST', '/rentals/{rental_id}/cancel'): ('rentals', 'edit'),  # rental_cancel: status change
     ('POST', '/rentals/{rental_id}/delete'): ('rentals', 'delete'),  # rental_delete: currently gated by rentals/edit (can_delete)
     # ===== routers/system_health.py =====
