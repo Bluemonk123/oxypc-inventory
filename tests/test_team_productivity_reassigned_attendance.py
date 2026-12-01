@@ -73,13 +73,13 @@ asyncio.run(main())
         r = app_client.get(f"/workid-status/export?{q}")
         assert r.status_code == 200
         wb = load_workbook(io.BytesIO(r.content))
-        assert wb.sheetnames == ["Tag Summary", "All Tags", "Stage Summary", "Staff Summary"]
+        assert wb.sheetnames == ["All Tags with Repeats", "Pending on Stage", "Tag Summary", "Stage Summary", "Staff Summary"]
 
         def rows(name):
             ws = wb[name]
             head = [c.value for c in ws[1]]
             return head, [dict(zip(head, x)) for x in ws.iter_rows(min_row=2, values_only=True)]
-        _h, allr = rows("All Tags")
+        _h, allr = rows("All Tags with Repeats")
         mine = [x for x in allr if x["Tag Number"] == bc]
         assert len(mine) == 2
         ra = next(x for x in mine if (x["Engineer Name"] or "").startswith("TP Eng A"))

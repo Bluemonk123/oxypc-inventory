@@ -25,8 +25,10 @@
 {# Option C dashboard (2026-11-14, Pankaj): header with the filters, KPIs and charts;
    "View Data" swaps them for the tiles and WorkID table below. services/workid_dash.py #}
 {% import "_dash.html" as dash %}
+<style>.wid-team-key{font-size:.82rem;opacity:.85;white-space:nowrap;align-self:flex-start;margin-top:.35rem}</style>
 <div class="dash">
-{% call dash.hero('WorkID Status', '', 'Every open work ID, how old it is, and whether it will make its deadline', view_data=True) %}
+{% call dash.hero('WorkID Status', '', 'Every open work ID, how old it is, and whether it will make its deadline', view_data=True,
+                   actions=('<span class="wid-team-key" title="Each card: members who marked attendance / members who worked on that stage\'s tags / all members — in your Entity"><i class="bi bi-person-fill"></i> - Attendance/Worked/Total</span>' | safe)) %}
 <form method="get" action="/workid-status" class="filter-bar" id="widFilterForm">
   <div class="filter-bar-row">
     {# Search WorkID / Tag Number boxes hidden (2026-10-28) — the table's own
@@ -183,10 +185,12 @@
   {# People (2026-11-21): this stage's members who marked attendance in the range. #}
   {# More than one day selected: no Moved In count in the footer (2026-11-22). #}
   {% set _ppl = (stage_people or {}).get(key, 0) %}
+  {#- Team line (2026-12-01, Pankaj): Attendance / Worked / Total, the logged-in user's Entities. -#}
+  {% set _tm = (stage_team or {}).get(key) or (_ppl, 0, 0) %}
   {# No footer (2026-11-27, Pankaj): Moved In / Returned count removed; Team
      shows on the right of the card title as <user icon> - <count>. #}
   {{ tl.multi(label, _ln, color, icon, cls='wid-stage', href=_tile_href,
-               title_right='<span class="text-muted fw-normal" title="' ~ ('Return Engineers (Designation) who marked attendance in this date range' if key == 'returned' else label ~ ' members who marked attendance in this date range') ~ '"><i class="bi bi-person-fill"></i> - <b>' ~ _ppl ~ '</b></span>',
+               title_right='<span class="text-muted fw-normal" title="' ~ ('Return Engineers (Designation)' if key == 'returned' else label ~ ' members') ~ ' in your Entity — Attendance: ' ~ _tm[0] ~ ' marked attendance · Worked: ' ~ _tm[1] ~ ' worked on tags · Total: ' ~ _tm[2] ~ ' in the team"><i class="bi bi-person-fill"></i> - <b>' ~ _tm[0] ~ '/' ~ _tm[1] ~ '/' ~ _tm[2] ~ '</b></span>',
                title_attr=('Open ' ~ label) if _tile_href else '',
                extra='data-group="' ~ key ~ '" data-stages="' ~ (_stages | join(',')) ~ '"'
                      ~ (' data-moves="1"' if t.moves else '') ~ (' data-pending="1"' if t.pending_now else '')) }}

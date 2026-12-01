@@ -54,7 +54,7 @@ def test_stage_pages_use_shared_rule():
     assert "devices.is_trashed IS NOT true" in sql
     assert "devices.is_active IS NOT false" in sql
     assert "External Partner Test" in sql and "lots.is_trashed IS NOT true" in sql
-    for f, n in (("routers/repair.py", 3), ("routers/qc.py", 1), ("routers/cosmetic.py", 2),
+    for f, n in (("routers/repair.py", 4), ("routers/qc.py", 1), ("routers/cosmetic.py", 2),
                  ("routers/sales.py", 2)):
         assert Path(f).read_text(encoding="utf-8").count("live_tag_filters(") == n, f
 
@@ -62,3 +62,25 @@ def test_stage_pages_use_shared_rule():
 def test_etp_never_shown_even_with_entity_filter():
     src = Path("routers/cosmetic.py").read_text(encoding="utf-8")
     assert "live_tag_filters(skip_entity=True)" not in src
+
+
+def test_export_pending_sheet_matches_cards():
+    """Team Productivity export (2026-12-01): sheets in order, and "Pending on
+    Stage" is built from the same rows as the cards' Pending."""
+    import pathlib
+    src = (pathlib.Path(__file__).resolve().parent.parent / "routers/workid_status.py").read_text(encoding="utf-8")
+    assert 'ws.title = "All Tags with Repeats"' in src
+    assert src.index('create_sheet("Pending on Stage")') < src.index('create_sheet("Tag Summary")')
+    assert "rows = await _page_pending_rows(db, when, device_ids)" in src      # cards
+    assert "rows = await _page_pending_rows(db, hi, tag_ids)" in src           # sheet
+
+
+def test_card_team_line_attendance_worked_total():
+    """Cards' person line (2026-12-01): Attendance / Worked / Total, limited to
+    the logged-in user's Entities; header key on the right."""
+    src = Path("routers/workid_status.py").read_text(encoding="utf-8")
+    assert '"stage_team": await _stage_team(db, _w_range, items, _sm, current_user)' in src
+    assert "entities=_user_entities(current_user)" in src
+    assert "present_only=False" in src
+    t = Path("templates/workid_status/list.html").read_text(encoding="utf-8")
+    assert "Attendance/Worked/Total" in t and "_tm[0] ~ '/' ~ _tm[1] ~ '/' ~ _tm[2]" in t

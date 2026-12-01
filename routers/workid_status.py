@@ -560,21 +560,35 @@ _PEOPLE_STAGE = {"l1l2": "l1", "l3l4": "l3", "stress": "qc_check",
                  "cosmetic": "cosmetic_received", "final_qc": "final_qc"}
 
 
-async def _stage_members(db, d_lo, d_hi) -> dict:
+async def _stage_members(db, d_lo, d_hi, entities=None, present_only: bool = True) -> dict:
     """{group: {username: name}} — each stage's members who marked attendance
     (not absent) in the range. One list for the cards' Team and the Team
     Productivity Stage / Staff Summary (2026-11-22, Pankaj). Built-in roles by
     stock._CE_STAGE_ROLES; a custom role by its Permission Matrix — explicitly
     enabled for that stage's pages. A role enabled for more than 2 stages is a
     manager / broad role, not a stage member, so it isn't counted. Returned:
-    users whose Designation is "Return Engineer". Admins never count."""
+    users whose Designation is "Return Engineer". Admins never count.
+
+    entities (2026-12-01, Pankaj): only users sharing one of these Entities
+    (primary or additional) — the logged-in user's; None = everyone.
+    present_only=False: every active member, present or not (the card's Total)."""
     from models.attendance import Attendance
     from models.role_permissions import has_explicit_perm
     from routers.stock import _CE_STAGE_ROLES, _CE_STAGE_MODULES
     present = select(Attendance.user_id).where(Attendance.date >= d_lo, Attendance.date <= d_hi,
                                                func.coalesce(Attendance.status, "present") != "absent")
-    users = (await db.execute(select(User.username, User.full_name, User.role, User.designation)
-                              .where(User.id.in_(present), User.status.isnot(False)))).all()
+    uq = select(User.username, User.full_name, User.role, User.designation, User.entity, User.entities) \
+        .where(User.status.isnot(False))
+    if present_only:
+        uq = uq.where(User.id.in_(present))
+    want = {e.strip().lower() for e in (entities or []) if (e or "").strip()}
+    users = []
+    for un, fn, role, desig, ent, ents in (await db.execute(uq)).all():
+        if want:
+            mine = {(ent or "").strip().lower()} | {e.strip().lower() for e in (ents or "").split(",") if e.strip()}
+            if not (mine & want):
+                continue
+        users.append((un, fn, role, desig))
     builtin = {r.value for r in UserRole}
     out = {g: {} for g, *_ in STAGE_GROUPS}
     out["returned"] = {}
@@ -600,6 +614,41 @@ async def _stage_members(db, d_lo, d_hi) -> dict:
         if (desig or "").strip().lower() == "return engineer":
             out["returned"][un] = (fn or "").strip() or un
     return out
+
+
+def _user_entities(user) -> list:
+    try:
+        return list(getattr(user, "all_entities", None) or [])
+    except Exception:
+        return [user.entity] if getattr(user, "entity", None) else []
+
+
+async def _stage_team(db, w_range, items, present_members, current_user) -> dict:
+    """{group: (attendance, worked, total)} for the cards' title line."""
+    ents = _user_entities(current_user)
+    lo, hi = _day_range(w_range)
+    roster = await _stage_members(db, lo.date(), hi.date(), entities=ents, present_only=False)
+    ent_users = None
+    if ents:
+        want = {e.strip().lower() for e in ents if e}
+        ent_users = set()
+        for un, ent, extra in (await db.execute(select(User.username, User.entity, User.entities))).all():
+            mine = {(ent or "").strip().lower()} | {e.strip().lower() for e in (extra or "").split(",") if e.strip()}
+            if mine & want:
+                ent_users.add(un)
+    worked: dict = {}
+    for it in items:
+        un = it.get("engineer_username")
+        if not un or it.get("waiting") or it.get("reassigned_at") or _count_status(it) == "reassigned":
+            continue
+        if ent_users is not None and un not in ent_users:
+            continue
+        sv = it.get("stage_value")
+        g = "returned" if sv == "rma" else _stage_group(sv)
+        worked.setdefault(g, set()).add(un)
+    groups = [g for g, *_ in STAGE_GROUPS] + ["returned"]
+    return {g: (len((present_members or {}).get(g) or {}), len(worked.get(g) or ()), len(roster.get(g) or {}))
+            for g in groups}
 
 
 async def _stage_people(db, d_lo, d_hi) -> dict:
@@ -674,6 +723,14 @@ _PAGE_PENDING_STAGES = {
 
 async def _page_pending(db, when, device_ids=None) -> dict:
     """{group: Pending} — see _PAGE_PENDING_STAGES."""
+    rows = await _page_pending_rows(db, when, device_ids)
+    return {g: sum(1 for gg, _d, _v in rows if gg == g) for g in _PAGE_PENDING_STAGES}
+
+
+async def _page_pending_rows(db, when, device_ids=None) -> list:
+    """[(group, device_id, stage value)] — the tags behind each card's Pending
+    (2026-12-01: also the export's "Pending on Stage" sheet, so the two always
+    agree)."""
     from models.master import EXTERNAL_PARTNER_TEST_ENTITY
     st_at = await _stages_at(db, when, device_ids)      # trashed lots left out
     want = {v for vals in _PAGE_PENDING_STAGES.values() for v in vals}
@@ -685,8 +742,8 @@ async def _page_pending(db, when, device_ids=None) -> dict:
                 .where(Device.id.in_(c)))).all():
             if active is not False and trashed is not True and ent != EXTERNAL_PARTNER_TEST_ENTITY:
                 ok.add(did)
-    return {g: sum(1 for d in ids if d in ok and st_at[d] in vals)
-            for g, vals in _PAGE_PENDING_STAGES.items()}
+    return [(g, d, st_at[d]) for g, vals in _PAGE_PENDING_STAGES.items()
+            for d in ids if d in ok and st_at[d] in vals]
 
 
 async def _dark_tiles(db, w_range, stage_tiles, items) -> dict:
@@ -727,7 +784,7 @@ async def _dark_tiles(db, w_range, stage_tiles, items) -> dict:
                           and _stage_group(it.get("stage_value")) in ("l1l2", "l3l4")})}
 
 
-async def _returned_card(db, w_range, items) -> dict:
+async def _returned_card(db, w_range, items, want_ids: bool = False) -> dict:
     """Customer Return card (2026-11-27, Pankaj): counted from the RMA Devices
     page (/repair/rma), each tag once:
       Pending = tags on RMA Devices on the last date (replacement tags, Ready
@@ -769,8 +826,11 @@ async def _returned_card(db, w_range, items) -> dict:
         .where(or_(WorkOrder.stage == "rma", WorkOrder.work_id.like("RMA-%")),
                WorkOrder.assigned_user_id.isnot(None),
                WorkOrder.assigned_at >= lo, WorkOrder.assigned_at <= hi))).scalars().all())
-    return {"assigned": len(moved), "pending": len(pending), "started": len(started),
-            "pass": len(ready), "replace": len(repl)}
+    out = {"assigned": len(moved), "pending": len(pending), "started": len(started),
+           "pass": len(ready), "replace": len(repl)}
+    if want_ids:            # the export's "Pending on Stage" sheet (2026-12-01)
+        out["_pending_ids"] = pending
+    return out
 
 
 def _stage_tile_counts_from_items(items) -> dict:
@@ -2177,8 +2237,13 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         "w_range": _w_range,   # Team Productivity export (2026-11-27)
         "stage_members": (_sm := await _stage_members(
             db, (_w_range[0].date() if _w_range else app_now().date()),
-            (_w_range[1].date() if _w_range and _w_range[1].year < 2999 else app_now().date()))),
+            (_w_range[1].date() if _w_range and _w_range[1].year < 2999 else app_now().date()),
+            entities=_user_entities(current_user))),
         "stage_people": {g: len(m) for g, m in _sm.items()},
+        # Card team line (2026-12-01, Pankaj): Attendance / Worked / Total —
+        # present members, members who worked on that stage's WorkIDs in the
+        # range, all members; all limited to the logged-in user's Entities.
+        "stage_team": await _stage_team(db, _w_range, items, _sm, current_user),
         "ready_pass_count": ready_pass_count,
         "psiqc": await _psiqc_tile_counts(
             db, _w_range, None if is_admin else (set(await managed_usernames(db, current_user.username))
@@ -2298,11 +2363,13 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         return "Completed" if _count_status(it) == "completed" else "Open"
 
     wb = Workbook()
-    # ── Sheet 1: Tag Summary (2026-11-22) — one row per tag, filled below.
-    # Sheet 2: All Tags — every WorkID (the former Tag Summary / CSV). ──
-    ws_tags = wb.active
-    ws_tags.title = "Tag Summary"
-    ws = wb.create_sheet("All Tags")
+    # Sheets (2026-12-01, Pankaj): All Tags with Repeats (every WorkID, a tag
+    # once per stage visit), Pending on Stage (the tags behind each card's
+    # Pending), Tag Summary (each tag once), Stage Summary, Staff Summary.
+    ws = wb.active
+    ws.title = "All Tags with Repeats"
+    ws_pending = wb.create_sheet("Pending on Stage")
+    ws_tags = wb.create_sheet("Tag Summary")
     tag_rows = []
     for it in items:
         tag_rows.append([
@@ -2401,6 +2468,12 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         for c in row:
             c.number_format = "yyyy-mm-dd hh:mm"
 
+    # ── Pending on Stage (2026-12-01, Pankaj): every tag counted in a card's
+    # Pending — sitting on that stage on the last date, whenever it arrived
+    # (the sheets above only hold WorkIDs active in the dates picked).
+    if db is not None:      # (unit tests call the export without a database)
+        await _pending_sheet(db, ws_pending, page.context.get("w_range"), tag, _sheet)
+
     # Attendance (2026-11-22, Pankaj): the same members as the cards' Team —
     # each stage's members who marked attendance in the selected date / range.
     _members = page.context.get("stage_members") or {}
@@ -2421,7 +2494,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     #   results; L1/L2, L3/L4, Returned (RMA Devices) = Completed / Scrap.
     #   Staff Attendance = the stage's members present that day (as the cards'
     #   Team); Avg Per Person = Passed Quantity / Staff Attendance.
-    # Built from the All Tags rows, so they add up to that sheet.
+    # Built from the All Tags with Repeats rows, so they add up to that sheet.
     _glabel = {key: lbl for key, lbl, *_ in STAGE_GROUPS}
     _glabel.update({"returned": "Returned", "other": "Other"})
     _gorder = [key for key, *_ in STAGE_GROUPS] + ["returned", "other"]
@@ -2466,7 +2539,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     _days = sorted(set(_days) | {k[1] for k in by_stage if k[1]})[-366:]
     att = {}
     for d in _days:
-        for g, m in (await _stage_members(db, d, d)).items():
+        for g, m in (await _stage_members(db, d, d, entities=_user_entities(current_user))).items():
             if m:
                 att[(g, d)] = len(m)
                 by_stage.setdefault((g, d), [0, 0])
@@ -2501,6 +2574,67 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         content=out.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+
+async def _pending_sheet(db, ws, w_range, tag, _sheet) -> None:
+    """Fills the export's "Pending on Stage" sheet: the same tags as each
+    card's Pending (_page_pending_rows, Returned from _returned_card), with
+    when each arrived on its stage and its open WorkID, if any."""
+    from models.lot import Lot as _Lot
+    hi = _day_range(w_range)[1]
+    tag_ids = None
+    if (tag or "").strip():
+        tag_ids = (await db.execute(select(Device.id).where(
+            Device.barcode.ilike(f"%{tag.strip()}%")))).scalars().all()
+    rows = await _page_pending_rows(db, hi, tag_ids)
+    ret = (await _returned_card(db, w_range, [], want_ids=True)).get("_pending_ids") or set()
+    if tag_ids is not None:
+        ret &= set(tag_ids)
+    rows += [("returned", d, "rma") for d in ret]
+    ids = list({d for _g, d, _v in rows})
+    dev, arrived, wo_by = {}, {}, {}
+    for c in _chunks(ids):
+        for d, ln in (await db.execute(select(Device, _Lot.lot_number)
+                                       .outerjoin(_Lot, Device.lot_id == _Lot.id)
+                                       .where(Device.id.in_(c)))).all():
+            dev[d.id] = (d, ln)
+        for did, to, at in (await db.execute(
+                select(StageMovement.device_id, StageMovement.to_stage, func.max(StageMovement.moved_at))
+                .where(StageMovement.device_id.in_(c), StageMovement.moved_at <= hi)
+                .group_by(StageMovement.device_id, StageMovement.to_stage))).all():
+            arrived[(did, _sv(to))] = at
+        for wo in (await db.execute(
+                select(WorkOrder).where(WorkOrder.device_id.in_(c),
+                                        WorkOrder.status.in_(["pending", "in_progress"]))
+                .order_by(WorkOrder.created_at))).scalars().all():
+            wo_by[wo.device_id] = wo            # latest open WorkID wins
+    unames = {w.assigned_username for w in wo_by.values() if w.assigned_username}
+    names = dict((await db.execute(select(User.username, User.full_name)
+                                   .where(User.username.in_(unames)))).all()) if unames else {}
+    glabel = {key: lbl for key, lbl, *_ in STAGE_GROUPS}
+    glabel["returned"] = "Returned"
+    order = [key for key, *_ in STAGE_GROUPS] + ["returned"]
+    out = []
+    for g, did, v in rows:
+        d, ln = dev.get(did, (None, None))
+        if d is None:
+            continue
+        at = arrived.get((did, v))
+        st_enum = next((s for s in DeviceStage if s.value == v), None)
+        wo = wo_by.get(did)
+        who = (names.get(wo.assigned_username) or wo.assigned_name or wo.assigned_username) if wo and wo.assigned_username else ""
+        out.append([glabel.get(g, g), d.barcode, ln or "", d.brand or "", d.model or "",
+                    STAGE_LABELS.get(st_enum, v) if st_enum else v, at,
+                    (hi.date() - at.date()).days if at else "",
+                    wo.work_id if wo else "", who or "Not picked",
+                    "Started" if (wo and (wo.status == "in_progress" or wo.assigned_username)) else "Waiting (not picked)"])
+    out.sort(key=lambda r: (order.index(next((k for k, l in glabel.items() if l == r[0]), "returned")),
+                            r[6] or datetime.max))
+    _sheet(ws, ["Card", "Tag Number", "Lot Number", "Make", "Model", "Stage", "Arrived On Stage",
+                "Days Waiting", "WorkID", "Engineer Name", "Status"], out)
+    for row in ws.iter_rows(min_row=2, min_col=7, max_col=7):
+        for c in row:
+            c.number_format = "yyyy-mm-dd hh:mm"
 
 
 async def _refurb_windows(db, anchor_by_dev: dict) -> dict:
