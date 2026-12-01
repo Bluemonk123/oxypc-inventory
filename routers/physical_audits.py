@@ -669,7 +669,7 @@ async def upload_tags(
     my_location_id: str = Form(""),
     pna: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.admin)),
+    current_user: User = Depends(get_current_user),   # was admin only (2026-12-01): same as Validate
 ):
     if not (my_location_id or "").strip():
         return JSONResponse({"ok": False, "error": "Select Audit/Physical Location first."})
@@ -684,8 +684,7 @@ async def upload_tags(
                                                    "with tag numbers in the first column."})
     if not tags:
         return JSONResponse({"ok": False, "error": "No tag numbers found in the first column."})
-    if len(tags) > 5000:
-        return JSONResponse({"ok": False, "error": f"{len(tags):,} tags in the file — upload 5,000 or fewer at a time."})
+    # No tag limit per file (2026-12-01, was 5,000).
 
     # Batched (2026-10-24): the per-tag path made ~6 queries per tag, so a
     # 200-tag file outran the proxy timeout on production ("Upload failed").
@@ -725,7 +724,9 @@ async def upload_tags(
                                        physical_count=0)
             db.add(audit_record)
             await db.flush()
-        loc_map = await _build_location_map(db, [str(d.id) for d in found]) if found else {}
+        loc_map = {}
+        for i in range(0, len(found), 20000):   # chunked: no tag limit per file now
+            loc_map.update(await _build_location_map(db, [str(d.id) for d in found[i:i + 20000]]))
         lot_ids = list({d.lot_id for d in found if d.lot_id})
         lots = dict((await db.execute(select(Lot.id, Lot.lot_number).where(Lot.id.in_(lot_ids)))).all()) if lot_ids else {}
         for bc in missing:

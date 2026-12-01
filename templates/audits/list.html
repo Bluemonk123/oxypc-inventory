@@ -3,6 +3,16 @@
 {% block page_title %}Physical Audits{% endblock %}
 
 {% block content %}
+<style>
+  /* Audit Records count cells (2026-12-01). Same colours on row hover. */
+  #auditRecordsTable tbody td.ac-cell,
+  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-cell { text-align:center; font-weight:600; }
+  #auditRecordsTable tbody td.ac-zero,     .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-zero     { background-color:#d1e7dd !important; color:#0f5132 !important; }
+  #auditRecordsTable tbody td.ac-current,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-current  { background-color:#cfe2ff !important; color:#084298 !important; }
+  #auditRecordsTable tbody td.ac-missing,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-missing  { background-color:#fff3cd !important; color:#b02a37 !important; }
+  #auditRecordsTable tbody td.ac-physical, .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-physical { background-color:#0d6efd !important; color:#fff !important; }
+  #auditRecordsTable tbody td.ac-diff,     .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-diff     { background-color:#fd7e14 !important; color:#fff !important; }
+</style>
 <div class="row g-4">
 
   <!-- Perform Audit -->
@@ -10,15 +20,14 @@
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
         <span><i class="bi bi-clipboard2-check me-2"></i>Perform Audit</span>
-        {# Upload Tag (2026-10-24, admin only): swaps the scan box + Validate for
-           a file upload + Submit that records every tag in the file. #}
+        {# Upload Tag (2026-10-24): swaps the scan box + Validate for a file
+           upload + Submit that records every tag in the file. Open to everyone
+           who can record audits on this page (2026-12-01, was admin only). #}
         <div class="d-flex align-items-center gap-3">
-          {% if role_allowed(current_user.role, 'admin') %}
           <div class="form-check form-switch mb-0 small">
             <input class="form-check-input" type="checkbox" id="auditUploadMode">
             <label class="form-check-label fw-semibold" for="auditUploadMode">Upload Tag</label>
           </div>
-          {% endif %}
           {# No Tags (2026-10-24): nothing found at the selected Stage + Location;
              records the row with all four counts 0. #}
           <div class="form-check form-switch mb-0 small">
@@ -81,27 +90,23 @@
               <i class="bi bi-search me-1"></i>Validate
             </button>
           </div>
-          {% if role_allowed(current_user.role, 'admin') %}
           <div class="col-md-2 audit-upload-only d-none">
             <label class="form-label fw-semibold small">Tag File</label>
             <input type="file" id="auditUploadFile" class="form-control" accept=".xlsx,.csv,.txt"
                    title="Tag numbers in the first column (.xlsx, .csv or .txt)">
           </div>
           <div class="col-md-2 audit-upload-only d-none">
-            <button {% if not can(current_user, 'physical_audits', 'upload') %}hidden {% endif %}type="button" id="auditUploadBtn" class="btn btn-primary w-100">
+            <button {% if not can(current_user, 'physical_audits', 'add') %}hidden {% endif %}type="button" id="auditUploadBtn" class="btn btn-primary w-100">
               <i class="bi bi-upload me-1"></i>Submit
             </button>
           </div>
-          {% endif %}
           <div class="col-md-2 audit-notags-only d-none">
             <button {% if not can(current_user, 'physical_audits', 'add') %}hidden {% endif %}type="button" id="auditNoTagsBtn" class="btn btn-warning w-100">
               <i class="bi bi-inbox me-1"></i>Save No Tags
             </button>
           </div>
         </div>
-        {% if role_allowed(current_user.role, 'admin') %}
         <div id="auditUploadResult" class="d-none mt-3 small"></div>
-        {% endif %}
         <div id="auditNoTagsResult" class="d-none mt-3 small"></div>
 
         <!-- Receipt: Lookup now performs the lookup AND the submit in one
@@ -168,7 +173,9 @@
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
         <span class="fw-semibold"><i class="bi bi-table me-2"></i>Audit Records</span>
         <div class="d-flex gap-2 align-items-center flex-wrap">
-          <input type="date" id="auditRecordsDateFilter" class="form-control form-control-sm" style="width:auto">
+          {#- Defaults to today (2026-12-01); pick another date for past audits, clear it for all dates. -#}
+          <input type="date" id="auditRecordsDateFilter" class="form-control form-control-sm" style="width:auto"
+                 value="{{ today }}" title="Report Date shown — pick a date for past audits, clear it to see all dates">
           <button {% if not can(current_user, 'physical_audits', 'export') %}hidden {% endif %}type="button" id="auditExportBtn" class="btn btn-sm btn-outline-success text-nowrap"
                   title="Excel workbook: Physical Tags, Difference Tags (not scanned), Missing Tags (not in system), Stage Summary and Location Summary sheets (the date picked, or all dates)">
             <i class="bi bi-file-earmark-excel me-1"></i>Export
@@ -445,7 +452,7 @@ function auditDoLookup() {
   });
 })();
 
-// ── Upload Tag (admin, 2026-10-24) ──────────────────────────────────────────
+// ── Upload Tag (2026-10-24; open to auditors 2026-12-01) ──────────────────────────────────────────
 (function () {
   var mode = document.getElementById('auditUploadMode');
   if (!mode) return;
@@ -550,11 +557,13 @@ function withPna(key, onColour) {
     return v + ' <span class="badge ' + cls + ' ms-1" title="Tags with an active PNA part">PNA ' + n + '</span>';
   };
 }
-function auditCountCell(td, bg) {
-  td.style.backgroundColor = bg;
-  td.style.color = '#fff';
-  td.style.fontWeight = '600';
-  td.style.textAlign = 'center';
+// Count cell colours (2026-12-01): classes, not inline styles, so the
+// table's row-hover background can't wipe them out (white text vanished).
+//   0 in any count column -> tint green
+//   Current Count -> tint blue, Missing -> tint yellow,
+//   Physical Count -> solid blue, Difference -> solid orange.
+function auditCountCell(td, v, cls) {
+  td.classList.add('ac-cell', Number(v) === 0 ? 'ac-zero' : cls);
 }
 $(function () {
   window.auditRecordsDt = initGlobalTable('#auditRecordsTable', {
@@ -584,13 +593,13 @@ $(function () {
       { data: 'my_stage' },
       { data: 'my_location' },
       { data: 'current_count', render: withPna('current', false),
-        createdCell: function (td) { td.style.textAlign = 'center'; } },
+        createdCell: function (td, v) { auditCountCell(td, v, 'ac-current'); } },
       { data: 'physical_count', render: withPna('physical', true),
-        createdCell: function (td) { auditCountCell(td, '#0d6efd'); } },
-      { data: 'difference', render: withPna('difference', true), createdCell: function (td, v) {
-          auditCountCell(td, Number(v) === 0 ? '#0F7A37' : '#fd7e14'); } },
-      { data: 'missing', createdCell: function (td, v) {
-          if (Number(v) > 0) { td.style.color = '#dc3545'; td.style.fontWeight = '600'; } td.style.textAlign = 'center'; } },
+        createdCell: function (td, v) { auditCountCell(td, v, 'ac-physical'); } },
+      { data: 'difference', render: withPna('difference', true),
+        createdCell: function (td, v) { auditCountCell(td, v, 'ac-diff'); } },
+      { data: 'missing',
+        createdCell: function (td, v) { auditCountCell(td, v, 'ac-missing'); } },
       {
         data: 'notes', orderable: false,
         render: function (data, type, row) {

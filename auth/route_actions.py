@@ -445,7 +445,7 @@ ROUTE_ACTIONS = {
     ('GET', '/audits/export/workbook'): ('physical_audits', 'export'),  # export_workbook
     ('POST', '/audits/submit'): ('physical_audits', 'add'),  # submit_audit
     ('POST', '/audits/no-tags'): ('physical_audits', 'add'),  # record_no_tags
-    ('POST', '/audits/upload'): ('physical_audits', 'upload'),  # upload_tags: records audit rows from uploaded tag list
+    ('POST', '/audits/upload'): ('physical_audits', 'add'),  # upload_tags: records audit rows like Validate — no separate Upload tick (2026-12-01)
     ('POST', '/audits/records/{record_id}/notes'): ('physical_audits', 'edit'),  # update_record_notes
     ('POST', '/audits/records/{record_id}/delete'): ('physical_audits', 'delete'),  # delete_record
     ('POST', '/audits/export/zip'): ('physical_audits', 'export'),  # export_zip: export
