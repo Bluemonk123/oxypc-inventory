@@ -39,7 +39,7 @@ def _csv_datetime(d) -> str:
 
 
 # Maximum rows returned by any CSV export endpoint — prevents OOM on large datasets
-MAX_EXPORT_ROWS = 5_000
+# Exports are not capped (2026-12-01, Pankaj): every matching row is written.
 
 # Financial reports — restricted to management/senior roles only
 _REPORT_ROLES = require_roles(
@@ -784,15 +784,17 @@ async def _latest_transfer_type_by_device(db: AsyncSession, device_ids: list) ->
     elsewhere (e.g. routers/devices.py's _build_location_map)."""
     if not device_ids:
         return {}
-    result = await db.execute(
-        select(StockTransfer.device_id, StockTransfer.transfer_type, StockTransfer.created_at)
-        .where(StockTransfer.device_id.in_(device_ids))
-        .order_by(StockTransfer.created_at.desc())
-    )
     latest: dict = {}
-    for device_id, transfer_type, _created_at in result.all():
-        if device_id not in latest:
-            latest[device_id] = transfer_type
+    ids = list(dict.fromkeys(device_ids))
+    for i in range(0, len(ids), 10000):   # chunked: exports are uncapped (2026-12-01)
+        result = await db.execute(
+            select(StockTransfer.device_id, StockTransfer.transfer_type, StockTransfer.created_at)
+            .where(StockTransfer.device_id.in_(ids[i:i + 10000]))
+            .order_by(StockTransfer.created_at.desc())
+        )
+        for device_id, transfer_type, _created_at in result.all():
+            if device_id not in latest:
+                latest[device_id] = transfer_type
     return latest
 
 
@@ -864,7 +866,7 @@ async def _lot_pl_csv(db: AsyncSession, lot_ids=None) -> Response:
     """Lot P&L CSV. lot_ids: only these lots (the rows ticked on the page);
     None = every lot."""
     # Trashed lots excluded, same as the page — so "Export (N)" matches its rows.
-    q = select(Lot).where(Lot.is_trashed.isnot(True)).order_by(Lot.created_at.desc()).limit(MAX_EXPORT_ROWS)
+    q = select(Lot).where(Lot.is_trashed.isnot(True)).order_by(Lot.created_at.desc())
     if lot_ids is not None:
         q = q.where(Lot.id.in_(lot_ids))
     lots_result = await db.execute(q)
@@ -900,8 +902,6 @@ async def _lot_pl_csv(db: AsyncSession, lot_ids=None) -> Response:
         margin  = round(profit / revenue * 100, 1) if revenue > 0 else 0
         writer.writerow([lot.lot_number, lot.supplier_name, _csv_date(lot.purchase_date),
                          lot.qty, buying, parts, labour, total, revenue, profit, margin])
-    if len(lots) == MAX_EXPORT_ROWS:
-        writer.writerow(["# TRUNCATED", f"Export capped at {MAX_EXPORT_ROWS} rows", "", "", "", "", "", "", "", "", ""])
     output.seek(0)
     return Response(content=output.getvalue().encode("utf-8-sig"), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=lot_pl.csv"})
@@ -1117,7 +1117,7 @@ async def _sales_csv(db: AsyncSession, from_dt=None, to_dt=None, tags=None) -> R
         q = q.where(Sale.sold_at >= from_dt, Sale.sold_at <= to_dt)
     if tags:
         q = q.where(func.upper(Device.barcode).in_(list(tags)))
-    result = await db.execute(q.order_by(Sale.sold_at.desc()).limit(MAX_EXPORT_ROWS))
+    result = await db.execute(q.order_by(Sale.sold_at.desc()))
     from utils.sales_person import linked_name_map, sales_person_display
     _sp_names = await linked_name_map(db)   # linked Sales Person → user's full name (2026-11-12)
     rows = [{
@@ -1139,8 +1139,6 @@ async def _sales_csv(db: AsyncSession, from_dt=None, to_dt=None, tags=None) -> R
         orphans = [r for r in orphans if (r["barcode"] or "").upper() in tags]
     rows.extend(orphans)
     rows.sort(key=lambda r: r["sold_at"] or datetime.min, reverse=True)
-    truncated = len(rows) > MAX_EXPORT_ROWS
-    rows = rows[:MAX_EXPORT_ROWS]
 
     stage_by_device = await _latest_transfer_type_by_device(db, [r["device_id"] for r in rows if r["device_id"]])
 
@@ -1160,8 +1158,6 @@ async def _sales_csv(db: AsyncSession, from_dt=None, to_dt=None, tags=None) -> R
             r["sales_person"] or "", r["sub_category"] or "",
             (transfer_type or "").replace("_", " ").title(), r["notes"] or "",
         ])
-    if truncated:
-        writer.writerow(["# TRUNCATED", f"Export capped at {MAX_EXPORT_ROWS} rows", "", "", "", "", "", "", "", "", "", "", "", "", "", ""])
     output.seek(0)
     return Response(
         content=output.getvalue().encode(), media_type="text/csv",
@@ -1625,7 +1621,7 @@ async def overdue_csv(
         .order_by(Device.updated_at.asc())
     )
 
-    result = await db.execute(stmt.limit(MAX_EXPORT_ROWS))
+    result = await db.execute(stmt)
     rows_all = result.all()
     output = io.StringIO()
     writer = csv.writer(output)
@@ -1641,8 +1637,6 @@ async def overdue_csv(
             lot_number or "",
             device.updated_at.strftime("%Y-%m-%d") if device.updated_at else "",
         ])
-    if len(rows_all) == MAX_EXPORT_ROWS:
-        writer.writerow(["# TRUNCATED", f"Export capped at {MAX_EXPORT_ROWS} rows", "", "", "", "", ""])
     output.seek(0)
     return StreamingResponse(
         iter([output.getvalue()]),

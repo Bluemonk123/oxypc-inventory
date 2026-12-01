@@ -2136,6 +2136,10 @@ async def create_sale(
     _adapter_pending = adp_qty > 0
 
     _num_idx = 0
+    # GRN Stocked keys on the tag's GRN number, which a sale never changes, so
+    # all sold tags are remembered in ONE call after the loop — a savepoint per
+    # tag flushed the whole session every time (a 6,000-tag sale took ~53 s).
+    _grn_remember = []
     for code in codes:
         device = devices_by_code.get(code)
         if not device:
@@ -2208,7 +2212,7 @@ async def create_sale(
         _sale_inv = (invoice_no or "").strip()
         _prev_inv = device.invoice_number
         if _sale_inv:
-            await _remember_grn_stock(db, [device.id])
+            _grn_remember.append(device.id)   # remembered in one go after the loop
             device.invoice_number = _sale_inv
         block_item = block_items.get(device.id)
         if block_item is not None:
@@ -2247,6 +2251,8 @@ async def create_sale(
         return await _fail(
             "No sales recorded — " + ("; ".join(skipped) or "no valid tag numbers"))
 
+    if _grn_remember:
+        await _remember_grn_stock(db, _grn_remember)
     await db.commit()
     for payload in events:
         publish(EventType.SALE_COMPLETED, payload, background_tasks)
@@ -2964,8 +2970,7 @@ async def export_sales_filtered(
     (only the checked rows)."""
     from routers.reports import _latest_transfer_type_by_device
 
-    MAX_EXPORT_ROWS = 5000
-    rows = (await db.execute(
+    rows = (await db.execute(   # no row cap (2026-12-01)
         select(Sale, Device.id.label("device_id"), Device.barcode, Device.brand, Device.model,
                Device.grade, Device.sub_category, Lot.lot_number)
         .join(Device, Sale.device_id == Device.id)
@@ -2973,7 +2978,6 @@ async def export_sales_filtered(
         .where(*_sales_filters(q, sale_no, sold_by_filter, customer, grade, lot_id, date_from, date_to,
                    stock_type, sale_type, invoice=invoice))
         .order_by(Sale.sold_at.desc())
-        .limit(MAX_EXPORT_ROWS)
     )).all()
     stage_by_device = await _latest_transfer_type_by_device(db, [row.device_id for row in rows])
     from utils.sales_person import linked_name_map, sales_person_display as _sp_display
@@ -2995,9 +2999,6 @@ async def export_sales_filtered(
             s.payment_mode or "", s.sold_by or "", _sp_display(s, _sp_names), row.sub_category or "",
             (transfer_type or "").replace("_", " ").title(), s.notes or "",
         ])
-    if len(rows) == MAX_EXPORT_ROWS:
-        writer.writerow(["# TRUNCATED", f"Export capped at {MAX_EXPORT_ROWS} rows",
-                         "", "", "", "", "", "", "", "", "", "", "", "", "", ""])
     output.seek(0)
     return await _strip_prices(Response(
         content=output.getvalue().encode(),

@@ -451,9 +451,8 @@ function openCreateLotModal(){
   if (barcodes.length === 0) return;
   var form = document.getElementById('createLotForm');
   $(form).find('input[name="barcodes"]').remove();
-  barcodes.forEach(function(bc){
-    $('<input>').attr({ type:'hidden', name:'barcodes', value:bc }).appendTo(form);
-  });
+  // One joined field (2026-12-01): one field per tag stopped at 1,000 tags.
+  $('<input>').attr({ type:'hidden', name:'barcodes', value:barcodes.join(',') }).appendTo(form);
   $('#createLotTotalQty').val(barcodes.length);
   var modal = new bootstrap.Modal(document.getElementById('createLotModal'));
   modal.show();

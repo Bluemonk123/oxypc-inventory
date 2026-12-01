@@ -60,7 +60,6 @@ MODULE = "sales_coordinator"
 view_perm = require_module_perm(MODULE, "enable")
 
 ROW_CAP = 500          # rows per pill tab — newest first
-EXPORT_CAP = 5000
 
 _category_expr = func.coalesce(func.nullif(func.trim(Device.device_type), ""), Device.sub_category)
 
@@ -356,7 +355,7 @@ async def _export_rows(db, scope, f: Filters):
     rows = (await db.execute(
         select(Sale, Device).join(Device, Device.id == Sale.device_id)
         .where(*_in_scope(Sale.device_id, scope), *f.device(), *f.sale(), *f.dates(Sale.sold_at))
-        .order_by(desc(Sale.sold_at)).limit(EXPORT_CAP))).all()
+        .order_by(desc(Sale.sold_at)))).all()
     out = []
     for s, d in rows:
         exit_at = (s.dispatch_date or s.sold_at) if s.delivery_status in _EXITED else None
@@ -600,4 +599,4 @@ async def sales_coordinator_export_data(entity: str | None = Query(default=None)
     carry all of them, 6.7 MB on production-size data)."""
     _e, f, _a, _m, scope = await _context(db, current_user, entity, date_from, date_to, category, sales_person)
     rows = await _export_rows(db, scope, f)
-    return JSONResponse({"rows": rows, "capped": len(rows) >= EXPORT_CAP})
+    return JSONResponse({"rows": rows, "capped": False})

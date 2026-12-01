@@ -554,10 +554,9 @@ async def export_part_sales_filtered(
     """CSV export of exactly what the /part-sales table is currently
     showing — same _part_sales_filters() the page uses, so this can never
     drift from the filtered view."""
-    MAX_EXPORT_ROWS = 5000
-    sales = (await db.execute(
+    sales = (await db.execute(   # no row cap (2026-12-01)
         select(PartSale).where(*_part_sales_filters(date_from, date_to))
-        .order_by(PartSale.sold_at.desc()).limit(MAX_EXPORT_ROWS)
+        .order_by(PartSale.sold_at.desc())
     )).scalars().all()
 
     output = io.StringIO()
@@ -573,9 +572,6 @@ async def export_part_sales_filtered(
             float(s.margin) if s.margin is not None else "",
             s.payment_mode or "", s.sold_by or "",
         ])
-    if len(sales) == MAX_EXPORT_ROWS:
-        writer.writerow(["# TRUNCATED", f"Export capped at {MAX_EXPORT_ROWS} rows",
-                         "", "", "", "", "", "", "", "", ""])
     output.seek(0)
     return await _strip_prices(Response(
         content=output.getvalue().encode(),

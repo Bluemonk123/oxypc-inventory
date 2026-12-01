@@ -836,7 +836,7 @@ async def export_group_messages_csv(
         select(WhatsAppMessage)
         .where(WhatsAppMessage.reference_type == "group")
         .order_by(WhatsAppMessage.created_at.desc())
-        .limit(2000)
+        # no row cap (2026-12-01)
     )
     msgs = result.scalars().all()
 
@@ -887,7 +887,7 @@ async def export_group_messages_xlsx(
         if group_id.strip():
             query = query.where(WhatsAppMessage.recipient_phone == group_id.strip())
 
-    result = await db.execute(query.order_by(WhatsAppMessage.created_at.desc()).limit(2000))
+    result = await db.execute(query.order_by(WhatsAppMessage.created_at.desc()))
     msgs = result.scalars().all()
 
     wb = Workbook()

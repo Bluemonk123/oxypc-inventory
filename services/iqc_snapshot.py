@@ -97,11 +97,14 @@ def _take_iqc_copies(session, flush_context, instances):
     if not (pending_insp or new_sales or intake_dirty):
         return
     who = (current_user_name.get() or "system")[:100]
+    # Built once per flush (2026-12-01): looking each device up by rescanning
+    # session.new + session.dirty per sale was quadratic — a 6,000-tag sale
+    # spent ~75 s here. Inspections for the sold tags come in one query too.
+    dev_by_id = {o.id: o for o in list(session.new) + list(session.dirty) if isinstance(o, Device)}
     with session.no_autoflush:
         # ── NEW ──
         for did in set(pending_insp) | intake_dirty:
-            device = next((o for o in list(session.new) + list(session.dirty)
-                           if isinstance(o, Device) and o.id == did), None) or session.get(Device, did)
+            device = dev_by_id.get(did) or session.get(Device, did)
             if device is None:
                 continue
             in_intake = device.current_stage in _INTAKE
@@ -118,15 +121,22 @@ def _take_iqc_copies(session, flush_context, instances):
                 snap.iqc = _iqc_payload(device, insp)
                 snap.context = _context(session, device)
         # ── SOLD ──
+        sold_insp = dict(pending_insp)
+        if new_sales:
+            want = list({x.device_id for x in new_sales} - set(sold_insp))
+            for i in range(0, len(want), 10000):
+                for insp in session.execute(select(IQCInspection).where(
+                        IQCInspection.device_id.in_(want[i:i + 10000]))).scalars().all():
+                    sold_insp.setdefault(insp.device_id, insp)
+            for did in want:                      # tags with no inspection: don't query again
+                sold_insp.setdefault(did, None)
         for sale in new_sales:
             if sale.id is None:
                 sale.id = uuid.uuid4()
-            device = next((o for o in list(session.new) + list(session.dirty)
-                           if isinstance(o, Device) and o.id == sale.device_id), None) \
-                or session.get(Device, sale.device_id)
+            device = dev_by_id.get(sale.device_id) or session.get(Device, sale.device_id)
             if device is None:
                 continue
-            insp = _inspection_for(session, sale.device_id, pending_insp)
+            insp = _inspection_for(session, sale.device_id, sold_insp)
             session.add(IQCSnapshot(device_id=sale.device_id, device=device, kind="SOLD", sale_id=sale.id, sale=sale,
                                     taken_by=who, source=("Sale " + (sale.sale_number or ""))[:40],
                                     iqc=_iqc_payload(device, insp), context=_context(session, device)))

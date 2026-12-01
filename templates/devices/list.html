@@ -1093,9 +1093,11 @@ function submitExport(ev){
     runExport('/devices/export?' + filterParams().toString(), { credentials: 'same-origin' });
     return false;
   }
-  var fd = new FormData(document.getElementById('exportSelectedForm'));
+  // One joined field, form-urlencoded (2026-12-01): one field per tag stopped
+  // at 1,000 ticked tags (HTTP 400), and a multipart field caps at 1 MB.
+  var fd = new URLSearchParams(new FormData(document.getElementById('exportSelectedForm')));
   fd.delete('barcodes');
-  Array.from(devicesSelected).forEach(function(bc){ fd.append('barcodes', bc); });
+  fd.append('barcodes_csv', Array.from(devicesSelected).join(','));
   runExport('/devices/export', { method: 'POST', body: fd, credentials: 'same-origin' });
   return false;
 }
@@ -1141,7 +1143,7 @@ function submitBulkTrash(){
   var csrf = (document.cookie.match('(?:^|;)\\s*csrf_token=([^;]*)') || ['',''])[1];
   var fd = new URLSearchParams();
   fd.append('csrf_token', csrf);
-  barcodes.forEach(function(bc){ fd.append('barcodes', bc); });
+  fd.append('barcodes', barcodes.join(','));   // one joined field (per-tag fields stop at 1,000)
   fetch('/trash/bulk/devices/check', {method:'POST', body: fd}).then(function(r){
     if (!r.ok) throw new Error('Could not check the selected tags (HTTP ' + r.status + ')');
     return r.json();
@@ -1168,9 +1170,7 @@ function submitBulkTrash(){
     $('#btGo').off('click.bt').on('click.bt', function(){
       var form = document.getElementById('bulkTrashForm');
       $(form).find('input[name="barcodes"],input[name="reason"],input[name="confirm_sale"]').remove();
-      barcodes.forEach(function(bc){
-        $('<input>').attr({ type:'hidden', name:'barcodes', value:bc }).appendTo(form);
-      });
+      $('<input>').attr({ type:'hidden', name:'barcodes', value:barcodes.join(',') }).appendTo(form);
       $('<input>').attr({ type:'hidden', name:'reason', value:$('#btReason').val().trim() }).appendTo(form);
       $('<input>').attr({ type:'hidden', name:'confirm_sale', value:$('#btSaleOk').is(':checked') ? '1' : '' }).appendTo(form);
       $(this).prop('disabled', true);

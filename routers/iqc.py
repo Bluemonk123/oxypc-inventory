@@ -856,7 +856,8 @@ async def iqc_create_lot_from_selection(
     from utils.price_export import can_add_prices as _cap
     if not _cap(current_user, "iqc"):
         buying_price, selling_price = "0", ""
-    barcodes = [b.strip() for b in barcodes if b and b.strip()]
+    # One comma-joined field or one field per tag (2026-12-01: per-tag fields stop at 1,000).
+    barcodes = list(dict.fromkeys(x.strip() for b in barcodes if b for x in b.split(",") if x.strip()))
     if not barcodes:
         return RedirectResponse(url="/iqc?error=No+devices+selected", status_code=302)
 

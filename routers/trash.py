@@ -404,7 +404,8 @@ async def trash_devices_bulk_check(
     current_user: User = Depends(allowed),
 ):
     """What a bulk trash of these tags would do — read only, for the confirm box."""
-    barcodes = [b for b in (barcodes or []) if b]
+    # One comma-joined field or one field per tag (2026-12-01: per-tag fields stop at 1,000).
+    barcodes = list(dict.fromkeys(x.strip() for b in (barcodes or []) if b for x in b.split(",") if x.strip()))
     devices, sale_ids, stages = await _bulk_summary(db, barcodes) if barcodes else ([], set(), {})
     return JSONResponse({"selected": len(barcodes), "will_trash": len(devices),
                          "with_sale": len(sale_ids), "stages": stages,
@@ -423,7 +424,7 @@ async def trash_devices_bulk(
 ):
     """Bulk soft-delete (move to Trash) the selected devices. Restorable from /trash."""
     from urllib.parse import quote
-    barcodes = [b for b in (barcodes or []) if b]
+    barcodes = list(dict.fromkeys(x.strip() for b in (barcodes or []) if b for x in b.split(",") if x.strip()))
     if not barcodes:
         return RedirectResponse(url="/devices?error=No+devices+selected", status_code=302)
     reason = (reason or "").strip()[:500]
