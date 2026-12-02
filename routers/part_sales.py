@@ -605,16 +605,54 @@ def _bucket_counts(dates, bounds):
     return counts
 
 
+def _range_week_buckets(d_from, d_to, max_weeks: int = 26):
+    """Weekly buckets covering d_from..d_to (Monday-aligned, at most the last
+    max_weeks weeks of the range), same shape as _week_buckets."""
+    end = d_to or app_now().date()
+    start = d_from or (end - timedelta(weeks=7))
+    if start > end:
+        start, end = end, start
+    m0 = start - timedelta(days=start.weekday())
+    m1 = end - timedelta(days=end.weekday())
+    n = min(max_weeks, (m1 - m0).days // 7 + 1)
+    first = m1 - timedelta(weeks=n - 1)
+    out = [(first + timedelta(weeks=i)) for i in range(n)]
+    return [d.strftime("%d %b") for d in out], [(d, d + timedelta(days=7)) for d in out]
+
+
 @router.get("/parts-dashboard", response_class=HTMLResponse)
 async def parts_dashboard(request: Request, db: AsyncSession = Depends(get_db),
-                          current_user: User = Depends(allowed)):
+                          current_user: User = Depends(allowed),
+                          category: str = "", make: str = "", source: str = "",
+                          date_from: str = "", date_to: str = ""):
+    """Filters (2026-12-02, Pankaj): Categories, Makes (multi-select), Added As
+    (New / Harvest) narrow the parts every tile and chart counts; Date From /
+    To set the weeks of the weekly charts (default: the last 8 weeks)."""
     # Dashboard View (2026-11-14): this page is only a dashboard — no tick, no page.
     from services.dash_access import dashboard_allowed
     if not dashboard_allowed(current_user, "/parts-dashboard"):
         raise HTTPException(status_code=403, detail="Access denied — Dashboard View is not enabled for your role")
-    parts = (await db.execute(
+    from datetime import datetime as _dt
+    def _many(v):
+        return [x.strip() for x in (v or "").split(",") if x.strip()]
+    def _day(v):
+        try:
+            return _dt.strptime((v or "").strip(), "%Y-%m-%d").date()
+        except ValueError:
+            return None
+    f_cats, f_makes = _many(category), _many(make)
+    d_from, d_to = _day(date_from), _day(date_to)
+    all_parts = (await db.execute(
         select(SparePart).where(SparePart.is_trashed.is_(False))
     )).scalars().all()
+    cat_opts = sorted({(p.category or "").strip() for p in all_parts if (p.category or "").strip()}, key=str.lower)
+    make_opts = sorted({(p.make or "").strip() for p in all_parts if (p.make or "").strip()}, key=str.lower)
+    parts = [p for p in all_parts
+             if (not f_cats or (p.category or "").strip() in f_cats)
+             and (not f_makes or (p.make or "").strip().lower() in {m.lower() for m in f_makes})
+             and (source not in ("new", "harvest") or ((p.source == "harvest") == (source == "harvest")))]
+    part_filtered = bool(f_cats or f_makes or source in ("new", "harvest"))
+    part_ids = {p.id for p in parts}
     consumed = await _consumed_map(db)
 
     total_qty = sum(max(_stock_of(p, consumed), 0) for p in parts)
@@ -626,13 +664,18 @@ async def parts_dashboard(request: Request, db: AsyncSession = Depends(get_db),
     total_harvest = sum(1 for p in parts if p.source == "harvest")
     stock_value = sum(max(_stock_of(p, consumed), 0) * float(p.unit_price or 0) for p in parts)
 
-    labels, bounds = _week_buckets()
+    labels, bounds = _range_week_buckets(d_from, d_to) if (d_from or d_to) else _week_buckets()
     all_reqs = (await db.execute(select(PartRequest))).scalars().all()
+    if part_filtered:   # requests for the filtered parts (or, unlinked, for a filtered category)
+        all_reqs = [r for r in all_reqs if r.part_id in part_ids
+                    or (r.part_id is None and f_cats and (r.part_category or "").strip() in f_cats)]
     part_req_dates = [r.created_at for r in all_reqs if r.request_type != "faulty"]
     faulty_dates = [r.created_at for r in all_reqs if r.request_type == "faulty"]
     sourcing_dates = [r.created_at for r in
-                      (await db.execute(select(PartSourcingRequest))).scalars().all()]
-    sold_dates = [s.sold_at for s in (await db.execute(select(PartSale))).scalars().all()]
+                      (await db.execute(select(PartSourcingRequest))).scalars().all()
+                      if not part_filtered or r.part_id in part_ids]
+    sold_dates = [s.sold_at for s in (await db.execute(select(PartSale))).scalars().all()
+                  if not part_filtered or s.part_id in part_ids]
 
     # Option C dashboard (2026-11-14, Pankaj): this page IS the dashboard (no View Data).
     from services import dash_widgets as dw
@@ -693,6 +736,8 @@ async def parts_dashboard(request: Request, db: AsyncSession = Depends(get_db),
     return templates.TemplateResponse("parts/dashboard.html", {
         "request": request, "current_user": current_user,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,
+        "cat_opts": cat_opts, "make_opts": make_opts,
+        "f_category": category, "f_make": make, "f_source": source, "f_from": date_from, "f_to": date_to,
         "cards": {
             "total_qty": total_qty, "part_types": part_types,
             "below_min": below_min, "out_of_stock": out_of_stock,

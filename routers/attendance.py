@@ -174,7 +174,7 @@ async def attendance_index(
             "role_map": role_map,
             "users": users,
             "is_privileged": _is_privileged(current_user),
-            "status_choices": ["present", "absent", "half_day", "late", "wfh"],
+            "status_choices": ["present", "absent", "half_day", "wfh"],
         },
     )
 
@@ -184,24 +184,27 @@ async def attendance_index(
 # ---------------------------------------------------------------------------
 # Check-in time thresholds (app-local time, i.e. app_now() — already IST per
 # utils/timezone.app_now, no additional UTC offset needed).
-CHECKIN_LATE_MINUTES = 10 * 60        # after 10:00 AM -> late
+# Simple rules (2026-12-02, Pankaj): working hours 9:00 AM - 6:00 PM.
+#   check-in up to 1:00 PM  -> present (In-Office) / wfh (Work From Home)
+#   check-in after 1:00 PM  -> half_day
+#   check-in after 6:00 PM  -> absent; no check-in by 6:00 PM -> absent
+#   automatically (services/attendance_auto_absent.py). No "late" status.
+WORK_START_MINUTES = 9 * 60           # 9:00 AM
 CHECKIN_HALF_DAY_MINUTES = 13 * 60    # after 1:00 PM -> half_day
-CHECKIN_ABSENT_MINUTES = 14 * 60      # after 2:00 PM -> absent
-PROMPT_START_MINUTES = 6 * 60         # login prompt opens from 6:00 AM IST (2026-12-02)
-DUTY_CUTOFF_HOUR = 19                 # 7:00 PM — end of day for duration calc
+CHECKIN_ABSENT_MINUTES = 18 * 60      # after 6:00 PM -> absent
+PROMPT_START_MINUTES = 6 * 60         # login prompt opens from 6:00 AM IST
+DUTY_CUTOFF_HOUR = 18                 # 6:00 PM — end of working hours for duration calc
 
 
 def _checkin_status(now: datetime, mode: str) -> str:
-    """Base status from the Check In modal choice (In-Office -> present,
-    Work From Home -> wfh), overridden by how late the check-in was."""
+    """Status from the modal choice (In-Office -> present, Work From Home ->
+    wfh) up to 1:00 PM; half_day after 1:00 PM; absent after 6:00 PM."""
     base_status = "wfh" if mode == "wfh" else "present"
     minutes = now.hour * 60 + now.minute
     if minutes > CHECKIN_ABSENT_MINUTES:
         return "absent"
     if minutes > CHECKIN_HALF_DAY_MINUTES:
         return "half_day"
-    if minutes > CHECKIN_LATE_MINUTES:
-        return "late"
     return base_status
 
 
@@ -210,7 +213,7 @@ def duty_cutoff_for(d: date) -> datetime:
 
 
 def compute_duration(check_in: datetime | None, check_out: datetime | None, d: date):
-    """Total hours = check-in time to checkout time or the 7 PM cutoff,
+    """Total hours = check-in time to checkout time or the 6 PM cutoff,
     whichever is earlier (or 'In progress' if neither checkout nor cutoff
     has passed yet)."""
     if not check_in:
@@ -236,11 +239,21 @@ def _safe_next(url: str) -> str:
 
 
 def attendance_prompt_open(now: datetime) -> bool:
-    """The login prompt shows from 6:00 AM up to the Absent cutoff (2:00 PM)
-    IST; outside that window (night logins, or after 2:00 PM when a check-in
-    only records Absent) nothing is shown."""
-    minutes = now.hour * 60 + now.minute
-    return PROMPT_START_MINUTES <= minutes <= CHECKIN_ABSENT_MINUTES
+    """The login prompt is active from 6:00 AM until midnight IST. Before
+    6:00 AM (night logins) nothing is shown. After 6:00 PM it still blocks
+    the app until the user submits — that check-in is recorded as Absent."""
+    return now.hour * 60 + now.minute >= PROMPT_START_MINUTES
+
+
+def _attendance_submitted(rec) -> bool:
+    """True when today's attendance needs no prompt: the user checked in, or
+    an admin marked the day. Only the automatic 6:00 PM Absent row (marked
+    by "system", no check-in) still asks the user to submit."""
+    if rec is None:
+        return False
+    if rec.check_in is not None:
+        return True
+    return (rec.marked_by or "") != "system"
 
 
 @router.get("/prompt-status")
@@ -248,14 +261,16 @@ async def prompt_status(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Login attendance prompt (2026-12-02, Pankaj): show "Submit Your
-    Attendance" right after login when the user has not checked in today and
-    it is still before the cutoff. Read-only."""
+    """Login attendance prompt (2026-12-02, Pankaj): "Submit Your Attendance"
+    blocks the app (6:00 AM - midnight) until the user has submitted today's
+    attendance. after_hours=True after 6:00 PM, when a check-in records
+    Absent, so the modal can say so. Read-only."""
     now = app_now()
     if not attendance_prompt_open(now):
         return JSONResponse({"show": False})
     rec = await _day_record(db, current_user.id, now.date())
-    return JSONResponse({"show": not (rec and rec.check_in is not None)})
+    after_hours = now.hour * 60 + now.minute > CHECKIN_ABSENT_MINUTES
+    return JSONResponse({"show": not _attendance_submitted(rec), "after_hours": after_hours})
 
 
 @router.post("/checkin")
@@ -343,7 +358,7 @@ async def checkout(
     now = app_now()
     record.check_out = now
     record.check_out_ip = request.client.host if request.client else "unknown"
-    # Status (present/wfh/late/half_day/absent) is fully determined at
+    # Status (present/wfh/half_day/absent) is fully determined at
     # check-in time per the configured thresholds — not re-derived here.
 
     await db.commit()
@@ -394,7 +409,7 @@ async def history(
     day_map = {r.date.day: r for r in records}
 
     # Summary counts
-    counts = {"present": 0, "absent": 0, "late": 0, "wfh": 0, "half_day": 0}
+    counts = {"present": 0, "absent": 0, "wfh": 0, "half_day": 0}
     for r in records:
         if r.status in counts:
             counts[r.status] += 1
@@ -505,7 +520,7 @@ async def report(
     )
     records = rows_result.scalars().all()
 
-    # Enrich with duration — checked-in time to checkout time or the 7 PM
+    # Enrich with duration — checked-in time to checkout time or the 6 PM
     # duty cutoff, whichever is earlier.
     report_rows = []
     total_hours = 0.0
@@ -582,7 +597,7 @@ async def report(
             "status_filter": status_filter or "",
             "users": users,
             "role_map": role_map,
-            "status_choices": ["present", "absent", "half_day", "late", "wfh"],
+            "status_choices": ["present", "absent", "half_day", "wfh"],
             "total": len(records),
             "total_hours": round(total_hours, 1),
         },

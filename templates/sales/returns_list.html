@@ -6,7 +6,26 @@
    swaps them for the returns table below. services/returns_dash.py #}
 {% import "_dash.html" as dash %}
 <div class="dash">
-{{ dash.hero('Returns', '', 'What comes back, why, and how quickly it is sorted out', view_data=True) }}
+{% import "_multiselect_filter.html" as ms %}
+{# Filters (2026-12-02, Pankaj): one server-side filter bar for the dashboard and the table. #}
+{% call dash.hero('Returns', '', 'What comes back, why, and how quickly it is sorted out', view_data=True) %}
+  <form method="get" class="filter-bar" id="retFilters">
+    <div class="filter-bar-row">
+      <div>{{ ms.multiselect_inline('entity', 'Entities', entity_opts, f_entity) }}</div>
+      <div><input type="date" name="date_from" value="{{ f_from }}" class="form-control form-control-sm" title="Return Date From"></div>
+      <div><input type="date" name="date_to" value="{{ f_to }}" class="form-control form-control-sm" title="Return Date To"></div>
+      <div>{{ ms.multiselect_inline('device_type', 'Device Types', type_opts, f_device_type) }}</div>
+      <div>{{ ms.multiselect_inline('brand', 'Makes', brand_opts, f_brand) }}</div>
+      <div><select name="return_type" class="form-select form-select-sm" title="Return Type">
+        <option value="" {% if not f_return_type %}selected{% endif %}>All Return Types</option>
+        <option value="customer" {% if f_return_type == 'customer' %}selected{% endif %}>Customer</option>
+        <option value="dealer" {% if f_return_type == 'dealer' %}selected{% endif %}>Dealer</option>
+      </select></div>
+      <div><button type="submit" class="btn btn-sm btn-primary">Apply</button>
+           <a href="{{ request.url.path }}" class="btn btn-sm btn-outline-secondary bg-white">Reset</a></div>
+    </div>
+  </form>
+{% endcall %}
 <div class="dash-body">
   {% if dash_kpis %}{{ dash.kpis(dash_kpis) }}{{ dash.grid(dash_widgets) }}{% endif %}
 </div>

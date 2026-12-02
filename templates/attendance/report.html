@@ -4,7 +4,7 @@
 {% block content %}
 
 <div class="d-flex flex-wrap gap-2 mb-3">
-  {% for s, color in [('present','success'),('late','warning'),('half_day','info'),('wfh','primary'),('absent','danger')] %}
+  {% for s, color in [('present','success'),('half_day','info'),('wfh','primary'),('absent','danger')] %}
   <span class="badge bg-{{ color }}">{{ s | replace('_',' ') | title }}: {{ summary.get(s, 0) }}</span>
   {% endfor %}
   <span class="badge bg-dark">Total: {{ total }}</span>

@@ -260,9 +260,64 @@ async def model_cards_data(request: Request, db: AsyncSession = Depends(get_db),
         limit = max(1, min(MAX_LIMIT, int(qp.get("limit", 30))))
     except ValueError:
         offset, limit = 0, 30
+    page = out[offset:offset + limit]
+    try:
+        await _attach_blocked_names(db, scope, qp, page, pick)
+    except Exception:   # names are only a tooltip — never fail the cards for them
+        import logging
+        logging.getLogger(__name__).exception("model cards: blocked names failed")
+        await db.rollback()
     return JSONResponse({"total_models": len(out), "total_tags": sum(m["total"] for m in out),
                          "grade_tabs": grade_tabs, "grade": pick,
-                         "offset": offset, "cards": out[offset:offset + limit]})
+                         "offset": offset, "cards": page})
+
+
+async def _attach_blocked_names(db, scope: str, qp, cards: list, pick: str = "") -> None:
+    """Blocked pill tooltip (2026-12-02, Pankaj): who the card's blocked tags
+    are held for — an open Block Tags hold's "Block For" user (else its
+    customer name) or the user a tag is assigned to — with counts, as
+    card["blocked_by"] = [[name, n], ...] (biggest first). Only for the cards
+    on this page, so the extra query stays small."""
+    want = [c for c in cards if c.get("blocked")]
+    if not want:
+        return
+    from models.block_tags import BlockRecord, BlockRecordItem, BlockItemStatus
+    lots = scope == "lots"
+    keys = {(c["make"], c["model"]) for c in want}
+    held = or_(Device.is_blocked.is_(True), Device.assigned_to_user_id.isnot(None))
+    rows = (await db.execute(
+        _base_select(Device.id, Device.brand, Device.model, Device.sub_lot_number, Device.grade,
+                     Device.is_blocked, Device.assigned_to_user_id)
+        .where(*(await _where(db, scope, qp)), held)
+    )).all()
+    rows = [r for r in rows if _card_key(r, lots) in keys and (not pick or _grade(r.grade) == pick)]
+    if not rows:
+        return
+    ids = [r.id for r in rows if r.is_blocked]
+    block_for = {}
+    for i in range(0, len(ids), 5000):
+        for dev_id, uid, cust in (await db.execute(
+            select(BlockRecordItem.device_id, BlockRecord.block_for_user_id, BlockRecord.customer_name)
+            .join(BlockRecord, BlockRecord.id == BlockRecordItem.block_record_id)
+            .where(BlockRecordItem.device_id.in_(ids[i:i + 5000]), BlockRecordItem.status == BlockItemStatus.blocked)
+        )).all():
+            block_for[dev_id] = (uid, cust)
+    uids = {u for u, _c in block_for.values() if u} | {r.assigned_to_user_id for r in rows if r.assigned_to_user_id}
+    names = {}
+    if uids:
+        names = {u.id: (u.full_name or u.username) for u in (await db.execute(select(User).where(User.id.in_(uids)))).scalars()}
+    per_card: dict = {}
+    for r in rows:
+        if r.is_blocked:
+            uid, cust = block_for.get(r.id, (None, None))
+            who = names.get(uid) or (cust or "").strip() or "Block Tags hold"
+        else:
+            who = names.get(r.assigned_to_user_id) or "Assigned user"
+        k = _card_key(r, lots)
+        per_card.setdefault(k, {})[who] = per_card.setdefault(k, {}).get(who, 0) + 1
+    for c in want:
+        got = per_card.get((c["make"], c["model"]), {})
+        c["blocked_by"] = [[n, k] for n, k in sorted(got.items(), key=lambda kv: -kv[1])]
 
 
 @router.get("/barcodes")

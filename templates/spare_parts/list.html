@@ -54,13 +54,13 @@
       ('consumed', 'Consumed', '#0aa2c0', 'bi-tools'),
       ('sold', 'Total Sold', '#fd7e14', 'bi-cart-check')] %}
   {{ tl.multi(title, [[(tile_stats.new[key], 'New', 'data-tile="' ~ key ~ '-new"')],
-                      [(tile_stats.harvest[key], 'Harvest', 'data-tile="' ~ key ~ '-harvest"')]], color, icon) }}
+                      [(tile_stats.harvest[key], 'Harvest', 'data-tile="' ~ key ~ '-harvest"')]], color, icon, variant='dark') }}
   {% endfor %}
   {% if can(current_user, 'spare_parts', 'pricing') %}
   {% set _val_new = ('₹' ~ (tile_stats.new.value | inr)) if can(current_user, 'spare_parts', 'pricing') else '—' %}
   {% set _val_harvest = ('₹' ~ (tile_stats.harvest.value | inr)) if can(current_user, 'spare_parts', 'pricing') else '—' %}
-  {{ tl.multi('Total Spare Parts Value', [[(_val_new, 'New', 'data-tile="value-new"')],
-                                         [(_val_harvest, 'Harvest', 'data-tile="value-harvest"')]], '#0F7A37', 'bi-currency-rupee') }}
+  {{ tl.multi('Spare Parts Value', [[(_val_new, 'New', 'data-tile="value-new"')],
+                                         [(_val_harvest, 'Harvest', 'data-tile="value-harvest"')]], '#0F7A37', 'bi-currency-rupee', variant='dark') }}
   {% endif %}
 </div>
 {# Filters below the count tiles (2026-11-09, Pankaj: tiles first, then filters, on every page). #}

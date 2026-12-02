@@ -6,7 +6,25 @@
    Built in routers/part_sales.py parts_dashboard; the old tiles/charts stay as a fallback. #}
 {% import "_dash.html" as dash %}
 <div class="dash">
-{{ dash.hero('Parts Dashboard', '', 'Spare parts on hand, what repairs are waiting for, and what to reorder', view_data=False) }}
+{% import "_multiselect_filter.html" as ms %}
+{# Filters (2026-12-02, Pankaj): parts by Category / Make / Added As; the dates set the weekly charts' weeks. #}
+{% call dash.hero('Parts Dashboard', '', 'Spare parts on hand, what repairs are waiting for, and what to reorder', view_data=False) %}
+  <form method="get" class="filter-bar" id="pdFilters">
+    <div class="filter-bar-row">
+      <div>{{ ms.multiselect_inline('category', 'Categories', cat_opts, f_category) }}</div>
+      <div>{{ ms.multiselect_inline('make', 'Makes', make_opts, f_make) }}</div>
+      <div><select name="source" class="form-select form-select-sm" title="Added As">
+        <option value="" {% if not f_source %}selected{% endif %}>New &amp; Harvest</option>
+        <option value="new" {% if f_source == 'new' %}selected{% endif %}>New</option>
+        <option value="harvest" {% if f_source == 'harvest' %}selected{% endif %}>Harvest</option>
+      </select></div>
+      <div><input type="date" name="date_from" value="{{ f_from }}" class="form-control form-control-sm" title="Weekly charts from"></div>
+      <div><input type="date" name="date_to" value="{{ f_to }}" class="form-control form-control-sm" title="Weekly charts to"></div>
+      <div><button type="submit" class="btn btn-sm btn-primary">Apply</button>
+           <a href="{{ request.url.path }}" class="btn btn-sm btn-outline-secondary bg-white">Reset</a></div>
+    </div>
+  </form>
+{% endcall %}
 {% if dash_kpis %}{{ dash.kpis(dash_kpis) }}{{ dash.grid(dash_widgets) }}{% endif %}
 </div>
 {% if not dash_kpis %}

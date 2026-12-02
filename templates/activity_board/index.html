@@ -53,7 +53,19 @@
    user sees (counts = pending), then tab bar, approval row, stage row. #}
 {% import "_dash.html" as dash %}
 <div class="dash mb-3">
-{{ dash.hero('Activity Board', '', 'Work waiting on you — the cards your role is set to see', view_data=False) }}
+{% import "_multiselect_filter.html" as ms %}
+{# Page filter (2026-12-02, Pankaj): dates for every card (a card's own date wins) + which cards to show. #}
+{% call dash.hero('Activity Board', '', 'Work waiting on you — the cards your role is set to see', view_data=False) %}
+  <form method="get" class="filter-bar" id="abFilters">
+    <div class="filter-bar-row">
+      <div><input type="date" name="date_from" value="{{ f_from }}" class="form-control form-control-sm" title="Added From (all cards)"></div>
+      <div><input type="date" name="date_to" value="{{ f_to }}" class="form-control form-control-sm" title="Added To (all cards)"></div>
+      <div>{{ ms.multiselect_inline('cards', 'Cards', card_opts, f_cards) }}</div>
+      <div><button type="submit" class="btn btn-sm btn-primary">Apply</button>
+           <a href="{{ request.url.path }}" class="btn btn-sm btn-outline-secondary bg-white">Reset</a></div>
+    </div>
+  </form>
+{% endcall %}
 {% if ab_kpis %}{{ dash.kpis(ab_kpis) }}{% endif %}
 </div>
 {% if not cards and not stage_cards %}

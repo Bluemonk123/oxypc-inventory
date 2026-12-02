@@ -156,10 +156,11 @@ async def _start_session(db, request, user, note=None, response=None):
     response.set_cookie("session_expires", str(_expires_epoch), httponly=False,
                         samesite="strict", max_age=_max_age, secure=COOKIE_SECURE)
     response.delete_cookie("mfa_pending", path="/")
-    # Login attendance prompt (2026-12-02): the first page after login asks
-    # "Submit Your Attendance" once (base.html reads and clears this flag).
+    # Login attendance prompt (2026-12-02): after login every page asks
+    # "Submit Your Attendance" (mandatory) until the user checks in, or until
+    # 6:00 PM; /attendance/prompt-status decides, logout clears the flag.
     response.set_cookie("att_prompt", "1", httponly=False, samesite="strict",
-                        max_age=600, secure=COOKIE_SECURE)
+                        max_age=12 * 3600, secure=COOKIE_SECURE)
     return response
 
 
@@ -326,6 +327,7 @@ async def logout(request: Request, db: AsyncSession = Depends(get_db)):
     except Exception:
         await db.rollback()
     response = RedirectResponse(url="/auth/login", status_code=303)
+    response.delete_cookie("att_prompt", path="/")   # login attendance prompt flag
     # session_expires was previously left behind: a stale expiry cookie makes
     # the session watcher on the next page think the session already died.
     for name in ("access_token", "csrf_token", "session_expires"):

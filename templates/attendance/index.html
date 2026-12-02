@@ -27,7 +27,7 @@
     <i class="bi bi-clock fs-2"></i>
     <div class="flex-grow-1">
       <div class="fw-semibold">You haven't checked in today</div>
-      <div class="small text-muted">After 10:00 AM records as Late, after 1:00 PM as Half Day, after 2:00 PM as Absent.</div>
+      <div class="small text-muted">Working hours 9:00 AM – 6:00 PM. Up to 1:00 PM records as Present, after 1:00 PM as Half Day, after 6:00 PM as Absent.</div>
     </div>
     <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#checkInModal">
       <i class="bi bi-box-arrow-in-right me-1"></i>Check In Now
@@ -43,17 +43,20 @@
         <h5 class="modal-title"><i class="bi bi-box-arrow-in-right me-2"></i>Submit Your Attendance</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body d-flex gap-3 justify-content-center py-4">
-        <form method="post" action="/attendance/checkin" class="attendance-once">
-          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-          <input type="hidden" name="mode" value="in_office">
-          <button type="submit" class="btn btn-primary btn-lg px-4"><i class="bi bi-building me-2"></i>In-Office</button>
-        </form>
-        <form method="post" action="/attendance/checkin" class="attendance-once">
-          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-          <input type="hidden" name="mode" value="wfh">
-          <button type="submit" class="btn btn-outline-primary btn-lg px-4"><i class="bi bi-house me-2"></i>Work From Home</button>
-        </form>
+      <div class="modal-body py-4">
+        {% include "_att_greet.html" %}
+        <div class="d-flex gap-3 justify-content-center">
+          <form method="post" action="/attendance/checkin" class="attendance-once">
+            <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+            <input type="hidden" name="mode" value="in_office">
+            <button type="submit" class="btn btn-primary btn-lg px-4"><i class="bi bi-building me-2"></i>In-Office</button>
+          </form>
+          <form method="post" action="/attendance/checkin" class="attendance-once">
+            <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+            <input type="hidden" name="mode" value="wfh">
+            <button type="submit" class="btn btn-outline-primary btn-lg px-4"><i class="bi bi-house me-2"></i>Work From Home</button>
+          </form>
+        </div>
       </div>
     </div>
   </div>

@@ -3231,9 +3231,44 @@ async def sales_list(
     })
 
 
+def _returns_filters(entity="", device_type="", brand="", return_type="", date_from="", date_to=""):
+    """Product Return page filters (2026-12-02, Pankaj): Entities, Device Types,
+    Makes (multi-select, comma-separated), Return Type, Return Date From / To.
+    Returns (return_conds, device_conds, values) — return_conds for queries on
+    Return joined to Device, device_conds for Device-only queries."""
+    from datetime import datetime as _dt, timedelta as _td
+    def _many(v):
+        return [x.strip() for x in (v or "").split(",") if x.strip()]
+    def _day(v):
+        try:
+            return _dt.strptime((v or "").strip(), "%Y-%m-%d")
+        except ValueError:
+            return None
+    dev = []
+    if _many(entity):
+        dev.append(Device.entity.in_(_many(entity)))
+    if _many(device_type):
+        dev.append(Device.device_type.in_(_many(device_type)))
+    if _many(brand):
+        dev.append(func.lower(Device.brand).in_([b.lower() for b in _many(brand)]))
+    ret = list(dev)
+    if return_type in ("customer", "dealer"):
+        ret.append(func.coalesce(Return.return_type, "customer") == return_type)
+    d_from, d_to = _day(date_from), _day(date_to)
+    if d_from:
+        ret.append(Return.return_date >= d_from)
+    if d_to:
+        ret.append(Return.return_date < d_to + _td(days=1))
+    values = {"f_entity": entity, "f_device_type": device_type, "f_brand": brand,
+              "f_return_type": return_type, "f_from": date_from, "f_to": date_to}
+    return ret, dev, (d_from, d_to), values
+
+
 @router.get("/returns", response_class=HTMLResponse)
 async def returns_list(request: Request, db: AsyncSession = Depends(get_db),
-                       current_user: User = Depends(allowed)):
+                       current_user: User = Depends(allowed),
+                       entity: str = "", device_type: str = "", brand: str = "",
+                       return_type: str = "", date_from: str = "", date_to: str = ""):
     # Device.entity + the Sale customer fields are pulled in here (not just
     # barcode/brand/model/sale_price/sale_number as before) so the Receipt
     # modal can render entirely from this one row — no per-receipt query.
@@ -3242,10 +3277,13 @@ async def returns_list(request: Request, db: AsyncSession = Depends(get_db),
     # Repair, Reason, Condition, Receipt — whole Device / Sale rows so every
     # column (and the Receipt modal) renders from this one query.
     from utils.sales_person import linked_name_map, sales_person_display
+    ret_conds, dev_conds, (d_from, d_to), f_values = _returns_filters(
+        entity, device_type, brand, return_type, date_from, date_to)
     returns = (await db.execute(
         select(Return, Device, Sale)
         .join(Device, Return.device_id == Device.id)
         .join(Sale, Return.sale_id == Sale.id, isouter=True)   # Credit Note: no sale before Payment Invoice Done
+        .where(*ret_conds)
         .order_by(Return.return_date.desc())
     )).all()
 
@@ -3254,12 +3292,18 @@ async def returns_list(request: Request, db: AsyncSession = Depends(get_db),
     # a replacement for a returned tag. Device.replaced, prefixed "Replaced
     # with " by process_return above, flags them; merged into the same
     # table — DataTables re-sorts both blocks together by Return Date on init.
+    from datetime import timedelta as _td
+    rep_conds = list(dev_conds)
+    if d_from:
+        rep_conds.append(Sale.sold_at >= d_from)
+    if d_to:
+        rep_conds.append(Sale.sold_at < d_to + _td(days=1))
     replacements = (await db.execute(
         select(Device, Sale)
         .join(Sale, Sale.device_id == Device.id)
-        .where(Device.replaced.like('Replaced with %'), Sale.sale_price == 0)
+        .where(Device.replaced.like('Replaced with %'), Sale.sale_price == 0, *rep_conds)
         .order_by(Sale.sold_at.desc())
-    )).all()
+    )).all() if return_type in ("", "customer") else []
     _names = await linked_name_map(db)
     sales_person = {str(s.id): sales_person_display(s, _names)
                     for s in [r[2] for r in returns if r[2]] + [r[1] for r in replacements]}
@@ -3269,15 +3313,23 @@ async def returns_list(request: Request, db: AsyncSession = Depends(get_db),
     try:
         from services.returns_dash import build as _ret_dash
         from templates_config import _can
-        dash_kpis, dash_widgets = await _ret_dash(db, _can(current_user, "sales_list", "pricing"))
+        dash_kpis, dash_widgets = await _ret_dash(db, _can(current_user, "sales_list", "pricing"),
+                                                  ret_conds=ret_conds, dev_conds=dev_conds)
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Returns dashboard failed")
         await db.rollback()
+    from utils.master_data import entity_values
+    from utils.device_types import DEVICE_TYPES_12
+    brand_opts = sorted({(b or "").strip() for (b,) in (await db.execute(
+        select(Device.brand).join(Return, Return.device_id == Device.id).distinct())).all() if (b or "").strip()},
+        key=str.lower)
     return templates.TemplateResponse("sales/returns_list.html", {
         "request": request, "returns": returns, "replacements": replacements,
         "sales_person": sales_person,
         "current_user": current_user, "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,
+        "entity_opts": await entity_values(db), "type_opts": DEVICE_TYPES_12, "brand_opts": brand_opts,
+        **f_values,
     })
 
 

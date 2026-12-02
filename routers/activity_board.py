@@ -265,11 +265,20 @@ async def _approval_rows(db, tab, user, d_from=None, d_to=None):
 
 def _ranges(request):
     """Each card's own date filter: acc_from/acc_to, sup_from/sup_to, cus_from/cus_to,
-    neg_from/neg_to, prc_from/prc_to."""
+    neg_from/neg_to, prc_from/prc_to. Page filter (2026-12-02, Pankaj):
+    date_from / date_to apply to every card whose own date is left empty."""
     qp = request.query_params
-    return {k: (_day(qp.get(f"{p}_from")), _day(qp.get(f"{p}_to")))
+    g_from, g_to = _day(qp.get("date_from")), _day(qp.get("date_to"))
+    return {k: (_day(qp.get(f"{p}_from")) or g_from, _day(qp.get(f"{p}_to")) or g_to)
             for k, p in (("accounts", "acc"), ("supplier", "sup"), ("customer", "cus"),
                          ("negotiation", "neg"), ("pricing", "prc"), ("quotations", "qtn"))}
+
+
+def _picked_cards(request):
+    """Page filter (2026-12-02): ?cards=accounts,pricing,… shows only those
+    cards (empty = every card the user may see)."""
+    from services.ab_cards import AB_KEYS
+    return {c.strip() for c in (request.query_params.get("cards") or "").split(",") if c.strip() in AB_KEYS}
 
 
 async def can_review_sourcing(db, user, card=None) -> bool:
@@ -322,6 +331,11 @@ async def activity_board(request: Request, db: AsyncSession = Depends(get_db),
     from services.crm_team import eligible_users_for_bucket
     rng = _ranges(request)
     visible = await _visible(db, current_user)
+    picked = _picked_cards(request)
+    from services.ab_cards import AB_CARDS as _AB
+    card_opts = [(k, l) for k, l, _n, g in _AB if k in visible or g == "stage"]
+    if picked:
+        visible = {k for k in visible if k in picked}
     supplier = await _deal_rows(db, "supplier", current_user, *rng["supplier"]) if "supplier" in visible else []
     customer = await _deal_rows(db, "customer", current_user, *rng["customer"]) if "customer" in visible else []
     contacts, team = (await _account_rows(db, current_user, *rng["accounts"])) if "accounts" in visible else ([], {})
@@ -337,6 +351,8 @@ async def activity_board(request: Request, db: AsyncSession = Depends(get_db),
     _allowed = None if _role(current_user) == "admin" else await _rc(db, _role(current_user))
     for kind, key in (("supplier", "inspection"), ("customer", "screening")):
         if _allowed is not None and key not in _allowed:   # Activity Board Cards (2026-11-15)
+            continue
+        if picked and key not in picked:                    # page filter (2026-12-02)
             continue
         rows, maps, _w = await _stage_card_rows(db, kind, current_user)
         if rows or see_all(current_user):      # a card shows only to the people it's assigned to
@@ -392,6 +408,8 @@ async def activity_board(request: Request, db: AsyncSession = Depends(get_db),
         "approvals": approvals, "approval_tabs": APPROVAL_TABS, "stage_cards": stage_cards,
         "can_vc": can_vc, "totals": totals, "names": names, "managers": managers, "mgr_levels": mgr_levels,
         "see_all": see_all(current_user), "role_labels": ROLE_LABELS,
+        "card_opts": card_opts, "f_cards": request.query_params.get("cards") or "",
+        "f_from": request.query_params.get("date_from") or "", "f_to": request.query_params.get("date_to") or "",
     })
 
 

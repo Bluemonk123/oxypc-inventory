@@ -70,11 +70,20 @@
       .finally(function () { if (my === S.req) { S.loading = false; more.disabled = false; grid.classList.remove('mcd-busy'); } });
   }
 
+  // Blocked pill tooltip (2026-12-02, Pankaj): who the tags are blocked for /
+  // assigned to, with counts (card.blocked_by from /model-cards/data).
+  function blockedTip(c) {
+    var by = c.blocked_by || [];
+    if (!by.length) return 'Blocked tags (Block Tags hold or assigned to a user)';
+    var lines = by.slice(0, 10).map(function (p) { return p[0] + ' — ' + fmt(p[1]); });
+    if (by.length > 10) lines.push('+' + (by.length - 10) + ' more');
+    return 'Blocked for / assigned to:\n' + lines.join('\n');
+  }
   // Section grade tabs: "All <count>" then one per grade (ms-gtabs look).
   function drawTabs(tabs, cur) {
     var ul = document.getElementById('mcdGTabs');
     ul.innerHTML = tabs.map(function (t) {
-      return '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 ms-gtab' + (t.grade === cur ? ' active' : '') +
+      return '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 ms-gtab' + (t.grade ? ' mcd-tab ' + gcls(t.grade) : '') + (t.grade === cur ? ' active' : '') +
         '" data-grade="' + esc(t.grade) + '">' + esc(t.label) + ' <span class="badge rounded-pill ms-1">' + fmt(t.n) + '</span></button></li>';
     }).join('');
     ul.classList.toggle('d-none', !tabs.length);
@@ -110,7 +119,7 @@
       '<div class="mcd-trow">' + (c.kind === 'lot'
         ? '<div class="mcd-tot mcd-tot-sub" title="Sub-Lot ' + esc(c.model) + ' · ' + fmt(c.total) + ' in stock">' + esc(c.model) + '</div>'
         : '<div class="mcd-tot">' + fmt(c.total) + ' <span>in stock</span></div>') +
-      (c.blocked ? '<span class="mcd-blk" title="Blocked tags (Block Tags hold or assigned to a user)">Blocked ' + fmt(c.blocked) + '</span>' : '') + '</div>' +
+      (c.blocked ? '<span class="mcd-blk" title="' + esc(blockedTip(c)).replace(/"/g, '&quot;') + '">Blocked ' + fmt(c.blocked) + '</span>' : '') + '</div>' +
       '</div><div class="mcd-body">' + stack + list + '</div></div>';
   }
   function variantRows(i) {

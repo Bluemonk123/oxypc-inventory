@@ -5,7 +5,7 @@
 
 <!-- Summary Badges -->
 <div class="d-flex flex-wrap gap-2 mb-4">
-  {% for s, color in [('present','success'),('late','warning'),('half_day','info'),('wfh','primary'),('absent','danger')] %}
+  {% for s, color in [('present','success'),('half_day','info'),('wfh','primary'),('absent','danger')] %}
   <span class="badge bg-{{ color }} fs-6">{{ s | replace('_',' ') | title }}: {{ counts.get(s, 0) }}</span>
   {% endfor %}
 </div>

@@ -355,7 +355,7 @@
           ('qc_check',      'Stress/QC',     'secondary', '/devices?stage=qc_check'),
           ('cosmetic',      'Cosmetic',      'secondary', '/devices?stage=cosmetic_received,cleaning,putty,dry_sanding,masking,painting,water_sanding,cosmetic_completed'),
           ('final_qc',      'Final QC',      'secondary', '/devices?stage=final_qc,final_qc_pass_hold,final_qc_fail_hold'),
-          ('ready_to_sale', 'Ready to Sale', 'success',   '/devices?stage=ready_to_sale'),
+          ('ready_to_sale', 'Ready',         'success',   '/devices?stage=ready_to_sale'),
           ('sold',          'Sold',          'dark',      '/devices?stage=sold'),
       ] %}
       <a href="{{ link }}{% if f_entity %}{{ '&' if '?' in link else '?' }}entity={{ f_entity | urlencode }}{% endif %}"
@@ -616,7 +616,7 @@
      (may overlap): In TRC = zone TRC Floor, In Showroom = zone
      Showroom, In Ready = Ready to Sale (routers/dashboard.py cat_split). #}
   {% set _cs = cat_split.get(cat, {}) %}
-  {{ tl.single(_cs.get('total', 0), '', bg, icon, variant='dark', title=label, href=link,
+  {{ tl.single(_cs.get('total', 0), '', bg, icon, variant='tint', title=label, href=link,
                secondary=[('In TRC', _cs.get('trc', 0)), ('In Showroom', _cs.get('showroom', 0)), ('In Ready for Sale', _cs.get('ready', 0))]) }}
   {% endfor %}
   </div></div>
@@ -694,7 +694,7 @@
 </div><!-- /dashboardTabContent -->
 
 <style>
-/* Category tiles (shared tl.single, dark): two rows of six on xl, three per
+/* Category tiles (shared tl.single, tint — A2 2026-12-02): two rows of six on xl, three per
    row on md, two on small — same grid as the old col-6 col-md-4 col-xl-2. */
 .oxt-row.cat-tiles { margin-bottom: 0; }
 .oxt-row.cat-tiles > div { flex: 0 0 calc((100% - .75rem) / 2); max-width: calc((100% - .75rem) / 2); min-width: 0; }

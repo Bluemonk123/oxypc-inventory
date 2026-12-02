@@ -26,7 +26,9 @@ def _reason(r):
     return (t[:22] + "…") if len(t) > 23 else (t or "Not given")
 
 
-async def build(db, can_price=True):
+async def build(db, can_price=True, ret_conds=(), dev_conds=()):
+    """ret_conds / dev_conds: the page's filters (2026-12-02) — on Return joined
+    to Device, and on Device only (tags sold this month, for the return rate)."""
     now = app_now()
     month0 = datetime(now.year, now.month, 1)
     d30, d90 = now - timedelta(days=30), now - timedelta(days=90)
@@ -36,14 +38,17 @@ async def build(db, can_price=True):
                                     Device.model, Sale.customer_name)
                              .join(Device, Return.device_id == Device.id).outerjoin(Sale, Return.sale_id == Sale.id)
                              .where(Return.return_date >= min(y0, d90),
-                                    func.coalesce(Return.approval_status, "pending") != "rejected"))).all()
+                                    func.coalesce(Return.approval_status, "pending") != "rejected", *ret_conds))).all()
     cn_open = (await db.execute(select(Return.return_date, Device.barcode, Device.model, Return.cn_stage)
                                 .join(Device, Return.device_id == Device.id)
                                 .where(Return.cn_stage.isnot(None), Return.cn_stage != "CN Complete",
-                                       func.coalesce(Return.approval_status, "pending") != "rejected")
+                                       func.coalesce(Return.approval_status, "pending") != "rejected", *ret_conds)
                                 .order_by(Return.return_date.asc()))).all()
     mtd = [r for r in rows if r[1] and r[1] >= month0]
-    sold_m = (await db.execute(select(func.count(Sale.id)).where(Sale.sold_at >= month0))).scalar() or 0
+    _sq = select(func.count(Sale.id)).where(Sale.sold_at >= month0)
+    if dev_conds:
+        _sq = _sq.join(Device, Device.id == Sale.device_id).where(*dev_conds)
+    sold_m = (await db.execute(_sq)).scalar() or 0
     r90 = [r for r in rows if r[1] and r[1] >= d90]
     refunds = sum(float(r[6] or 0) for r in mtd)
     cust90 = {}

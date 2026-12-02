@@ -1110,6 +1110,16 @@ async def startup_event():
     except Exception as _dre:           # never block startup
         print(f"  [DailyReport] Scheduler not started: {_dre}")
 
+    # ── Attendance: automatic Absent after 6:00 PM (2026-12-02) ──────────────
+    try:
+        if os.environ.get("OXYPC_DB_NULLPOOL") == "1":
+            raise RuntimeError("disabled under tests")
+        from services.attendance_auto_absent import scheduler_loop as _auto_absent_loop
+        asyncio.create_task(_auto_absent_loop())
+        print("  [AutoAbsent] Scheduler started (marks Absent after 6:00 PM)")
+    except Exception as _aae:           # never block startup
+        print(f"  [AutoAbsent] Not scheduled: {_aae}")
+
     # ── Competitor website prices: daily at 2:30 AM (2026-11-04) ─────────────
     try:
         from services.competitor_fetch import daily_loop as _comp_daily

@@ -144,24 +144,9 @@
   {{ tl.single(0, 'Total Devices Added', '#0F7A37', 'bi-check2-square', count_attrs='id="cardDevicesAdded"') }}
   {{ tl.single(0, 'Total Devices Pending', '#fd7e14', 'bi-hourglass-split', count_attrs='id="cardDevicesPending"') }}
 </div>
-{# Filters below the count tiles (2026-11-09, Pankaj: tiles first, then filters, on every page). #}
-<!-- Filter bar (shared .filter-bar design; filters apply on Apply, 2026-11-08) -->
-<div class="filter-bar{{ ' d-none' if piq.test else '' }}">
-  <div class="filter-bar-row">
-    <div><input type="text" id="fGrn" title="Search GRN" class="form-control form-control-sm font-monospace" placeholder="Search GRN…"></div>
-    <div><input type="text" id="fInvoice" title="Search Invoice" class="form-control form-control-sm" placeholder="Search invoice number…"></div>
-    <div><input type="text" id="fVendor" title="Search Vendor Name" class="form-control form-control-sm" placeholder="Search vendor…"></div>
-    {# Entity filter (2026-10-21) — matches the GRN's own Entity. #}
-    <div><select id="fEntity" title="Entity" class="form-select form-select-sm">
-      <option value="">All Entities</option>
-      {% for e in entity_options %}<option value="{{ e }}">{{ e }}</option>{% endfor %}
-      <option value="__none__">Not set</option>
-    </select></div>
-    <div><input type="date" id="fFrom" title="Date of Invoice — From" class="form-control form-control-sm"></div>
-    <div><input type="date" id="fTo" title="Date of Invoice — To" class="form-control form-control-sm"></div>
-    <div><button type="button" id="fApply" class="btn btn-primary btn-sm text-nowrap">Apply</button><button type="button" id="fReset" class="btn btn-outline-secondary btn-sm bg-white text-nowrap">Reset</button></div>
-  </div>
-</div>
+{# Filters below the count tiles (2026-11-09, Pankaj: tiles first, then filters, on every page);
+   the Create GRN page moves them into its page header (filters_in_hero, 2026-12-02). #}
+{% if not filters_in_hero %}{% include "grn/_post_iqc_filters.html" %}{% endif %}
 
 <div class="card border-0 shadow-sm mb-4">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center gap-2">

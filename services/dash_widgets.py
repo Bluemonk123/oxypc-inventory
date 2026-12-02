@@ -439,16 +439,18 @@ def kpi_icon(label):
 def kpi(label, value, delta='', good=True, color='blue', trend=None, style='gradient', icon=None):
     """A KPI tile. `trend` is accepted for old callers but no longer drawn
     (2026-11-16, Pankaj: no graphs inside tiles); a watermark icon sits in
-    the bottom-right corner instead (`icon`, else picked from the label)."""
+    the bottom-right corner instead (`icon`, else picked from the label).
+    A2 design (2026-12-02, Pankaj): the KPI row is the first row of tiles on
+    a page, so every KPI tile is a dark tile — a deep gradient of its colour
+    with white text — whatever `style` the caller passes."""
     ic = icon or kpi_icon(label)
     if style == 'gradient':
-        k1, k2 = GRAD.get(color, GRAD['blue'])
-        return dict(l=label, v=value, d=delta, bg='linear-gradient(135deg, %s, %s)' % (k1, k2), bd=k1, fg='#ffffff',
-                    dbg='rgba(255,255,255,0.18)', dfg='#ffffff', i=ic, ic='rgba(255,255,255,.2)')
-    col = C.get(color, color)
-    return dict(l=label, v=value, d=delta, bg='var(--dk-card)', bd='var(--dk-border)', fg='var(--dk-text)',
-                dbg='rgba(22,163,74,.14)' if good else 'rgba(225,29,72,.13)', dfg='#15803d' if good else '#be123c',
-                i=ic, ic='color-mix(in srgb, %s 14%%, transparent)' % col)
+        col = GRAD.get(color, GRAD['blue'])[0]
+    else:
+        col = C.get(color, color)
+    return dict(l=label, v=value, d=delta,
+                bg='linear-gradient(135deg, color-mix(in srgb, %s 82%%, #0b1220), %s)' % (col, col),
+                bd=col, fg='#ffffff', dbg='rgba(255,255,255,0.2)', dfg='#ffffff', i=ic, ic='rgba(255,255,255,.18)')
 
 
 def layout(rows):

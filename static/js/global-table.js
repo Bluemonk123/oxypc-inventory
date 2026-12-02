@@ -517,6 +517,13 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
     };
     dt.on('draw.dt', applyFreezeWidth);
     applyFreezeWidth();
+    // Re-measure whenever the table's size changes (2026-12-02): a table drawn
+    // while hidden (dashboard pages start on the dashboard view, the data view
+    // is display:none) measured a too-small first column, so after View Data
+    // the frozen 2nd column slid over the checkboxes on horizontal scroll.
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () { applyFreezeWidth(); }).observe($table.get(0));
+    }
   }
 
   if (opts.scan && opts.scan.inputId) {

@@ -41,11 +41,13 @@
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end mcd-filters">
       <input type="search" id="mcdSearch" class="form-control form-control-sm" placeholder="{{ 'Search Lot, Model, RAM, Storage…' if scope == 'lots' else 'Search Model, CPU, RAM, Storage…' }}" title="Make, Model, CPU, Gen, RAM, Storage{{ ', Lot / Sub-Lot' if scope == 'lots' }} — e.g. 8gb 256" style="width:200px" autocomplete="off">
       {{ ms.multiselect_inline('mc_entity', 'Entity', entity_options, entity_default) }}
-      {{ ms.multiselect_inline('mc_dtype', 'Device Types', dtype_options, '') }}
-      {{ ms.multiselect_inline('mc_make', 'Make', make_options, '') }}
+      {{ ms.multiselect_inline('mc_dtype', 'Device', dtype_options, '') }}
+      {# Make filter hidden (2026-12-02, Pankaj): the search box already finds makes. Kept in the
+         page (hidden) because model-cards.js reads its value. #}
+      <div class="d-none">{{ ms.multiselect_inline('mc_make', 'Make', make_options, '') }}</div>
       {% if inventory %}
-      {{ ms.multiselect_inline('mc_touch', 'Touch Type', [('touch', 'Touch (T)'), ('non_touch', 'Non-Touch (NT)')], '') }}
-      {{ ms.multiselect_inline('mc_stock', 'Stock Type', [('finish_good', 'Finish Good'), ('as_is', 'As-Is'), ('in_progress', 'In Progress')], '') }}
+      {{ ms.multiselect_inline('mc_touch', 'Touch', [('touch', 'Touch (T)'), ('non_touch', 'Non-Touch (NT)')], '') }}
+      {{ ms.multiselect_inline('mc_stock', 'Stocks', [('finish_good', 'Finish Good'), ('as_is', 'As-Is'), ('in_progress', 'In Progress')], '') }}
       {% endif %}
       {{ ms.multiselect_inline('mc_loc', 'Locations', loc_options, '') }}
       <select id="mcdAvail" class="form-select form-select-sm" style="width:auto" title="Availability">

@@ -1,0 +1,31 @@
+{# Greeting + motivating line in the "Submit Your Attendance" modal
+   (2026-12-02, Pankaj). Used by the login prompt (base.html) and My
+   Attendance (attendance/index.html). Good morning/afternoon from the
+   browser clock; one line per day, same for everyone. #}
+{% set _att_name = ((current_user.full_name or current_user.username or '') | trim).split(' ')[0] if current_user else '' %}
+<div class="att-greet text-center mb-3">
+  <div class="att-greet-hi fw-semibold fs-5"><span data-att-hello>Hello</span>{% if _att_name %}, {{ _att_name }}{% endif %}! 👋</div>
+  <div class="att-greet-line text-muted" data-att-line>Every device you fix and deliver makes a happy customer,<br>Let's make today count!</div>
+</div>
+<script>
+(function () {
+  var h = new Date().getHours();
+  var hello = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  // Two lines each: the thought, then the call to action on the next line.
+  var lines = [
+    ["Every device you fix and deliver makes a happy customer,", "Let's make today count!"],
+    ["Small steps every day add up to big results.", "Have a great day!"],
+    ["Quality is never an accident.", "Let's do great work today!"],
+    ["Teamwork makes the dream work.", "Glad to have you here today!"],
+    ["Today is a fresh start.", "Make it a productive one!"],
+    ["Focus, finish, and feel proud.", "You've got this!"],
+    ["Great things are done by people who show up.", "Thanks for being here!"]
+  ];
+  var d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+  document.querySelectorAll('[data-att-hello]').forEach(function (e) { e.textContent = hello; });
+  document.querySelectorAll('[data-att-line]').forEach(function (e) {
+    var l = lines[day % lines.length];
+    e.textContent = l[0]; e.appendChild(document.createElement('br')); e.appendChild(document.createTextNode(l[1]));
+  });
+})();
+</script>

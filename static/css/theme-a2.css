@@ -1,0 +1,261 @@
+/* A2 design (2026-12-02, Pankaj): the app-wide visual standard.
+   Built from the approved A2 previews: green sidebar with a dark forest green
+   logo block, dark first row of tiles, tint tiles with an inline icon, light
+   table heads, tables flush inside rounded cards, centred top search box,
+   dark orange Raise Ticket, stage pipeline arrows in the headings.
+   Part 1 (layout) applies in light and dark mode; part 2 (colours) is light
+   mode only, so the dark theme keeps its own colours. Loaded after app.css
+   and dash.css in base.html. */
+
+/* ===== Part 1: layout (light + dark) ===== */
+/* ── Tiles: one spacing rule for every tile (padding 16, title 13/16, 16px gap, number 25) ── */
+.oxt-tile,
+.dash-kpi { padding-top: 16px !important; }
+.oxt-title,
+.dash-kpi-l { font-size: 13px !important; line-height: 16px !important; margin: 0 0 16px 0 !important; }
+.dash-kpi { gap: 0 !important; height: auto !important; min-height: 112px; }
+.oxt-tile .oxt-count,
+.dash-kpi-v,
+.oxt-tile .oxt-mcount { font-size: 25px !important; line-height: 1.1 !important; margin-top: 0 !important; }
+.oxt-tile .oxt-mline { line-height: 1.1 !important; margin-top: 0 !important; }
+.oxt-tile .oxt-mline + .oxt-mline { margin-top: 4px !important; }
+.dash-kpi-d { margin-top: 8px; }
+.oxt-secondary { margin-top: 8px !important; }
+/* tiles with a count + label but no title: the label sits on top like a title */
+.oxt-single:not(:has(.oxt-title)) .oxt-label { order: -1; margin: 0 0 16px 0 !important; padding-top: 0 !important;
+  font-size: 13px !important; line-height: 16px !important; font-weight: 600 !important; }
+/* tint tiles: small icon inline before the title (not the big corner watermark) */
+.oxt-tile.oxt-tint .oxt-wm { position: absolute !important; top: calc(1rem + 1px) !important; left: 1rem !important;
+  right: auto !important; bottom: auto !important; font-size: .95rem !important; line-height: 1 !important; color: var(--tc) !important; }
+.oxt-tile.oxt-tint .oxt-title { padding-left: 1.45rem; }
+.oxt-tile.oxt-tint.oxt-single:not(:has(.oxt-title)):has(.oxt-wm) .oxt-label { padding-left: 1.45rem; }
+.card,
+.dash-card,
+.dash-kpi,
+.pipeline-tile { border-radius: 12px !important; }
+/* card header / footer corners follow the card's 12px corners (Bootstrap reads these) */
+.card { --bs-card-border-radius: 12px; --bs-card-inner-border-radius: 11px; }
+.card > .card-header:first-child { border-radius: 11px 11px 0 0; }
+.card > .card-footer:last-child { border-radius: 0 0 11px 11px; }
+/* ── Main (page-level) tab rows: one white strip with rounded top corners; the card
+      right under it joins it (square top corners). Tabs inside cards / modals unchanged. ── */
+.nav-tabs:not(.card .nav-tabs):not(.modal .nav-tabs):not(.dropdown-menu .nav-tabs) {
+  border-radius: 12px 12px 0 0; padding: 0 .5rem; margin-bottom: 0 !important; }
+.nav-tabs:not(.card .nav-tabs):not(.modal .nav-tabs) + .tab-content > .tab-pane > .card:first-child,
+.nav-tabs:not(.card .nav-tabs):not(.modal .nav-tabs) + .card,
+.nav-tabs:not(.card .nav-tabs):not(.modal .nav-tabs) + .tab-content > .tab-pane > .card:first-child > .card-header:first-child,
+.nav-tabs:not(.card .nav-tabs):not(.modal .nav-tabs) + .card > .card-header:first-child {
+  border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+/* ── Dashboard stage pipeline: tight cards, arrow in the heading (right), stop icon on the last ── */
+.pipeline-row { gap: 6px !important; }
+.pipeline-row .pipeline-chevron { display: none !important; }
+.pipeline-row .pipeline-strip { display: flex; align-items: center; justify-content: space-between; gap: 4px; text-align: left; padding: .32rem .55rem !important; }
+.pipeline-row .pipeline-strip::after { content: "\f231"; font-family: "bootstrap-icons"; font-size: .95rem; line-height: 1; opacity: .9; }
+.pipeline-row > a:last-of-type .pipeline-strip::after { content: "\f592"; }
+/* ── Page header band: filters only (title + subline removed; View Data sits in the top bar) ── */
+.dash-hero .dash-hero-titles { display: none !important; }
+.dash-hero .dash-hero-top:not(:has(.dash-actions)) { display: none !important; }
+.dash-hero { padding-top: 1.1rem !important; padding-bottom: 1.1rem !important; }
+/* no empty header band: hidden when it has neither filters nor actions, and when its
+   filters only work on the data view (data-view-only) while the dashboard view is shown */
+.dash-hero:not(:has(.dash-hero-filters)):not(:has(.dash-actions)) { display: none !important; }
+html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):not(:has(.dash-actions)) { display: none !important; }
+.topbar .dash-toggle { display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; border-radius: 999px;
+  padding: 3px 12px; text-decoration: none; white-space: nowrap; margin-left: 12px; border: 1px solid; }
+/* ── Sidebar layout: section heading = label + bar, equal space around it; tighter items ── */
+#sidebar .nav-link { padding-top: 5px !important; padding-bottom: 5px !important; border-radius: 8px; margin-right: 18px; }
+#sidebar .nav-section { display: flex !important; align-items: center; gap: 10px; margin: 0 !important;
+  padding: 17px .9rem 19px .75rem !important; line-height: 1 !important; font-weight: 600 !important; letter-spacing: .06em; }
+#sidebar .nav-section::before { content: none !important; display: none !important; border: 0 !important; }
+#sidebar .nav-section::after { content: ""; flex: 1 1 auto; height: 6px; border-radius: 1px; background: rgba(255,255,255,.12); }
+/* menu item icons hidden for now (2026-12-02, Pankaj) — the expand / collapse chevrons stay */
+#sidebar .nav-link > i.bi:not(.bi-chevron-down):not(.bi-chevron-up):not(.bi-chevron-right):not(.transition-icon) { display: none !important; }
+/* selected item: a small triangle on its right end, pointing at the page */
+#sidebar .nav-link.active { position: relative; overflow: visible; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+#sidebar .nav-link.active::after { content: ""; position: absolute; top: 0; bottom: 0; right: -17px; width: 18px;
+  background: var(--a2-active, var(--sidebar-active)); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* logo block exactly as tall as the top bar */
+#sidebar .sidebar-brand { height: var(--topbar-height, 56px) !important; min-height: 0 !important; padding-top: 0 !important;
+  padding-bottom: 0 !important; box-sizing: border-box; }
+.topbar { position: sticky; z-index: 1020; }
+#sidebar { z-index: 1021; }
+/* stays position: sticky (app.css) */
+/* ── Table cards: table runs to the card's left/right/bottom edge inside the rounded card;
+      page view + pagination row has no extra space; header row not rounded ── */
+.gtable-card { border-radius: 12px !important; overflow: hidden !important; }
+.gtable-card > .card-header { border-radius: 11px 11px 0 0 !important; }
+.gtable-card.gtable-in-tab { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+.gtable-card .card-body:has(.gtable-scroll-wrap) { padding-top: 0 !important; }
+.gtable-card .gtable-cards { padding-top: 0 !important; }
+.gtable-card .gtable-top { margin-top: 0 !important; margin-bottom: 0 !important; }
+.gtable-card .gtable-scroll-wrap { margin: 0 -16px !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden; }
+.gtable-card .gtable-scroll-wrap:last-child { margin-bottom: -16px !important; border-radius: 0 0 12px 12px !important; }
+.gtable-card table.gtable,
+.gtable-card table.gtable thead,
+.gtable-card table.gtable thead tr,
+.gtable-card table.gtable thead th,
+.gtable-card .dataTables_scrollHead,
+.gtable-card .dataTables_scrollHeadInner,
+.gtable-card .dataTables_scrollHeadInner table,
+.gtable-card .gtable-scroll-wrap .dataTables_scrollBody { border-radius: 0 !important; }
+/* ── Top bar: left group | search (centre) | right group — a 1fr / auto / 1fr grid keeps
+      the search box in the true centre at any width without covering anything ── */
+@media (min-width: 992px) {
+.topbar { display: grid !important; grid-template-columns: minmax(max-content, 1fr) 280px minmax(max-content, 1fr); align-items: center; align-content: center;
+    column-gap: 16px; padding-top: 0 !important; padding-bottom: 0 !important; }
+.topbar > .tb-left,
+.topbar > .tb-right { height: 100%; align-self: stretch; }
+.topbar > .tb-right { justify-self: end; margin-left: 0 !important; }
+#tbSearchWrap { width: 280px !important; max-width: 280px !important; min-width: 0 !important; flex: none !important; justify-self: center; }
+}
+/* search text vertically centred */
+#tbSearch { height: 36px !important; padding: 0 .75rem 0 2.25rem !important; line-height: normal !important; border-radius: 10px !important;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif !important; font-size: 14px !important; font-weight: 500; }
+#tbSearchWrap .tbs-ico { left: .75rem !important; font-size: 1rem; line-height: 1; }
+
+/* ===== Part 2: colours (light mode only) ===== */
+:root:not([data-bs-theme=dark]) { --bs-primary: #2563eb; --bs-primary-rgb: 37,99,235; --bs-link-color: #2563eb; --bs-link-color-rgb: 37,99,235;
+  --oxy-page-bg: #e9edf3; --oxy-border: #e3e8ef; --bs-border-color: #e3e8ef; --bs-body-color: #1e293b; }
+:root:not([data-bs-theme=dark]) body { background: #e9edf3 !important; }
+:root:not([data-bs-theme=dark]) .btn-primary { --bs-btn-bg: #2563eb; --bs-btn-border-color: #2563eb; --bs-btn-hover-bg: #1d4ed8; --bs-btn-hover-border-color: #1d4ed8; --bs-btn-active-bg: #1e40af; }
+:root:not([data-bs-theme=dark]) .btn-outline-primary { --bs-btn-color: #2563eb; --bs-btn-border-color: #bfd3fb; --bs-btn-hover-bg: #2563eb; --bs-btn-hover-border-color: #2563eb; }
+:root:not([data-bs-theme=dark]) .text-primary { color: #2563eb !important; }
+:root:not([data-bs-theme=dark]) .filter-bar .btn-primary { --bs-btn-color: #fff; --bs-btn-bg: #2563eb; --bs-btn-border-color: #2563eb; --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #1d4ed8; --bs-btn-hover-border-color: #1d4ed8; --bs-btn-active-color: #fff; --bs-btn-active-bg: #1e40af;
+  --bs-btn-active-border-color: #1e40af; color: #fff !important; }
+/* top bar */
+:root:not([data-bs-theme=dark]) .topbar { border-bottom: 1px solid #e2e8f0; box-shadow: 0 3px 14px rgba(15,23,42,.16) !important; }
+:root:not([data-bs-theme=dark]) .topbar .btn-warning { background: linear-gradient(135deg, color-mix(in srgb, #d97706 82%, #0b1220), #d97706) !important;
+  border-color: #b45309 !important; color: #fff !important; }
+:root:not([data-bs-theme=dark]) .topbar .btn-warning:hover { background: #b45309 !important; border-color: #b45309 !important; }
+:root:not([data-bs-theme=dark]) .topbar .dash-toggle { color: #1d4ed8 !important; background: #eaf1ff; border-color: #bfd3fb; }
+:root:not([data-bs-theme=dark]) .topbar .dash-toggle:hover { background: #dbe7ff; }
+:root:not([data-bs-theme=dark]) #tbSearch { background-color: #ffffff !important; border: 0 !important; color: #0f172a !important;
+  box-shadow: 0 1px 4px #0a235066 !important; }
+:root:not([data-bs-theme=dark]) #tbSearch::placeholder { color: #475569 !important; opacity: 1; }
+:root:not([data-bs-theme=dark]) #tbSearch:focus { box-shadow: 0 0 0 3px rgba(14,58,122,.18), 0 1px 4px #0a235066 !important; }
+:root:not([data-bs-theme=dark]) #tbSearchWrap .tbs-ico { color: #0e3a7a !important; }
+/* cards: soft border; shadow on main cards, flat when inside another card */
+:root:not([data-bs-theme=dark]) .card,
+:root:not([data-bs-theme=dark]) .dash-card { border: 1px solid #e3e8ef !important; }
+:root:not([data-bs-theme=dark]) main .card:not(.card .card):not(.modal .card),
+:root:not([data-bs-theme=dark]) main .dash-card:not(.card .dash-card):not(.dash-card .dash-card) {
+  box-shadow: 0 4px 14px rgba(15,23,42,0.0), 0 1px 4px rgba(15,23,42,.4) !important; }
+:root:not([data-bs-theme=dark]) main .card .card,
+:root:not([data-bs-theme=dark]) main .card .dash-card,
+:root:not([data-bs-theme=dark]) main .dash-card .dash-card,
+:root:not([data-bs-theme=dark]) main .dash-card .card { box-shadow: none !important; }
+/* tiles: dark = deep colour gradient + white text; tint = light wash + left bar + dark-coloured number */
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark { background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 82%, #0b1220), var(--tc)) !important;
+  border: 0 !important; box-shadow: 0 4px 12px color-mix(in srgb, var(--tc) 28%, transparent) !important; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark :is(.oxt-count, .oxt-title, .oxt-mcount) { color: #fff !important; font-weight: 800; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark :is(.oxt-label, .oxt-secondary, .oxt-mlabel, .oxt-msep) { color: rgba(255,255,255,.92) !important; font-weight: 600; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark .oxt-wm { color: rgba(255,255,255,.18) !important; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint { background: color-mix(in srgb, var(--tc) 11%, #fff) !important; border: 1px solid color-mix(in srgb, var(--tc) 28%, #fff) !important;
+  border-left: 5px solid var(--tc) !important; box-shadow: 0 1px 3px rgba(15,23,42,.06) !important; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-count, .oxt-mcount) { color: color-mix(in srgb, var(--tc) 78%, #000) !important; font-weight: 800; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint .oxt-title { color: color-mix(in srgb, var(--tc) 70%, #000) !important; font-weight: 700; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-label, .oxt-secondary, .oxt-mlabel, .oxt-msep) { color: #334155 !important; font-weight: 600; }
+:root:not([data-bs-theme=dark]) .dash-kpi { border: 0 !important; box-shadow: 0 4px 12px rgba(15,23,42,.18); }
+:root:not([data-bs-theme=dark]) .dash-kpi .dash-kpi-v { font-weight: 800; }
+:root:not([data-bs-theme=dark]) .dash-kpi .dash-kpi-l { font-weight: 600; opacity: 1; }
+/* table heads: light grey */
+:root:not([data-bs-theme=dark]) table.gtable thead th,
+:root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th,
+:root:not([data-bs-theme=dark]) table.dataTable thead th { background: #f1f5f9 !important; color: #475569 !important;
+  font-size: 11.5px; letter-spacing: .05em; border-bottom: 1px solid #e3e8ef !important; }
+:root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead { --bs-table-bg: #f1f5f9; --bs-table-color: #475569; }
+:root:not([data-bs-theme=dark]) table.gtable thead .form-check-input,
+:root:not([data-bs-theme=dark]) table.gtable thead input[type=checkbox] { border-color: #94a3b8; }
+/* sort arrows: the header text colour (#475569) — unsorted columns at 50%, the applied direction at full strength */
+:root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th.sorting::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%277%27%20height%3D%2712%27%3E%3Cpath%20d%3D%27M3.5%200L7%204.5H0z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.5%29%27/%3E%3Cpath%20d%3D%27M3.5%2012L0%207.5H7z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.5%29%27/%3E%3C/svg%3E") !important; }
+:root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th.sorting_asc::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%277%27%20height%3D%2712%27%3E%3Cpath%20d%3D%27M3.5%200L7%204.5H0z%27%20fill%3D%27rgba%2871%2C85%2C105%2C1%29%27/%3E%3Cpath%20d%3D%27M3.5%2012L0%207.5H7z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.25%29%27/%3E%3C/svg%3E") !important; }
+:root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th.sorting_desc::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%277%27%20height%3D%2712%27%3E%3Cpath%20d%3D%27M3.5%200L7%204.5H0z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.25%29%27/%3E%3Cpath%20d%3D%27M3.5%2012L0%207.5H7z%27%20fill%3D%27rgba%2871%2C85%2C105%2C1%29%27/%3E%3C/svg%3E") !important; }
+:root:not([data-bs-theme=dark]) table.gtable tbody td { border-color: #eef2f6 !important; }
+:root:not([data-bs-theme=dark]) .gtable-card .gtable-scroll-wrap { border-top: 1px solid #e3e8ef; }
+/* tabs: underline; page-level tab rows sit on one white strip */
+:root:not([data-bs-theme=dark]) .nav-tabs:not(.card .nav-tabs):not(.modal .nav-tabs):not(.dropdown-menu .nav-tabs) { background: #fff;
+  border: 1px solid #e3e8ef !important; border-bottom-color: #e3e8ef !important; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+:root:not([data-bs-theme=dark]) .nav-tabs { border-bottom: 1px solid #e3e8ef; }
+:root:not([data-bs-theme=dark]) .nav-tabs .nav-link { border: 0 !important; color: #64748b; }
+:root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active,
+:root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active:hover { background: transparent !important; color: #2563eb !important; border: 0 !important; box-shadow: inset 0 -2px 0 #2563eb; }
+:root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active .bi { color: #2563eb !important; }
+/* badges: soft */
+:root:not([data-bs-theme=dark]) .badge.bg-success { background: #dcfce7 !important; color: #15803d !important; }
+:root:not([data-bs-theme=dark]) .badge.bg-warning { background: #fef3c7 !important; color: #b45309 !important; }
+:root:not([data-bs-theme=dark]) .badge.bg-secondary { background: #eef2f6 !important; color: #475569 !important; }
+/* model cards (2026-12-02): white card header with a soft inner shadow at its bottom (no blue band) */
+:root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-hd { background: #fff !important; border-bottom: 0 !important; box-shadow: inset 0 -20px 20px -20px #333; }
+/* card hover: header turns dark blue as before (app.css sets the white text / light make) */
+:root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-card:hover .mcd-hd { background: #0C447C !important; }
+/* variant row hover: light blue row, dark readable text */
+:root:not([data-bs-theme=dark]) .mcd-vrow:hover { background: #e3edf9 !important; }
+:root:not([data-bs-theme=dark]) .mcd-vrow:hover span,
+:root:not([data-bs-theme=dark]) .mcd-vrow:hover b { color: #0C447C !important; }
+/* model cards grade filter pills: the same grade colours as inside the cards (tint; solid when picked) */
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab { --g: var(--mcd-NG); background: color-mix(in srgb, var(--g) 16%, #fff) !important;
+  border-color: color-mix(in srgb, var(--g) 32%, #fff) !important; color: var(--g) !important; }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.mcd-g-A { --g: var(--mcd-A); }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.mcd-g-B { --g: var(--mcd-B); }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.mcd-g-C { --g: var(--mcd-C); }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.mcd-g-D { --g: var(--mcd-D); }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.mcd-g-E { --g: var(--mcd-E); }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.mcd-g-Scrap { --g: var(--mcd-Scrap); }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab .badge { background: rgba(255,255,255,.75) !important; color: var(--g) !important; }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab:hover { background: color-mix(in srgb, var(--g) 28%, #fff) !important; }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.active { background: var(--g) !important; border-color: var(--g) !important; color: #fff !important; }
+:root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.active .badge { background: rgba(255,255,255,.25) !important; color: #fff !important; }
+/* pipeline tiles */
+:root:not([data-bs-theme=dark]) .pipeline-tile { box-shadow: 0 1px 2px rgba(15,23,42,.06) !important; border: 1px solid #e3e8ef; }
+:root:not([data-bs-theme=dark]) .pipeline-strip.bg-secondary { background: #64748b !important; }
+/* sidebar: light green, dark text, green selected item, dark forest green logo block */
+:root:not([data-bs-theme=dark]) #sidebar { --a2-active: #0f7a37; background: #eaf5ee !important; border-right: 1px solid #d4e9db; scrollbar-color: #a9d3b7 #eaf5ee;
+  box-shadow: 3px 0 16px rgba(15,23,42,.16) !important; }
+:root:not([data-bs-theme=dark]) #sidebar::-webkit-scrollbar-track { background: #eaf5ee; }
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-brand { background: #0a5c2b !important; border-bottom: 0 !important; }
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-brand,
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-brand * { color: #fff !important; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link,
+:root:not([data-bs-theme=dark]) #sidebar .nav-link .bi { color: #0b1220 !important; font-weight: 500; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:hover { background: #d8ede0 !important; color: #0b1220 !important; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { box-shadow: inset 4px 0 0 var(--a2-active, #0f7a37) !important; }
+/* 4px green left bar on hover, like table rows */
+/* hover also gets the triangle on its right end, in the hover colour (same shape as the selected item) */
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { position: relative; overflow: visible; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover::after { content: ""; position: absolute; top: 0; bottom: 0; right: -17px; width: 18px;
+  background: #d8ede0; clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link.active { background: #0f7a37 !important; color: #fff !important; font-weight: 600; box-shadow: none !important;
+  filter: drop-shadow(0 2px 3px rgba(15,122,55,.30)); }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link.active .bi { color: #fff !important; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-section,
+:root:not([data-bs-theme=dark]) #sidebar .nav-section * { color: var(--a2-active, #0f7a37) !important; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-section::after { background: #cfe5d6; }
+/* card header inside tab content = same sky blue as the main cards (A2: the tab strip is white now,
+   so the old light-grey tab header looked out of place) */
+:root:not([data-bs-theme=dark]) .tab-pane .card:not(.card-plain) > .card-header:is(:not([class*="bg-"]), .bg-transparent, .bg-white, .bg-light) { background: var(--oxy-sky, #d9ebf6) !important; }
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer { background: #ddefe3 !important; border-top: 1px solid #cfe5d6; }
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer,
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer *,
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer small { color: #334155 !important; }
+/* page header band: light, with light filter fields */
+:root:not([data-bs-theme=dark]) .dash-hero { background: #fff !important; color: #0f172a !important; border-bottom: 1px solid #e3e8ef; }
+:root:not([data-bs-theme=dark]) .dash-hero .hf-label { color: #64748b !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .hf :is(.form-control, .form-select, .ss-btn, .dr-input):not(.ms-search),
+:root:not([data-bs-theme=dark]) .dash-hero .hf.ms-filter > .btn,
+:root:not([data-bs-theme=dark]) .dash-hero .hf .ms-filter > .btn,
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar :is(.form-control, .form-select, .ss-btn):not(.ms-search),
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .ms-filter > .btn {
+  background-color: #f8fafc !important; border-color: #dbe2ea !important; color: #0f172a !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .form-control::placeholder { color: #94a3b8 !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .form-select,
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .ss-btn { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .ms-filter .bi,
+:root:not([data-bs-theme=dark]) .dash-hero .dr-icon { color: #64748b !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar :is(.form-check-label, label):not(.dropdown-menu *) { color: #334155 !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-apply,
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary { background: #2563eb !important; color: #fff !important; border-color: #2563eb !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-reset { background: #fff !important; color: #475569 !important; border-color: #dbe2ea !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .dash-pipe-step { border-color: #e3e8ef !important; }
+:root:not([data-bs-theme=dark]) .dash-hero :is(.dash-pipe-l, .dash-pipe-v) { color: #0f172a !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .dash-pipe-s { color: #64748b !important; }

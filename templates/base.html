@@ -34,6 +34,8 @@
   <link rel="stylesheet" href="/static/vendor/flatpickr/flatpickr.min.css">
   <link rel="stylesheet" href="/static/css/app.css?v={{ ASSET_VERSION }}">
   <link rel="stylesheet" href="/static/css/dash.css?v={{ ASSET_VERSION }}">
+  {# A2 design (2026-12-02, Pankaj): the app-wide visual standard, loaded last. #}
+  <link rel="stylesheet" href="/static/css/theme-a2.css?v={{ ASSET_VERSION }}">
   {# Option C dashboards (2026-11-14): open in the view this page was last left
      in (dashboard or data) before first paint — static/js/dash.js #}
   <script>try{var _dv=new URLSearchParams(location.search).get('view')||localStorage.getItem('oxyDashView:'+location.pathname);if(_dv==='data')document.documentElement.classList.add('dash-show-data');}catch(e){}</script>
@@ -1064,6 +1066,10 @@
          wrapper carry no overflow of their own) the same way #sidebar
          already does via its own position:sticky in app.css. -->
     <nav class="navbar navbar-expand topbar px-3 sticky-top">
+      {# A2 (2026-12-02): three groups — left (menu, history, title), the search
+         box in the centre, right (status, bell, buttons, user) — laid out by
+         theme-a2.css as a 1fr / auto / 1fr grid so the search is always centred. #}
+      <div class="tb-left d-flex align-items-center min-w-0">
       <button class="btn btn-link me-2" id="sidebarToggle"><i class="bi bi-list"></i></button>
       {# Mirrors routers/auth.py's _first_landing() — where login itself drops
          each role — not routers/dashboard.py's bare "/" redirect, which sends
@@ -1084,20 +1090,22 @@
       {# Optional page-specific badge right after the title (e.g. User
          Management's "Today Login"). Empty on every other page. #}
       {% block page_title_extra %}{% endblock %}
-      <div class="ms-auto d-flex align-items-center gap-3">
+      </div>
+      <!-- Search / Scan Tag Number (2026-10-24) — static/js/topbar-search.js;
+           centre column of the top bar (A2, 2026-12-02) -->
+      <div id="tbSearchWrap">
+        <i class="bi bi-upc-scan tbs-ico"></i>
+        <input type="search" id="tbSearch" class="form-control form-control-sm font-monospace"
+               placeholder="Search - Tag or Serial" autocomplete="off" spellcheck="false"
+               aria-label="Search a Tag Number or Serial Number">
+      </div>
+      <div class="tb-right ms-auto d-flex align-items-center gap-3">
         {# Order (2026-11-22, Pankaj): status, search, bell, Raise Ticket, "+", Change Stage. #}
         <!-- Server connection status — real /health polling, see watchdog
              script near the closing </body>. Not a decorative indicator. -->
         <span id="serverStatusBadge" style="color:#6c757d" title="Live connection to the application server">
           <i class="bi bi-arrow-repeat me-1"></i>CONNECTING
         </span>
-        <!-- Search / Scan Tag Number (2026-10-24) — static/js/topbar-search.js -->
-        <div id="tbSearchWrap">
-          <i class="bi bi-upc-scan tbs-ico"></i>
-          <input type="search" id="tbSearch" class="form-control form-control-sm font-monospace"
-                 placeholder="Search - Tag or Serial" autocomplete="off" spellcheck="false"
-                 aria-label="Search a Tag Number or Serial Number">
-        </div>
         <!-- Notification Bell -->
         <div class="position-relative d-inline-block">
           <button type="button" class="btn btn-link text-dark p-1 text-decoration-none" title="Alerts" onclick="openNotifPanel()">
@@ -2133,39 +2141,63 @@ function closeNotifPanel() {
 {# Change Stage modal (2026-11-22): for the top-bar button (can_change_stage)
    and the Production Manager page's own button (change_stage_page). #}
 {% if can_change_stage(current_user) or (change_stage_page is defined and change_stage_page) %}{% include "_change_stage_modal.html" %}{% endif %}
-{# Login attendance prompt (2026-12-02, Pankaj): right after login (att_prompt
-   cookie set by routers/auth.py _start_session) ask once. Shown only when the
-   user has not checked in today and it is between 6:00 AM and the 2:00 PM cutoff
-   (/attendance/prompt-status); after the cutoff nothing happens. #}
+{# A2 design (2026-12-02): the dashboard pages' View Data / View Dashboard
+   switch moves from the page header into the top bar, next to the page title.
+   Same element, so static/js/dash.js (delegated click) keeps working and the
+   switch shows on exactly the pages that had it. #}
+<script>
+(function () {
+  var t = document.querySelector('.dash-hero [data-dash-toggle]');
+  var brand = document.querySelector('.topbar .navbar-brand');
+  if (t && brand) brand.insertAdjacentElement('afterend', t);
+})();
+</script>
+{# Login attendance prompt (2026-12-02, Pankaj): after login (att_prompt cookie
+   set by routers/auth.py _start_session) the user must submit attendance
+   before using the app: In-Office / Work From Home, or the X = log out. It
+   can't be dismissed (static backdrop, no Esc) and comes back on every page
+   until checked in. Active from 6:00 AM to midnight for anyone who has not
+   submitted today (/attendance/prompt-status); after 6:00 PM the check-in is
+   recorded as Absent and the modal says so. Before 6:00 AM nothing happens. #}
 {% if current_user is defined and current_user and request.cookies.get('att_prompt') %}
-<div class="modal fade" id="attPromptModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="attPromptModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-box-arrow-in-right me-2"></i>Submit Your Attendance</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        {# X = cancel and log out (no attendance, no app) #}
+        <form method="post" action="/auth/logout" class="m-0 ms-auto">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+          <button type="submit" class="btn-close" title="Cancel and log out" aria-label="Cancel and log out"></button>
+        </form>
       </div>
-      <div class="modal-body d-flex gap-3 justify-content-center py-4">
-        <form method="post" action="/attendance/checkin" class="att-prompt-form">
-          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-          <input type="hidden" name="mode" value="in_office">
-          <input type="hidden" name="next" value="">
-          <button type="submit" class="btn btn-primary btn-lg px-4"><i class="bi bi-building me-2"></i>In-Office</button>
-        </form>
-        <form method="post" action="/attendance/checkin" class="att-prompt-form">
-          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-          <input type="hidden" name="mode" value="wfh">
-          <input type="hidden" name="next" value="">
-          <button type="submit" class="btn btn-outline-primary btn-lg px-4"><i class="bi bi-house me-2"></i>Work From Home</button>
-        </form>
+      <div class="modal-body py-4">
+        {% include "_att_greet.html" %}
+        <div class="alert alert-warning py-2 small text-center d-none" data-att-after-hours>
+          <i class="bi bi-clock-history me-1"></i>Working hours (9:00 AM – 6:00 PM) are over — today will be recorded as <strong>Absent</strong>.
+        </div>
+        <div class="d-flex gap-3 justify-content-center">
+          <form method="post" action="/attendance/checkin" class="att-prompt-form">
+            <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+            <input type="hidden" name="mode" value="in_office">
+            <input type="hidden" name="next" value="">
+            <button type="submit" class="btn btn-primary btn-lg px-4"><i class="bi bi-building me-2"></i>In-Office</button>
+          </form>
+          <form method="post" action="/attendance/checkin" class="att-prompt-form">
+            <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+            <input type="hidden" name="mode" value="wfh">
+            <input type="hidden" name="next" value="">
+            <button type="submit" class="btn btn-outline-primary btn-lg px-4"><i class="bi bi-house me-2"></i>Work From Home</button>
+          </form>
+        </div>
       </div>
     </div>
   </div>
 </div>
 <script>
 (function () {
-  // Ask once: clear the flag straight away, so reloads / other pages don't ask.
-  document.cookie = 'att_prompt=; path=/; max-age=0; SameSite=Strict';
+  // Mandatory: the flag stays until logout; the server says when to stop
+  // (checked in today, or outside 6:00 AM - 6:00 PM).
   var m = document.getElementById('attPromptModal');
   if (!m || !window.bootstrap) return;
   var here = location.pathname + location.search;
@@ -2177,7 +2209,12 @@ function closeNotifPanel() {
   });
   fetch('/attendance/prompt-status', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
     .then(function (r) { return r.ok ? r.json() : { show: false }; })
-    .then(function (d) { if (d && d.show) bootstrap.Modal.getOrCreateInstance(m).show(); })
+    .then(function (d) {
+      if (!d || !d.show) return;
+      var ah = m.querySelector('[data-att-after-hours]');
+      if (ah && d.after_hours) ah.classList.remove('d-none');
+      bootstrap.Modal.getOrCreateInstance(m).show();
+    })
     .catch(function () {});
 })();
 </script>
