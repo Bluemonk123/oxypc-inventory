@@ -225,8 +225,10 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { position: relative; overflow: visible; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover::after { content: ""; position: absolute; top: 0; bottom: 0; right: -17px; width: 18px;
   background: #d8ede0; clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
-:root:not([data-bs-theme=dark]) #sidebar .nav-link.active { background: #0f7a37 !important; color: #fff !important; font-weight: 600; box-shadow: none !important;
-  filter: drop-shadow(0 2px 3px rgba(15,122,55,.30)); }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link.active::after { background: #0e3a7a !important; }
+/* triangle = right-end colour of the navy gradient */
+:root:not([data-bs-theme=dark]) #sidebar .nav-link.active { background: linear-gradient(120deg, #0a1a33, #0e3a7a) !important; color: #fff !important; font-weight: 600; box-shadow: none !important;
+  filter: drop-shadow(0 2px 3px rgba(10,26,51,.35)); }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link.active .bi { color: #fff !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-section,
 :root:not([data-bs-theme=dark]) #sidebar .nav-section * { color: var(--a2-active, #0f7a37) !important; }
@@ -238,24 +240,8 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer,
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer *,
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer small { color: #334155 !important; }
-/* page header band: light, with light filter fields */
-:root:not([data-bs-theme=dark]) .dash-hero { background: #fff !important; color: #0f172a !important; border-bottom: 1px solid #e3e8ef; }
-:root:not([data-bs-theme=dark]) .dash-hero .hf-label { color: #64748b !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .hf :is(.form-control, .form-select, .ss-btn, .dr-input):not(.ms-search),
-:root:not([data-bs-theme=dark]) .dash-hero .hf.ms-filter > .btn,
-:root:not([data-bs-theme=dark]) .dash-hero .hf .ms-filter > .btn,
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar :is(.form-control, .form-select, .ss-btn):not(.ms-search),
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .ms-filter > .btn {
-  background-color: #f8fafc !important; border-color: #dbe2ea !important; color: #0f172a !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .form-control::placeholder { color: #94a3b8 !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .form-select,
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .ss-btn { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .ms-filter .bi,
-:root:not([data-bs-theme=dark]) .dash-hero .dr-icon { color: #64748b !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar :is(.form-check-label, label):not(.dropdown-menu *) { color: #334155 !important; }
+/* page header band: dark navy gradient from dash.css (2026-12-02: light override removed) */
 :root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-apply,
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary { background: #2563eb !important; color: #fff !important; border-color: #2563eb !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-reset { background: #fff !important; color: #475569 !important; border-color: #dbe2ea !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .dash-pipe-step { border-color: #e3e8ef !important; }
-:root:not([data-bs-theme=dark]) .dash-hero :is(.dash-pipe-l, .dash-pipe-v) { color: #0f172a !important; }
-:root:not([data-bs-theme=dark]) .dash-hero .dash-pipe-s { color: #64748b !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary { background: #fff !important; color: #0e3a7a !important; border-color: #fff !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-apply *,
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary * { color: #0e3a7a !important; }
