@@ -29,7 +29,7 @@
     <div class="d-flex flex-column flex-lg-row align-items-stretch gap-3">
       <div class="d-flex" style="flex:1 1 0;min-width:0">
         {{ dz.zone(input_id='tagsCsvFile', zone_id='tagsDropZone', icon_id='tagsDropIcon', status_id='tagsCount',
-                   title='Upload/Drag-Drop CSV file with "barcode" column for all selected tags',
+                   title='Use CSV file with column name (barcode/Tag No, Tag Number)',
                    status_text='0 tag(s) entered', template_link_id='tagsTemplateLink') }}
       </div>
       <div class="d-flex flex-column" style="flex:1 1 0;min-width:0">
@@ -105,6 +105,17 @@
           </select>
           <div class="form-text">Each tag gets this GRN's GRN number, invoice number, entity and Location ID (with its Zone and Location Type).
             Every tag keeps its stage (Sold included). The rest of their lot is not changed.</div>
+        </div>
+        {# Correction (2026-12-02, Pankaj): tags put on the wrong GRN — they also
+           leave the earlier GRNs' Stocked count (normally a GRN keeps counting a
+           tag after it moves on). Works when re-applied to tags already on the
+           right GRN too. #}
+        <div class="form-check mb-3 p-2 ps-4 rounded border border-warning-subtle bg-warning-subtle">
+          <input class="form-check-input" type="checkbox" name="correction" value="1" id="ce_correction">
+          <label class="form-check-label small" for="ce_correction">
+            <strong>Correction — tags were on the wrong GRN.</strong> Remove them from the earlier GRN's Stocked count,
+            so they count only under this GRN.
+          </label>
         </div>
         <label class="form-label">Upload Invoice PDF <span class="text-muted small">(optional)</span></label>
         <input type="file" name="invoice_pdf" accept=".pdf" class="form-control">
@@ -206,7 +217,7 @@ function tagsFromCsv(text) {
   } else if (head.length === 1) {
     rows = lines;  // single column, no header — one Tag Number per line
   } else {
-    return { error: 'No "barcode" column found in the file. Add a column named barcode with the Tag Numbers.' };
+    return { error: 'No Tag column found in the file. Add a column named barcode, Tag No or Tag Number with the Tag Numbers.' };
   }
   return { tags: parseTags(rows.join('\n')) };
 }

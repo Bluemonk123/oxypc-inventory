@@ -495,7 +495,10 @@
       Object.defineProperty(sel, prop, {
         configurable: true,
         get: function () { return d.get.call(this); },
-        set: function (v) { d.set.call(this, v); label(); },
+        set: function (v) {
+          if (prop === 'value' && sel.hasAttribute('data-keep-value')) v = keepValue(sel, v);
+          d.set.call(this, v); label();
+        },
       });
     });
     new MutationObserver(function () { label(); if (menu.classList.contains('show')) build(); })
@@ -503,6 +506,23 @@
     var bar = wrap.closest('.filter-bar') || wrap.parentNode;
     bar.addEventListener('click', function () { setTimeout(label, 0); });
     label();
+  }
+  // <select data-keep-value> (Add New / Edit Device CPU fields, 2026-12-02): a
+  // script that sets a value not in the list (OxyQC import, lot autofill)
+  // gets it added as an option instead of the field going blank. Same value
+  // in other capitals picks the listed option ("intel" -> "Intel").
+  function keepValue(sel, v) {
+    var want = v == null ? '' : String(v);
+    if (want === '') return want;
+    var low = want.trim().toLowerCase();
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === want) return want;
+    }
+    for (var j = 0; j < sel.options.length; j++) {
+      if (sel.options[j].value.trim().toLowerCase() === low) return sel.options[j].value;
+    }
+    sel.add(new Option(want, want));
+    return want;
   }
   // For selects a page builds later (e.g. in a modal): enhanced as a full-width field.
   window.ssEnhance = function (sel) { if (sel && !sel.closest('.ss-filter')) { sel.setAttribute('data-search', ''); enhanceSelect(sel); } };

@@ -22,9 +22,12 @@
         <div class="modal-body">
           <p class="small text-muted mb-3"><span id="customiseModalCount">0</span> item(s) selected. Leave a field blank to leave it unchanged.</p>
           {# Model Name (2026-11-04) above every other field; Brand beside it
-             (2026-11-12) — Master Data → Brand, searchable. #}
+             (2026-11-12) — Master Data → Brand, searchable; GRN on the same row
+             (2026-12-02, Pankaj) — search + select of live GRNs, loaded when the
+             modal opens. Picking a GRN fills Invoice Number / Location ID from
+             that GRN when they are blank (GRN <-> invoice is one-to-one). #}
           <div class="row g-2 mb-2">
-            <div class="col-md-8">
+            <div class="col-md-4">
               <label class="form-label small">Model Name</label>
               <input type="text" name="model_name" maxlength="100" class="form-control form-control-sm" placeholder="Leave blank to leave unchanged">
             </div>
@@ -33,6 +36,12 @@
               <select name="brand" class="form-select form-select-sm" data-search>
                 <option value="">— Leave unchanged —</option>
                 {% for b in master_options('brand') %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">GRN</label>
+              <select name="grn_number" id="customiseGrn" class="form-select form-select-sm" data-search>
+                <option value="">— Leave unchanged —</option>
               </select>
             </div>
           </div>
@@ -87,7 +96,7 @@
             </div>
             <div class="col-md-4">
               <label class="form-label small">Location ID</label>
-              <select name="location_id" class="form-select form-select-sm">
+              <select name="location_id" id="customiseLocation" class="form-select form-select-sm">
                 <option value="">— Leave unchanged —</option>
                 {% for loc in storage_locations %}
                 <option value="{{ loc.id }}">{{ loc.unit_id }}</option>
@@ -95,9 +104,9 @@
               </select>
             </div>
             {# Layout (2026-10-16): Grade, Location ID, Bin Location on this row;
-               Invoice Number, Stock Type, Sub-Lot Number on the last row. The GRN
-               Number field is hidden from this modal. Bin Location is free text
-               saved on each tag. #}
+               Invoice Number, Stock Type, Sub-Lot Number on the last row. GRN is
+               on the first row beside Model Name and Brand (2026-12-02). Bin
+               Location is free text saved on each tag. #}
             <div class="col-md-4">
               <label class="form-label small">Bin Location</label>
               <input type="text" name="bin_location" class="form-control form-control-sm" maxlength="50"
@@ -143,7 +152,7 @@
           <div class="row g-2 mb-2">
             <div class="col-md-4">
               <label class="form-label small">Invoice Number</label>
-              <input type="text" name="invoice_number" class="form-control form-control-sm" placeholder="Leave blank to leave unchanged">
+              <input type="text" name="invoice_number" id="customiseInvoice" class="form-control form-control-sm" placeholder="Leave blank to leave unchanged">
             </div>
             {# Stock Type (2026-10-15): As-Is Lot sets the Sub-Lot Number typed
                beside it; Finish Good / In Progress clear it, and the tag then shows
@@ -185,3 +194,29 @@
     </form>
   </div>
 </div>
+<script>
+/* GRN dropdown in the Customise modal (2026-12-02): live GRNs from
+   /api/iqc-form-options, loaded the first time the modal opens. */
+(function () {
+  var modal = document.getElementById('customiseModal'), grn = document.getElementById('customiseGrn');
+  if (!modal || !grn) return;
+  var byGrn = {}, loaded = false;
+  modal.addEventListener('show.bs.modal', function () {
+    if (loaded) return;
+    loaded = true;
+    fetch('/api/iqc-form-options', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (o) {
+      (o.grns || []).forEach(function (g) {
+        if (!g.grn || byGrn[g.grn]) return;
+        byGrn[g.grn] = g;
+        grn.add(new Option(g.grn + (g.invoice ? ' · ' + g.invoice : '') + (g.vendor ? ' — ' + g.vendor : ''), g.grn));
+      });
+    }).catch(function () { loaded = false; });
+  });
+  grn.addEventListener('change', function () {
+    var g = byGrn[grn.value]; if (!g) return;
+    var inv = document.getElementById('customiseInvoice'), loc = document.getElementById('customiseLocation');
+    if (inv && !inv.value.trim() && g.invoice) inv.value = g.invoice;
+    if (loc && !loc.value && g.location_id && [].some.call(loc.options, function (x) { return x.value === g.location_id; })) loc.value = g.location_id;
+  });
+})();
+</script>

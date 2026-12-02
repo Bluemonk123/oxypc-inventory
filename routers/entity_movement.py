@@ -101,6 +101,7 @@ async def change_entities(
     request: Request,
     tags: str = Form(""),
     grn_id: str = Form(""),
+    correction: str = Form(""),
     invoice_pdf: UploadFile | None = File(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(allowed),
@@ -247,19 +248,40 @@ async def change_entities(
             notes=(f"ReGRN — GRN {g.grn_number}"
                    + (" (mixed source entities)" if len(from_entities) > 1 else ""))[:255],
         ))
+    # Correction (2026-12-02, Pankaj): the tags were on the wrong GRN — they
+    # stop counting in other GRNs' Stocked number and count only under this one.
+    removed_from = {}
+    if correction and devices:
+        await db.flush()
+        from services.grn_stocked import forget_other_grns, remember_tags
+        await remember_tags(db, [d.id for d in devices])          # counted under the new GRN
+        removed = await forget_other_grns(db, [d.id for d in devices], g.id)
+        if removed:
+            names = dict((await db.execute(
+                select(GRNImport.id, GRNImport.grn_number).where(GRNImport.id.in_(list(removed)))
+            )).all())
+            removed_from = {names.get(k, str(k)): v for k, v in removed.items()}
+            await audit(db, user=current_user, action="REGRN_STOCKED_CORRECTION",
+                        table_name="grn_stocked_tags", record_id=g.grn_number,
+                        old_value={"counted_under": removed_from},
+                        new_value={"grn_number": g.grn_number, "tags": len(devices)},
+                        request=request)
     await audit(db, user=current_user, action="REGRN_BULK",
                 table_name="devices", record_id=g.grn_number,
                 new_value={"grn_number": g.grn_number, "entity": g.entity,
                            "invoice_number": g.invoice_number, "tags": len(devices),
                            "location_id": grn_loc.unit_id if grn_loc is not None else None,
                            "sold_to_ready_to_sale": back_to_rts,
-                           "missing": len(missing), "in_trash": len(in_trash)},
+                           "missing": len(missing), "in_trash": len(in_trash),
+                           "correction": bool(correction), "removed_from": removed_from},
                 request=request)
     await db.commit()
 
     msg = (f"{len(devices)} tag(s) moved to GRN {g.grn_number} ({g.entity}"
            + (f", Location {grn_loc.unit_id}" if grn_loc is not None else "") + ")"
            + (f" — {back_to_rts} were Sold and are now Ready to Sale" if back_to_rts else ""))
+    if removed_from:
+        msg += " — removed from Stocked of " + ", ".join(f"GRN {k} ({v})" for k, v in removed_from.items())
     if missing:
         msg += f" — {len(missing)} tag(s) not found: {', '.join(missing[:10])}"
         if len(missing) > 10:

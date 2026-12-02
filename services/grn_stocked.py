@@ -165,6 +165,26 @@ async def stocked_counts(db, grns) -> dict:
     return {by_id[gid]: c for gid, c in (await db.execute(stmt, {"ids": list(by_id)})).all()}
 
 
+async def forget_other_grns(db, device_ids, keep_grn_id) -> dict:
+    """ReGRN "Correction" (2026-12-02, Pankaj): the tags were on the wrong GRN,
+    so they stop counting under every GRN except `keep_grn_id` (their new
+    one). The only exception to the add-only rule above, and only when the
+    user ticks Correction. Returns {grn_id: rows removed}. Caller commits."""
+    ids = [i for i in device_ids if i is not None]
+    if not ids:
+        return {}
+    rows = (await db.execute(text("""
+        DELETE FROM grn_stocked_tags s
+        USING devices d
+        WHERE d.id IN :ids AND s.barcode_key = upper(d.barcode) AND s.grn_id <> :keep
+        RETURNING s.grn_id
+    """).bindparams(bindparam("ids", expanding=True)), {"ids": ids, "keep": keep_grn_id})).all()
+    out: dict = {}
+    for (gid,) in rows:
+        out[gid] = out.get(gid, 0) + 1
+    return out
+
+
 async def stocked_device_ids(db, grn_id) -> list:
     """Device ids counted as Stocked for one GRN (live tags only) — the tags
     behind the Stocked number, used by GRN Detail and the Stocked popup."""

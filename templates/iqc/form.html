@@ -249,20 +249,10 @@
             </div>
           </div>
 
-          <!-- ── Row 1: CPU Make | CPU | Generation ── -->
+          <!-- ── Row 1: CPU Brand | CPU Processor | CPU Generation (search + select, Master Data) ── -->
+          {% from "_cpu_fields.html" import cpu_fields %}
           <div class="row g-2 mb-2">
-            <div class="col-md-4">
-              <label class="form-label small">CPU Make</label>
-              <input type="text" name="cpu_make" id="iqc-cpu-make" maxlength="100" class="form-control form-control-sm" value="{{ device.cpu_make if device and device.cpu_make else '' }}" placeholder="Intel / AMD / Apple">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small">CPU / Processor</label>
-              <input type="text" name="cpu" id="iqc-cpu" maxlength="100" class="form-control form-control-sm" value="{{ device.cpu if device else '' }}" placeholder="—">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small">Generation</label>
-              <input type="text" name="generation" id="iqc-generation" maxlength="50" class="form-control form-control-sm" value="{{ device.generation if device else '' }}" placeholder="—">
-            </div>
+            {{ cpu_fields(device, ids=true) }}
           </div>
 
           <!-- ── Row 2: RAM | Total RAM Size | Total RAM Count (fill one, the others fill in) ── -->
@@ -1223,7 +1213,7 @@ document.getElementById('lot_line_item_id').addEventListener('change', async fun
             el.value = el.options[i].value; matched = true; break;
           }
         }
-        if (!matched && (key === 'cpu' || key === 'brand') && want) { el.add(new Option(want, want, true, true)); matched = true; }
+        if (!matched && (key === 'cpu' || key === 'brand' || key === 'cpu_make' || key === 'generation') && want) { el.add(new Option(want, want, true, true)); matched = true; }
         if (matched) filled++;
         return;
       }

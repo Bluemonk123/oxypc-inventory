@@ -105,6 +105,9 @@ def test_device_edit_form_has_maxlength_on_every_bounded_field(app_client, make_
             if field == "grn_number":      # a dropdown of GRN records on Edit too since 2026-11-24
                 assert '<select name="grn_number"' in html
                 continue
+            if field in ("cpu", "cpu_make", "generation"):   # Master Data dropdowns since 2026-12-02
+                assert f'<select name="{field}"' in html, field
+                continue
             assert f'name="{field}" maxlength="{maxlen}"' in html, field
     finally:
         _cleanup(barcode)
@@ -117,6 +120,9 @@ def test_iqc_new_form_has_maxlength_on_every_bounded_field(app_client, make_user
     for field, maxlen in EXPECTED_MAXLENGTHS.items():
         if field == "grn_number":      # a dropdown of GRN records on IQC since 2026-11-24
             assert '<select name="grn_number"' in html
+            continue
+        if field in ("cpu", "cpu_make", "generation"):   # Master Data dropdowns since 2026-12-02
+            assert f'<select name="{field}"' in html, field
             continue
         assert f'maxlength="{maxlen}"' in html.split(f'name="{field}"', 1)[1][:40], field
 

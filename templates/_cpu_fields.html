@@ -1,0 +1,39 @@
+{# CPU fields as search + select dropdowns (2026-12-02, Pankaj). Used by
+   Add New Device (iqc/form.html) and Edit Device (devices/edit.html), in
+   the order CPU Brand · CPU Processor · CPU Generation.
+   Options come from Master Data → Dropdown Configuration:
+     CPU Brand      -> processor_brand  ("CPU Brands")
+     CPU Processor  -> processor_series ("CPU Processor")
+     CPU Generation -> generation       ("CPU Generation")
+   A saved value that is not in the list (older free-text data such as
+   "I5" / "10TH") is kept as an extra option, so opening and saving a device
+   never blanks it. data-keep-value lets page scripts (OxyQC import, lot
+   autofill) set a value that is not in the list (static/js/filter-fields.js). #}
+{% macro cpu_select(name, category, current, id='') %}
+{%- set _opts = master_options(category) -%}
+{%- set _cur = (current or '') | string -%}
+<select name="{{ name }}"{% if id %} id="{{ id }}"{% endif %} class="form-select form-select-sm" data-search data-keep-value>
+  <option value="">—</option>
+  {%- if _cur and _cur not in _opts %}
+  <option value="{{ _cur }}" selected>{{ _cur }}</option>
+  {%- endif %}
+  {%- for o in _opts %}
+  <option value="{{ o }}"{% if o == _cur %} selected{% endif %}>{{ o }}</option>
+  {%- endfor %}
+</select>
+{%- endmacro %}
+
+{% macro cpu_fields(device, col='col-md-4', label_cls='form-label small', ids=false) %}
+<div class="{{ col }}">
+  <label class="{{ label_cls }}">CPU Brand</label>
+  {{ cpu_select('cpu_make', 'processor_brand', device.cpu_make if device else '', 'iqc-cpu-make' if ids else '') }}
+</div>
+<div class="{{ col }}">
+  <label class="{{ label_cls }}">CPU Processor</label>
+  {{ cpu_select('cpu', 'processor_series', device.cpu if device else '', 'iqc-cpu' if ids else '') }}
+</div>
+<div class="{{ col }}">
+  <label class="{{ label_cls }}">CPU Generation</label>
+  {{ cpu_select('generation', 'generation', device.generation if device else '', 'iqc-generation' if ids else '') }}
+</div>
+{%- endmacro %}
