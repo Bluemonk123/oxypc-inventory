@@ -1613,6 +1613,22 @@ async def _grn_or_404(db, grn_id):
     return g
 
 
+@router.get("/open")
+async def grn_open_by_number(number: str = "", db: AsyncSession = Depends(get_db),
+                             current_user: User = Depends(allowed)):
+    """GRN number link (Device Detail, 2026-12-02, Pankaj): opens that GRN's
+    Detail page; a number with no live GRN record falls back to the GRN list
+    with the number highlighted (the link's old behaviour)."""
+    from urllib.parse import quote
+    num = (number or "").strip()
+    gid = (await db.execute(
+        select(GRNImport.id).where(func.upper(GRNImport.grn_number) == num.upper(),
+                                   GRNImport.is_deleted.isnot(True))
+        .order_by(GRNImport.created_at.desc()).limit(1))).scalar() if num else None
+    url = f"/grn/view/{gid}" if gid else ("/grn?highlight=" + quote(num) if num else "/grn")
+    return RedirectResponse(url=url, status_code=302)
+
+
 @router.get("/view/{grn_id}", response_class=HTMLResponse)
 async def grn_detail(grn_id: str, request: Request, db: AsyncSession = Depends(get_db),
                      current_user: User = Depends(allowed)):

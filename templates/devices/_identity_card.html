@@ -31,7 +31,7 @@
     {% endif %}
     <table class="table table-sm mb-0">
       <tbody>
-        <tr><th class="ps-3 text-muted small w-40">GRN Number</th><td>{% if device.grn_number %}<a href="/grn?highlight={{ device.grn_number|urlencode }}" class="text-decoration-none font-monospace" title="View in GRN Import">{{ device.grn_number }}</a>{% else %}—{% endif %}</td></tr>
+        <tr><th class="ps-3 text-muted small w-40">GRN Number</th><td>{% if device.grn_number %}<a href="/grn/open?number={{ device.grn_number|urlencode }}" class="text-decoration-none font-monospace" title="Open GRN Detail">{{ device.grn_number }}</a>{% else %}—{% endif %}</td></tr>
         {# The tag's own Invoice Number (set per tag via Customise / GRN mapping);
    the Lot's invoice only when the tag has none of its own (2026-10-15 — this
    showed the Lot's invoice even when the tag had a different one). #}

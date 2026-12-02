@@ -2194,26 +2194,9 @@ def _prod_tile_criteria(r_lo=None, r_hi=None):
     active = and_(Device.is_active == True, Device.is_trashed == False)
     # 2026-11-22 (Pankaj): the same rules as the WorkID Status cards —
     # Final QC = tags at Final QC only (not the Pass / Fail Hold stages);
-    # Tags Returned = tags with an L1/L2 or L3/L4 WorkID whose customer return
-    # (not rejected) was logged on the selected date (today by default).
+    # Tags Returned = tags on RMA Devices now (2026-12-02; r_lo / r_hi are
+    # kept for callers but no longer used).
     final_qc_stages = [DeviceStage.final_qc]
-    from models.sales import Return as _Ret
-    from models.work_order import WorkOrder as _WO
-    from services.stage_work_orders import stage_clause as _sc
-    from sqlalchemy import or_ as _or
-    _now = app_now()
-    r_lo = r_lo or datetime.combine(_now.date(), datetime.min.time())
-    r_hi = r_hi or datetime.combine(_now.date(), datetime.max.time())
-    _returned_in = select(_Ret.device_id).where(
-        _Ret.return_date >= r_lo, _Ret.return_date <= r_hi,
-        func.coalesce(_Ret.approval_status, "pending") != "rejected")
-    _on_repair_card = select(_WO.device_id).where(
-        _or(_sc(DeviceStage.l1), _sc(DeviceStage.l3)), _WO.status != "reassigned",
-        _WO.created_at <= r_hi, _or(_WO.completed_at.is_(None), _WO.completed_at >= r_lo))
-    returned_pipeline_stages = (
-        [DeviceStage.trc_production, DeviceStage.l1, DeviceStage.l2, DeviceStage.l3, DeviceStage.qc_check]
-        + list(COSMETIC_STAGES) + final_qc_stages
-    )
     return {
         "at-you": ("Total Tags at You", and_(Device.current_stage == DeviceStage.trc_production, active)),
         "l1-l2": ("Total Tags in L1/L2", and_(Device.current_stage.in_([DeviceStage.l1, DeviceStage.l2]), active)),
@@ -2221,10 +2204,12 @@ def _prod_tile_criteria(r_lo=None, r_hi=None):
         "stress": ("Total Tags in Stress", and_(Device.current_stage == DeviceStage.qc_check, active)),
         "cosmetic": ("Total Tags in Cosmetic", and_(Device.current_stage.in_(COSMETIC_STAGES), active)),
         "final-qc": ("Total Tags in Final QC", and_(Device.current_stage.in_(final_qc_stages), active)),
-        # Internal Tag tab devices sent for repair, anywhere across the
-        # pipeline the other tiles cover (At You through Final QC).
-        "returned": ("Tags Returned", and_(
-            Device.id.in_(_returned_in), Device.id.in_(_on_repair_card), active)),
+        # Tags Returned (2026-12-02, Pankaj): since 2026-11-27 a customer return
+        # goes to RMA Devices with an RMA- WorkID, not to L1/L2 / L3/L4, so the
+        # old rule (returned on the date AND on an L1/L2 or L3/L4 WorkID) found
+        # nothing. Now: tags on RMA Devices right now, like the other tiles and
+        # the WorkID Status Returned card's Pending.
+        "returned": ("Tags Returned", and_(Device.current_stage == DeviceStage.rma, active)),
     }
 
 

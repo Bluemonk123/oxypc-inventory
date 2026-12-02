@@ -19,7 +19,7 @@ TILES = {
     "stress": ("qc_check", "l3"),
     "cosmetic": ("painting", "l1"),
     "final-qc": ("final_qc", "final_qc_fail_hold"),     # Final QC only (2026-11-22)
-    "returned": ("l1", "l1"),
+    "returned": ("rma", "l1"),     # tags on RMA Devices now (2026-12-02)
 }
 
 
@@ -100,9 +100,10 @@ def test_each_tile_summary_csv(app_client, make_user):  # noqa: F811
             _seed(yes_bc, yes_stage)
             _seed(no_bc, no_stage)
             seeded[tile] = (yes_bc, no_bc)
-        # Returned tile: both on the L1/L2 card today; only the first has a return logged today.
-        _return_on_repair_card(seeded["returned"][0], True)
-        _return_on_repair_card(seeded["returned"][1], False)
+        # Returned tile (2026-12-02): the tag on RMA Devices counts; an L1/L2 tag
+        # with a return logged today (the old rule) does not.
+        _set_return_status(seeded["returned"][0], "Return for Repair")
+        _return_on_repair_card(seeded["returned"][1], True)
 
         username, password = make_user("admin")
         _login(app_client, username, password)
