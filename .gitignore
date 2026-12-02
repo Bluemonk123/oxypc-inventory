@@ -155,3 +155,6 @@ _softtrash_lowercase_41.py
 _softtrash_uppercase_39.py
 _verify_39.py
 _dup_check_internal.py
+
+# Generated combined manual PDF (static/manuals/manual_all_<hash>.pdf) — rebuilt by the app, never committed (2026-12-02)
+static/manuals/manual_all_*.pdf

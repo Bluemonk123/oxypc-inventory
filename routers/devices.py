@@ -2968,9 +2968,9 @@ async def device_edit_save(
     if invoice_number is not None:
         device.invoice_number = invoice_number.strip()[:100] or None
     if entity is not None and entity.strip() and entity.strip() != (device.entity or ""):
-        from utils.master_data import entity_values
         _ent = entity.strip()
-        if _ent in (entity_values() or [_ent]):
+        if _ent in (await entity_values(db) or [_ent]):
+            from services.audit_engine import audit
             await audit(db, action="DEVICE_ENTITY_EDITED", user=current_user, table_name="devices",
                         record_id=str(device.id), old_value={"entity": device.entity},
                         new_value={"entity": _ent, "barcode": device.barcode}, request=request)

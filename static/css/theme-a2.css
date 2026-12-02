@@ -218,13 +218,15 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-brand * { color: #fff !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link,
 :root:not([data-bs-theme=dark]) #sidebar .nav-link .bi { color: #0b1220 !important; font-weight: 500; }
-:root:not([data-bs-theme=dark]) #sidebar .nav-link:hover { background: #d8ede0 !important; color: #0b1220 !important; }
-:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { box-shadow: inset 4px 0 0 var(--a2-active, #0f7a37) !important; }
-/* 4px green left bar on hover, like table rows */
-/* hover also gets the triangle on its right end, in the hover colour (same shape as the selected item) */
-:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { position: relative; overflow: visible; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+/* hover = the green "selected" look (2026-12-02, Pankaj): green fill, white text, green triangle */
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { background: #0f7a37 !important; color: #fff !important; box-shadow: none !important;
+  position: relative; overflow: visible; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+/* no fade and no shadow filter: the fill and its triangle appear and leave together
+   (the 0.15s fade + drop-shadow repaint made the triangle lag behind when moving between items) */
+:root:not([data-bs-theme=dark]) #sidebar .nav-link { transition: none !important; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover * { color: #fff !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover::after { content: ""; position: absolute; top: 0; bottom: 0; right: -17px; width: 18px;
-  background: #d8ede0; clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
+  background: #0f7a37; clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link.active::after { background: #0e3a7a !important; }
 /* triangle = right-end colour of the navy gradient */
 :root:not([data-bs-theme=dark]) #sidebar .nav-link.active { background: linear-gradient(120deg, #0a1a33, #0e3a7a) !important; color: #fff !important; font-weight: 600; box-shadow: none !important;

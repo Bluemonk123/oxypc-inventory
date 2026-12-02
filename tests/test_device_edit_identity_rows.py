@@ -77,6 +77,11 @@ asyncio.run(main())
         assert r.status_code in (302, 303)
         assert _q(f"select grn_number, invoice_number, coalesce(location_id::text,'') from devices where barcode = '{tag}'") \
             == f"000000000888|INV-NEW|{loc2}"
+        # changing the Entity saves (2026-12-02: raised "entity_values() missing 'db'")
+        r = app_client.post(f"/devices/{tag}/edit", data={**data, "entity": "Renew Circuits"},
+                            headers={"x-csrf-token": csrf}, follow_redirects=False)
+        assert r.status_code in (302, 303) and "error" not in r.headers.get("location", ""), r.headers.get("location")
+        assert _q(f"select entity from devices where barcode = '{tag}'") == "Renew Circuits"
     finally:
         _run(f"""
 import asyncio, sys
