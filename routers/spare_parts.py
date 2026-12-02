@@ -559,7 +559,8 @@ async def build_repair_summary_xlsx(db, device_ids, parts_by_device, ready_pass=
     from services.pna_lookup import active_pna_parts
     from services.repair_cost import load_repair_rates, worked_l34_paint_ids, device_category
     from utils.device_spec import ram_text, storage_text
-    from routers.devices import _build_location_map
+    from routers.devices import _build_location_map, _AGE_GROUPS, _ageing_cols, _working_days_fn
+    from utils.timezone import app_now
 
     dev_ids = list(dict.fromkeys(d for d in device_ids if d))
     devices = {}
@@ -592,6 +593,19 @@ async def build_repair_summary_xlsx(db, device_ids, parts_by_device, ready_pass=
         pna.update(await active_pna_parts(db, set(chunk)))
     rates = await load_repair_rates(db)
     worked, l34, paint = await worked_l34_paint_ids(db, dev_ids)
+    # Ageing columns (2026-12-02, Pankaj): the last 14 columns of the All
+    # Inventory export — each stage's Date (latest visit) and Ageing (working
+    # days), worked out by the same routers/devices._ageing_cols.
+    moves_by: dict = {}
+    for i in range(0, len(dev_ids), 10000):
+        for did, to_stage, at in (await db.execute(
+            select(StageMovement.device_id, StageMovement.to_stage, StageMovement.moved_at)
+            .where(StageMovement.device_id.in_(dev_ids[i:i + 10000]))
+            .order_by(StageMovement.moved_at.asc()))).all():
+            moves_by.setdefault(did, []).append((to_stage, at))
+    _today = app_now()
+    _wdays = await _working_days_fn(db, _today)
+    age_head = [c for name, _s in _AGE_GROUPS for c in (f"{name} (Date)", f"{name} (Ageing)")]
 
     n_parts = max((len(parts_by_device.get(d, ())) for d in dev_ids), default=0)
     head = ["Tag Number", "GRN", "Invoice Number", "Entity", "Device Type", "Grade", "Make", "Model", "CPU",
@@ -604,6 +618,7 @@ async def build_repair_summary_xlsx(db, device_ids, parts_by_device, ready_pass=
     for i in range(1, n_parts + 1):
         head += [f"Part {i} Name", f"Part {i} Cost"]
     head += ["Total Parts Cost", "Labour Cost", "Packing Cost", "Freight Cost", "Grand Total"]
+    head += age_head
 
     wb = Workbook()
     ws = wb.active
@@ -643,6 +658,7 @@ async def build_repair_summary_xlsx(db, device_ids, parts_by_device, ready_pass=
         line += ["", None] * (n_parts - len(parts))
         grand = parts_total + float(bd["labour"]) + float(bd["packing"]) + float(bd["freight"])
         line += [parts_total, float(bd["labour"]), float(bd["packing"]), float(bd["freight"]), round(grand, 2)]
+        line += [v if v != "" else None for v in _ageing_cols(d, moves_by.get(did), _today, _wdays)]
         ws.append(line)
 
     # Pricing Export (2026-11-03): without it the cost columns are removed.
@@ -657,6 +673,14 @@ async def build_repair_summary_xlsx(db, device_ids, parts_by_device, ready_pass=
         row[fq_col - 1].number_format = "dd-mm-yyyy hh:mm"
         if ready_pass is not None:
             row[fq_col].number_format = "dd-mm-yyyy hh:mm"
+        for c in row[len(head) - len(age_head):]:
+            if c.column_letter and (head[c.column - 1].endswith("(Date)")):
+                c.number_format = "dd-mm-yyyy"
+    # same header colours as the All Inventory export: Date light maroon, Ageing dark maroon
+    for c in ws[1][len(head) - len(age_head):]:
+        bg, fg = ("E6B8B7", "632523") if head[c.column - 1].endswith("(Date)") else ("7B1F2B", "FFFFFF")
+        c.fill = PatternFill("solid", fgColor=bg)
+        c.font = Font(bold=True, color=fg)
     ws.freeze_panes = "B2"
     for i, col in enumerate(ws.iter_cols(min_row=1, max_row=min(ws.max_row, 300)), start=1):
         width = max((len(str(c.value)) for c in col if c.value is not None), default=8)

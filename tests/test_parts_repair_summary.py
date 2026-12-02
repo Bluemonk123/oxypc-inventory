@@ -83,10 +83,14 @@ asyncio.run(main())
         # busiest tag has 3 parts -> 3 Name / Cost pairs
         assert head[:3] == ["Tag Number", "GRN", "Invoice Number"]
         assert "Part 3 Name" in head and "Part 3 Cost" in head and "Part 4 Name" not in head
-        assert head[-5:] == ["Total Parts Cost", "Labour Cost", "Packing Cost", "Freight Cost", "Grand Total"]
+        assert head[-19:-14] == ["Total Parts Cost", "Labour Cost", "Packing Cost", "Freight Cost", "Grand Total"]
+        # the All Inventory export's 14 ageing columns at the end (2026-12-02)
+        assert head[-14:] == [c for n in ("Stock In", "L1/L2", "L3/L4", "Stress", "Cosmetic", "Final QC", "Ready for Sale")
+                              for c in (f"{n} (Date)", f"{n} (Ageing)")]
         a = rows[t1]
         assert a["GRN"] == f"ITRSGRN{sfx}" and a["Device Type"] == "Laptop" and a["Engineer Name"] == f"IT Eng {sfx}"
         assert a["Final QC Pass Date"] is not None
+        assert a["Stock In (Date)"] is not None and isinstance(a["Stock In (Ageing)"], int)
         costs = sorted([a["Part 1 Cost"], a["Part 2 Cost"], a["Part 3 Cost"]])
         assert costs == [300, 500, 1200]                       # hinge x2 = 300
         assert a["Total Parts Cost"] == 2000
