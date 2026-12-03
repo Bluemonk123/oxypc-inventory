@@ -1,0 +1,4 @@
+gstin,address,city,state,person_role,person_name,person_phone,person_email
+07AABCA1234B1ZP,12 Nehru Place,Delhi,Delhi,Director,Raj Mehta,9811000001,raj@acme.com
+07AABCA1234B1ZP,12 Nehru Place,Delhi,Delhi,Finance,Sunita Jain,9811000011,accounts@acme.com
+07AABCA1234B1ZP,45 MG Road,Gurgaon,Haryana,Manager,Amit Kumar,9811000002,amit@acme.com

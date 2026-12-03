@@ -145,8 +145,8 @@ $(document).ready(function(){
     var want = searching ? PEND_SEARCH_LEN : PEND_PAGE_LEN;
     if (dtPend.page.len() !== want) dtPend.page.len(want);
   }
-  $(dtPend.table().container()).find('input[type="search"]').first()
-    .attr('placeholder', 'Search or scan tags (comma separated)…');
+  gtWhere(dtPend, 'input[type="search"]').first()
+    .attr({placeholder: 'Scan/Type here', title: 'Search or scan tags (comma separated)…'});
   // Page size is settled right before every filtered redraw ('search' fires
   // ahead of the server request), so clearing a search reliably goes back
   // to 12 per page.
@@ -155,7 +155,7 @@ $(document).ready(function(){
   var entHidden = document.getElementById('ms_val_pend_entity');
   if (entHidden) entHidden.addEventListener('ms:change', function () { dtPend.draw(); });
   // Selected count sits in the table toolbar, just before its search box.
-  $(dtPend.table().container()).find('.dataTables_filter').first()
+  gtWhere(dtPend, '.dataTables_filter').first()
     .prepend('<span class="badge bg-success me-2" id="pendSelCount">0 selected</span>');
   updatePendCount();
   ['fPendInvoice','fPendPo'].forEach(function(id){

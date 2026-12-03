@@ -77,7 +77,7 @@ def test_button_renamed_to_back_to_inventory(app_client, make_user):  # noqa: F8
         username, password = make_user("admin")
         _login(app_client, username, password)
         html = app_client.get("/repair/l1", follow_redirects=True).text
-        assert "Back to Inventory" in html
+        assert "Send to Scrap" in html   # renamed 2026-12-04
         assert "Back to Production" not in html
     finally:
         _cleanup(barcode)

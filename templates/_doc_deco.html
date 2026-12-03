@@ -1,0 +1,49 @@
+{#- Background graphics for the printed documents (2026-12-02, Pankaj): soft
+    green waves along the top right and the bottom, and a pale circle behind
+    the header — original shapes in the A2 forest-green palette. Purely
+    decorative: absolutely placed behind the content (z-index 0), printed in
+    colour (print-color-adjust in each document). Include right after
+    <div class="page">; the page reserves room at the bottom for the footer wave. -#}
+{% macro doc_deco() %}
+<style>
+  .page > :not(.deco) { position:relative; z-index:1; }
+  .page { padding-bottom:64px; }
+  .deco { position:absolute; pointer-events:none; z-index:0; }
+  .deco-circle { left:-60px; top:-150px; width:430px; height:430px; }
+  .deco-top { right:0; top:0; width:440px; height:58px; }
+  .deco-bottom { left:0; right:0; bottom:0; width:100%; height:74px; }
+</style>
+<svg class="deco deco-circle" viewBox="0 0 430 430" aria-hidden="true">
+  <defs>
+    <radialGradient id="dcCircle" cx="38%" cy="38%" r="62%">
+      <stop offset="0" stop-color="#e6f4ea"/>
+      <stop offset="1" stop-color="#f5fbf0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="215" cy="215" r="215" fill="url(#dcCircle)"/>
+</svg>
+<svg class="deco deco-top" viewBox="0 0 440 58" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="dcTopA" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#d9f99d"/><stop offset="1" stop-color="#fde68a"/>
+    </linearGradient>
+    <linearGradient id="dcTopB" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#0f7a37"/><stop offset=".6" stop-color="#22a447"/><stop offset="1" stop-color="#84cc16"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 0 H440 V40 C360 58 300 30 220 22 C140 14 70 18 0 0 Z" fill="url(#dcTopA)"/>
+  <path d="M120 0 H440 V30 C380 44 320 22 250 14 C200 9 160 6 120 0 Z" fill="url(#dcTopB)"/>
+</svg>
+<svg class="deco deco-bottom" viewBox="0 0 794 74" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="dcBotA" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#0f7a37"/><stop offset=".55" stop-color="#22a447"/><stop offset="1" stop-color="#a3e635"/>
+    </linearGradient>
+    <linearGradient id="dcBotB" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#bbf7d0"/><stop offset=".7" stop-color="#d9f99d"/><stop offset="1" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 14 C160 0 320 10 470 30 C600 48 700 44 794 30 V74 H0 Z" fill="url(#dcBotB)"/>
+  <path d="M0 34 C150 22 300 30 450 48 C590 64 700 62 794 50 V74 H0 Z" fill="url(#dcBotA)"/>
+</svg>
+{%- endmacro %}

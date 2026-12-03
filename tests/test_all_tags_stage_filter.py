@@ -70,7 +70,7 @@ def test_all_tags_page_has_stage_filter_dropdown_before_searchbox(app_client, ma
         assert 'id="cosmeticStageFilter"' in html
         assert 'data-stage="cleaning"' in html
         assert "All Stages" in html
-        assert "prepend(select)" in html  # ahead of DataTables' search box
+        assert "cos-hdr-actions" in html and "append(select)" in html  # card header, right side (2026-12-03)
     finally:
         _cleanup(barcode)
 

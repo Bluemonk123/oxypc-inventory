@@ -701,7 +701,7 @@ $(document).ready(function(){
     initComplete: function () {
       // Bulk buttons sit just before the table's search/scan box.
       $('#readyBulkBtns').removeClass('d-none').addClass('d-flex')
-        .insertBefore($(this.api().table().container()).find('.dataTables_filter'));
+        .insertBefore(gtWhere(this.api(), '.dataTables_filter'));
     },
     drawCallback: function () {
       document.querySelectorAll('#readyTable tbody .readyChk').forEach(function (c) {

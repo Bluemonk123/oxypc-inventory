@@ -91,7 +91,11 @@ STAGE_LABELS = {
 # real Sale-creation flow (routers/sales.py mark_sold), which sets this stage
 # itself alongside the Sale row — it doesn't need this dropdown at all.
 # RMA Devices is a stage choice too (Customise / Change Stage, 2026-11-27).
-DROPDOWN_STAGES = [s for s in DeviceStage if s not in (DeviceStage.l2, DeviceStage.sold)]
+# Final QC Pass Hold / Fail Hold: no longer used (2026-12-03, Pankaj) — a Final
+# QC Pass / Fail moves the tag straight on — so they are not offered either.
+# Kept in DeviceStage / STAGE_LABELS for history (Postgres can't drop an enum value).
+DROPDOWN_STAGES = [s for s in DeviceStage if s not in (DeviceStage.l2, DeviceStage.sold,
+                                                       DeviceStage.final_qc_pass_hold, DeviceStage.final_qc_fail_hold)]
 
 # The paint-line stages plus Putty, grouped as "Cosmetic" wherever the app
 # needs one count/filter for that whole phase (Dashboard's Stage Pipeline,

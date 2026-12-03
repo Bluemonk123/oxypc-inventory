@@ -1052,19 +1052,17 @@ async def advance_stage(
             # (or "Bulk Move") — see fqc_move_failed below.
             device.fqc_failure_reason = resolved_reason
             device.fqc_final_notes = (notes or "").strip() or None
-            device.current_stage = DeviceStage.final_qc_fail_hold
             device.updated_at = app_now()
-            movement = StageMovement(
-                device_id=device.id, from_stage=current, to_stage=DeviceStage.final_qc_fail_hold,
-                moved_by=current_user.username,
-                notes=f"Final QC Failed — {failure_reason or 'Rework'}. {notes}"
-            )
-            db.add(movement)
-            # No waiting in Fail Hold (2026-11-16, Pankaj): route the tag on
-            # by its Failure Reason now, same as the Devices Failed "Move".
-            # A tag that can't be routed stays in Fail Hold for a manual Move.
+            # No Fail Hold stage (2026-12-03, Pankaj): the tag moves straight
+            # from Final QC to where its Failure Reason routes it (TRC
+            # Production when it can't be routed). That one move carries the
+            # "Final QC Failed — ..." note, so reports count it as the Fail
+            # (WorkID Status / Repair Summary: a move out of Final QC that
+            # isn't to Ready for Sale) and Bucket details still show the reason.
             await db.flush()
-            why = await _route_failed_device(db, device, current_user, " (auto on Fail)")
+            why = await _route_failed_device(
+                db, device, current_user, " (auto on Fail)",
+                fail_note=f"Final QC Failed — {failure_reason or 'Rework'}. {notes}".strip())
             await db.commit()
             from urllib.parse import quote as _q
             from models.device import STAGE_LABELS as _ALL_LABELS
@@ -1129,21 +1127,12 @@ async def advance_stage(
             except Exception:
                 pass  # pricing snapshot must never block the QC pass itself
 
-        # Hold here instead of auto-advancing to Ready to Sale — the device
-        # now sits in the "Devices Passed" table until a human clicks
-        # "Move to Inventory" (see /cosmetic/final-qc/move-to-inventory).
+        # No Pass Hold stage (2026-12-03, Pankaj): one move, Final QC ->
+        # Ready for Sale, noted "Final QC Passed — ..." — the move every
+        # Final QC Pass report counts (services/fqc_events.py).
         device.fqc_pass_notes = (pass_notes or "").strip() or None
-        device.current_stage = DeviceStage.final_qc_pass_hold
-        device.updated_at = app_now()
-        db.add(StageMovement(
-            device_id=device.id, from_stage=current, to_stage=DeviceStage.final_qc_pass_hold,
-            moved_by=current_user.username,
-            notes=f"Final QC Passed — {pass_notes or ''}".strip(),
-        ))
-        # No waiting in Pass Hold (2026-11-16, Pankaj): straight to Ready to
-        # Sale, same as the Devices Passed "Move to Inventory".
         await db.flush()
-        await _release_passed_device(db, device, current_user, "Moved to Inventory on Final QC Pass (auto)")
+        await _release_passed_device(db, device, current_user, f"Final QC Passed — {pass_notes or ''}".strip())
         await db.commit()
         return RedirectResponse(
             url="/cosmetic/final_qc?success=Final+QC+Passed+for+" + barcode + "+%E2%80%94+moved+to+Ready+for+Sale",
@@ -1310,19 +1299,40 @@ async def fqc_pick(
 
 
 async def _route_failed_device(db, device, current_user, note_suffix: str = "",
-                               reason: str | None = None, label: str = "Final QC Fail"):
+                               reason: str | None = None, label: str = "Final QC Fail",
+                               fail_note: str | None = None):
     """Final QC — Fail Hold -> the stage the tag's Failure Reason routes to
     (FAIL_REASON_TO_DEPT; see fqc_move_failed). Shared by the Devices Failed
     Move buttons and, since 2026-11-16 (Pankaj), the Fail decision itself so
     a failed tag no longer waits in Fail Hold. Returns None when moved, else
     the reason it stayed in Fail Hold. Does not commit.
+    2026-12-03 (Pankaj): a tag that can't be routed (no recognised Failure
+    Reason, or no destination) goes to TRC Production for Production Manager
+    to move, instead of staying in Fail Hold — so None is always returned.
+    fail_note (Final QC Fail, 2026-12-03): the move's note starts with it
+    ("Final QC Failed — reason. notes"), as the Fail Hold move's did.
     Pre-Sale QC Fail (2026-11-23, Pankaj) uses the same routing: it passes
     the picked category as `reason` and label "Pre-Sale QC Fail"; the tag
     moves from wherever it is (Ready for Sale)."""
     reason = (reason if reason is not None else (device.fqc_failure_reason or "")).strip()
     department = FAIL_REASON_TO_DEPT.get(reason)
+
+    def _note(text: str) -> str:
+        return f"{fail_note} → {text}" if fail_note else text
+
+    def _to_production(why: str):
+        _from = device.current_stage
+        device.current_stage = DeviceStage.trc_production
+        device.updated_at = app_now()
+        db.add(StageMovement(
+            device_id=device.id, from_stage=_from, to_stage=DeviceStage.trc_production,
+            moved_by=current_user.username,
+            notes=_note(f"{label}{' — ' + reason if reason else ''}: {why}, sent to TRC Production{note_suffix}"),
+        ))
+        return None
+
     if not department:
-        return "No recognized Failure Reason to route by."
+        return _to_production("no recognised Failure Reason to route by")
 
     engineer_info = await _resolve_fail_engineer(db, device.id, reason)
     engineer = None
@@ -1341,25 +1351,25 @@ async def _route_failed_device(db, device, current_user, note_suffix: str = "",
         db.add(StageMovement(
             device_id=device.id, from_stage=_from,
             to_stage=DeviceStage.trc_production, moved_by=current_user.username,
-            notes=f"{label} — {reason}: no engineer resolved, sent to Tag Number Allocation{note_suffix}",
+            notes=_note(f"{label} — {reason}: no engineer resolved, sent to Tag Number Allocation{note_suffix}"),
         ))
         return None
 
-    if await _apply_department_move(db, device, department, engineer, current_user):
+    if await _apply_department_move(db, device, department, engineer, current_user, note_prefix=fail_note):
         return None
-    return "Could not resolve a destination stage."
+    return _to_production("no destination stage resolved")
 
 
 async def _release_passed_device(db, device, current_user, notes: str = "Moved to Inventory from Final QC Pass"):
-    """Final QC — Pass Hold -> Ready to Sale. Shared by the Devices Passed
-    Move buttons and, since 2026-11-16 (Pankaj), the Pass decision itself.
-    The Pass Hold StageMovement written before this is kept: reports
-    (parts changed, WorkID status, spare parts) read it as "passed Final QC".
-    Does not commit."""
+    """Final QC Pass -> Ready to Sale. Since 2026-12-03 (Pankaj) the Pass
+    decision moves the tag straight from Final QC (no Pass Hold); the
+    Devices Passed Move buttons still use this for a tag left in Pass Hold
+    from before. Does not commit."""
+    _from = device.current_stage
     device.current_stage = DeviceStage.ready_to_sale
     device.updated_at = app_now()
     db.add(StageMovement(
-        device_id=device.id, from_stage=DeviceStage.final_qc_pass_hold, to_stage=DeviceStage.ready_to_sale,
+        device_id=device.id, from_stage=_from, to_stage=DeviceStage.ready_to_sale,
         moved_by=current_user.username, notes=notes,
     ))
     await ensure_stage_location(db, device, DeviceStage.ready_to_sale, current_user)

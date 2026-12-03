@@ -458,8 +458,8 @@ function buildAsIsLotTable(){
       { visible: false, targets: [4] },
     ],
   });
-  $(dtAsIsLot.table().container()).find('input[type="search"]')
-    .attr('placeholder', 'Search Lot / Sub-Lot / Tag / Model / CPU / RAM / Storage…');
+  gtWhere(dtAsIsLot, 'input[type="search"]')
+    .attr({placeholder: 'Scan/Type here', title: 'Search Lot / Sub-Lot / Tag / Model / CPU / RAM / Storage…'});
   // Tiles (2026-10-28): recount from the rows the table shows (filters + search).
   dtAsIsLot.on('draw', rfsLotTiles);
   rfsLotTiles();

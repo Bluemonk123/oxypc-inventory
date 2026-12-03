@@ -14,24 +14,21 @@
   body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
   .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
   .head { display:flex; }
-  .head .left { flex:1; padding:36px 26px 22px 48px; }
-  .band { flex:0 0 110px; background:#2f3138; position:relative; min-height:250px; }   /* runs down to the table header */
-  .band span { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-90deg); color:#fff; font-size:25px;
-               font-weight:800; letter-spacing:4px; white-space:nowrap; }
+  .head .left { flex:1; padding:36px 48px 22px 48px; }
   .inner { padding:0 48px; }
   .top { display:flex; justify-content:space-between; gap:24px; }
   .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
   .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
   .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
-  .invdl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; }
+  .invdl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; font-size:8.5px; }
   .invdl dt { color:#6b7280; } .invdl dd { margin:0; font-weight:600; }
-  .pill { display:inline-block; background:#eef0f3; border-radius:4px; padding:1px 8px; font-size:11px; font-weight:700; }
-  .billto { margin-top:22px; display:flex; gap:18px; }
-  .billto > div { min-width:0; overflow-wrap:anywhere; }
-  .billto h4 { margin:0 0 4px; font-size:16px; color:#4a4e57; }
-  .billto .who { font-size:15px; font-weight:700; margin-bottom:6px; }
-  .billto .rule { width:60px; height:3px; background:#2f3138; margin:2px 0 8px; }
-  .billto .muted { color:#6b7280; line-height:1.55; }
+  .pill { display:inline-block; background:#eef0f3; border-radius:4px; padding:1px 8px; font-size:8.5px; font-weight:700; }
+  .billto { margin-top:22px; display:flex; gap:32px; }
+  .billto > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .billto h4 { margin:0 0 4px; font-size:9px; color:#4a4e57; text-transform:uppercase; letter-spacing:.5px; }
+  .billto .who { font-size:9.5px; font-weight:700; margin-bottom:6px; }
+  .billto .rule { width:100%; height:1px; background:#d1d5db; margin:2px 0 8px; }
+  .billto .muted { color:#6b7280; line-height:1.55;  font-size:8.5px; }
   table.items { width:100%; margin-top:0; border-collapse:collapse; position:relative; z-index:1; }
   table.items th { background:#2f3138; color:#fff; font-weight:600; text-align:left; padding:11px 12px; font-size:13px; }
   table.items { border:1px solid #c9cdd3; }
@@ -52,6 +49,8 @@
   .dark .terms { white-space:pre-wrap; line-height:1.55; font-size:12px; }
   .dark dl { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; margin:0; }
   .dark dt { font-weight:700; color:#fff; } .dark dd { margin:0; }
+  .dark h6 { color:#fff; margin:12px 0 6px; font-size:12.5px; text-transform:uppercase; letter-spacing:.5px; opacity:.85; }
+  .dark dl.bank { gap:3px 12px; font-size:12px; } .dark dl.bank dt { font-weight:600; color:#c9ccd2; } .dark dl.bank dd { font-weight:600; color:#fff; }
   .totals { flex:1; padding:0 48px 0 30px; display:flex; flex-direction:column; }
   .totals table { width:100%; border-collapse:collapse; font-size:13.5px; }
   .totals td { padding:9px 12px; } .totals td:last-child { text-align:right; white-space:nowrap; }
@@ -68,19 +67,11 @@
 </head>
 <body>
 <div class="page">
+  {% from "_doc_deco.html" import doc_deco %}{{ doc_deco() }}
   <div class="head">
   <div class="left">
-    <div class="top">
-      <div class="brand">
-        {% if brand and brand.logo_url %}<img src="{{ brand.logo_url }}" alt="{{ company.name }}">{% endif %}
-        <div class="name">{{ company.name }}</div>
-        <div class="meta">
-          {% if company.address %}{{ company.address }}<br>{% endif %}
-          {% if company.gstin %}GSTIN: <b>{{ company.gstin }}</b>{% endif %}{% if company.state %} · {{ company.state }}{% if company.state_code %} ({{ company.state_code }}){% endif %}{% endif %}
-          {% if company.phone or company.email %}<br>{% if company.phone %}Phone: {{ company.phone }}{% endif %}{% if company.phone and company.email %} · {% endif %}{% if company.email %}{{ company.email }}{% endif %}{% endif %}
-        </div>
-      </div>
-    </div>
+    {% from "_doc_head.html" import doc_head %}
+    {{ doc_head(company, brand, invoice_no, 'TAX INVOICE') }}
     {#- One row (2026-12-01): Bill To, Ship To (the sale's customer details) and Invoice Details. -#}
     <div class="billto">
       <div style="flex:1">
@@ -103,6 +94,10 @@
           {% if sale.customer_phone %}<br>Phone: {{ sale.customer_phone }}{% endif %}
         </div>
       </div>
+      {% from "_doc_head.html" import transport_section %}
+      {{ transport_section(sale.transport_mode, sale.po_number if sale.po_number is defined else '', sale.transport_via,
+                           sale.dispatch_date, sale.vehicle_number if sale.vehicle_number is defined else '',
+                           sale.tracking_number, 'invdl') }}
       <div style="flex:1">
         <h4>Invoice Details:</h4>
         <div class="rule"></div>
@@ -113,9 +108,9 @@
           <dt>Payment</dt><dd><span class="pill">{{ sale.payment_mode | upper if sale.payment_mode else 'CASH' }}</span></dd>
         </dl>
       </div>
+
     </div>
   </div>
-  <div class="band"><span>TAX INVOICE</span></div>
   </div>
   <div class="inner">
     <table class="items">
@@ -152,10 +147,29 @@
   </div>
 
   <div class="lower">
-    {% if brand and brand.payment_terms %}
+    {#- Payment Terms box (2026-12-02, Pankaj): the Billing Entity's Payment Terms and
+        Bank Details (Company Setting) and the Notes entered at sale submission. -#}
+    {%- set _bank = (brand.bank if brand and brand.bank else {}) -%}
+    {%- set _notes = [] -%}
+    {%- for it in lines['items'] %}{% if it.sale.notes and it.sale.notes.strip() and it.sale.notes.strip() not in _notes %}{% set _ = _notes.append(it.sale.notes.strip()) %}{% endif %}{% endfor -%}
+    {% if (brand and brand.payment_terms) or _bank or _notes %}
     <div class="dark">
       <h5>Payment Terms</h5>
-      <div class="terms">{{ brand.payment_terms }}</div>
+      {% if brand and brand.payment_terms %}<div class="terms">{{ brand.payment_terms }}</div>{% endif %}
+      {% if _bank %}
+      <h6>Bank Details</h6>
+      <dl class="bank">
+        {% if _bank.bank_name %}<dt>Bank Name</dt><dd>{{ _bank.bank_name }}</dd>{% endif %}
+        {% if _bank.account_holder %}<dt>Account Holder</dt><dd>{{ _bank.account_holder }}</dd>{% endif %}
+        {% if _bank.account_number %}<dt>Account No.</dt><dd>{{ _bank.account_number }}</dd>{% endif %}
+        {% if _bank.account_type %}<dt>Account Type</dt><dd>{{ _bank.account_type }}</dd>{% endif %}
+        {% if _bank.ifsc %}<dt>IFSC Code</dt><dd>{{ _bank.ifsc }}</dd>{% endif %}
+      </dl>
+      {% endif %}
+      {% if _notes %}
+      <h6>Notes</h6>
+      <div class="terms">{{ _notes | join('\n') }}</div>
+      {% endif %}
     </div>
     {% else %}
     <div class="dark dark-empty"><h5>Payment Terms</h5></div>

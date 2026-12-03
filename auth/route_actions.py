@@ -6,6 +6,7 @@ route scan attributed to the slowapi decorator wrapper."""
 
 ROUTE_ACTIONS = {
     # ===== routers/api_v1/devices.py =====
+    ('GET', '/invoices/api/by-number'): None,  # invoice_by_number: top bar search lookup (read-only; Sales roles only)
     ('PATCH', '/api/v1/devices/{barcode}/stage'): None,  # move_device_stage: external REST API v1 (API-key auth), not a UI module
     # ===== routers/api_v1/iqc.py =====
     ('POST', '/api/v1/iqc/register'): None,  # register_device: external REST API v1 (API-key auth)
@@ -444,6 +445,8 @@ ROUTE_ACTIONS = {
     # ===== routers/physical_audits.py =====
     ('GET', '/audits/records/{record_id}/download'): ('physical_audits', 'export'),  # download_record: audit attachment
     ('GET', '/audits/export/workbook'): ('physical_audits', 'export'),  # export_workbook
+    ('GET', '/audits/matrix/export'): ('physical_audits', 'export'),  # floor_matrix_export: TRC + Showroom floor audit report (2026-12-03)
+    ('POST', '/audits/scan-done'): ('physical_audits', 'add'),  # scan_done: saves the day's floor matrix as a report (2026-12-03)
     ('POST', '/audits/submit'): ('physical_audits', 'add'),  # submit_audit
     ('POST', '/audits/no-tags'): ('physical_audits', 'add'),  # record_no_tags
     ('POST', '/audits/upload'): ('physical_audits', 'add'),  # upload_tags: records audit rows like Validate — no separate Upload tick (2026-12-01)
@@ -507,6 +510,7 @@ ROUTE_ACTIONS = {
     ('GET', '/crm/contacts/calls/bulk-upload-template'): ('crm_contacts', 'export'),  # account_calls_bulk_upload_template
     ('POST', '/crm/contacts/upload'): ('crm_contacts', 'upload'),  # upload_contacts_csv
     ('POST', '/crm/contacts/upload-locations'): ('crm_contacts', 'upload'),  # upload_locations_csv: Locations + Location Contacts for existing Accounts (2026-11-11)
+    ('POST', '/crm/contacts/upload-teams'): ('crm_contacts', 'upload'),  # upload_teams: Locations + persons (role / name / phone / email) for existing Accounts by GST (2026-12-02)
     ('POST', '/crm/contacts/locations-bulk'): ('crm_contacts', 'edit'),  # add_locations_bulk: Accounts List Location Mapping → Use Form (2026-11-11)
     ('POST', '/crm/contacts/upload-gsts'): None,  # upload_gsts: read-only GST lookup that ticks rows on the Accounts List (2026-11-11)
     ('POST', '/crm/contacts/team-mapping'): ('crm_contacts', 'edit'),  # save_team_mapping

@@ -475,7 +475,7 @@ $(document).ready(function(){
       var failedFqcFilter = $('<div class="form-check form-check-inline me-2">' +
         '<input class="form-check-input" type="checkbox" id="trcFailedFqcFilter">' +
         '<label class="form-check-label small" for="trcFailedFqcFilter">Failed from Final QC</label></div>');
-      $(this.api().table().container()).find('.dataTables_filter').prepend(failedFqcFilter);
+      gtWhere(this.api(), '.dataTables_filter').prepend(failedFqcFilter);
       $('#trcFailedFqcFilter').on('change', function() { trcDt.draw(); });
 
       // Bulk Assign lives in the card header now (2026-11-09).
@@ -497,7 +497,7 @@ $(document).ready(function(){
     // typing a tag number and hitting Enter auto-ticks that row (and, for a
     // comma-separated list, every matching row on the current page) — the
     // "search button will work search+autoselect" requirement.
-    scan: { inputId: 'trcScanInput', selection: trcSelected, checkboxSelector: '.trcRowCheck', onChange: updateTrcBulkAssignButtonState, placeholder: 'Scan or search Tag Number…' },
+    scan: { inputId: 'trcScanInput', selection: trcSelected, checkboxSelector: '.trcRowCheck', onChange: updateTrcBulkAssignButtonState, placeholder: 'Scan/Type here' },
   });
   document.querySelector('[data-bs-target="#tagAllocTab"]').addEventListener('shown.bs.tab', function(){
     if (trcDt) trcDt.columns.adjust();
@@ -777,8 +777,8 @@ $(asIsTrcDt.table().container()).on('change', '.asIsChk', asIsUpdateSel);
 // (scanned or pasted) match those exact tags. Either way the rows the search
 // finds are auto-selected (across all pages); clearing the box clears it.
 (function () {
-  var box = $(asIsTrcDt.table().container()).find('input[type="search"]').first();
-  box.attr('placeholder', 'Search or scan tags (comma separated)…').off();
+  var box = gtWhere(asIsTrcDt, 'input[type="search"]').first();
+  box.attr({placeholder: 'Scan/Type here', title: 'Search or scan tags (comma separated)…'}).off();
   var timer = null;
   box.on('input', function () {
     clearTimeout(timer);

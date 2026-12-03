@@ -1,7 +1,7 @@
-company_name,email,location_address,location_city,location_state,location_email,contact_type,source_type,buyer_type,gstin
-Acme Computers,raj@acme.com,12 Nehru Place,Delhi,Delhi,branch1@acme.com,buyer,dealer,dealer,07AABCA1234B1ZP
-Acme Computers,,45 MG Road,Gurgaon,Haryana,branch2@acme.com,,,,07AABCA1234B1ZP
-TechBazaar Pvt Ltd,sanjay@techbazaar.com,12 Textile Market,Mumbai,Maharashtra,,supplier,trader,,
-Infosys Asset Recovery,assets@infosys.com,Hinjewadi Phase 2,Pune,Maharashtra,,both,corporate,,27AAACI1681G1ZK
-Global IT Solutions,priya@globalit.in,MG Road,Bangalore,Karnataka,,buyer,,online_seller,
-Eastern Tech Hub,,Salt Lake Sector 5,Kolkata,West Bengal,,supplier,refurb_vendor,,
+company_name,email,location_address,location_city,location_state,location_email,person_name,person_phone,person_email,contact_type,gstin
+Acme Computers,raj@acme.com,12 Nehru Place,Delhi,Delhi,branch1@acme.com,Raj Mehta,9811000001,raj@acme.com,buyer,07AABCA1234B1ZP
+Acme Computers,,45 MG Road,Gurgaon,Haryana,branch2@acme.com,Amit Kumar,9811000002,,,07AABCA1234B1ZP
+TechBazaar Pvt Ltd,sanjay@techbazaar.com,12 Textile Market,Mumbai,Maharashtra,,Sanjay Shah,9820000003,sanjay@techbazaar.com,supplier,
+Infosys Asset Recovery,assets@infosys.com,Hinjewadi Phase 2,Pune,Maharashtra,,Neha Rao,9890000004,assets@infosys.com,both,27AAACI1681G1ZK
+Global IT Solutions,priya@globalit.in,MG Road,Bangalore,Karnataka,,Priya Nair,9845000005,priya@globalit.in,buyer,
+Eastern Tech Hub,,Salt Lake Sector 5,Kolkata,West Bengal,,Arup Das,9830000006,,supplier,

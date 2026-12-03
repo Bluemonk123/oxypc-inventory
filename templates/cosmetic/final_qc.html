@@ -53,14 +53,14 @@
 
   <!-- 1/4: vertical clickable card list -->
   <div class="col-lg-3">
-    <div class="list-group" id="fqcCardList" style="max-height: 75vh; overflow-y:auto;">
+    <div class="list-group fqc-fit" id="fqcCardList" style="max-height: 75vh; overflow-y:auto;">
       {% for device, lot_number in devices %}
       <a href="#" class="list-group-item list-group-item-action fqc-card {% if loop.first %}active{% endif %}"
          data-target="dev-{{ device.id }}" data-barcode="{{ device.barcode }}">
         <div class="font-monospace fw-semibold fqc-tag">{{ device.barcode }}{{ flag_badge(device) }}{{ parts_badge(parts_badges, device.id) }}</div>
-        {# Tag / Serial Number / Model on separate lines (2026-10-26). #}
-        <div class="small {% if loop.first %}text-white-50{% else %}text-muted{% endif %}" title="Serial Number">Serial - {{ device.serial_no or '—' }}</div>
-        <div class="small {% if loop.first %}text-white-50{% else %}text-muted{% endif %}" title="Model">Model - {{ device.model or '—' }}</div>
+        {# Tag, then S/N | M/N on one line (2026-12-04; was separate lines 2026-10-26). #}
+        {# S/N and M/N on one line (2026-12-04, Pankaj) #}
+        <div class="small text-truncate {% if loop.first %}text-white-50{% else %}text-muted{% endif %}" title="Serial Number: {{ device.serial_no or '—' }} · Model: {{ device.model or '—' }}">S/N - {{ device.serial_no or '—' }} <span class="mx-1">|</span> M/N - {{ device.model or '—' }}</div>
       </a>
       {% endfor %}
     </div>
@@ -76,7 +76,7 @@
          left; L1/L2 Engineer and the Stress/QC Report pill on the right. Lot
          number removed. The pill uses the topbar CONNECTED badge's look. #}
       <div class="d-flex align-items-center flex-wrap gap-2 px-3 py-2 mb-2 rounded border" style="background:#e7f1ff;border-color:#b6d4fe !important;">
-        <a href="/devices/{{ device.barcode }}" class="font-monospace fw-semibold text-decoration-none">{{ device.barcode }}</a>{{ spec_edit_btn(device, can(current_user, 'cosmetic_finalqc', 'edit')) }}
+        <a href="/devices/{{ device.barcode }}" class="font-monospace fw-semibold text-decoration-none">{{ device.barcode }}</a>
         {{ flag_badge(device) }}{{ parts_badge(parts_badges, device.id) }}
         <span class="small">Grade:
           {% if device.grade %}<span class="badge bg-info text-dark">{{ device.grade.value }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
@@ -101,6 +101,8 @@
         <span class="fqc-report-pill" data-state="none" title="No stress test report saved for this tag yet">
           <i class="bi bi-file-earmark-x"></i>No Stress/QC Report</span>
         {% endif %}
+        {# Edit (outline button, 2026-12-04, Pankaj) before Pick This #}
+        {{ spec_edit_btn(device, can(current_user, 'cosmetic_finalqc', 'edit'), as_button=True) }}
         {# Pick This after the Stress/QC Report button, primary (2026-10-28) #}
         {% if can(current_user, 'cosmetic_finalqc', 'edit') and not fmine %}
         <button type="button" class="btn btn-sm btn-primary py-0 text-nowrap fqc-pick-btn" data-barcode="{{ device.barcode }}"
@@ -113,7 +115,7 @@
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#rh-{{ loop.index }}" type="button">Repair History &amp; Parts</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#fq-{{ loop.index }}" type="button">Final QC</button></li>
       </ul>
-      <div class="tab-content border border-top-0 rounded-bottom p-3 bg-white" style="max-height:65vh; overflow-y:auto;">
+      <div class="tab-content border border-top-0 rounded-bottom p-3 bg-white fqc-fit" style="max-height:65vh; overflow-y:auto;">
 
         <!-- Tab 0: Full IQC (hardware + cosmetics) -->
         <div class="tab-pane fade show active" id="fiqc-{{ loop.index }}">
@@ -268,6 +270,10 @@
 <div class="card border-0 shadow-sm"><div class="card-body text-center text-muted py-5">No devices awaiting Final QC.</div></div>
 {% endif %}
 
+{# Devices Passed / Devices Failed (2026-12-03, Pankaj): no Pass / Fail Hold
+   stage any more — a Pass / Fail moves the tag straight on — so these tabs
+   show only while a tag is still left in a hold stage from before. #}
+<div id="fqcHoldTabs"{% if not passed_devices and not failed_devices %} class="d-none"{% endif %}>
 <ul class="nav nav-tabs mt-4" id="fqcResultTabs">
   <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#fqcPassedTab">Devices Passed</a></li>
   <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#fqcFailedTab">Devices Failed</a></li>
@@ -363,6 +369,7 @@
     </table>
   </div>
 </div>
+</div>{# /fqcHoldTabs #}
 
 <script>
 // 1/4 card list -> switches which device's 3/4 detail pane is shown.
@@ -500,8 +507,33 @@
 {# Search Tags modal is included once by base.html (2026-11-08). #}
 {% endblock %}
 {% block scripts %}
+<script>
+// Tag list and tag details fill the screen down to its bottom edge (2026-12-04, Pankaj).
+(function () {
+  function fit() {
+    document.querySelectorAll('.fqc-fit').forEach(function (el) {
+      if (!el.offsetParent) return;
+      var r = el.getBoundingClientRect(), scale = el.offsetHeight ? r.height / el.offsetHeight : 1;
+      var room = (window.innerHeight - r.top - 40) / (scale || 1);
+      el.style.maxHeight = Math.max(240, Math.floor(room)) + 'px';
+    });
+  }
+  window.addEventListener('resize', fit);
+  document.addEventListener('DOMContentLoaded', function () { fit(); setTimeout(fit, 300); });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.fqc-card, [data-bs-toggle="tab"]')) setTimeout(fit, 50); });
+})();
+</script>
 <script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 <script>
+// Complete / Fail on a tag that isn't yours yet (the tag bar still shows Pick
+// This): stop and say "Pick This first" (2026-12-04, Pankaj).
+document.addEventListener('submit', function (e) {
+  if (!e.target.classList || !e.target.classList.contains('fqc-decision-form')) return;
+  var pane = e.target.closest('.fqc-detail-pane');
+  if (!pane || !pane.querySelector('.fqc-pick-btn')) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  if (window.oxPickFirst) window.oxPickFirst();
+}, true);
 // Pick This (2026-10-27): take this tag's Final QC WorkID.
 document.addEventListener('click', async function (e) {
   var btn = e.target.closest && e.target.closest('.fqc-pick-btn');

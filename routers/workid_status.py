@@ -480,7 +480,10 @@ _QC_GROUP_FROM = {"stress": "qc_check", "final_qc": "final_qc"}
 
 def _qc_verdict(group, to_stage) -> str:
     """Stress: back to L1/L2 or L3/L4 = Fail, anything else (Cosmetic) = Pass.
-    Final QC: to Pass Hold / Ready to Sale = Pass, anything else = Fail."""
+    Final QC: to Pass Hold / Ready to Sale = Pass, anything else = Fail.
+    Since 2026-12-03 there is no Pass / Fail Hold: a Pass moves Final QC ->
+    Ready to Sale and a Fail moves straight to its routed stage, so the same
+    rule counts old and new verdicts alike (Pass Hold kept for old rows)."""
     to = getattr(to_stage, "value", to_stage) or ""
     if group == "stress":
         return "fail" if to in _STRESS_FAIL_TO else "pass"

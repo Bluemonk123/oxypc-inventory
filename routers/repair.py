@@ -645,9 +645,25 @@ async def _queue_complete(request, device_id, stress_engineer_username, db, curr
     (status -> 'cancelled', no cost — nothing was ever handed over).
     l1l2-complete-precheck (above) is what the Mark Complete button calls
     first to warn about exactly this set before it happens."""
-    device = (await db.execute(select(Device).where(Device.id == device_id))).scalar_one_or_none()
+    # Row lock + stage check (2026-12-02, Pankaj): a double-click / resubmit of
+    # Mark Complete used to run this again for a tag already at Stress Test —
+    # each run added another "moved to Stress Test" move and another pending
+    # STRS- WorkID (6 and 9 of them on two tags), which then showed up on Data
+    # Fixes as Stress WorkIDs left open. The lock makes a second request wait
+    # for the first; it then sees the tag has moved and stops here.
+    device = (await db.execute(select(Device).where(Device.id == device_id)
+                               .with_for_update())).scalar_one_or_none()
     if not device:
         raise HTTPException(404, "Device not found")
+    _ok_stages = {DeviceStage.l1, DeviceStage.l2} if queue == "l1" else {QUEUES[queue]["stage"]}
+    if device.current_stage not in _ok_stages:
+        from urllib.parse import quote
+        from models.device import STAGE_LABELS
+        _now_at = STAGE_LABELS.get(device.current_stage, getattr(device.current_stage, "value", device.current_stage))
+        return RedirectResponse(
+            url=QUEUES[queue]["url"] + "?error=" + quote(
+                f"{device.barcode} is already at {_now_at} — nothing to complete"),
+            status_code=302)
     # Open PNA parts block Mark Complete (2026-10-17): the L1/L2 button is
     # shown disabled for such tags; this is the same rule server-side so a
     # stale page or a direct POST can't move a tag that still waits on a part.

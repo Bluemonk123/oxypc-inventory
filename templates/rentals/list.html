@@ -8,14 +8,20 @@
 {% set can_delete = has_perm(current_user.role.value, 'rentals', 'edit') %}
 {# Hover-card line: "Label: value<br>" (Bootstrap's tooltip sanitizer cleans the HTML). #}
 {% macro tip_line(label, value) %}{% if value %}<b>{{ label }}:</b> {{ value }}<br>{% endif %}{% endmacro %}
+{# Rentals / Returnables as the two main tabs above the card; Active / Complete /
+   Cancelled / Payment Due as pill tabs in the card header (2026-12-04, Pankaj). #}
+<ul class="nav nav-tabs mb-0" id="rentalKindTabs">
+  <li class="nav-item"><a class="nav-link {{ 'active' if kind == 'rental' else '' }}" href="/rentals"><i class="bi bi-calendar2-range me-1"></i>Rentals <span class="badge rounded-pill bg-secondary ms-1">{{ kind_counts.rental }}</span></a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if kind == 'returnable' else '' }}" href="/rentals?kind=returnable"><i class="bi bi-arrow-left-right me-1"></i>Returnables <span class="badge rounded-pill bg-secondary ms-1">{{ kind_counts.returnable }}</span></a></li>
+</ul>
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">
     <div class="d-flex align-items-center gap-3 flex-wrap">
-      <span class="fw-semibold"><i class="bi bi-calendar2-range me-2"></i>Short Term Out Records</span>
-      {# Rentals / Returnables pills (2026-11-28, Pankaj). #}
-      <ul class="nav nav-pills small">
-        <li class="nav-item"><a class="nav-link py-1 px-3 {{ 'active' if kind == 'rental' else '' }}" href="/rentals">Rentals <span class="badge bg-secondary ms-1">{{ kind_counts.rental }}</span></a></li>
-        <li class="nav-item"><a class="nav-link py-1 px-3 {{ 'active' if kind == 'returnable' else '' }}" href="/rentals?kind=returnable">Returnables <span class="badge bg-secondary ms-1">{{ kind_counts.returnable }}</span></a></li>
+      <span class="fw-semibold"><i class="bi {{ 'bi-arrow-left-right' if kind == 'returnable' else 'bi-calendar2-range' }} me-2"></i>{{ 'Returnables' if kind == 'returnable' else 'Rentals' }}</span>
+      <ul class="nav pill-tabs" role="tablist">
+        {% for key, label, _st in tabs %}
+        <li class="nav-item"><a class="nav-link {{ 'active' if tab == key else '' }}" href="/rentals?tab={{ key }}{{ '&kind=returnable' if kind == 'returnable' else '' }}">{{ label }} - {{ tab_counts[key] }}</a></li>
+        {% endfor %}
       </ul>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end">
@@ -27,16 +33,6 @@
     </div>
   </div>
   <div class="card-body">
-    {# Tabs (2026-10-24): Active / Complete / Cancelled / Payment Due. #}
-    <ul class="nav nav-tabs main-tabs mb-3">
-      {% for key, label, _st in tabs %}
-      <li class="nav-item">
-        <a class="nav-link {{ 'active' if tab == key else '' }}" href="/rentals?tab={{ key }}{{ '&kind=returnable' if kind == 'returnable' else '' }}">
-          {{ label }} <span class="badge {{ 'bg-warning text-dark' if key in ('payment_due', 'due') and tab_counts[key] else 'bg-secondary' }} ms-1">{{ tab_counts[key] }}</span>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
     <div>
       <table id="rentalTable" class="table table-hover mb-0 small align-middle">
         <thead class="table-dark">

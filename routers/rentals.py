@@ -720,18 +720,24 @@ async def _open_rental_of_tag(db, barcode: str):
     bc = (barcode or "").strip()
     if not bc:
         return None, None, "Enter a Tag Number."
-    device = (await db.execute(select(Device).where(func.upper(Device.barcode) == bc.upper()))).scalars().first()
-    if not device:
+    # Every tag spelled this way (2026-12-03): the same Tag Number can exist
+    # twice with a different letter case (e.g. ...L0904 and ...l0904); the
+    # one on the open rental is the one to return, whichever comes first.
+    devices = (await db.execute(select(Device).where(func.upper(Device.barcode) == bc.upper())
+                                .order_by(Device.barcode == bc, Device.created_at))).scalars().all()
+    if not devices:
         return None, None, f"{bc}: tag not found."
     rows = (await db.execute(
-        select(RentalRecord).join(RentalItem, RentalItem.rental_id == RentalRecord.id)
-        .where(RentalItem.device_id == device.id, RentalRecord.status.in_(OPEN_STATUSES))
+        select(RentalRecord, RentalItem.device_id).join(RentalItem, RentalItem.rental_id == RentalRecord.id)
+        .where(RentalItem.device_id.in_([d.id for d in devices]), RentalRecord.status.in_(OPEN_STATUSES))
         .order_by(RentalRecord.created_at.desc())
-    )).scalars().all()
-    returned = await _returned_device_ids(db, [x.id for x in rows])
-    for r in rows:
-        if device.id not in returned.get(r.id, set()):
-            return device, r, None
+    )).all()
+    returned = await _returned_device_ids(db, list({r.id for r, _d in rows}))
+    by_id = {d.id: d for d in devices}
+    for r, did in rows:
+        if did not in returned.get(r.id, set()):
+            return by_id[did], r, None
+    device = devices[-1]
     return device, None, f"{device.barcode}: not out on an open rental (or already returned)."
 
 

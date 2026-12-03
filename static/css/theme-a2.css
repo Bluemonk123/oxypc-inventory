@@ -67,7 +67,8 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 #sidebar .nav-section { display: flex !important; align-items: center; gap: 10px; margin: 0 !important;
   padding: 17px .9rem 19px .75rem !important; line-height: 1 !important; font-weight: 600 !important; letter-spacing: .06em; }
 #sidebar .nav-section::before { content: none !important; display: none !important; border: 0 !important; }
-#sidebar .nav-section::after { content: ""; flex: 1 1 auto; height: 6px; border-radius: 1px; background: rgba(255,255,255,.12); }
+#sidebar .nav-section::after { content: ""; flex: 1 1 auto; height: 0.74em; border-radius: 1px;   /* same height as the capital letters of the section name (2026-12-02) */ background: currentColor; opacity: .4; }
+/* bar = section name colour at 40%, light + dark (2026-12-03) */
 /* menu item icons hidden for now (2026-12-02, Pankaj) — the expand / collapse chevrons stay */
 #sidebar .nav-link > i.bi:not(.bi-chevron-down):not(.bi-chevron-up):not(.bi-chevron-right):not(.transition-icon) { display: none !important; }
 /* selected item: a small triangle on its right end, pointing at the page */
@@ -234,7 +235,8 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) #sidebar .nav-link.active .bi { color: #fff !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-section,
 :root:not([data-bs-theme=dark]) #sidebar .nav-section * { color: var(--a2-active, #0f7a37) !important; }
-:root:not([data-bs-theme=dark]) #sidebar .nav-section::after { background: #cfe5d6; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-section::after { background: currentColor; }
+/* same colour as the section name (2026-12-03) */
 /* card header inside tab content = same sky blue as the main cards (A2: the tab strip is white now,
    so the old light-grey tab header looked out of place) */
 :root:not([data-bs-theme=dark]) .tab-pane .card:not(.card-plain) > .card-header:is(:not([class*="bg-"]), .bg-transparent, .bg-white, .bg-light) { background: var(--oxy-sky, #d9ebf6) !important; }

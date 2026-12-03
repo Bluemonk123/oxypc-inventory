@@ -344,7 +344,7 @@ var GT_ALL = { paging: false, order: [] };
 function gtToolbarToCard(sel) {
   var $w = $(sel).closest('.dataTables_wrapper'), $card = $w.closest('.cat-card');
   var $hdr = $card.children('.card-header'), $f = $w.find('.dataTables_filter');
-  $f.find('input').attr('placeholder', 'Search…');
+  $f.find('input').attr({placeholder: 'Scan/Type here', title: 'Search…'});
   $f.insertAfter($hdr.children().first());
   $w.children('.gtable-top').remove();
 }

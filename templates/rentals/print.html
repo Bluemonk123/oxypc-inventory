@@ -17,21 +17,19 @@
   body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
   .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
   .head { display:flex; }
-  .head .left { flex:1; padding:36px 26px 22px 48px; }
-  .band { flex:0 0 110px; background:#2f3138; position:relative; min-height:250px; }
-  .band span { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-90deg); color:#fff; font-size:22px;
-               font-weight:800; letter-spacing:3px; white-space:nowrap; }
+  .head .left { flex:1; padding:36px 48px 22px 48px; }
   .inner { padding:0 48px; }
   .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
   .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
   .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
-  .row3 { margin-top:22px; display:flex; gap:18px; }
+  .row3 { margin-top:22px; display:flex; gap:32px; }
   .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
-  .row3 h4 { margin:0; font-size:16px; color:#4a4e57; }
-  .row3 .rule { width:60px; height:3px; background:#2f3138; margin:2px 0 8px; }
-  .row3 .who { font-size:15px; font-weight:700; margin-bottom:6px; }
-  .row3 .muted { color:#6b7280; line-height:1.55; }
-  .kv { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; }
+  .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .row3 h4 { margin:0; font-size:9px; color:#4a4e57; text-transform:uppercase; letter-spacing:.5px; }
+  .row3 .rule { width:100%; height:1px; background:#d1d5db; margin:2px 0 8px; }
+  .row3 .who { font-size:9.5px; font-weight:700; margin-bottom:6px; }
+  .row3 .muted { color:#6b7280; line-height:1.55;  font-size:8.5px; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0;  font-size:8.5px; }
   .kv dt { color:#6b7280; } .kv dd { margin:0; font-weight:600; }
   .pill { display:inline-block; background:#eef0f3; border-radius:4px; padding:1px 8px; font-size:11px; font-weight:700; text-transform:uppercase; }
   table.items { width:100%; border-collapse:collapse; border:1px solid #c9cdd3; }
@@ -73,17 +71,11 @@
 </head>
 <body>
 <div class="page">
+  {% from "_doc_deco.html" import doc_deco %}{{ doc_deco() }}
   <div class="head">
     <div class="left">
-      <div class="brand">
-        {% if brand and brand.logo_url %}<img src="{{ brand.logo_url }}" alt="{{ ent.name }}">{% endif %}
-        <div class="name">{{ ent.name or 'OxyPC Computers' }}</div>
-        <div class="meta">
-          {% if ent.address %}{{ ent.address }}<br>{% endif %}
-          {% if ent.gstin %}GSTIN: <b>{{ ent.gstin }}</b>{% endif %}{% if ent.state %}{% if ent.gstin %} · {% endif %}{{ ent.state }}{% endif %}
-          {% if ent.phone or ent.email %}<br>{{ [ent.phone, ent.email] | select | join(' · ') }}{% endif %}
-        </div>
-      </div>
+      {% from "_doc_head.html" import doc_head %}
+      {{ doc_head(ent, brand, r.rental_number, doc_title) }}
       <div class="row3">
         <div>
           <h4>{{ 'Ship To:' if challan else 'Billing To:' }}</h4>
@@ -113,6 +105,10 @@
             <dt>Type</dt><dd>{{ bill_types.get(r.bill_type, r.bill_type) }}</dd>
           </dl>
         </div>
+        {% from "_doc_head.html" import transport_section %}
+        {{ transport_section(r.transport_mode if r.transport_mode is defined else '', r.po_number if r.po_number is defined else '',
+                             r.transport_via if r.transport_via is defined else '', r.dispatch_date if r.dispatch_date is defined else '',
+                             r.vehicle_number if r.vehicle_number is defined else '') }}
         <div>
           <h4>{{ 'Challan Details:' if challan else kind ~ ' Details:' }}</h4>
           <div class="rule"></div>
@@ -124,9 +120,9 @@
             <dt>Status</dt><dd><span class="pill">{{ statuses.get(r.status, r.status) }}</span></dd>
           </dl>
         </div>
+
       </div>
     </div>
-    <div class="band"><span>{{ doc_title }}</span></div>
   </div>
 
   <div class="inner">
@@ -197,6 +193,7 @@
 
 {#- Page 2 (2026-12-01): every tag on this record. -#}
 <div class="page">
+  {% from "_doc_deco.html" import doc_deco %}{{ doc_deco() }}
   <div class="annex-head">
     <div>
       <h2>Added Item Tags - Annexure A</h2>

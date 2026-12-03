@@ -5,11 +5,11 @@
 // oxtShort(24000000, true) -> "₹2.400 Cr". Below a lakh: plain grouping
 // (en-US for counts, en-IN for rupees). Use for numbers page JS writes into
 // .oxt-* tiles; set el.title = full figure if wanted.
-window.oxtShort = function (n, rupee) {
+window.oxtShort = function (n, rupee, dec) {
   n = Number(n) || 0;
   var a = Math.abs(n), sign = n < 0 ? '-' : '', cur = rupee ? '\u20B9' : '';
   if (a < 1e5) return sign + cur + Math.round(a).toLocaleString(rupee ? 'en-IN' : 'en-US');
-  var big = a >= 1e7, v = (a / (big ? 1e7 : 1e5)).toFixed(3);   // always 3 decimals (2026-11-08)
+  var big = a >= 1e7, v = (a / (big ? 1e7 : 1e5)).toFixed(dec == null ? (rupee ? 2 : 3) : dec);   // rupees 2 decimals (2026-12-04)   // 3 decimals (2026-11-08); dec for Spare Parts Value (2)
   return sign + cur + v + (big ? ' Cr' : ' Lk');
 };
 
@@ -81,3 +81,21 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 });
+
+// "Pick This first" pop-up (2026-12-04, Pankaj): Stress Test and Final QC
+// stop Fail / Complete on a tag the user hasn't assigned to themselves yet.
+window.oxPickFirst = function () {
+  var m = document.getElementById('oxPickFirstModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal fade'; m.id = 'oxPickFirstModal'; m.tabIndex = -1;
+    m.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
+      '<div class="modal-header py-2"><h6 class="modal-title"><i class="bi bi-hand-index-thumb text-primary me-2"></i>Pick This tag first</h6>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body">You haven’t assigned this tag to yourself. First click <strong>Pick This</strong>, then go ahead.</div>' +
+      '<div class="modal-footer py-2"><button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">OK</button></div>' +
+      '</div></div>';
+    document.body.appendChild(m);
+  }
+  if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(m).show(); else alert('First click Pick This, then go ahead.');
+};

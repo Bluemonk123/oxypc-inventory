@@ -3,7 +3,8 @@
 {% block page_title %}Bulk Upload Accounts{% endblock %}
 {% block content %}
 {# Bulk Upload Accounts (2026-11-11, Pankaj): routers/crm_contacts.py, services/account_locations.py.
-   Location Contact columns moved to Upload Locations. #}
+   2026-12-02: person_name / person_phone / person_email add a person (Role: Others)
+   to the row's Location; source_type / buyer_type removed. #}
 <div class="row justify-content-center">
   <div class="col-lg-8">
     {% if error %}
@@ -15,9 +16,10 @@
     <div class="card border-0 shadow-sm mb-3">
       <div class="card-header bg-transparent fw-semibold"><i class="bi bi-clipboard-check me-2"></i>Import Result</div>
       <div class="card-body">
-        <div class="row row-cols-2 row-cols-md-4 g-3 mb-3 text-center">
+        <div class="row row-cols-2 row-cols-md-5 g-3 mb-3 text-center">
           <div class="col"><div class="fs-3 fw-bold text-success">{{ result.created }}</div><div class="small text-muted">Accounts Created</div></div>
           <div class="col"><div class="fs-3 fw-bold text-info">{{ result.locations_created }}</div><div class="small text-muted">Locations Added</div></div>
+          <div class="col"><div class="fs-3 fw-bold text-primary">{{ result.contacts_created }}</div><div class="small text-muted">Persons Added</div></div>
           <div class="col"><div class="fs-3 fw-bold text-warning">{{ result.skipped }}</div><div class="small text-muted">Skipped (no new data)</div></div>
           <div class="col"><div class="fs-3 fw-bold text-danger">{{ result.errors | length }}</div><div class="small text-muted">Errors</div></div>
         </div>
@@ -48,13 +50,13 @@
           </div>
           <div class="table-responsive border rounded" style="max-height:150px;overflow-y:auto">
             <table class="table table-sm table-bordered mb-0" style="font-size:.7rem;white-space:nowrap">
-              <thead class="table-dark"><tr><th>company_name *</th><th>email</th><th class="text-info">location_address</th><th class="text-info">location_city</th><th class="text-info">location_state</th><th class="text-info">location_email</th><th>contact_type</th><th>source_type</th><th>buyer_type</th><th>gstin</th></tr></thead>
-              <tbody><tr><td>Acme Computers</td><td>raj@acme.com</td><td>12 Nehru Place</td><td>Delhi</td><td>Delhi</td><td>branch1@acme.com</td><td>buyer</td><td>dealer</td><td>dealer</td><td>07AABCA1234B1ZP</td></tr><tr><td>Acme Computers</td><td></td><td>45 MG Road</td><td>Gurgaon</td><td>Haryana</td><td>branch2@acme.com</td><td></td><td></td><td></td><td>07AABCA1234B1ZP</td></tr><tr><td>TechBazaar Pvt Ltd</td><td>sanjay@techbazaar.com</td><td>12 Textile Market</td><td>Mumbai</td><td>Maharashtra</td><td></td><td>supplier</td><td>trader</td><td></td><td></td></tr></tbody>
+              <thead class="table-dark"><tr><th>company_name *</th><th>email</th><th class="text-info">location_address</th><th class="text-info">location_city</th><th class="text-info">location_state</th><th class="text-info">location_email</th><th class="text-success">person_name</th><th class="text-success">person_phone</th><th class="text-success">person_email</th><th>contact_type</th><th>gstin</th></tr></thead>
+              <tbody><tr><td>Acme Computers</td><td>raj@acme.com</td><td>12 Nehru Place</td><td>Delhi</td><td>Delhi</td><td>branch1@acme.com</td><td>Raj Mehta</td><td>9811000001</td><td>raj@acme.com</td><td>buyer</td><td>07AABCA1234B1ZP</td></tr><tr><td>Acme Computers</td><td></td><td>45 MG Road</td><td>Gurgaon</td><td>Haryana</td><td>branch2@acme.com</td><td>Amit Kumar</td><td>9811000002</td><td></td><td></td><td>07AABCA1234B1ZP</td></tr><tr><td>TechBazaar Pvt Ltd</td><td>sanjay@techbazaar.com</td><td>12 Textile Market</td><td>Mumbai</td><td>Maharashtra</td><td></td><td>Sanjay Shah</td><td>9820000003</td><td>sanjay@techbazaar.com</td><td>supplier</td><td></td></tr></tbody>
             </table>
           </div>
           <div class="form-text mt-1">Accounts are matched (never duplicated) by <code>gstin</code> first, then <code>company_name</code>.
             Rows 1–2 are the <strong>same Account</strong> with two <span class="text-info">Locations</span>.
-            Location Contacts (role, name, phone, email) are added with <a href="/crm/contacts/upload-locations">Upload Locations</a>.</div>
+            <span class="text-success">person_name / person_phone / person_email</span> add a person to that row's Location with Role <strong>Others</strong>.</div>
         </div>
         <hr class="my-3">
         <div class="fw-semibold small mb-2"><i class="bi bi-2-circle-fill text-primary me-1"></i>Upload your filled file</div>
@@ -74,7 +76,7 @@
       <div class="card-body p-0">
         <table class="table table-sm mb-0 small">
           <thead class="table-light"><tr><th>Column</th><th>Required</th><th>Valid Values</th></tr></thead>
-          <tbody><tr><td>company_name</td><td><span class="badge bg-danger">Yes</span></td><td>Any text</td></tr><tr><td>email</td><td>No</td><td>Account's own email</td></tr><tr class="table-info bg-opacity-25"><td>location_address</td><td>No</td><td>Adds / reuses a Location under the Account</td></tr><tr class="table-info bg-opacity-25"><td>location_city</td><td>No</td><td>Also becomes a new Account's city</td></tr><tr class="table-info bg-opacity-25"><td>location_state</td><td>No</td><td>Also becomes a new Account's state</td></tr><tr class="table-info bg-opacity-25"><td>location_email</td><td>No</td><td>Email for that Location</td></tr><tr><td>contact_type</td><td>No</td><td><code>buyer</code>, <code>supplier</code>, <code>both</code> (default: buyer)</td></tr><tr><td>source_type</td><td>No</td><td>recycler, refurb_vendor, end_customer, trader, individual, online_platform</td></tr><tr><td>buyer_type</td><td>No</td><td>corp_buyer, dealer, online_seller, exporter, retail, government</td></tr><tr><td>gstin</td><td>No</td><td>15-char GST number — unique: a GST already on an Account reuses that Account, never a duplicate</td></tr><tr><td>status</td><td>No</td><td><code>active</code>, <code>inactive</code>, <code>blacklisted</code> (default: active)</td></tr></tbody>
+          <tbody><tr><td>company_name</td><td><span class="badge bg-danger">Yes</span></td><td>Any text</td></tr><tr><td>email</td><td>No</td><td>Account's own email — also used as the person's email when person_email is blank</td></tr><tr class="table-info bg-opacity-25"><td>location_address</td><td>No</td><td>Adds / reuses a Location under the Account</td></tr><tr class="table-info bg-opacity-25"><td>location_city</td><td>No</td><td>Also becomes a new Account's city</td></tr><tr class="table-info bg-opacity-25"><td>location_state</td><td>No</td><td>Also becomes a new Account's state</td></tr><tr class="table-info bg-opacity-25"><td>location_email</td><td>No</td><td>Email for that Location</td></tr><tr class="table-success bg-opacity-25"><td>person_name</td><td>No</td><td>Person at that Location (Role: Others); needs a location on the same row</td></tr><tr class="table-success bg-opacity-25"><td>person_phone</td><td>No</td><td>Person's phone — same phone at that Location is not added twice</td></tr><tr class="table-success bg-opacity-25"><td>person_email</td><td>No</td><td>Person's email — also used as the Account's email when email is blank</td></tr><tr><td>contact_type</td><td>No</td><td><code>buyer</code>, <code>supplier</code>, <code>both</code> (default: buyer)</td></tr><tr><td>gstin</td><td>No</td><td>15-char GST number — unique: a GST already on an Account reuses that Account, never a duplicate</td></tr><tr><td>status</td><td>No</td><td><code>active</code>, <code>inactive</code>, <code>blacklisted</code> (default: active)</td></tr></tbody>
         </table>
       </div>
     </div>

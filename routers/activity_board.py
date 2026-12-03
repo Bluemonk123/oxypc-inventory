@@ -151,7 +151,7 @@ async def _deal_rows(db, kind, user, d_from=None, d_to=None):
     return rows
 
 
-async def _stage_card_rows(db, kind, user):
+async def _stage_card_rows(db, kind, user, d_from=None, d_to=None):
     """Inspection (Supplier Deals) / Screening (Customer Deals) cards below the
     tabs (2026-11-10, Pankaj): every deal whose Inspection / Screening has
     someone assigned on the deal's Stage Progress — Pending, In Progress
@@ -178,6 +178,13 @@ async def _stage_card_rows(db, kind, user):
         # Assigned On + aging (2026-11-11): days since assignment; once the report
         # is in, the days it took (assigned -> report uploaded).
         assigned_on = a.acted_at or a.updated_at or a.created_at
+        # Date range (2026-12-04, Pankaj): by the Assigned On date.
+        if (d_from or d_to) and not assigned_on:
+            continue
+        if d_from and assigned_on.date() < d_from:
+            continue
+        if d_to and assigned_on.date() > d_to:
+            continue
         done_on = r.acted_at if (r and r.file_path and r.acted_at) else None
         age = ((done_on.date() if done_on else today) - assigned_on.date()).days if assigned_on else None
         rows.append({"deal": d, "number": _number(d), "url": f"{url}{d.id}", "assignee": a.assigned_to,
@@ -271,7 +278,8 @@ def _ranges(request):
     g_from, g_to = _day(qp.get("date_from")), _day(qp.get("date_to"))
     return {k: (_day(qp.get(f"{p}_from")) or g_from, _day(qp.get(f"{p}_to")) or g_to)
             for k, p in (("accounts", "acc"), ("supplier", "sup"), ("customer", "cus"),
-                         ("negotiation", "neg"), ("pricing", "prc"), ("quotations", "qtn"))}
+                         ("negotiation", "neg"), ("pricing", "prc"), ("quotations", "qtn"),
+                         ("inspection", "ins"), ("screening", "scr"))}
 
 
 def _picked_cards(request):
@@ -354,7 +362,7 @@ async def activity_board(request: Request, db: AsyncSession = Depends(get_db),
             continue
         if picked and key not in picked:                    # page filter (2026-12-02)
             continue
-        rows, maps, _w = await _stage_card_rows(db, kind, current_user)
+        rows, maps, _w = await _stage_card_rows(db, kind, current_user, *rng[key])
         if rows or see_all(current_user):      # a card shows only to the people it's assigned to
             locs, nums, tms = maps if maps else ({}, {}, {})
             stage_cards[key] = {"kind": kind, "rows": rows, "locs": locs, "nums": nums, "team": tms}

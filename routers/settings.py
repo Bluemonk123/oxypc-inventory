@@ -83,6 +83,7 @@ async def settings_page(
         "companies": companies, "edit_company": edit_company, "brand": brand,
         "error": request.query_params.get("error"),
         "entity_choices": await entity_values(db),
+        "account_types": __import__("services.company_branding", fromlist=["ACCOUNT_TYPES"]).ACCOUNT_TYPES,
         "success": request.query_params.get("success"),
     })
 
@@ -101,6 +102,11 @@ async def save_company(
     company_phone: str = Form(""),
     company_email: str = Form(""),
     payment_terms: str = Form(""),
+    bank_name: str = Form(""),
+    account_number: str = Form(""),
+    account_holder: str = Form(""),
+    account_type: str = Form(""),
+    ifsc: str = Form(""),
     remove_logo: str = Form(""),
     logo: UploadFile = File(None),
     db: AsyncSession = Depends(get_db),
@@ -167,6 +173,9 @@ async def save_company(
     if logo_data:
         await cb.save_logo(db, company.id, logo_data, current_user.username)
     await cb.save_terms(db, company.id, payment_terms, current_user.username)
+    await cb.save_bank(db, company.id, {"bank_name": bank_name, "account_number": account_number,
+                                        "account_holder": account_holder, "account_type": account_type,
+                                        "ifsc": ifsc}, current_user.username)
 
     if synced is not None:
         from services.audit_engine import audit

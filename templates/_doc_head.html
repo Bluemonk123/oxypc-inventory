@@ -1,0 +1,76 @@
+{#- Shared header of the printed documents (2026-12-02, Pankaj): Tax Invoice,
+    Delivery Challan, Rental / Returnable Summary and Returnable Challan.
+    Row 1: a small scannable Code128 of the document number above the entity
+    name on the left, the document name next to the barcode, the logo (max 100px wide) on the right (scan an Invoice Number in the top bar search to list
+    its tags). Row 2: the entity's full details — address, state, phone,
+    email, GSTIN and PAN (read from the GSTIN).
+    e = {name, address, gstin, state, state_code?, phone, email}; brand = {logo_url}. -#}
+{% macro doc_head(e, brand, code, title='') %}
+{%- set _pan = e.gstin | pan_from_gstin -%}
+{%- set _svg = code | barcode_svg -%}
+<style>
+  .dochead { margin-bottom:4px; min-width:0; }
+  .dochead .dh-top { position:relative; display:flex; justify-content:space-between; align-items:flex-start; gap:20px; }
+  .dochead .dh-left { min-width:0; }
+  /* Document name next to the barcode, centred on the bars; shorter than the barcode, so the row height doesn't change. */
+  .dochead .dh-bcrow { display:flex; align-items:flex-start; gap:18px; margin-bottom:8px; }
+  .dochead .dh-bcrow .dh-bc { margin-bottom:0; }
+  .dochead .dh-title { white-space:nowrap; height:30px; display:flex; align-items:center; }   /* 30px = bar height: centred on the bars, not the number under them */
+  @font-face { font-family:"Bebas Neue"; src:url("/static/fonts/bebas-neue/bebas-neue-latin-400-normal.woff2") format("woff2"); font-weight:400; font-display:block; }
+  .dochead .dh-title span { display:inline-block; font-family:"Bebas Neue", "Arial Narrow", Impact, sans-serif; font-weight:400;
+                            font-size:18px; letter-spacing:1.5px; color:#fff; line-height:1; white-space:nowrap;
+                            background:#2f3138; border-radius:999px; padding:5px 16px 3px; }   /* pill (2026-12-02, Pankaj) */
+  .dochead .dh-bc { display:inline-block; text-align:center; margin-bottom:8px; }
+  .dochead .dh-bc svg { display:block; }
+  .dochead .dh-bc div { font-family:Consolas, "Courier New", monospace; font-size:9.5px; letter-spacing:1px; margin-top:2px; }
+  .dochead .dh-name { font-size:21px; font-weight:800; color:#4a4e57; line-height:1.15; }
+  .dochead .dh-logo { flex:0 0 auto; }
+  .dochead .dh-logo img { max-width:100px; max-height:70px; display:block; }
+  .dochead .dh-meta { margin-top:10px; color:#6b7280; font-size:11.5px; line-height:1.6; }
+  .dochead .dh-meta b { color:#2b2f36; }
+  .dochead .dh-line { min-width:0; }
+  .dochead .dh-line > span { white-space:nowrap; }
+  .dochead .dh-sep { margin:0 4px; color:#b0b5bd; }
+</style>
+<div class="dochead">
+  <div class="dh-top">
+    <div class="dh-left">
+      {% if _svg or title %}<div class="dh-bcrow">
+        {% if _svg %}<div class="dh-bc">{{ _svg | safe }}<div>{{ code }}</div></div>{% endif %}
+        {% if title %}<div class="dh-title"><span>{{ title }}</span></div>{% endif %}
+      </div>{% endif %}
+      <div class="dh-name">{{ e.name or 'OxyPC Computers' }}</div>
+    </div>
+    {% if brand and brand.logo_url %}<div class="dh-logo"><img src="{{ brand.logo_url }}" alt="{{ e.name }}"></div>{% endif %}
+  </div>
+  <div class="dh-meta">
+    {% if e.address %}<div>{{ e.address }}</div>{% endif %}
+    {#- State · Phone · Email · GSTIN · PAN on one line (2026-12-02) -#}
+    {%- set _st = (e.state ~ ((' (' ~ e.state_code ~ ')') if e.state_code else '')) if e.state else '' -%}
+    {%- set _bits = [('State', _st), ('Phone', e.phone), ('Email', e.email), ('GSTIN', e.gstin), ('PAN', _pan)] | selectattr(1) | list -%}
+    {% if _bits %}<div class="dh-line">{% for k, v in _bits %}{% if not loop.first %}<span class="dh-sep">·</span>{% endif %}<span>{{ k }}: <b>{{ v }}</b></span>{% endfor %}</div>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{#- Transport section (2026-12-02, Pankaj): fourth item on every printed document.
+    Rows: Transport Mode, PO Number, Dispatched through, Dispatch Date, Motor
+    Vehicle No. A value the record doesn't have prints as a blank line to fill
+    by hand. h4 / rule / kv classes come from each document's own CSS. -#}
+{% macro transport_section(mode='', po='', via='', dispatch='', vehicle='', tracking='', dl_class='kv') %}
+{%- set _tm = {'courier': 'Courier', 'hand_delivery': 'Hand Delivery', 'self_pickup': 'Self Pickup'} -%}
+<style>.tr-blank { display:inline-block; width:100%; min-width:40px; border-bottom:1px solid #d1d5db; height:11px; }</style>
+<div style="flex:1">
+  <h4>Transport:</h4>
+  <div class="rule"></div>
+  <dl class="{{ dl_class }}">
+    <dt>Mode</dt><dd>{% if mode %}{{ _tm.get(mode, mode | replace('_', ' ') | title) }}{% else %}<span class="tr-blank"></span>{% endif %}</dd>
+    <dt>PO No.</dt><dd>{% if po %}{{ po }}{% else %}<span class="tr-blank"></span>{% endif %}</dd>
+    <dt>Through</dt><dd>{% if via %}{{ via }}{% else %}<span class="tr-blank"></span>{% endif %}</dd>
+    {% if tracking %}<dt>Tracking</dt><dd>{{ tracking }}</dd>{% endif %}
+    <dt>Dispatch</dt><dd>{% if dispatch %}{{ dispatch.strftime('%d/%m/%Y') if dispatch.strftime is defined else dispatch }}{% else %}<span class="tr-blank"></span>{% endif %}</dd>
+    <dt>Vehicle No.</dt><dd>{% if vehicle %}{{ vehicle }}{% else %}<span class="tr-blank"></span>{% endif %}</dd>
+  </dl>
+</div>
+{%- endmacro %}
+

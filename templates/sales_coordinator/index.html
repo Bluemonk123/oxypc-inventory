@@ -8,9 +8,8 @@
 {% set can_edit = can(current_user, 'sales_coordinator', 'edit') %}
 {% set csrf = request.cookies.get('csrf_token', '') %}
 <style>
-  .sc-card .card-body { max-height:420px; overflow:auto; }
+  /* Cards use the Global Table (2026-12-04, Pankaj) */
   .sc-card table { margin-bottom:0; }
-  .sc-card thead th { position:sticky; top:0; background:var(--bs-tertiary-bg, #f8f9fa); z-index:1; font-size:.75rem; text-transform:uppercase; white-space:nowrap; }
   .sc-spec { font-size:.75rem; color:var(--bs-secondary-color); }
   .sc-tag { font-weight:700; font-family:var(--bs-font-monospace); text-decoration:none; }
   .sc-notes { max-width:240px; white-space:pre-wrap; font-size:.8rem; }
@@ -63,7 +62,7 @@
       <div class="card-body p-0 tab-content">
         {% for key, rows in [('p', show_pending), ('d', show_done)] %}
         <div class="tab-pane fade{% if loop.first %} show active{% endif %}" id="scShow_{{ key }}">
-          <table class="table table-sm table-hover align-middle small">
+          <table class="table table-sm align-middle mb-0 sc-gt" id="scShowT_{{ key }}" data-empty="Nothing here">
             <thead><tr><th>Tag</th><th>Category</th><th>Location</th><th>Moved On</th>{% if key == 'p' %}<th class="text-end">Action</th>{% endif %}</tr></thead>
             <tbody>
             {% for r in rows %}
@@ -85,7 +84,7 @@
                 </td>
                 {% endif %}
               </tr>
-            {% else %}{{ empty(5 if key == 'p' else 4) }}{% endfor %}
+            {% endfor %}
             </tbody>
           </table>
         </div>
@@ -107,7 +106,7 @@
       <div class="card-body p-0 tab-content">
         {% for key in ('pending', 'pass', 'fail') %}
         <div class="tab-pane fade{% if loop.first %} show active{% endif %}" id="scPsqc_{{ key }}">
-          <table class="table table-sm table-hover align-middle small">
+          <table class="table table-sm align-middle mb-0 sc-gt" id="scPsqcT_{{ key }}" data-empty="Nothing here">
             <thead><tr><th>Tag</th><th>Notes</th><th>Status</th></tr></thead>
             <tbody>
             {% for r in psqc[key] %}
@@ -125,7 +124,7 @@
                   {% if r.wo.completed_at and r.wo.status == 'completed' %}<div class="sc-spec">{{ r.wo.completed_at.strftime('%d-%m-%Y') }}</div>{% endif %}
                 </td>
               </tr>
-            {% else %}{{ empty(3) }}{% endfor %}
+            {% endfor %}
             </tbody>
           </table>
         </div>
@@ -139,10 +138,9 @@
     <div class="card border-0 shadow-sm h-100 sc-card">
       <div class="card-header bg-transparent d-flex align-items-center flex-wrap gap-3">
         <span class="fw-semibold"><i class="bi bi-receipt me-2"></i>Sales Records</span>
-        <span class="text-muted small">{{ sales|length }} invoice{{ '' if sales|length == 1 else 's' }}</span>
       </div>
       <div class="card-body p-0">
-        <table class="table table-sm table-hover align-middle small">
+        <table class="table table-sm align-middle mb-0 sc-gt" id="scSalesT" data-empty="No invoices yet">
           <thead><tr><th>Invoice No</th><th>Invoice Date</th><th>Customer Name</th><th>Sales Person</th><th class="text-center">Sales IDs</th></tr></thead>
           <tbody>
           {% for r in sales %}
@@ -153,7 +151,7 @@
               <td>{{ r.person or '—' }}</td>
               <td class="text-center"><button type="button" class="btn btn-sm btn-link py-0 fw-semibold sc-inv" data-inv="{{ r.invoice }}" title="Show the sales on this invoice">{{ r.count }}</button></td>
             </tr>
-          {% else %}{{ empty(5, 'No invoices yet') }}{% endfor %}
+          {% endfor %}
           </tbody>
         </table>
       </div>
@@ -170,7 +168,7 @@
       <div class="card-body p-0 tab-content">
         {% for key, rows in [('p', gate_pending), ('c', gate_done)] %}
         <div class="tab-pane fade{% if loop.first %} show active{% endif %}" id="scGate_{{ key }}">
-          <table class="table table-sm table-hover align-middle small">
+          <table class="table table-sm align-middle mb-0 sc-gt" id="scGateT_{{ key }}" data-empty="Nothing here">
             <thead><tr><th>Tag Number</th><th>Invoice</th><th>Date</th><th>Device</th><th>Customer</th><th>DC</th><th class="text-end">Action</th></tr></thead>
             <tbody>
             {% for r in rows %}{% set s = r.sale %}
@@ -188,7 +186,7 @@
                   {% else %}<span class="text-muted">—</span>{% endif %}
                 </td>
               </tr>
-            {% else %}{{ empty(7) }}{% endfor %}
+            {% endfor %}
             </tbody>
           </table>
         </div>
@@ -295,6 +293,19 @@
 
 {% block scripts %}
 <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
+<script>
+// Cards on the Global Table (2026-12-04, Pankaj): search + count beside the
+// title, floating pager, empty picture.
+$(function () {
+  document.querySelectorAll('table.sc-gt').forEach(function (t) {
+    if (window.initGlobalTable) initGlobalTable('#' + t.id, { order: [], pageLength: 12,
+      language: { emptyTable: t.getAttribute('data-empty') || 'Nothing here' } });
+  });
+  document.querySelectorAll('.sc-card [data-bs-toggle="tab"]').forEach(function (b) {
+    b.addEventListener('shown.bs.tab', function () { $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust(); });
+  });
+});
+</script>
 <script>
 (function () {
   var csrf = {{ request.cookies.get('csrf_token', '')|tojson }};

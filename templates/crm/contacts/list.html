@@ -90,15 +90,13 @@
          primary button: the new one accepts its columns unchanged AND handles
          call records, so it supersedes it. #}
       {% if can(current_user, 'crm_contacts', 'upload') %}<a href="/crm/contacts/upload" class="btn btn-sm btn-outline-secondary"><i class="bi bi-cloud-upload me-1"></i>Bulk Upload CSV</a>{% endif %}
+      {# Upload Teams (2026-12-02, Pankaj): people at several locations of existing Accounts, by GST #}
+      {% if can(current_user, 'crm_contacts', 'upload') %}<a href="/crm/contacts/upload-teams" class="btn btn-sm btn-outline-secondary"><i class="bi bi-people me-1"></i>Upload Teams</a>{% endif %}
       {# Upload Locations / Team Mapping CSV buttons removed (2026-11-11 PM): both uploads
          are the "Use Upload" tab of the Location Mapping / Team Mapping modals; their
          pages (/crm/contacts/upload-locations, /crm/contacts/team-mapping/upload) stay. #}
-      {# Upload GSTs (2026-11-11 PM): CSV of GST numbers ticks those accounts, like Upload Tags on All Inventory #}
-      {% if has_perm(current_user.role.value, 'crm_contacts', 'edit') %}
-      <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#gstUploadModal">
-        <i class="bi bi-upload me-1"></i>Upload GSTs
-      </button>
-      {% endif %}
+      {# Upload GSTs button hidden (2026-12-02, Pankaj). Its modal and POST /crm/contacts/upload-gsts
+         stay in place, so it can come back by restoring the button. #}
       {# Team Mapping / Location Mapping (2026-11-11 PM): shown only while rows are ticked #}
       {% if can(current_user, 'crm_contacts', 'edit') %}
       <button type="button" id="bulkTeamMappingBtn" class="btn btn-sm btn-outline-primary sel-only" hidden>

@@ -331,7 +331,7 @@
     return adlAssignFilter === 'assigned' ? hasUser : !hasUser;
   });
   function addUnassignedToggle(dt){
-    var $filter = $(dt.table().container()).find('.dataTables_filter');
+    var $filter = gtWhere(dt, '.dataTables_filter');
     if ($filter.find('#adlUnassignedOnly').length) return;
     var box = function(id, label){
       // ms-2 on the label: the page's form-check styling left the text

@@ -84,18 +84,19 @@ def _devices_at_query(cols, stage, location_id, category, pna_group=None, only_s
     trashed, current_stage == stage, resolved location == location_id,
     sub_category == category (shared so the Difference sheet lists exactly
     the tags behind Current Count)."""
-    latest_q = select(DeviceLocationLog.device_id, func.max(DeviceLocationLog.logged_at).label("latest"))
+    # Latest location log per tag — exactly ONE row per tag (2026-12-03): two
+    # log rows with the same latest time used to both join, so that tag was
+    # counted twice (Floor Audit showed 3 more than All Inventory).
+    latest_q = (select(DeviceLocationLog.device_id, DeviceLocationLog.location_id)
+                .where(DeviceLocationLog.logged_at.isnot(None))
+                .distinct(DeviceLocationLog.device_id)
+                .order_by(DeviceLocationLog.device_id, DeviceLocationLog.logged_at.desc(),
+                          DeviceLocationLog.id.desc()))
     if only_stages:
         # Only the location history of tags in these stages (much less to scan).
         latest_q = latest_q.where(DeviceLocationLog.device_id.in_(
             select(Device.id).where(Device.current_stage.in_(list(only_stages)))))
-    latest_sub = latest_q.group_by(DeviceLocationLog.device_id).subquery()
-    latest_log = (
-        select(DeviceLocationLog.device_id, DeviceLocationLog.location_id)
-        .join(latest_sub, and_(DeviceLocationLog.device_id == latest_sub.c.device_id,
-                               DeviceLocationLog.logged_at == latest_sub.c.latest))
-        .subquery()
-    )
+    latest_log = latest_q.subquery()
     resolved_loc = sa_case((latest_log.c.device_id.isnot(None), latest_log.c.location_id),
                            else_=Device.location_id)
     if location_id is _RESOLVED:     # caller wants the resolved location as a column
@@ -377,7 +378,14 @@ async def audits_home(
         "today": date.today().isoformat(),
         "stage_options": _stage_options(),
         "location_options": _active_location_options(locations),
+        "entity_options": await _entity_options(db),
+        "matrix_stage_options": [(k.value, _stage_label(k)) for k in _matrix_stages()],
+        "floor_location_options": _active_location_options([l for l in locations if _floor_of(l)]),
     })
+
+
+async def _entity_options(db: AsyncSession) -> list:
+    return await _audit_entities(db)
 
 
 # ── Tag lookup (Perform Audit search box) ──────────────────────────────────
@@ -455,6 +463,7 @@ async def submit_audit(
     my_stage: str = Form(...),
     my_location_id: str = Form(""),
     pna: str = Form(""),
+    my_entity: str = Form(""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -474,7 +483,11 @@ async def submit_audit(
     bc = (barcode or "").strip()
     if not bc:
         return JSONResponse({"ok": False, "error": "Enter a Tag Number."})
-    result, audit_record = await _record_tag(db, r_date, bc, my_stage_enum, my_loc_uuid, pna_group, current_user)
+    ent = await _audit_entity(db, my_entity)
+    if ent is False:
+        return JSONResponse({"ok": False, "error": "Select Audit/Physical Entity."})
+    result, audit_record = await _record_tag(db, r_date, bc, my_stage_enum, my_loc_uuid, pna_group, current_user,
+                                             my_entity=ent)
     if result == "already":
         return JSONResponse({"ok": False, "error": "You already audited this tag."})
     await db.commit()
@@ -483,6 +496,30 @@ async def submit_audit(
     return JSONResponse({"ok": True, "missing": False, "audit_record_id": str(audit_record.id),
                          "current_count": audit_record.current_count,
                          "physical_count": audit_record.physical_count})
+
+
+# Entities audited (2026-12-03, Pankaj): "auditing we are doing for these
+# entities only". The dropdown, the scans and the Floor Audit column sets use
+# just these (matched case-insensitively against Master Data's entity list).
+AUDIT_ENTITIES = ("OxyPC Computers", "Renew Circuits")
+
+
+async def _audit_entities(db: AsyncSession) -> list:
+    from utils.master_data import entity_values
+    by_lower = {e.lower(): e for e in await entity_values(db)}
+    return [by_lower.get(e.lower(), e) for e in AUDIT_ENTITIES]
+
+
+async def _audit_entity(db: AsyncSession, raw: str):
+    """Audit/Physical Entity picked in Perform Audit (2026-12-03): one of the
+    audited entities, or False when blank / not one of them."""
+    v = (raw or "").strip()
+    if not v:
+        return False
+    for e in await _audit_entities(db):
+        if e.lower() == v.lower():
+            return e
+    return False
 
 
 def _parse_audit_target(report_date, my_stage, my_location_id, pna):
@@ -526,7 +563,8 @@ async def _find_audit_row(db: AsyncSession, r_date, my_stage_enum, my_loc_uuid, 
     )).scalars().first()
 
 
-async def _record_tag(db: AsyncSession, r_date, bc, my_stage_enum, my_loc_uuid, pna_group, current_user):
+async def _record_tag(db: AsyncSession, r_date, bc, my_stage_enum, my_loc_uuid, pna_group, current_user,
+                      my_entity=None):
     """Record one tag into its Audit Records row (no commit). Returns
     ("already" | "missing" | "ok", audit_record or None).
     Rules (2026-10-24):
@@ -556,7 +594,7 @@ async def _record_tag(db: AsyncSession, r_date, bc, my_stage_enum, my_loc_uuid, 
         db.add(AuditRecordItem(
             audit_record_id=audit_record.id, device_id=None, barcode=bc[:100],
             system_stage=None, system_location_id=None,
-            my_stage=my_stage_enum, my_location_id=my_loc_uuid,
+            my_stage=my_stage_enum, my_location_id=my_loc_uuid, my_entity=my_entity,
             audited_by_user_id=current_user.id,
         ))
         audit_record.updated_at = app_now()
@@ -574,6 +612,7 @@ async def _record_tag(db: AsyncSession, r_date, bc, my_stage_enum, my_loc_uuid, 
         lot_number=lot_number, brand=device.brand, model=device.model, serial_no=device.serial_no,
         category=device.sub_category, system_stage=device.current_stage,
         system_location_id=system_location_id, my_stage=my_stage_enum, my_location_id=my_loc_uuid,
+        my_entity=my_entity,
         assigned_by_user_id=None,   # see module docstring
         assigned_to_user_id=device.assigned_to_user_id, audited_by_user_id=current_user.id,
     ))
@@ -676,11 +715,15 @@ async def upload_tags(
     my_stage: str = Form(...),
     my_location_id: str = Form(""),
     pna: str = Form(""),
+    my_entity: str = Form(""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),   # was admin only (2026-12-01): same as Validate
 ):
     if not (my_location_id or "").strip():
         return JSONResponse({"ok": False, "error": "Select Audit/Physical Location first."})
+    ent = await _audit_entity(db, my_entity)
+    if ent is False:
+        return JSONResponse({"ok": False, "error": "Select Audit/Physical Entity first."})
     parsed = _parse_audit_target(report_date, my_stage, my_location_id, pna)
     if isinstance(parsed, str):
         return JSONResponse({"ok": False, "error": parsed})
@@ -741,7 +784,7 @@ async def upload_tags(
             db.add(AuditRecordItem(
                 audit_record_id=audit_record.id, device_id=None, barcode=bc[:100],
                 system_stage=None, system_location_id=None,
-                my_stage=my_stage_enum, my_location_id=my_loc_uuid,
+                my_stage=my_stage_enum, my_location_id=my_loc_uuid, my_entity=ent,
                 audited_by_user_id=current_user.id,
             ))
         for d in found:
@@ -752,6 +795,7 @@ async def upload_tags(
                 lot_number=lots.get(d.lot_id), brand=d.brand, model=d.model, serial_no=d.serial_no,
                 category=d.sub_category, system_stage=d.current_stage,
                 system_location_id=sys_loc, my_stage=my_stage_enum, my_location_id=my_loc_uuid,
+                my_entity=ent,
                 assigned_by_user_id=None,   # see module docstring
                 assigned_to_user_id=d.assigned_to_user_id, audited_by_user_id=current_user.id,
             ))
@@ -1129,3 +1173,528 @@ async def export_workbook(
 
 
 # ── Whole-table exports ──────────────────────────────────────────────────────
+
+
+# ── Floor matrix (2026-12-03, Pankaj) ────────────────────────────────────────
+# Below Audit Records: one matrix of Stage x, per audited entity (OxyPC
+# Computers, Renew Circuits — AUDIT_ENTITIES; other entities' tags aren't counted), TRC,
+# Showroom, Current, Physical, Difference for one Report Date (TRC / Showroom
+# = the Current count split by floor; Current = TRC + Showroom). Current sits
+# under the tag's own entity, a scan under the Audit/Physical Entity picked
+# in Perform Audit.
+# A tag scanned in Perform Audit sits under the floor of the Audit/Physical
+# Location picked for it:
+#   Showroom = locations in the Showroom zone
+#   TRC      = every other zone, except Rental / Returnable (tags out on a
+#              rental or a challan aren't on a floor)
+#   Current    = tags the system has now at that stage on that floor (not
+#                Sold, not in Trash) — live on every load / Refresh
+#   Physical   = tags scanned that day at that Audit/Physical Stage on that
+#                floor (Tag Numbers not in the system: Missing, export only)
+#   Difference = Current tags not scanned anywhere that day
+# Scan Done saves that day's counts as a report (AppSetting
+# "audit_scan_done:<date>", JSON — no new table) shown in the table under the
+# matrix. Export = the complete report, every tag sheet with Current Stage and
+# Current Location.
+import json as _json
+from models.location import ZoneType as _Zone
+from models.settings import AppSetting
+
+FLOOR_GROUPS = (("trc", "TRC"), ("showroom", "Showroom"))
+_OFF_FLOOR = {_Zone.rental, _Zone.returnable}
+SCAN_DONE_PREFIX = "audit_scan_done:"
+
+
+def _floor_of(loc):
+    if loc is None or loc.zone in _OFF_FLOOR:
+        return None
+    return "showroom" if loc.zone == _Zone.showroom else "trc"
+
+
+def _matrix_key(st):
+    """Matrix row of a stage: the audit stage group head; legacy L2 sits in L1/L2."""
+    k = _stage_key(st)
+    return DeviceStage.l1 if k == DeviceStage.l2 else k
+
+
+# GRN Receipt is not a floor stage (2026-12-03, Pankaj): no matrix row, and its
+# tags / scans aren't counted in the Floor Audit or its export.
+MATRIX_SKIP = {DeviceStage.grn}
+
+
+def _matrix_stages() -> list:
+    out = []
+    for s_ in DROPDOWN_STAGES:
+        if s_ in MATRIX_SKIP:
+            continue
+        k = _matrix_key(s_)
+        if k not in out:
+            out.append(k)
+    return out
+
+
+def _parse_day(report_date: str):
+    try:
+        return datetime.strptime((report_date or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return date.today()
+
+
+UNASSIGNED = "Unassigned"     # any tag outside the audited entities: not counted
+
+
+def _ent_key(raw, ents_lower: dict) -> str:
+    return ents_lower.get((raw or "").strip().lower(), UNASSIGNED)
+
+
+# Live tag list for the Floor Audit (2026-12-04, Pankaj: page too slow). The
+# heavy part — every live tag with its resolved location — is read once and
+# reused: per request across Report Dates (Scan Reports), and across requests
+# for up to 2 minutes while no tag data changed (_data_version is the key, so
+# any edit / move / scan reads it again).
+import time as _time
+_FLOOR_DEVS_CACHE: dict = {}
+
+
+async def _floor_devs(db: AsyncSession) -> list:
+    from utils.hidden_tags import _HIDE
+    key = (await _data_version(db), _HIDE.get())
+    hit = _FLOOR_DEVS_CACHE.get(key)
+    if hit and _time.monotonic() - hit[0] < 120:
+        return hit[1]
+    live_stages = [s_ for s_ in DeviceStage if s_ != DeviceStage.sold]
+    q = _devices_at_query([Device.id, Device.barcode, Device.lot_id, Device.brand, Device.model, Device.serial_no,
+                           Device.sub_category, Device.current_stage, Device.entity],
+                          _ANY, _RESOLVED, _ANY, only_stages=live_stages)
+    # Same tag set as All Inventory (2026-12-03): only tags whose lot exists
+    # and isn't hidden (trashed / External Partner Test lot) — All Inventory
+    # joins Lot, so a live tag in a trashed lot was counted here but not there.
+    q = q.join(Lot, Device.lot_id == Lot.id).where(Lot.is_trashed.isnot(True))
+    devs = (await db.execute(q.where(Device.current_stage != DeviceStage.sold,
+                                     Device.current_stage.notin_(list(MATRIX_SKIP))).order_by(Device.barcode))).all()
+    _FLOOR_DEVS_CACHE.clear()
+    _FLOOR_DEVS_CACHE[key] = (_time.monotonic(), devs)
+    return devs
+
+
+async def _floor_data(db: AsyncSession, r_date, devs=None) -> dict:
+    """Entity x floor cells (2026-12-03): {"cells": {(entity, floor): {"current":
+    [dev rows], "scanned": [items], "missing": [items], "diff": [dev rows]}},
+    "_ents": entity names in Master Data order (+ "Unassigned" when used),
+    "_locs": every location by id, "_started": any tag scanned that day,
+    "_dev_ent": {device_id: entity} for scanned tags}.
+    Current sits under the tag's own entity; a scan under the Audit/Physical
+    Entity picked for it (the tag's own entity for scans before that field)."""
+    ent_names = await _audit_entities(db)      # OxyPC Computers, Renew Circuits
+    ents_lower = {e.lower(): e for e in ent_names}
+    locs = {l.id: l for l in (await db.execute(select(StorageLocation))).scalars().all()}
+    floor_of = {i: _floor_of(l) for i, l in locs.items()}
+    if devs is None:
+        devs = await _floor_devs(db)
+    items = (await db.execute(
+        select(AuditRecordItem).join(AuditRecord, AuditRecordItem.audit_record_id == AuditRecord.id)
+        .where(AuditRecord.report_date == r_date).order_by(AuditRecordItem.created_at.asc()))).scalars().all()
+    items = [it for it in items if it.my_stage not in MATRIX_SKIP]
+    dev_ent = {}
+    sids = list({it.device_id for it in items if it.device_id})
+    for i in range(0, len(sids), 5000):
+        dev_ent.update({k: _ent_key(v, ents_lower) for k, v in (await db.execute(
+            select(Device.id, Device.entity).where(Device.id.in_(sids[i:i + 5000])))).all()})
+    scanned_bc = {(it.barcode or "").upper() for it in items}
+    floors = [g for g, _ in FLOOR_GROUPS]
+    cells = {}
+
+    def cell(e, f):
+        return cells.setdefault((e, f), {"current": [], "scanned": [], "missing": [], "diff": []})
+
+    for e in ent_names:
+        for f in floors:
+            cell(e, f)
+    for d in devs:
+        f = floor_of.get(d.resolved_loc)
+        e = _ent_key(d.entity, ents_lower)
+        if f is None or e == UNASSIGNED:
+            continue
+        c = cell(e, f)
+        c["current"].append(d)
+        if (d.barcode or "").upper() not in scanned_bc:
+            c["diff"].append(d)
+    for it in items:
+        f = floor_of.get(it.my_location_id)
+        if f is None:
+            continue
+        e = (_ent_key(it.my_entity, ents_lower) if it.my_entity
+             else dev_ent.get(it.device_id, UNASSIGNED))
+        if e == UNASSIGNED:
+            continue
+        cell(e, f)["missing" if it.device_id is None else "scanned"].append(it)
+    ents = list(ent_names)
+    return {"cells": cells, "_ents": ents, "_locs": locs, "_started": bool(items), "_dev_ent": dev_ent}
+
+
+def _matrix_rows(gd) -> list:
+    rows = {k: [0, 0, 0] for k in _matrix_stages()}
+    for d in gd["current"]:
+        rows.setdefault(_matrix_key(d.current_stage), [0, 0, 0])[0] += 1
+    for it in gd["scanned"]:
+        rows.setdefault(_matrix_key(it.my_stage), [0, 0, 0])[1] += 1
+    for d in gd["diff"]:
+        rows.setdefault(_matrix_key(d.current_stage), [0, 0, 0])[2] += 1
+    return [(k, v) for k, v in rows.items()]
+
+
+_EMPTY_CELL = {"current": [], "scanned": [], "missing": [], "diff": []}
+
+
+def _matrix_payload(data) -> dict:
+    """Stage rows with, per entity, TRC | Showroom | Current | Physical |
+    Difference (TRC / Showroom = Current split by floor), totals, Missing."""
+    ents, cells = data["_ents"], data["cells"]
+    per = {(e, f): dict(_matrix_rows(cells.get((e, f), _EMPTY_CELL))) for e in ents for f, _ in FLOOR_GROUPS}
+    keys = list(dict.fromkeys(k for v in per.values() for k in v))
+
+    def five(t, s_, ):
+        return {"trc": t[0], "showroom": s_[0], "current": t[0] + s_[0],
+                "physical": t[1] + s_[1], "difference": t[2] + s_[2]}
+
+    rows = [{"stage": _stage_label(k),
+             "ents": {e: five(per[(e, "trc")].get(k, [0, 0, 0]), per[(e, "showroom")].get(k, [0, 0, 0]))
+                      for e in ents}} for k in keys]
+    total = {}
+    for e in ents:
+        t = [sum(v[i] for v in per[(e, "trc")].values()) for i in range(3)]
+        s_ = [sum(v[i] for v in per[(e, "showroom")].values()) for i in range(3)]
+        total[e] = five(t, s_)
+    missing = {e: sum(len(cells.get((e, f), _EMPTY_CELL)["missing"]) for f, _ in FLOOR_GROUPS) for e in ents}
+    return {"entities": ents, "rows": rows, "total": total, "missing": missing}
+
+
+def _report_cells(data) -> list:
+    """Every non-zero count of a day as [entity, location id, stage key,
+    current, physical, difference] (2026-12-03): what Scan Done saves so the
+    Scan Reports card can filter a saved report by Stage and Location."""
+    acc = {}
+    for (e, _f), c in data["cells"].items():
+        for d in c["current"]:
+            acc.setdefault((e, str(d.resolved_loc), _matrix_key(d.current_stage).value), [0, 0, 0])[0] += 1
+        for it in c["scanned"]:
+            acc.setdefault((e, str(it.my_location_id), _matrix_key(it.my_stage).value), [0, 0, 0])[1] += 1
+        for d in c["diff"]:
+            acc.setdefault((e, str(d.resolved_loc), _matrix_key(d.current_stage).value), [0, 0, 0])[2] += 1
+    return [[e, l, st] + v for (e, l, st), v in acc.items()]
+
+
+def _filter_cells(cells: list, ents: list, floor_by_loc: dict, stage: str = "", location: str = "") -> dict:
+    """Entity totals {entity: {trc, showroom, current, physical, difference}}
+    of saved / live cells, limited to one Stage and / or Location."""
+    out = {e: {"trc": 0, "showroom": 0, "current": 0, "physical": 0, "difference": 0} for e in ents}
+    for e, loc, st, cur, phy, dif in cells:
+        if (stage and st != stage) or (location and loc != location) or e not in out:
+            continue
+        t = out[e]
+        f = floor_by_loc.get(loc)
+        if f in ("trc", "showroom"):
+            t[f] += cur
+        t["current"] += cur
+        t["physical"] += phy
+        t["difference"] += dif
+    return out
+
+
+def _sum_ents(total: dict) -> dict:
+    return {k: sum(v.get(k, 0) for v in total.values()) for k in ("trc", "showroom", "current", "physical", "difference")}
+
+
+def _saved_ents(rep: dict) -> dict:
+    """Entity totals of a saved Scan Done report; one saved before entity sets
+    (TRC / Showroom totals only) comes back as one "All" set."""
+    if rep.get("entities"):
+        return rep.get("total", {})
+    t = rep.get("total", {})
+    tr, sh = t.get("trc", {}), t.get("showroom", {})
+    if not tr and not sh:
+        return {}
+    return {"All": {"trc": tr.get("current", 0), "showroom": sh.get("current", 0),
+                    "current": tr.get("current", 0) + sh.get("current", 0),
+                    "physical": tr.get("physical", 0) + sh.get("physical", 0),
+                    "difference": tr.get("difference", 0) + sh.get("difference", 0)}}
+
+
+async def _scan_done_reports(db: AsyncSession) -> dict:
+    rows = (await db.execute(select(AppSetting).where(AppSetting.key.like(SCAN_DONE_PREFIX + "%")))).scalars().all()
+    out = {}
+    for r in rows:
+        try:
+            out[r.key[len(SCAN_DONE_PREFIX):]] = _json.loads(r.value or "{}")
+        except ValueError:
+            continue
+    return out
+
+
+async def _data_version(db: AsyncSession) -> str:
+    """Changes whenever a tag's data changes (2026-12-03): latest device edit,
+    stage move, location move or audit scan, plus the tag count (a new or
+    trashed tag). The page compares it to show "Refresh - Data Update"."""
+    from models.device import StageMovement
+    row = (await db.execute(select(
+        select(func.max(Device.updated_at)).scalar_subquery(),
+        select(func.count(Device.id)).where(Device.is_trashed == False).scalar_subquery(),  # noqa: E712
+        select(func.max(StageMovement.moved_at)).scalar_subquery(),
+        select(func.max(DeviceLocationLog.logged_at)).scalar_subquery(),
+        select(func.max(AuditRecordItem.created_at)).scalar_subquery(),
+    ))).one()
+    return "|".join(str(x) for x in row)
+
+
+@router.get("/matrix/version")
+async def floor_matrix_version(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return JSONResponse({"version": await _data_version(db)})
+
+
+@router.get("/matrix")
+async def floor_matrix(
+    report_date: str = "",
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    r_date = _parse_day(report_date)
+    version = await _data_version(db)      # read first: a change during the build still shows the button
+    data = await _floor_data(db, r_date)
+    payload = _matrix_payload(data)
+    saved = await _scan_done_reports(db)
+    day = r_date.isoformat()
+    reports = []
+    if day not in saved:      # the day picked, still open
+        reports.append({"report_date": day if data["_started"] else "", "date": day,
+                        "status": "In progress" if data["_started"] else "Not Start Yet",
+                        "ents": payload["total"], **_sum_ents(payload["total"]), "done_at": "", "done_by": ""})
+    for d_, rep in sorted(saved.items(), reverse=True):
+        ents = _saved_ents(rep)
+        reports.append({"report_date": d_, "date": d_, "status": "Done", "ents": ents, **_sum_ents(ents),
+                        "done_at": rep.get("done_at", ""), "done_by": rep.get("done_by", "")})
+    return JSONResponse({"report_date": day, "status": "Done" if day in saved else
+                         ("In progress" if data["_started"] else "Not Start Yet"),
+                         **payload, "reports": reports, "version": version})
+
+
+@router.post("/scan-done")
+async def scan_done(
+    request: Request,
+    report_date: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Scan Done (2026-12-03, Pankaj): save the day's matrix as a report.
+    Pressing it again for the same day saves the counts as they are now."""
+    from services.audit_engine import audit
+    r_date = _parse_day(report_date)
+    data = await _floor_data(db, r_date)
+    if not data["_started"]:
+        return JSONResponse({"ok": False, "error": "No tags scanned on this Report Date yet."}, status_code=400)
+    payload = _matrix_payload(data)
+    rep = {"entities": payload["entities"], "total": payload["total"], "rows": payload["rows"],
+           "cells": _report_cells(data),
+           "missing": payload["missing"],
+           "done_at": app_now().strftime("%d-%m-%Y %H:%M"), "done_by": current_user.full_name or current_user.username}
+    key = SCAN_DONE_PREFIX + r_date.isoformat()
+    row = await db.get(AppSetting, key)
+    old = row.value if row else None
+    if row is None:
+        row = AppSetting(key=key, description="Physical Audit: Scan Done report")
+        db.add(row)
+    row.value = _json.dumps(rep)
+    row.updated_by = current_user.username
+    await audit(db, user=current_user, action="PHYSICAL_AUDIT_SCAN_DONE", table_name="app_settings",
+                record_id=key[:50], old_value={"report": "replaced"} if old else None,
+                new_value={"report_date": r_date.isoformat(), **rep["total"]},
+                request=request)
+    await db.commit()
+    return JSONResponse({"ok": True})
+
+
+@router.get("/scan-reports")
+async def scan_reports(
+    date_from: str = "",
+    date_to: str = "",
+    stage: str = "",
+    location: str = "",
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Scan Reports card (2026-12-03, Pankaj): one row per Report Date in the
+    range (default the last 30 days) — every Scan Done report, plus days with
+    scans not yet Done (live counts) and today while nothing is scanned —
+    limited to a Stage and / or Location. A report saved before Stage /
+    Location detail was kept shows "—" when one of those filters is set."""
+    from datetime import timedelta
+    today = date.today()
+    d_to = _parse_day(date_to) if date_to.strip() else today
+    d_from = _parse_day(date_from) if date_from.strip() else d_to - timedelta(days=30)
+    if d_from > d_to:
+        d_from, d_to = d_to, d_from
+    ents = await _audit_entities(db)
+    locs = (await db.execute(select(StorageLocation))).scalars().all()
+    floor_by_loc = {str(l.id): _floor_of(l) for l in locs}
+    stage = (stage or "").strip()
+    location = (location or "").strip()
+    saved = {k: v for k, v in (await _scan_done_reports(db)).items()
+             if d_from.isoformat() <= k <= d_to.isoformat()}
+    open_days = sorted({r for (r,) in (await db.execute(
+        select(AuditRecord.report_date).where(AuditRecord.report_date >= d_from, AuditRecord.report_date <= d_to)
+        .distinct())).all()} - {date.fromisoformat(k) for k in saved})
+    rows = []
+    devs = await _floor_devs(db) if (open_days or d_from <= today <= d_to) else None
+    for day in open_days:
+        data = await _floor_data(db, day, devs)
+        if not data["_started"]:
+            continue
+        t = _filter_cells(_report_cells(data), ents, floor_by_loc, stage, location)
+        rows.append({"date": day.isoformat(), "report_date": day.isoformat(), "status": "In progress",
+                     "ents": t, **_sum_ents(t), "done_at": "", "done_by": ""})
+    if d_from <= today <= d_to and today.isoformat() not in saved and today not in open_days:
+        data = await _floor_data(db, today, devs)
+        t = _filter_cells(_report_cells(data), ents, floor_by_loc, stage, location)
+        rows.append({"date": today.isoformat(), "report_date": "", "status": "Not Start Yet",
+                     "ents": t, **_sum_ents(t), "done_at": "", "done_by": ""})
+    for d_, rep_ in saved.items():
+        if "cells" in rep_:
+            t = _filter_cells(rep_["cells"], ents, floor_by_loc, stage, location)
+        elif stage or location:
+            t = {}            # saved before Stage / Location detail was kept
+        else:
+            t = _saved_ents(rep_)
+        rows.append({"date": d_, "report_date": d_, "status": "Done", "ents": t, **_sum_ents(t),
+                     "done_at": rep_.get("done_at", ""), "done_by": rep_.get("done_by", "")})
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return JSONResponse({"entities": ents, "date_from": d_from.isoformat(), "date_to": d_to.isoformat(),
+                         "reports": rows})
+
+
+@router.get("/matrix/export")
+async def floor_matrix_export(
+    report_date: str = "",
+    group: str = "all",
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The complete floor audit report for one Report Date: Stage Matrix (per
+    entity: TRC, Showroom, Current, Physical, Difference), Current Tags,
+    Physical Tags, Difference Tags, Missing Tags — each tag sheet with Floor,
+    Entity, Current Stage and Current Location (as the system has them now).
+    group=trc / showroom limits it to one floor."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    labels = dict(FLOOR_GROUPS)
+    floors = [g for g, _ in FLOOR_GROUPS] if group == "all" else [group]
+    if any(g not in labels for g in floors):
+        return JSONResponse({"ok": False, "error": "Unknown floor group."}, status_code=400)
+    r_date = _parse_day(report_date)
+    data = await _floor_data(db, r_date)
+    locs, ents, cells = data["_locs"], data["_ents"], data["cells"]
+    day = r_date.strftime("%d-%m-%Y")
+    pairs = [(e, f) for e in ents for f in floors]
+    allc = lambda k: [x for p_ in pairs for x in cells.get(p_, _EMPTY_CELL)[k]]
+
+    lot_ids = {d.lot_id for d in allc("current") if d.lot_id}
+    lot_no = dict((await db.execute(select(Lot.id, Lot.lot_number).where(Lot.id.in_(lot_ids)))).all()) if lot_ids else {}
+    sids = {it.device_id for it in allc("scanned")}
+    now = {}
+    if sids:   # Current Stage / Location now for every scanned tag (it may have moved since the scan)
+        q = _devices_at_query([Device.id, Device.current_stage], _ANY, _RESOLVED, _ANY)
+        now = {r.id: (r.current_stage, r.resolved_loc) for r in (await db.execute(q.where(Device.id.in_(sids)))).all()}
+    uids = {it.audited_by_user_id for it in allc("scanned") + allc("missing") if it.audited_by_user_id}
+    users = {u.id: (u.full_name or u.username) for u in
+             (await db.execute(select(User).where(User.id.in_(uids)))).scalars().all()} if uids else {}
+
+    def _loc(i):
+        return _loc_display(locs[i]) if i in locs else "No Location"
+
+    def _st(s_):
+        return str(STAGE_LABELS.get(s_, s_)) if s_ is not None else ""
+
+    scanned_bc = {(it.barcode or "").upper() for it in allc("scanned")}
+    current, diff, phys, missing = [], [], [], []
+    for e, f in pairs:
+        fl, gd = labels[f], cells.get((e, f), _EMPTY_CELL)
+        for d in gd["current"]:
+            current.append([day, fl, e, d.barcode, lot_no.get(d.lot_id, ""), d.brand or "", d.model or "",
+                            d.serial_no or "", d.sub_category or "", _st(d.current_stage), _loc(d.resolved_loc),
+                            "Scanned" if (d.barcode or "").upper() in scanned_bc else "Not scanned"])
+        for d in gd["diff"]:
+            diff.append([day, fl, e, d.barcode, lot_no.get(d.lot_id, ""), d.brand or "", d.model or "",
+                         d.serial_no or "", d.sub_category or "", _st(d.current_stage), _loc(d.resolved_loc),
+                         "Not scanned"])
+        for it in gd["scanned"]:
+            cst, cloc = now.get(it.device_id, (it.system_stage, it.system_location_id))
+            sys_ent = data["_dev_ent"].get(it.device_id, UNASSIGNED)
+            match = []
+            if _matrix_key(it.my_stage) != _matrix_key(cst):
+                match.append("Stage differs")
+            if it.my_location_id != cloc:
+                match.append("Location differs")
+            if sys_ent != e:
+                match.append("Entity differs")
+            phys.append([day, fl, sys_ent, it.barcode, it.lot_number or "", it.brand or "", it.model or "",
+                         it.serial_no or "", it.category or "", _st(cst), _loc(cloc), e, _stage_label(it.my_stage),
+                         _loc(it.my_location_id), ", ".join(match) or "Matched", users.get(it.audited_by_user_id, ""),
+                         it.created_at.strftime("%d-%m-%Y %H:%M") if it.created_at else ""])
+        for it in gd["missing"]:
+            missing.append([day, fl, "—", it.barcode, "—", "—", e, _stage_label(it.my_stage), _loc(it.my_location_id),
+                            users.get(it.audited_by_user_id, ""),
+                            it.created_at.strftime("%d-%m-%Y %H:%M") if it.created_at else ""])
+
+    per = {p_: dict(_matrix_rows(cells.get(p_, _EMPTY_CELL))) for p_ in pairs}
+    keys = list(dict.fromkeys(k for v in per.values() for k in v))
+
+    def _mrow(k):
+        out = []
+        for e in ents:
+            v = {f: per[(e, f)].get(k, [0, 0, 0]) for f in floors}
+            out += [v[f][0] for f in floors] + [sum(v[f][i] for f in floors) for i in range(3)]
+        return out
+    matrix = [[_stage_label(k)] + _mrow(k) for k in keys]
+    width = len(ents) * (len(floors) + 3)
+    matrix.append(["Total"] + [sum(r[i] for r in matrix) for i in range(1, width + 1)])
+    m_head = ["Stage"] + [f"{e} · {c}" for e in ents for c in [labels[f] for f in floors] + ["Current", "Physical", "Difference"]]
+
+    dev_head = ["Report Date", "Floor", "Entity", "Tag Number", "Lot Number", "Brand", "Model", "Serial", "Category",
+                "Current Stage", "Current Location", "Status"]
+    sheets = [
+        ("Stage Matrix", m_head, matrix),
+        ("Current Tags", dev_head, current),
+        ("Physical Tags", ["Report Date", "Floor", "Entity", "Tag Number", "Lot Number", "Brand", "Model", "Serial",
+                           "Category", "Current Stage", "Current Location", "Audit/Physical Entity",
+                           "Audit/Physical Stage", "Audit/Physical Location", "Match", "Audited By", "Scanned At"], phys),
+        ("Difference Tags", dev_head, diff),
+        ("Missing Tags", ["Report Date", "Floor", "Entity", "Tag Number", "Current Stage", "Current Location",
+                          "Audit/Physical Entity", "Audit/Physical Stage", "Audit/Physical Location",
+                          "Audited By", "Scanned At"], missing),
+    ]
+    wb = Workbook()
+    head_fill = PatternFill("solid", fgColor="0377C2")
+    for i, (title, header, body) in enumerate(sheets):
+        ws = wb.active if i == 0 else wb.create_sheet()
+        ws.title = title
+        ws.append(header)
+        for c in ws[1]:
+            c.font = Font(bold=True, color="FFFFFF")
+            c.fill = head_fill
+            c.alignment = Alignment(vertical="center", wrap_text=title == "Stage Matrix")
+        for row in body:
+            ws.append(row)
+        ws.freeze_panes = "B2" if title == "Stage Matrix" else "A2"
+        if title == "Stage Matrix":
+            for c in ws[ws.max_row]:
+                c.font = Font(bold=True)
+        if body:
+            ws.auto_filter.ref = ws.dimensions
+        for col in ws.columns:
+            width_c = max(len(str(c.value or "")) for c in col)
+            ws.column_dimensions[col[0].column_letter].width = min(max(width_c + 2, 10), 24 if title == "Stage Matrix" else 45)
+    buf = io.BytesIO()
+    wb.save(buf)
+    tag = "Floor" if group == "all" else labels[group]
+    return _xlsx_response(buf.getvalue(), f"{r_date.strftime('%d_%m_%Y')}_{tag}_Audit_Report.xlsx")

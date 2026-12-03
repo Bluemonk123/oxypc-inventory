@@ -2402,10 +2402,11 @@ async def device_detail(
     # prev_changed_by_part for the small "changed in an earlier visit" note.
     # Still-open requests (requested / handed over) always count, whenever
     # they were raised, so nothing in flight can disappear.
+    from services.fqc_events import fqc_pass_movement
     last_fqc_pass = (await db.execute(
         select(func.max(StageMovement.moved_at)).where(
             StageMovement.device_id == device.id,
-            StageMovement.to_stage == DeviceStage.final_qc_pass_hold)
+            fqc_pass_movement())   # old Pass Hold move or new Final QC -> Ready pass (2026-12-03)
     )).scalar()
     prev_changed_by_part = {}
     for r in pr_rows:

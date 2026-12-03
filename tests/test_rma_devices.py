@@ -236,6 +236,13 @@ asyncio.run(main())
         H = {"X-CSRF-Token": csrf}
         page = app_client.get("/repair/rma").text
         row = re.search(r'<tr data-device-id="%s".*?</tr>' % ids, page, re.S).group(0)
+        # Not picked yet: Pick This in place of the action buttons (2026-12-04)
+        assert "request-l3l4-btn" not in row and "rma-replace-btn" not in row
+        app_client.post("/repair/rma/pick", data={"csrf_token": csrf, "device_id": ids}, headers=H, follow_redirects=False)
+        # Picking sets the status back to New (the picker starts it): Start Repair first.
+        app_client.post("/repair/rma/start", data={"csrf_token": csrf, "device_id": ids}, headers=H, follow_redirects=False)
+        page = app_client.get("/repair/rma").text
+        row = re.search(r'<tr data-device-id="%s".*?</tr>' % ids, page, re.S).group(0)
         assert "request-l3l4-btn" in row and "rma-replace-btn" in row and "/repair/rma/ready" in row
         eng = _run(f"""
 import asyncio, sys

@@ -315,6 +315,367 @@ function gtFormatDateRows(rows, keepCols, setOrder) {
   return dateCols;
 }
 
+// Table controls (2026-12-03, Pankaj) — every Global Table inside a card:
+//   card header:  [Title] [search box] [View dropdown] [yellow count] ...... [header buttons]
+//   toolbar row:  [page filters / pills that sat in the search slot] ...... [pagination]
+// Without a card header the same three lead the toolbar row instead.
+// Bulk-action buttons in the card header (disabled until rows are ticked)
+// stay hidden until a row checkbox is ticked — gtBulkWatch.
+// A page that adds its own search box after init calls gtPlaceSearch($top, $input).
+window.gtPlaceSearch = function ($top, $search) {
+  $top = $($top); $search = $($search);
+  var first = $top.children().first();
+  if (!first.length) return;
+  var $len = $top.find('.dataTables_length').first();
+  var $info = $top.find('.dataTables_info').first();
+  var $filter = $top.find('.dataTables_filter').first();
+  if ($search.length) {
+    $search.addClass('gtable-search-input').attr('placeholder', 'Scan/Type here');
+    // One search box per table: another one already placed gives way.
+    var $card0 = $top.closest('.card');
+    var gid0 = $top.attr('data-gt-id') || '';
+    $top.find('.gtable-search-input').add($card0.children('.card-header').find('.gtable-search-input').filter(function () {
+      var tl = this.closest('.gt-hdr-tools[data-for]');          // another table's own box stays
+      return !tl || tl.getAttribute('data-for') === gid0;
+    })).not($search).hide();
+    // The table's built-in search box gives way to the page's own one too —
+    // otherwise it would move into the header as a second box (2026-12-04).
+    $top.find('.dataTables_filter input[type=search]').not($search).each(function () {
+      var box = this.closest('label') || this;
+      if (box.closest('.dataTables_filter') && box !== this && !$(box).find($search).length) box.style.display = 'none';
+      else this.style.display = 'none';
+    });
+    var $lbl = $search.parent('label');
+    if ($lbl.length && $lbl.closest('.dataTables_filter').length) $search.insertBefore($lbl);
+    if ($lbl.length && !$lbl.children().length && !$.trim($lbl.text())) $lbl.remove();
+  }
+  var $card = $top.closest('.card');
+  var $head = $card.children('.card-header').first();
+  var gid = $top.attr('data-gt-id') || '';
+  var $tools = $top.find('.gt-hdr-tools').first();
+  var $mine = $head.find('.gt-hdr-tools').filter(function () { return this.getAttribute('data-for') === gid; });
+  var $others = $head.find('.gt-hdr-tools').not($mine);
+  var $pane = $top.closest('.tab-pane');
+  var inPane = $pane.length && $pane.closest('.card')[0] === $card[0];
+  if ($tools.length) {
+    // already placed in the toolbar row (a card holding more than one table)
+  } else if ($head.length && $others.length && inPane) {
+    // Tables in Pending / Approved / … tab panes (2026-12-04, Pankaj): each
+    // gets its own search + count beside the title; only the open pane's show.
+    $tools = $mine.first();
+    if (!$tools.length) {
+      $tools = $('<div class="d-flex align-items-center flex-nowrap gap-2 gt-hdr-tools"></div>').attr('data-for', gid);
+      var $l0 = $others.first().parent('.gt-hdr-left');
+      if ($l0.length) $l0.append($tools); else $others.last().after($tools);
+    }
+  } else if ($head.length && !$others.length) {
+    $tools = $mine.first();
+    if (!$tools.length) {
+      // [Title + tools] stay together on the left; the header's own right side keeps its place.
+      // The title itself (2026-12-04): search + count go right after it, even
+      // when the title shares a row with filters / pill tabs.
+      var $title = $head.find('h1, h2, h3, h4, h5, h6, .card-title, strong, b, .fw-semibold, .fw-bold').filter(function () {
+        return $.trim($(this).text()) && !$(this).closest('button, a, .btn, .nav, .dropdown-menu, label, .badge, .gt-hdr-tools, .ms-multiselect').length;
+      }).first();
+      if (!$title.length) {
+        // Title written straight into the header ("<i></i>Sales Orders"): wrap
+        // the leading icon + text so search + count go after the words (2026-12-04).
+        var lead = [];
+        for (var cn = $head[0].firstChild; cn; cn = cn.nextSibling) {
+          if (cn.nodeType === 3 || (cn.nodeType === 1 && /^(I|SMALL|SPAN|B|STRONG|EM)$/.test(cn.tagName) && !$(cn).is('.badge, .btn'))) lead.push(cn);
+          else if (cn.nodeType === 1) break;
+        }
+        if (lead.some(function (n) { return $.trim(n.textContent); })) {
+          $title = $('<span class="fw-semibold gt-hdr-title"></span>').insertBefore(lead[0]);
+          lead.forEach(function (n) { $title[0].appendChild(n); });
+        }
+      }
+      if (!$title.length) { $title = $head.children().first(); if ($title.is('ul, nav, .nav, .btn, button')) $title = $(); }
+      var $left = $('<div class="d-flex align-items-center flex-wrap gap-2 gt-hdr-left"></div>');
+      $tools = $('<div class="d-flex align-items-center flex-nowrap gap-2 gt-hdr-tools"></div>').attr('data-for', gid);
+      if ($title.length) { $title.before($left); $left.append($title); }
+      else $head.prepend($left);
+      $left.append($tools);
+    }
+  } else {
+    $tools = $('<div class="d-flex align-items-center flex-nowrap gap-2 gt-hdr-tools"></div>');
+    first.prepend($tools);
+  }
+  var $wrap = $top.closest('.dataTables_wrapper');
+  if (!$len.length) $len = $wrap.find('.gt-pager .dataTables_length').first();
+  if (!$info.length) $info = $tools.find('.dataTables_info').first();
+  // The View dropdown is only as wide as the number picked (not its widest option).
+  if ($len.length) {
+    var sel = $len.find('select')[0];
+    if (sel && !sel.__gtFit) {
+      sel.__gtFit = true;
+      var fit = function () {
+        var cs = getComputedStyle(sel), c = fit.c || (fit.c = document.createElement('canvas').getContext('2d'));
+        c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        var txt = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+        sel.style.setProperty('width', Math.ceil(c.measureText(txt).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4) + 'px', 'important');
+      };
+      $(sel).on('change', fit);
+      setTimeout(fit, 0);
+    }
+  }
+  // Always first: search, count — then anything else (page filters, pills).
+  // The View dropdown sits in the floating pagination (2026-12-04, Pankaj).
+  if ($info.length) $tools.prepend($info);
+  if ($search.length) $tools.prepend($search);
+  // Page filters / buttons put into .dataTables_filter (now or later) lead the toolbar row.
+  if ($filter.length) first.prepend($filter);
+  // With a card header, everything else in the toolbar row (page filters,
+  // entity / flow pills …) moves up beside the count too, so the table sits
+  // right under the header with no row in between (2026-12-03, Pankaj).
+  if ($tools.closest('.card-header').length) {
+    // Filters (checkboxes, dropdowns, dates) go to the right side of the
+    // header; pill tabs stay beside the count (2026-12-04, Pankaj).
+    var $right = $head.find('.gt-hdr-right').filter(function () { return (this.getAttribute('data-for') || '') === gid; }).first();
+    var isFilter = function (el) {
+      var $e = $(el);
+      if ($e.is('.nav, .pill-tabs, [role=tablist]') || $e.find('.nav, .pill-tabs, [role=tablist]').length) return false;
+      var shown = function () {
+        return this.type !== 'hidden' && !$(this).closest('.d-none, [hidden]').length &&
+               !$(this).parents().addBack().filter(function () { return this.style && this.style.display === 'none'; }).length;
+      };
+      if (!$e.filter(shown).length) return false;
+      return $e.is('select, input, .form-check, label') || $e.find('select, input:not(.gtable-search-input), .form-check').filter(shown).length > 0;
+    };
+    $top.children().each(function () {
+      $(this).children().not('.gt-hdr-tools, .dataTables_paginate').each(function () {
+        if (!isFilter(this)) { $tools.append(this); return; }
+        if (!$right.length) {
+          $right = $('<div class="gt-hdr-right"></div>').attr('data-for', gid);
+          var $grp = $tools.closest('.gt-hdr-left');
+          var $top0 = $grp.parentsUntil($head).last();
+          ($top0.length ? $top0 : $grp).after($right);
+        }
+        $right.append(this);
+      });
+    });
+  }
+  // Pagination (2026-12-03, Pankaj): bottom centre of the table, floating
+  // over the last rows while the table scrolls, never outside the table.
+  // [View ▾] [‹ 1 2 ›] in one floating box (2026-12-04).
+  var $pag = $top.find('.dataTables_paginate').first();
+  var $lenTop = $len.closest('.gt-pager').length ? $() : $len;
+  if (($pag.length || $lenTop.length) && $wrap.length) {
+    var $pager = $wrap.children('.gt-pager');
+    if (!$pager.length) $pager = $('<div class="gt-pager"></div>').appendTo($wrap);
+    var $box = $pager.children('.gt-pager-box');
+    if (!$box.length) $box = $('<div class="gt-pager-box"></div>').appendTo($pager);
+    if ($lenTop.length) $box.prepend($lenTop);
+    if ($pag.length) $box.append($pag);
+    setTimeout(gtPagerFollow, 0);
+    $wrap.find('table').first().off('draw.gtpf').on('draw.dt.gtpf', function () { setTimeout(gtPagerFollow, 0); });
+  }
+  if ($head.length && $wrap.length) {
+    gtTabFloat($card, $wrap);
+    // Notes between the card header and the table are not shown (2026-12-04, Pankaj).
+    var $cb = $wrap.closest('.card-body');
+    for (var nd = $wrap[0]; $cb.length && nd && nd !== $cb[0] && nd !== $card[0]; nd = nd.parentElement) {
+      $(nd).prevAll('p.small, p.text-muted, .form-text, div.small.text-muted').each(function () {
+        if (!this.id && !$(this).find('input, select, button, .btn, table').length) $(this).addClass('gt-note-off');
+      });
+    }
+  }
+  // A toolbar row left with nothing in it takes no room — re-checked whenever
+  // a page adds a filter / pill into it later.
+  var recheck = function () {
+    $top.toggleClass('gt-top-empty', !$top.find('input, select, button, a, label, .badge, span').filter(function () {
+      return this.style.display !== 'none' && !this.closest('.d-none, [hidden]') && (this.matches('input, select, button') || $.trim(this.textContent));
+    }).length);
+  };
+  recheck();
+  if (!$top[0].__gtObs && window.MutationObserver) {
+    $top[0].__gtObs = new MutationObserver(recheck);
+    $top[0].__gtObs.observe($top[0], { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  }
+  if ($head.length) gtBulkWatch($head, $card);
+  if ($head.length) gtPaneTools($head);
+  setTimeout(gtHdrFit, 0);
+};
+
+// Only the search + count of the table in the open tab pane show (2026-12-04).
+function gtPaneTools($head) {
+  $($head).find('.gt-hdr-tools[data-for], .gt-hdr-right[data-for]').each(function () {
+    var t = document.getElementById(this.getAttribute('data-for'));
+    var pane = t && t.closest('.tab-pane');
+    if (pane) this.classList.toggle('d-none', !pane.classList.contains('active'));
+  });
+}
+if (!window.__gtPaneTools) {
+  window.__gtPaneTools = true;
+  document.addEventListener('shown.bs.tab', function () {
+    document.querySelectorAll('.card-header').forEach(function (h) { if (h.querySelector('.gt-hdr-tools[data-for]')) gtPaneTools(h); });
+  });
+}
+
+// Grade pill tabs (.ms-gtabs, 2026-12-04, Pankaj): instead of a row of pills
+// above the table, one floating button at the bottom left of the table shows
+// the tab picked ("All 18,048"); hovering it opens the tabs, a click picks one.
+// The real <ul> moves into the button's menu, so ms-card.js keeps working; it
+// goes back to its own place when the table is destroyed (rebuilt pages).
+function gtMakeTabFloat(ul) {
+  var home = $('<span class="gt-tabfloat-home d-none"></span>').insertAfter(ul)[0];
+  var $fl = $('<div class="gt-tabfloat"><button type="button" class="gt-tabfloat-btn"></button><div class="gt-tabfloat-menu"></div></div>');
+  $fl.data('gtHome', home);
+  $fl.children('.gt-tabfloat-menu').append(ul);
+  var btn = $fl.children('.gt-tabfloat-btn')[0];
+  var label = function () {
+    var a = ul.querySelector('.nav-link.active') || ul.querySelector('.nav-link');
+    btn.innerHTML = (a ? a.innerHTML : 'All') + '<i class="bi bi-chevron-up gt-tabfloat-caret"></i>';
+  };
+  label();
+  new MutationObserver(label).observe(ul, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  $(ul).on('click', '.nav-link', function () { $fl.addClass('gt-tf-shut'); });
+  $fl.on('mouseleave', function () { $fl.removeClass('gt-tf-shut'); });
+  return $fl;
+}
+// Tabs over a card grid (no table, e.g. Model Cards): the button sticks to the
+// bottom left of the card while it scrolls (2026-12-04).
+$(function () {
+  document.querySelectorAll('ul.ms-gtabs[data-tabfloat="sticky"]').forEach(function (ul) {
+    var slot = ul.closest('.card') && ul.closest('.card').querySelector('.mcd-tabfloat-slot');
+    if (slot && !ul.closest('.gt-tabfloat')) $(slot).append(gtMakeTabFloat(ul));
+  });
+});
+function gtTabFloat($card, $wrap) {
+  var $pager = $wrap.children('.gt-pager');
+  if (!$pager.length) return;
+  var $fl = $card.find('.gt-tabfloat').filter(function () { return !this.closest('.dataTables_wrapper'); }).first();
+  var ul = $fl.length ? $fl.find('ul.ms-gtabs')[0] : $card.find('ul.ms-gtabs').filter(function () { return !this.closest('.gt-tabfloat') && this.getAttribute('data-tabfloat') !== 'sticky'; })[0];
+  if (!ul) return;
+  var home = $fl.length ? $fl.data('gtHome') : null;
+  var mark = home || ul;
+  // Only for the first table after the tabs
+  var nextWrap = $card.find('.dataTables_wrapper').toArray().filter(function (w) {
+    return mark.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING;
+  })[0];
+  if (nextWrap !== $wrap[0]) return;
+  if (!$fl.length) { $fl = gtMakeTabFloat(ul); home = $fl.data('gtHome'); }
+  $pager.prepend($fl);
+  $wrap.find('table').first().off('destroy.gttf').on('destroy.dt.gttf', function () {
+    $(home).append($fl);            // park it until the table is built again
+  });
+}
+
+// A row's Action cell with only one button shows it solid (primary look),
+// never outline (2026-12-04, Pankaj).
+function gtSoloButtons(table) {
+  $(table).find('tbody > tr').each(function () {
+    var td = this.lastElementChild;
+    if (!td) return;
+    var btns = $(td).find('.btn').filter(function () {
+      return !this.closest('.dropdown-menu') && !$(this).closest('.d-none, [hidden]').length && this.style.display !== 'none';
+    });
+    if (btns.length !== 1) return;
+    var b = btns[0], m = /(^|\s)btn-outline-(\w+)/.exec(b.className);
+    if (m && m[2] !== 'secondary' && m[2] !== 'light' && m[2] !== 'dark') {
+      b.classList.remove('btn-outline-' + m[2], 'bg-white'); b.classList.add('btn-' + m[2], 'gt-solo');
+    }
+  });
+}
+if (!window.__gtSolo) {
+  window.__gtSolo = true;
+  $(document).on('draw.dt', function (e) { gtSoloButtons(e.target); });
+}
+
+// Floating pagination (2026-12-03): the pager sits at the bottom centre of
+// its table; when the table runs past the bottom of the screen it moves up to
+// stay in view, but never above the table's own top rows.
+function gtPagerFollow() {
+  var vh = window.innerHeight || document.documentElement.clientHeight;
+  document.querySelectorAll('.dataTables_wrapper > .gt-pager').forEach(function (pg) {
+    var w = pg.parentNode, r = w.getBoundingClientRect();
+    // An empty table shows no pager — it would sit on "No matching records found" (2026-12-04).
+    var empty = false;
+    try {
+      var tb = w.id ? document.getElementById(w.id.replace(/_wrapper$/, '')) : null;
+      empty = !!(tb && $(tb).DataTable().page.info().recordsDisplay === 0);
+    } catch (e) {}
+    pg.style.display = empty ? 'none' : '';
+    if (!r.height || empty) return;
+    // The visible bottom: the screen, or a scrolling panel the table sits in.
+    var limit = vh;
+    for (var el = w.parentElement; el && el !== document.body; el = el.parentElement) {
+      var oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) { limit = Math.min(limit, el.getBoundingClientRect().bottom); break; }
+    }
+    // Screen px -> the table's own CSS px (tables can sit in a zoomed card).
+    var scale = w.offsetHeight ? r.height / w.offsetHeight : 1;
+    var room = Math.max(0, r.height - pg.offsetHeight * scale - 70 * scale);   // keep clear of the header rows
+    // Whole pixels only: a fractional shift renders the pager blurry (2026-12-04).
+    var lift = Math.round(Math.min(room, Math.max(0, r.bottom - limit + 6 * scale)) / (scale || 1));
+    pg.style.transform = lift ? 'translateY(' + (-lift) + 'px)' : '';
+  });
+}
+// A card header that cannot fit title + search + pills + filters on one line
+// even with the search box at its 100px minimum wraps instead of overlapping (2026-12-04).
+function gtHdrFit() {
+  document.querySelectorAll('.card > .card-header').forEach(function (h) {
+    if (!h.querySelector('.gt-hdr-left') || !h.offsetParent) return;
+    // Try one line (layout only — nothing is painted in between); wrap when
+    // anything other than the search box is squeezed below its content.
+    var was = h.classList.contains('gt-hdr-wrap');
+    if (was) h.classList.remove('gt-hdr-wrap');
+    var squeezed = [].some.call(h.querySelectorAll(':scope > *, :scope > * > *, .gt-hdr-left > *, .gt-hdr-tools > *'), function (el) {
+      return el.offsetParent && el.tagName !== 'INPUT' && el.scrollWidth > el.offsetWidth + 1;
+    }) || h.scrollWidth > h.clientWidth + 1;
+    if (squeezed) h.classList.add('gt-hdr-wrap');
+  });
+}
+if (!window.__gtPagerFollow) {
+  window.__gtPagerFollow = true;
+  var gtPfRaf = 0, gtPfQueue = function () { if (!gtPfRaf) gtPfRaf = requestAnimationFrame(function () { gtPfRaf = 0; gtPagerFollow(); }); };
+  window.addEventListener('scroll', gtPfQueue, { passive: true, capture: true });
+  window.addEventListener('resize', gtPfQueue);
+  document.addEventListener('shown.bs.tab', gtPfQueue);
+  setInterval(gtPfQueue, 1000);   // tables that grow / collapse without a scroll
+  window.addEventListener('resize', function () { requestAnimationFrame(gtHdrFit); });
+  document.addEventListener('shown.bs.tab', function () { requestAnimationFrame(gtHdrFit); });
+  setInterval(gtHdrFit, 1500);
+}
+
+// gtWhere(dt, selector) — find a table control wherever it now lives: in the
+// table's own wrapper, or beside its card header title (.gt-hdr-tools). Use it
+// instead of $(dt.table().container()).find(…) for the search box, the
+// .dataTables_filter slot, the View dropdown or the count (2026-12-03).
+window.gtWhere = function (dt, sel) {
+  var api = dt && dt.table ? dt : (window.jQuery && $.fn.dataTable.isDataTable(dt) ? $(dt).DataTable() : null);
+  if (!api) return $();
+  var wrap = api.table().container(), id = api.table().node().id || '';
+  var $tools = $(wrap).closest('.card').find('.gt-hdr-tools, .gt-hdr-right').filter(function () {
+    return (this.getAttribute('data-for') || '') === id;
+  });
+  return $(wrap).find(sel).add($tools.find(sel)).add($tools.filter(sel));
+};
+
+// Bulk actions (2026-12-03): a card-header button that is disabled while no
+// row is ticked (Assign, Flag Items (0), Delete Selected (0) …) is hidden
+// until a row checkbox in the card's table is ticked.
+function gtBulkWatch($head, $card) {
+  var head = $head[0];
+  if (!head || head.getAttribute('data-gt-bulk')) return;
+  head.setAttribute('data-gt-bulk', '1');
+  var anyTicked = function () {
+    return $card.find('table tbody input[type=checkbox]:checked').length > 0;
+  };
+  var sync = function () {
+    var on = anyTicked();
+    head.querySelectorAll('button, a.btn').forEach(function (b) {
+      if (b.closest('.gt-hdr-tools') || b.closest('.dropdown-menu')) return;
+      if (!b.classList.contains('gt-bulk') && b.hasAttribute('disabled')) b.classList.add('gt-bulk');
+      if (b.classList.contains('gt-bulk')) b.classList.toggle('gt-bulk-off', !on && b.hasAttribute('disabled'));
+    });
+  };
+  new MutationObserver(function () { sync(); }).observe(head, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });
+  $card.on('change.gtbulk draw.dt', function () { setTimeout(sync, 0); });
+  sync();
+}
+
+
 function initGlobalTable(tableSelector, dtOptions, opts) {
   opts = opts || {};
   dtOptions = dtOptions || {};
@@ -421,7 +782,8 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
          '>rt',
     language: {
       search: '',
-      lengthMenu: 'Page view: _MENU_',
+      lengthMenu: '_MENU_',      // no label (was "Page view:", 2026-12-03, Pankaj)
+      searchPlaceholder: 'Scan/Type here',
       info: '<span class="badge text-bg-warning gtable-count-badge">_TOTAL_</span>',
       infoEmpty: '<span class="badge text-bg-warning gtable-count-badge">0</span>',
       infoFiltered: '',
@@ -468,6 +830,28 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
   }
 
   var dt = $table.DataTable(merged);
+
+  // Toolbar layout (2026-12-03, Pankaj), every Global Table:
+  //  * the search / scan box takes the left slot and the Page view dropdown
+  //    moves to where the search box was (swapped);
+  //  * the yellow row-count badge sits right after the search box.
+  // Done on the rendered toolbar so per-page dom strings keep working. A page
+  // whose own scan box replaces DataTables' (no 'f' in its dom) marks that box
+  // .gtable-search to be swapped the same way.
+  (function gtToolbarLayout() {
+    var $wrap = $table.closest('.dataTables_wrapper');
+    var $top = $wrap.find('.gtable-top').first();
+    if (!$top.length) return;
+    var tid = $table.attr('id');
+    $top.attr('data-gt-id', tid || '');
+    // The search box: a page's own box for this table (card-header
+    // .ms-hdr-search / .gtable-search with data-table) or DataTables' own.
+    var $filter = $top.find('.dataTables_filter').first();
+    var $own = tid ? $('.ms-hdr-search[data-table="' + tid + '"], .gtable-search[data-table="' + tid + '"]').first() : $();
+    var $search = $own.length ? $own
+      : $filter.find('input').not('[type=checkbox],[type=radio]').first();
+    window.gtPlaceSearch($top, $search);
+  })();
   // Rows a page adds or rebuilds after init (rows.add, redraws of rewritten
   // HTML) still show the shared format — display only; sorting/search keep
   // what DataTables cached.
@@ -528,8 +912,8 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
 
   if (opts.scan && opts.scan.inputId) {
     var checkboxSelector = opts.scan.checkboxSelector || '.rowChk';
-    $(dt.table().container()).find('input[type="search"]').first()
-      .attr({ id: opts.scan.inputId, placeholder: opts.scan.placeholder || 'Scan Tag Number, or search…', autocomplete: 'off' })
+    gtWhere(dt, 'input[type="search"]').first()
+      .attr({ id: opts.scan.inputId, placeholder: 'Scan/Type here', autocomplete: 'off' })
       .addClass('font-monospace')
       .off();
     initScanSelect({

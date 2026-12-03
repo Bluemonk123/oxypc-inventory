@@ -11,6 +11,18 @@
   #auditRecordsTable tbody td.ac-current,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-current  { background-color:#cfe2ff !important; color:#084298 !important; }
   #auditRecordsTable tbody td.ac-missing,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-missing  { background-color:#fff3cd !important; color:#b02a37 !important; }
   #auditRecordsTable tbody td.ac-physical, .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-physical { background-color:#0d6efd !important; color:#fff !important; }
+  /* Floor matrix cells (2026-12-03): same colours as the Audit Records counts */
+  .fm-table td.fm-c { text-align:center; font-weight:600; }
+  .fm-table td.fm-zero { background:#f1f5f2; color:#9aa5a0; font-weight:400; }
+  .fm-table td.fm-current { background:#cfe2ff; color:#084298; }
+  .fm-table td.fm-physical { background:#0d6efd; color:#fff; }
+  .fm-table td.fm-diff { background:#fd7e14; color:#fff; }
+  .fm-table tr.fm-empty td:first-child { color:#9aa5a0; }
+  .fm-table td.fm-floor { background:#eef6f1; color:#1f5f3f; }
+  .fm-table .fm-sep, #fmReports .fm-sep { border-left:2px solid #dee2e6; }
+  .fm-table th.fm-ent, #fmReports th.fm-ent { border-bottom:2px solid #1f7a4d; color:#1f5f3f; }
+  #fmReports th, #fmReports td { white-space:nowrap; }
+  .fm-table thead th { white-space:nowrap; font-size:.72rem; }
   #auditRecordsTable tbody td.ac-diff,     .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-diff     { background-color:#fd7e14 !important; color:#fff !important; }
 </style>
 <div class="row g-4">
@@ -55,7 +67,7 @@
             <label class="form-label fw-semibold small">Report Date</label>
             <input type="date" id="auditReportDate" class="form-control" value="{{ today }}">
           </div>
-          <div class="col-md-3">
+          <div class="col-md-2">
             <label class="form-label fw-semibold small">Audit/Physical Stage</label>
             {# Stage dropdown and the PNA checkbox on one line (2026-10-24). #}
             <div class="d-flex align-items-center gap-2">
@@ -72,12 +84,24 @@
               </div>
             </div>
           </div>
-          <div class="col-md-3">
+          <div class="col-md-2">
             <label class="form-label fw-semibold small">Audit/Physical Location</label>
             <select id="auditMyLocation" class="form-select">
               <option value="">— No Location —</option>
               {% for loc in location_options %}
               <option value="{{ loc.id }}">{{ loc.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {# Audit/Physical Entity (2026-12-03, Pankaj): the entity the tag is
+             physically counted under — saved on each scan / upload, and its
+             column set in the Floor Audit matrix. Required for Validate / Upload. #}
+          <div class="col-md-2">
+            <label class="form-label fw-semibold small">Audit/Physical Entity</label>
+            <select id="auditMyEntity" class="form-select">
+              <option value="">— Select Entity —</option>
+              {% for e in entity_options %}
+              <option value="{{ e }}">{{ e }}</option>
               {% endfor %}
             </select>
           </div>
@@ -167,8 +191,11 @@
     </div>
   </div>
 
-  <!-- Audit Records -->
-  <div class="col-12">
+  <!-- Audit Records — hidden (2026-12-03, Pankaj): replaced on screen by the
+       Floor Audit matrix and the Scan Reports card. Kept in the page (d-none)
+       because its table reload drives the matrix refresh and its date box
+       holds the Report Date (set from the Perform Audit form's Report Date). -->
+  <div class="col-12 d-none" id="auditRecordsCardWrap">
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
         <span class="fw-semibold"><i class="bi bi-table me-2"></i>Audit Records</span>
@@ -219,6 +246,85 @@
               </tr>
             </tfoot>
           </table>
+      </div>
+    </div>
+  </div>
+
+  {# Floor matrix (2026-12-03, Pankaj): Stage x TRC (Current, Physical,
+     Difference) x Showroom (same), for the Report Date picked in Audit Records
+     (today when that's cleared). A scanned tag sits under the floor of the
+     Audit/Physical Location picked for it. Current is live on every load and
+     on Refresh. Scan Done saves the day's counts as a report in the table
+     below. GET /audits/matrix · POST /audits/scan-done · GET /audits/matrix/export #}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="fw-semibold"><i class="bi bi-grid-3x3-gap me-2"></i>Floor Audit
+          <span class="text-muted fw-normal small ms-1" data-fm-date></span>
+          <span class="badge ms-1" id="fmStatus"></span></span>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+          <span class="badge bg-warning text-dark d-none" id="fmMissing" title="Scanned Tag Numbers not in the system (Missing Tags sheet)"></span>
+          <button {% if not can(current_user, 'physical_audits', 'add') %}hidden {% endif %}type="button" class="btn btn-sm btn-primary text-nowrap" id="fmScanDone"
+                  title="Scanning finished for this Report Date: save the counts as a report in the table below">
+            <i class="bi bi-check2-square me-1"></i>Scan Done
+          </button>
+          <button {% if not can(current_user, 'physical_audits', 'export') %}hidden {% endif %}type="button" class="btn btn-sm btn-outline-success text-nowrap" id="fmExport"
+                  title="Excel: Stage Matrix, Current Tags, Physical Tags, Difference Tags and Missing Tags (TRC + Showroom), each with Current Stage and Current Location">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export
+          </button>
+          {# Shown only when tag data changed since the matrix loaded (2026-12-03):
+             the page checks GET /audits/matrix/version every 30 s. #}
+          <button type="button" class="btn btn-sm btn-primary text-nowrap d-none" id="fmRefresh" title="Tag data has changed — reload the counts">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh - Data Update
+          </button>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div id="fmMsg" class="alert py-2 small m-3 mb-0 d-none no-autohide"></div>
+        <div class="table-responsive">
+          {# Stage x, per entity (OxyPC Computers, Renew Circuits … 2026-12-03):
+             TRC | Showroom | Current | Physical | Difference — TRC / Showroom =
+             the Current count split by floor. Header built from the data. #}
+          <table class="table table-sm table-hover align-middle mb-0 fm-table">
+            <thead id="fmHead"></thead>
+            <tbody id="fmBody"><tr><td colspan="11" class="text-center text-muted small py-3">Loading…</td></tr></tbody>
+            <tfoot class="fw-semibold" id="fmFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Scan Reports (2026-12-03, Pankaj): its own card, filtered by Date Range,
+     Stage and Location. One row per Report Date — Scan Done reports, days
+     with scans not yet Done (live) and today while nothing is scanned.
+     GET /audits/scan-reports #}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="fw-semibold"><i class="bi bi-journal-check me-2"></i>Scan Reports</span>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+          <input type="date" id="srFrom" class="form-control form-control-sm" style="width:auto" title="Report Date from">
+          <span class="small text-muted">to</span>
+          <input type="date" id="srTo" class="form-control form-control-sm" style="width:auto" value="{{ today }}" title="Report Date to">
+          <select id="srStage" class="form-select form-select-sm" style="width:auto">
+            <option value="">All Stages</option>
+            {% for v, lbl in matrix_stage_options %}<option value="{{ v }}">{{ lbl }}</option>{% endfor %}
+          </select>
+          <select id="srLocation" class="form-select form-select-sm" style="width:auto;max-width:220px">
+            <option value="">All Locations</option>
+            {% for loc in floor_location_options %}<option value="{{ loc.id }}">{{ loc.label }}</option>{% endfor %}
+          </select>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="srClear" title="Clear filters"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0" id="fmReports">
+            <thead id="fmRepHead"></thead>
+            <tbody><tr><td class="text-center text-muted small py-3">Loading…</td></tr></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -274,6 +380,12 @@ function auditDoLookup() {
     err.classList.remove('d-none');
     return;
   }
+  var entSel = document.getElementById('auditMyEntity');
+  if (!entSel.value) {
+    err.textContent = 'Select Audit/Physical Entity first.';
+    err.classList.remove('d-none');
+    return;
+  }
   if (!bc) {
     err.textContent = 'Enter a Tag Number first.';
     err.classList.remove('d-none');
@@ -305,6 +417,7 @@ function auditDoLookup() {
       fd.append('barcode', d.barcode);
       fd.append('my_stage', stageSel.value);
       fd.append('my_location_id', locSel.value);
+      fd.append('my_entity', entSel.value);
       if (auditPnaStage()) fd.append('pna', document.getElementById('auditPna').checked ? '1' : '0');
       return fetch('/audits/submit', { method: 'POST', body: fd, credentials: 'same-origin' })
         .then(function (r2) { return r2.json(); })
@@ -477,6 +590,7 @@ function auditDoLookup() {
     var msg = !reportDateVal ? 'Select a Report Date first.'
             : !stageSel.value ? 'Select Audit/Physical Stage first.'
             : !locSel.value ? 'Select Audit/Physical Location first.'
+            : !document.getElementById('auditMyEntity').value ? 'Select Audit/Physical Entity first.'
             : !(fileInp.files && fileInp.files.length) ? 'Choose a file of tag numbers first.' : '';
     if (msg) { err.textContent = msg; err.classList.remove('d-none'); return; }
     var fd = new FormData();
@@ -484,6 +598,7 @@ function auditDoLookup() {
     fd.append('report_date', reportDateVal);
     fd.append('my_stage', stageSel.value);
     fd.append('my_location_id', locSel.value);
+    fd.append('my_entity', document.getElementById('auditMyEntity').value);
     if (auditPnaStage()) fd.append('pna', document.getElementById('auditPna').checked ? '1' : '0');
     fd.append('file', fileInp.files[0]);
     var btn = this;
@@ -628,6 +743,169 @@ $(function () {
     ],
   });
 
+  // Floor matrix (2026-12-03): reloads with every Audit Records reload
+  // (date change, scan, upload, delete) and on Refresh, so Current is live.
+  function fmDate() { return document.getElementById('auditRecordsDateFilter').value; }
+  function fmDmy(iso) { if (!iso) return ''; var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }
+  function fmN(v) { return Number(v || 0).toLocaleString('en-IN'); }
+  var fmSeq = 0, fmTimer = null, fmShown = null, fmVersion = null;
+  function fmCell(v, cls, sep) {
+    return '<td class="fm-c ' + (Number(v) ? cls : 'fm-zero') + (sep ? ' fm-sep' : '') + '">' + fmN(v) + '</td>';
+  }
+  var FM_COLS = [['trc', 'TRC', 'fm-floor', 'bi-tools'], ['showroom', 'Showroom', 'fm-floor', 'bi-shop'],
+                 ['current', 'Current', 'fm-current'], ['physical', 'Physical', 'fm-physical'], ['difference', 'Difference', 'fm-diff']];
+  function fmEsc(t) { return $('<div>').text(t).html(); }
+  // Entity column sets (2026-12-03): one set of TRC | Showroom | Current |
+  // Physical | Difference per entity.
+  function fmEntHead(ents, lead, tail) {
+    var r1 = lead.map(function (h) { return '<th rowspan="2" class="align-middle">' + h + '</th>'; }).join('') +
+      ents.map(function (e) { return '<th colspan="5" class="text-center fm-ent fm-sep">' + fmEsc(e) + '</th>'; }).join('') +
+      (tail || []).map(function (h) { return '<th rowspan="2" class="align-middle' + (h[1] || '') + '">' + h[0] + '</th>'; }).join('');
+    var r2 = ents.map(function () {
+      return FM_COLS.map(function (c, i) {
+        return '<th class="text-center' + (i === 0 ? ' fm-sep' : '') + '">' + (c[3] ? '<i class="bi ' + c[3] + ' me-1"></i>' : '') + c[1] + '</th>';
+      }).join('');
+    }).join('');
+    return '<tr>' + r1 + '</tr><tr>' + r2 + '</tr>';
+  }
+  function fmSet(v) {
+    v = v || {};
+    return FM_COLS.map(function (c, i) { return fmCell(v[c[0]], c[2], i === 0); }).join('');
+  }
+  function fmMsg(text, ok) {
+    var m = document.getElementById('fmMsg');
+    m.className = 'alert py-2 small m-3 mb-0 no-autohide alert-' + (ok ? 'success' : 'danger');
+    m.textContent = text;
+    clearTimeout(fmMsg.t); fmMsg.t = setTimeout(function () { m.classList.add('d-none'); }, 5000);
+  }
+  var FM_BADGE = { 'Done': 'bg-success', 'In progress': 'bg-warning text-dark', 'Not Start Yet': 'bg-secondary' };
+  function loadFloorMatrix() {
+    var my = ++fmSeq, btn = document.getElementById('fmRefresh');
+    btn.disabled = true;
+    loadScanReports();      // at the same time as the matrix (2026-12-04)
+    return fetch('/audits/matrix?report_date=' + encodeURIComponent(fmDate()), { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (my !== fmSeq) return;
+        fmShown = d;
+        fmVersion = d.version;
+        document.getElementById('fmRefresh').classList.add('d-none');
+        document.querySelector('[data-fm-date]').textContent = '· ' + fmDmy(d.report_date);
+        var st = document.getElementById('fmStatus');
+        st.className = 'badge ms-1 ' + (FM_BADGE[d.status] || 'bg-secondary'); st.textContent = d.status;
+        var ents = d.entities || [];
+        document.getElementById('fmHead').innerHTML = fmEntHead(ents, ['Stage']);
+        document.getElementById('fmBody').innerHTML = d.rows.map(function (r) {
+          var empty = !ents.some(function (e) { var v = r.ents[e]; return v && (v.current || v.physical || v.difference); });
+          return '<tr' + (empty ? ' class="fm-empty"' : '') + '><td class="text-nowrap">' + fmEsc(r.stage) + '</td>' +
+            ents.map(function (e) { return fmSet(r.ents[e]); }).join('') + '</tr>';
+        }).join('');
+        document.getElementById('fmFoot').innerHTML = '<tr><td class="text-end">Total</td>' + ents.map(function (e) {
+          var t = d.total[e] || {};
+          return FM_COLS.map(function (c, i) { return '<td class="text-center' + (i === 0 ? ' fm-sep' : '') + '">' + fmN(t[c[0]]) + '</td>'; }).join('');
+        }).join('') + '</tr>';
+        var miss = 0, parts = [];
+        ents.forEach(function (e) { var n = d.missing[e] || 0; miss += n; if (n) parts.push(e + ' ' + n); });
+        var mb = document.getElementById('fmMissing');
+        mb.textContent = 'Missing ' + miss + (parts.length ? ' (' + parts.join(' · ') + ')' : '');
+        mb.classList.toggle('d-none', !miss);
+        var sd = document.getElementById('fmScanDone');
+        sd.disabled = d.status === 'Not Start Yet';
+        sd.innerHTML = '<i class="bi bi-check2-square me-1"></i>' + (d.status === 'Done' ? 'Scan Done (update)' : 'Scan Done');
+      })
+      .catch(function () {})
+      .then(function () { if (my === fmSeq) btn.disabled = false; });
+  }
+  // Scan Reports card (2026-12-03): Date Range, Stage, Location filters.
+  var srSeq = 0;
+  function loadScanReports() {
+    var my = ++srSeq, qs = new URLSearchParams({
+      date_from: document.getElementById('srFrom').value, date_to: document.getElementById('srTo').value,
+      stage: document.getElementById('srStage').value, location: document.getElementById('srLocation').value });
+    fetch('/audits/scan-reports?' + qs.toString(), { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (my !== srSeq) return;
+        if (!document.getElementById('srFrom').value) document.getElementById('srFrom').value = d.date_from;
+        var canExport = !document.getElementById('fmExport').hidden, repEnts = d.entities.slice();
+        d.reports.forEach(function (r) { Object.keys(r.ents || {}).forEach(function (e) { if (repEnts.indexOf(e) < 0) repEnts.push(e); }); });
+        document.getElementById('fmRepHead').innerHTML = fmEntHead(repEnts, ['Report Date', 'Status'],
+          [['Scan Done', ' fm-sep'], ['Actions', ' text-end']]);
+        document.querySelector('#fmReports tbody').innerHTML = d.reports.map(function (r) {
+          return '<tr><td>' + (r.report_date ? fmDmy(r.report_date) : '<span class="text-muted">Not start yet</span>') + '</td>' +
+            '<td><span class="badge ' + (FM_BADGE[r.status] || 'bg-secondary') + '">' + r.status + '</span></td>' +
+            repEnts.map(function (e) {
+              var v = (r.ents || {})[e];
+              return FM_COLS.map(function (c, i) {
+                return '<td class="text-center fw-semibold' + (i === 0 ? ' fm-sep' : '') + '">' + (v ? fmN(v[c[0]]) : '—') + '</td>';
+              }).join('');
+            }).join('') +
+            '<td class="small text-muted fm-sep">' + (r.done_at ? fmEsc(r.done_at + ' · ' + r.done_by) : '—') + '</td>' +
+            '<td class="text-end">' + (canExport && r.report_date ? '<a class="btn btn-sm btn-outline-success" href="/audits/matrix/export?report_date=' +
+              encodeURIComponent(r.date) + '" title="Download this Report Date\'s report (tag lists as they are now)"><i class="bi bi-download"></i></a>' : '') + '</td></tr>';
+        }).join('') || '<tr><td colspan="' + (4 + repEnts.length * 5) + '" class="text-center text-muted small py-3">No reports in this range.</td></tr>';
+      })
+      .catch(function () {});
+  }
+  ['srFrom', 'srTo', 'srStage', 'srLocation'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', loadScanReports);
+  });
+  document.getElementById('srClear').addEventListener('click', function () {
+    document.getElementById('srFrom').value = '';
+    document.getElementById('srTo').value = '{{ today }}';
+    document.getElementById('srStage').value = '';
+    document.getElementById('srLocation').value = '';
+    loadScanReports();
+  });
+  // The matrix shows the Perform Audit form's Report Date (2026-12-03: no
+  // separate date box on the card) — copied to the hidden Audit Records date,
+  // which reloads the table and, through it, the matrix.
+  document.getElementById('auditReportDate').addEventListener('change', function () {
+    var f = document.getElementById('auditRecordsDateFilter');
+    if (f.value === this.value) return;
+    f.value = this.value;
+    f.dispatchEvent(new Event('change'));
+  });
+  // The records table's first load is the page load — the matrix is already
+  // loading then; later loads (a scan, a date change) refresh it (2026-12-04).
+  var fmSkipXhr = true;
+  window.auditRecordsDt.on('xhr', function () {
+    if (fmSkipXhr) { fmSkipXhr = false; return; }
+    clearTimeout(fmTimer); fmTimer = setTimeout(loadFloorMatrix, 150);
+  });
+  loadFloorMatrix();
+  document.getElementById('fmRefresh').addEventListener('click', loadFloorMatrix);
+  // Refresh - Data Update appears only when any tag's data changed (new tag,
+  // edit, stage / location move, audit scan) since the counts were loaded.
+  function fmCheckVersion() {
+    if (document.hidden || !fmVersion) return;
+    fetch('/audits/matrix/version', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.version && fmVersion && d.version !== fmVersion)
+          document.getElementById('fmRefresh').classList.remove('d-none');
+      })
+      .catch(function () {});
+  }
+  setInterval(fmCheckVersion, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) fmCheckVersion(); });
+  document.getElementById('fmExport').addEventListener('click', function () {
+    window.location.href = '/audits/matrix/export?report_date=' + encodeURIComponent(fmDate());
+  });
+  document.getElementById('fmScanDone').addEventListener('click', function () {
+    var b = this, fd = new FormData();
+    fd.append('csrf_token', auditCsrfToken());
+    fd.append('report_date', (fmShown && fmShown.report_date) || fmDate());
+    b.disabled = true;
+    fetch('/audits/scan-done', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': auditCsrfToken() } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) fmMsg('Scan Done — report saved for ' + fmDmy(fmShown && fmShown.report_date) + '.', true);
+        else fmMsg(d.error || 'Could not save the report.', false);
+      })
+      .catch(function () { fmMsg('Could not save the report.', false); })
+      .then(loadFloorMatrix);
+  });
   document.getElementById('auditRecordsDateFilter').addEventListener('change', function () {
     window.auditRecordsDt.ajax.reload();
   });

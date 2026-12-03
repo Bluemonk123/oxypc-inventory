@@ -2,7 +2,8 @@
 (the live record) and SOLD IQC (one per sale).
 - NEW is written when the tag gets its IQC in intake, follows edits while still
   in intake, and is frozen once the tag moves on.
-- An old tag that gets an IQC record later (not in intake) gets no NEW.
+- A tag that gets its first IQC record later (not in intake) gets that first IQC as
+  its NEW (2026-12-02; it used to get none and kept showing on Data Fixes).
 - Every Sale writes a SOLD copy linked to that sale.
 - Device Detail has the IQC Compare button; /devices/api/iqc-compare returns all three."""
 import json
@@ -55,7 +56,7 @@ async def main():
         insp.screen_dot = "No"; d.ram_gb = 16; await db.commit()   # repair line -> NEW frozen
         s = await snaps(db, d.id); r += [len(s), s[0].iqc["inspection"]["screen_dot"], s[0].iqc["device"]["ram_gb"]]
         db.add(IQCInspection(device_id=o.id, power_on="Yes")); await db.commit()
-        r.append(len(await snaps(db, o.id)))                       # old tag -> no NEW
+        r.append(len(await snaps(db, o.id)))                       # first IQC later -> its NEW (2026-12-02)
         db.add(Sale(sale_number="{sale_no}", device_id=d.id, sale_price=1000)); await db.commit()
         s = [x for x in await snaps(db, d.id) if x.kind == "SOLD"]
         sid = (await db.execute(text("select id from sales where sale_number = '{sale_no}'"))).scalar()
@@ -64,7 +65,7 @@ async def main():
 asyncio.run(main())
 """)
     try:
-        assert out == "1|NEW|No|8|Yes|1|Yes|8|0|1|True|No|16", out
+        assert out == "1|NEW|No|8|Yes|1|Yes|8|1|1|True|No|16", out
         u, p = make_user("admin")
         _login(app_client, u, p)
         page = app_client.get(f"/devices/{tag}").text
@@ -76,7 +77,7 @@ asyncio.run(main())
         assert d["sold"][0]["sale_number"] == sale_no
         assert "screen_dot" in d["inspection_keys"] and "ram_gb" in d["spec_keys"]
         o = app_client.get(f"/devices/api/iqc-compare?barcode={old}").json()
-        assert o["ok"] and o["new"] is None and o["sold"] == []
+        assert o["ok"] and o["new"] is not None and o["sold"] == []      # first IQC later -> its NEW
         json.dumps(d)
     finally:
         _run(f"""

@@ -2755,7 +2755,7 @@ async def iqc_history_rebuild(request: Request, current_user: User = Depends(adm
         msg = f"IQC history rebuild is already running: {STATE['done']:,} of {STATE['total']:,} tags done."
     elif form.get("wait") == "1":
         await run_rebuild(current_user.username, pause=0)
-        msg = f"IQC history rebuilt: {STATE['new']:,} NEW and {STATE['sold']:,} SOLD copies."
+        msg = f"IQC history rebuilt: {STATE['new']:,} FIRST and {STATE['sold']:,} SOLD copies."
     else:
         _t = asyncio.create_task(run_rebuild(current_user.username))
         _BG_TASKS.add(_t)                      # keep a reference until it finishes

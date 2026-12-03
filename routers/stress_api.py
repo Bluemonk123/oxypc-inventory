@@ -551,10 +551,14 @@ async def stress_fail_assign(
     Repair "assigned to me" table via the existing WorkOrder query in
     routers/repair.py (`WorkOrder.stage == stage, status != completed`).
     """
-    dev_res = await db.execute(select(Device).where(Device.barcode == barcode))
+    dev_res = await db.execute(select(Device).where(Device.barcode == barcode).with_for_update())
     device = dev_res.scalar_one_or_none()
     if not device:
         raise HTTPException(404, f"Device {barcode} not found")
+    if device.current_stage != DeviceStage.qc_check:      # same check as Complete (2026-12-02)
+        from models.device import STAGE_LABELS
+        raise HTTPException(409, f"{device.barcode} is no longer at Stress Test (now "
+                                 f"{STAGE_LABELS.get(device.current_stage, device.current_stage)}) — refresh the page")
 
     try:
         eng_uuid = uuid_module.UUID(engineer_user_id)
@@ -717,10 +721,19 @@ async def stress_complete_to_paint(
     that do pass an engineer still get validation, assignment and a
     notification.
     """
-    dev_res = await db.execute(select(Device).where(Device.barcode == barcode))
+    dev_res = await db.execute(select(Device).where(Device.barcode == barcode).with_for_update())
     device = dev_res.scalar_one_or_none()
     if not device:
         raise HTTPException(404, f"Device {barcode} not found")
+    # Stage check (2026-12-02, Pankaj): a result submitted from a stale Stress
+    # panel for a tag that already left Stress Test (failed back to L1/L2, or a
+    # double submit) used to move it again — from L1/L2 straight to Cosmetic,
+    # leaving the L1/L2 WorkID open (Data Fixes "WorkIDs still open on tags at
+    # Ready to Sale"). Only a tag at Stress Test takes a result.
+    if device.current_stage != DeviceStage.qc_check:
+        from models.device import STAGE_LABELS
+        raise HTTPException(409, f"{device.barcode} is no longer at Stress Test (now "
+                                 f"{STAGE_LABELS.get(device.current_stage, device.current_stage)}) — refresh the page")
 
     engineer = None
     if engineer_user_id:

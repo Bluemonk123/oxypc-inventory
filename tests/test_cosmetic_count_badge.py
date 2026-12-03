@@ -19,11 +19,10 @@ def _read(name):
 
 def test_all_tags_html_uses_global_table():
     _assert_uses_global_table_no_hand_badge("all_tags.html", "cosmeticAllTagsTable")
-    # Cosmetic Stages filter dropdown still prepends into .dataTables_filter,
-    # same as before the migration (see tests/test_all_tags_stage_filter.py
-    # for the dropdown's own contents/positioning).
+    # Cosmetic Stages filter dropdown sits in the card header, right side
+    # (2026-12-03, Pankaj) — see tests/test_all_tags_stage_filter.py.
     src = _read("all_tags.html")
-    assert ".dataTables_filter" in src
+    assert "cos-hdr-actions" in src
     assert 'id="cosmeticStageFilter"' in src
 
 
@@ -59,10 +58,10 @@ def _assert_card_header_has_no_count_badge(name):
 
 def test_received_html_uses_global_table():
     _assert_uses_global_table_no_hand_badge("received.html", "cosmeticReceivedTable")
-    # Admin-only Assign button + the Failed-from-Final-QC filter still prepend
-    # into .dataTables_filter, same as before the migration.
+    # Admin-only Assign button + the Failed-from-Final-QC filter sit in the
+    # card header, right side (2026-12-03, Pankaj).
     src = _read("received.html")
-    assert ".dataTables_filter" in src
+    assert "cos-hdr-actions" in src
     assert 'id="cosmeticRecvAssignBtn"' in src
     assert 'id="cosmeticRecvFailedFqcFilter"' in src
 
@@ -95,5 +94,5 @@ def test_admin_assign_button_still_injected_into_filter_box_on_stage_html():
     # filter box (.dataTables_filter) inside initComplete, unaffected by the
     # count badge moving to initGlobalTable's own info slot.
     src = _read("stage.html")
-    assert ".dataTables_filter" in src
+    assert "cos-hdr-actions" in src      # card header, right side (2026-12-03)
     assert 'id="cosmeticAssignBtn"' in src

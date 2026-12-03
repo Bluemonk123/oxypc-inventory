@@ -141,7 +141,7 @@
     </div>
   </div>
   <div class="d-flex gap-2">
-    {# IQC Compare (2026-11-22): NEW / TRC / SOLD IQC side by side. #}
+    {# IQC Compare (2026-11-22): FIRST (stored as NEW) / TRC / SOLD IQC side by side. #}
     <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" id="iqcCompareBtn" data-barcode="{{ device.barcode }}">
       <i class="bi bi-layout-three-columns me-1"></i>IQC Compare
     </button>
@@ -1423,7 +1423,8 @@
   </div><!-- /col-lg-7 -->
 </div><!-- /row -->
 </div><!-- /#deviceDetail -->
-{# IQC Compare (2026-11-22, Pankaj): NEW IQC (as the tag came in), TRC IQC
+{# IQC Compare (2026-11-22, Pankaj): FIRST IQC (as the tag came in; kind NEW in iqc_snapshots;
+   label renamed 2026-12-02), TRC IQC
    (the live record the repair flow updates) and SOLD IQC (one per sale; the
    dropdown picks the sale, newest first). Data: /devices/api/iqc-compare. #}
 <div class="modal fade" id="iqcCompareModal" tabindex="-1" aria-hidden="true">
@@ -1499,7 +1500,7 @@
     var n = data.new, s = sold;
     document.getElementById('iqcCmpBody').innerHTML =
       '<table class="table table-sm table-bordered align-middle mb-0"><thead class="table-light"><tr><th style="width:22%">Field</th>' +
-      head('NEW IQC', n, n ? ('Added ' + fmt(n.taken_at) + (n.taken_by ? ' · ' + n.taken_by : '') + (n.backfilled ? ' · Rebuilt from history' : '')) : '') +
+      head('FIRST IQC', n, n ? ('Added ' + fmt(n.taken_at) + (n.taken_by ? ' · ' + n.taken_by : '') + (n.backfilled ? ' · Rebuilt from history' : '')) : '') +
       head('TRC IQC', data.trc, 'Current (repair line)') +
       head('SOLD IQC', s, s ? ((s.sale_number || '') + ' · ' + fmt(s.sold_at || s.taken_at) + (s.customer ? ' · ' + s.customer : '') + (s.backfilled ? ' · Rebuilt from history' : '')) : '') +
       '</tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="text-muted small">No differences.</td></tr>') + '</tbody></table>';

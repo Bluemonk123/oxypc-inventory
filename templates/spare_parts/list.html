@@ -57,8 +57,9 @@
                       [(tile_stats.harvest[key], 'Harvest', 'data-tile="' ~ key ~ '-harvest"')]], color, icon, variant='dark') }}
   {% endfor %}
   {% if can(current_user, 'spare_parts', 'pricing') %}
-  {% set _val_new = ('₹' ~ (tile_stats.new.value | inr)) if can(current_user, 'spare_parts', 'pricing') else '—' %}
-  {% set _val_harvest = ('₹' ~ (tile_stats.harvest.value | inr)) if can(current_user, 'spare_parts', 'pricing') else '—' %}
+  {# Two decimals on this tile: ₹2.75 Cr (2026-12-04, Pankaj) #}
+  {% set _val_new = tile_num('₹' ~ (tile_stats.new.value | inr), 2) if can(current_user, 'spare_parts', 'pricing') else '—' %}
+  {% set _val_harvest = tile_num('₹' ~ (tile_stats.harvest.value | inr), 2) if can(current_user, 'spare_parts', 'pricing') else '—' %}
   {{ tl.multi('Spare Parts Value', [[(_val_new, 'New', 'data-tile="value-new"')],
                                          [(_val_harvest, 'Harvest', 'data-tile="value-harvest"')]], '#0F7A37', 'bi-currency-rupee', variant='dark') }}
   {% endif %}
@@ -110,8 +111,9 @@
 {# Supplier Deal card (2026-11-12, Pankaj): same card as Inventory Manager,
    col-lg-4 on the left of the tabs. #}
 <div class="row g-3">
-{% if sd_enabled %}<div class="col-lg-3">{% set sd_return_to = '/spare-parts' %}{% include "_supplier_deal_card.html" %}</div>{% endif %}
-<div class="{{ 'col-lg-9' if sd_enabled else 'col-12' }}">
+{# Tabs on the left, Deals card on the right (2026-12-04, Pankaj) #}
+{% if sd_enabled %}<div class="col-lg-3 order-lg-2">{% set sd_return_to = '/spare-parts' %}{% include "_supplier_deal_card.html" %}</div>{% endif %}
+<div class="{{ 'col-lg-9 order-lg-1' if sd_enabled else 'col-12' }}">
 <!-- ── Tab Navigation ── -->
 <ul class="nav nav-tabs mb-0 d-flex" id="sparePartsTabs" role="tablist">
   <li class="nav-item flex-fill text-center" role="presentation">
@@ -1138,7 +1140,7 @@ function spTileRecount(settings) {
     Object.keys(t[k]).forEach(function (f) {
       var el = document.querySelector('#partsCards [data-tile="' + f + '-' + k + '"]');
       if (!el) return;
-      el.textContent = f === 'value' ? oxtShort(t[k][f], true) : oxtShort(t[k][f]);   // 1.250 Lk / 2.400 Cr from one lakh (2026-11-08)
+      el.textContent = f === 'value' ? oxtShort(t[k][f], true, 2) : oxtShort(t[k][f]);   // 1.250 Lk / 2.400 Cr from one lakh (2026-11-08)
       el.title = Math.abs(t[k][f]) >= 1e5 ? (f === 'value' ? '\u20B9' : '') + Math.round(t[k][f]).toLocaleString('en-IN') : '';   // full figure on hover   // en-US: same grouping as the tile macro (2026-11-06)
     });
   });

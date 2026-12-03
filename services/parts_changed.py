@@ -216,14 +216,17 @@ async def _events(db: AsyncSession, ids):
 
     passes: dict[str, list] = {}
     sales: dict[str, list] = {}
+    from services.fqc_events import fqc_pass_movement
+    from sqlalchemy import or_ as _or
+    # Final QC pass = old Pass Hold move or new Final QC -> Ready pass (2026-12-03)
     for did, to_stage, at in (await db.execute(
         select(StageMovement.device_id, StageMovement.to_stage, StageMovement.moved_at)
         .where(StageMovement.device_id.in_(ids),
-               StageMovement.to_stage.in_([DeviceStage.final_qc_pass_hold, DeviceStage.sold]))
+               _or(fqc_pass_movement(), StageMovement.to_stage == DeviceStage.sold))
     )).all():
         if at is None:
             continue
-        bucket = passes if to_stage == DeviceStage.final_qc_pass_hold else sales
+        bucket = sales if to_stage == DeviceStage.sold else passes
         bucket.setdefault(str(did), []).append(at)
     # Real sales only — External Tag / Credit Note returns create a ₹0
     # placeholder Sale that never actually sold the device.
@@ -540,10 +543,11 @@ async def apply_spec_changes_on_pass(db: AsyncSession, device, user=None, reques
         # audit-log look-ups below (~15 ms per tag; a 3,500-tag bulk move to
         # Ready to Sale spent ~50 s on them).
         return []
+    from services.fqc_events import fqc_pass_movement
     last_pass = (await db.execute(
         select(StageMovement.moved_at)
         .where(StageMovement.device_id == device.id,
-               StageMovement.to_stage == DeviceStage.final_qc_pass_hold)
+               fqc_pass_movement())   # old Pass Hold move or new Final QC -> Ready pass (2026-12-03)
         .order_by(StageMovement.moved_at.desc()).limit(1)
     )).scalar_one_or_none()
     sps = await spare_parts_for(db, rows)

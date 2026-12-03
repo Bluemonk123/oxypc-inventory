@@ -155,13 +155,13 @@ body {
   border: 0;
   background: transparent;
   color: #c3cad3;
-  width: 18px;         /* 2026-10-21: was 22px */
+  width: 14px;         /* 2026-12-03: was 18px */
   height: 36px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.6rem;   /* 2026-10-21: was 1.9rem — slightly smaller triangles */
+  font-size: 1.15rem;  /* 2026-12-03: was 1.6rem — smaller triangles (Pankaj) */
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -1749,3 +1749,165 @@ table .btn.btn:not(.btn-link):not(.p-0):not(.btn-close) {
 .input-group > .btn:not(.btn-link):not(.p-0):not(.btn-close) { height: auto; }
 /* Filter bar: Apply matches the 44 px fields and Reset (= btn-lg on the scale) */
 .btn.btn.hdr-apply:not(.btn-link):not(.p-0) { height: 44px; padding-left: 22px; padding-right: 22px; font-size: .9rem; border-radius: 10px; }
+
+/* Global Table toolbar (2026-12-03, Pankaj): search / scan box first (min
+   200px, #0dcaf0 border, same size and font on every table), the row-count
+   badge right after it. Checkboxes in the toolbar are left alone. */
+.gtable-top .gtable-search-input,
+.gtable-top input.gtable-search {
+  border-color: #0dcaf0 !important; min-width: 200px; width: 200px; max-width: 200px;
+  height: 31px; padding: .25rem .6rem !important; font-size: .875rem !important;
+  font-family: inherit !important; margin: 0 !important;
+}
+.gtable-top .gtable-search-input:focus,
+.gtable-top input.gtable-search:focus { box-shadow: 0 0 0 .2rem rgba(13, 202, 240, .25) !important; }
+.gtable-top .dataTables_filter { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.gtable-top .dataTables_filter label { margin: 0; }
+
+/* Card-header table controls (2026-12-03): search, View, count beside the
+   title; bulk buttons hidden until a row is ticked. */
+.card .card-header .gt-hdr-tools input.gtable-search-input { border-color: #0dcaf0 !important; min-width: 120px !important; width: 200px !important; max-width: 200px !important; flex: 0 1 200px !important;
+  height: 31px; padding: .25rem .6rem !important; font-size: .875rem !important; font-family: inherit !important; margin: 0 !important; }
+.card .card-header .gt-hdr-tools input.gtable-search-input:focus { box-shadow: 0 0 0 .2rem rgba(13, 202, 240, .25) !important; }
+.gt-hdr-tools .dataTables_length, .gt-hdr-tools .dataTables_info { padding: 0 !important; margin: 0 !important; float: none !important; }
+.gt-hdr-tools .dataTables_length label { margin: 0; display: inline-flex; align-items: center; font-weight: 400; }
+.gt-hdr-tools .dataTables_length select { margin: 0 !important; }
+.gt-hdr-tools > * { flex-shrink: 0; }
+.card-header .gt-hdr-tools { min-width: 0; }
+.card-header .gt-hdr-left { min-width: 0; }
+.gt-hdr-tools .dataTables_length select { width: auto !important; min-width: 0 !important; padding: .25rem 1.7rem .25rem .55rem !important; background-position: right .45rem center !important; }
+/* Header holds the table controls now: let it wrap, no gap down to the table. */
+.card-header .gt-hdr-tools { flex-wrap: wrap; row-gap: .4rem; }
+.gt-hdr-tools .dataTables_filter { display: inline-flex; align-items: center; gap: .5rem; margin: 0 !important; padding: 0 !important; float: none !important; }
+.gt-hdr-tools .dataTables_filter label { margin: 0; }
+.card > .card-body > .dataTables_wrapper, .card-body.p-0 > .dataTables_wrapper { margin-top: 0 !important; padding-top: 0 !important; }
+body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding-top: 0 !important; }   /* table right under the header (2026-12-03) */
+.gt-bulk-off { display: none !important; }
+
+/* Pagination at the bottom centre of every table (2026-12-03): floats over
+   the table's bottom rows; while the table runs past the bottom of the
+   screen it rides up with the screen edge (global-table.js gtPagerFollow),
+   never leaving the table. */
+.dataTables_wrapper { position: relative !important; }
+.dataTables_wrapper > .gt-pager { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 6;
+  display: flex; justify-content: center; pointer-events: none; }
+.dataTables_wrapper > .gt-pager .gt-pager-box { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bs-body-bg, #fff); border-radius: 10px; box-shadow: 0 1px 8px 2px rgb(0 0 0 / 20%); }
+.dataTables_wrapper > .gt-pager .gt-pager-box:not(:has(.dataTables_length)) { gap: 0; }
+.dataTables_wrapper > .gt-pager .dataTables_paginate { pointer-events: auto; float: none !important; margin: 0 !important;
+  padding: 0 !important; background: transparent; border-radius: 10px; }
+/* View dropdown inside the floating pagination (2026-12-04) */
+.gt-pager .dataTables_length { float: none !important; margin: 0 0 0 6px !important; padding: 0 !important; }
+.gt-pager .dataTables_length label { margin: 0; display: inline-flex; align-items: center; font-weight: 400; }
+.gt-pager .dataTables_length select { margin: 0 !important; width: auto !important; min-width: 0 !important;
+  padding: .25rem 1.7rem .25rem .55rem !important; background-position: right .45rem center !important; }
+/* Grade tabs as one floating button at the bottom left (2026-12-04) */
+.gt-pager > .gt-tabfloat { position: absolute; left: 12px; bottom: 0; pointer-events: auto; }
+/* View dropdown in the pager: the active-page blue, white value and arrow (2026-12-04) */
+.gt-pager .dataTables_length select { background-color: var(--bs-pagination-active-bg, #0d6efd) !important; border-color: var(--bs-pagination-active-bg, #0d6efd) !important;
+  color: #fff !important; font-weight: 600;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important; background-size: 12px 10px !important; }
+.gt-pager .dataTables_length select option { background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529); }
+/* Row checkboxes as visible as the header one (2026-12-04) */
+:root:not([data-bs-theme=dark]) table tbody .form-check-input:not(:checked),
+:root:not([data-bs-theme=dark]) table tbody input[type=checkbox].form-check-input:not(:checked) { border-color: #94a3b8 !important; }
+.gt-tabfloat-btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 0; border-radius: 10px;
+  background: var(--brand-blue, #0d6efd); color: #fff; font-size: .8rem; font-weight: 600; box-shadow: 0 6px 18px rgba(15, 23, 42, .18); }
+.gt-tabfloat-btn .badge { background: rgba(255, 255, 255, .25); color: #fff; font-weight: 600; margin: 0 !important; }
+.gt-tabfloat-caret { font-size: .7rem; opacity: .8; }
+.gt-tabfloat-menu { display: none; position: absolute; left: 0; bottom: 100%; padding-bottom: 8px; }
+.gt-tabfloat:hover:not(.gt-tf-shut) .gt-tabfloat-menu, .gt-tabfloat:focus-within:not(.gt-tf-shut) .gt-tabfloat-menu { display: block; }
+.gt-tabfloat-menu .ms-gtabs { padding: 8px !important; margin: 0; width: max-content; max-width: min(720px, 80vw); flex-wrap: wrap;
+  background: var(--bs-body-bg, #fff); border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .22); }
+.gt-note-off { display: none !important; }
+.dataTables_wrapper > .gt-pager .dataTables_paginate .pagination { margin: 0 !important; }
+.gtable-top.gt-top-empty { display: none !important; }
+
+/* Card header with table controls (2026-12-04, Pankaj): title, search and
+   count, pills on the left and filters on the right stay on one line. The
+   search box shrinks (200px down to 100px) before anything wraps. */
+.card > .card-header:has(.gt-hdr-left) { flex-wrap: nowrap !important; }
+.card > .card-header:has(.gt-hdr-left) > * { min-width: 0; }
+.card > .card-header :is(.gt-hdr-left, :has(> .gt-hdr-left)) { flex-wrap: nowrap !important; min-width: 0; }
+.card > .card-header .gt-hdr-left > .fw-semibold, .card > .card-header .gt-hdr-title { white-space: nowrap; flex-shrink: 0; }
+.card > .card-header .gt-hdr-right { margin-left: auto; display: flex; align-items: center; gap: .5rem; flex-wrap: nowrap; }
+.card > .card-header:has(.gt-hdr-left) .pill-tabs { flex-wrap: nowrap !important; }
+.card > .card-header:has(.gt-hdr-left) .pill-tabs .nav-link { white-space: nowrap; }
+.card > .card-header:has(.gt-hdr-left) form input:is([type=date], [type=text]) { min-width: 110px; flex: 0 1 auto; }
+.card > .card-header:has(.gt-hdr-left) form { min-width: 0; flex-shrink: 1; }
+.card > .card-header.gt-hdr-wrap { flex-wrap: wrap !important; row-gap: .4rem; }
+.card > .card-header.gt-hdr-wrap > * { min-width: auto; }
+.card > .card-header.gt-hdr-wrap { justify-content: flex-end !important; }
+.card > .card-header.gt-hdr-wrap > :first-child { flex-basis: 100%; }
+.gt-hdr-right:empty { display: none !important; }
+/* Model Cards grade tabs: floating button stuck to the card's bottom left (2026-12-04) */
+.mcd-tabfloat-slot { position: sticky; bottom: 14px; height: 0; z-index: 6; }
+.mcd-tabfloat-slot > .gt-tabfloat { position: absolute; left: 14px; bottom: 0; }
+#readyModelCardsPane, .tab-pane:has(> .mcd) { padding: 0 !important; }
+
+/* No black-header flash while a page loads (2026-12-04, Pankaj): a table's
+   old dark header already looks like the Global Table header before
+   DataTables starts on it. */
+:root:not([data-bs-theme=dark]) .card table.table:not(.dataTable) > thead.table-dark { --bs-table-bg: #f1f5f9; --bs-table-color: #475569; --bs-table-border-color: #e3e8ef; }
+:root:not([data-bs-theme=dark]) .card table.table:not(.dataTable) > thead.table-dark > tr > th {
+  background: #f1f5f9 !important; color: #475569 !important; font-size: 11.5px; letter-spacing: .05em;
+  text-transform: uppercase; font-weight: 600; white-space: nowrap; border-bottom: 1px solid #e3e8ef !important; }
+#mcd > .card-body { padding: 0 !important; }   /* Model Cards: no padding above the cards (2026-12-04) */
+/* Only the search box gives way: pills, buttons and filter groups keep their width (2026-12-04) */
+.card > .card-header:has(.gt-hdr-left) > :not(.gt-hdr-left):not(:has(.gt-hdr-left)),
+.card > .card-header:has(.gt-hdr-left) :has(> .gt-hdr-left) > :not(.gt-hdr-left),
+.card > .card-header:has(.gt-hdr-left) .pill-tabs { flex-shrink: 0 !important; }
+.card > .card-header .gt-hdr-tools > :not(input) { flex-shrink: 0; }
+.card > .card-header .gt-hdr-left { flex-shrink: 1; }
+
+/* Cards that are not full width (2026-12-04, Pankaj): the search box and the
+   filters (date range, dropdowns, dates) shrink down to 120px each so title,
+   search, count, pills and filters stay on one line. */
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) :is(form, .ab-hdr-filters, .gt-hdr-right, .mcd-filters) { flex-shrink: 1 !important; min-width: 0; }
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) :is(.dr-wrap, select.form-select, input[type=date], input[type=text]:not(.gtable-search-input):not(.dr-input)) {
+  flex: 0 1 150px !important; min-width: 120px !important; width: auto !important; }
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) .dr-wrap .dr-input { width: 100% !important; min-width: 0 !important; }
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) .dr-cell { flex: 0 1 150px !important; min-width: 120px !important; width: auto !important; }
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) .dr-cell > .dr-wrap { width: 100% !important; flex: none !important; }
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) .gap-3:has(> .pill-tabs) { gap: .5rem !important; }
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) .pill-tabs .nav-link { padding-left: .35rem !important; padding-right: .35rem !important; }
+[class*="col-"]:not(.col-12) > .card > .card-header:has(.gt-hdr-left) { padding-left: .75rem !important; padding-right: .75rem !important; column-gap: .4rem !important; }
+[class*="col-"]:not(.col-12) > .card > .card-header .gt-hdr-left, [class*="col-"]:not(.col-12) > .card > .card-header .gt-hdr-tools { gap: .4rem !important; }
+/* A .table-responsive around a Global Table clipped its edge-to-edge margin
+   (left / right not lined up, last column cut) — the table scrolls itself (2026-12-04) */
+.table-responsive:has(> .dataTables_wrapper) { overflow: visible !important; }
+
+/* Button hover shadow (2026-12-04, Pankaj): every button, except link-style
+   buttons, close crosses, disabled ones and the filter dropdowns that look
+   like inputs. */
+.btn:not(.btn-link):not(.btn-close):not(:disabled):not(.disabled):hover,
+.gt-tabfloat-btn:hover { box-shadow: 0 1px 8px 4px rgb(0 0 0 / 40%) !important; }
+.ms-filter .btn:hover, .dr-wrap .btn:hover, .page-link:hover { box-shadow: none !important; }
+/* Send to L3/L4 (repair pages + side panel): soft purple tint (2026-12-04, Pankaj) */
+.btn.gt-tone-l34 { background-color: #f1ecff; color: #5b3cc4; border: 1px solid #d9ccff; }
+.btn.gt-tone-l34:hover { background-color: #e6ddff; color: #4a2fa8; border-color: #c7b5ff; }
+[data-bs-theme=dark] .btn.gt-tone-l34 { background-color: rgba(124, 92, 255, .18); color: #c9b8ff; border-color: rgba(124, 92, 255, .35); }
+
+/* Model cards: navy corner mark at the top left (2026-12-04, Pankaj) */
+.mcd-card { position: relative; }
+.mcd-card::before {
+  content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 20px;
+  border-top: 8px solid rgb(14 58 122 / 100%); border-left: 8px solid rgb(14 58 122 / 100%);
+  pointer-events: none; z-index: 9;
+}
+
+/* Models card header (2026-12-04, Pankaj): title, search, count and every
+   filter on one line — the filters shrink (text ends in "…") before wrapping. */
+#mcd > .card-header .mcd-filters { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap !important; justify-content: flex-end; }
+#mcd > .card-header .mcd-filters > :is(.dropdown, .ms-filter, select, div) { flex: 0 1 auto; min-width: 88px; }
+#mcd > .card-header .mcd-filters .ms-filter .btn { width: 100%; min-width: 0; }
+#mcd > .card-header .mcd-filters .ms-filter .ms-label { min-width: 0; }
+#mcd > .card-header .mcd-filters select { min-width: 100px; text-overflow: ellipsis; }
+#mcd > .card-header .mcd-filters > .btn { flex-shrink: 0; }
+#mcd > .card-header .gt-hdr-left { flex: 0 1 auto; }
+.card#mcd > .card-header > .mcd-filters { flex-shrink: 1 !important; }
+.card#mcd > .card-header .mcd-filters > :is(.dropdown, .ms-filter, select, div) { flex-shrink: 1 !important; }
+#mcd > .card-header .mcd-filters .ms-filter .btn { overflow: hidden; }
+#mcd > .card-header .mcd-filters .ms-filter .ms-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+#mcd > .card-header .mcd-filters .ms-filter .btn > i { flex-shrink: 0; }

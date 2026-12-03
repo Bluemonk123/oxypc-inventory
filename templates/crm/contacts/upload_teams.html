@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Upload Teams — OxyPC{% endblock %}
+{% block page_title %}Upload Teams{% endblock %}
+{% block content %}
+{# Upload Teams (2026-12-02, Pankaj): routers/crm_contacts.py (upload_teams),
+   services/account_locations.py. One grid row = one person at one location of
+   an existing Account (found by GST). State and Person Role come from Master
+   Data (customer_state / crm_person_role). Rows can be filled from a CSV. #}
+{% macro team_row(r) %}
+<tr>
+  <td><input type="text" name="gstin[]" class="form-control form-control-sm text-uppercase" maxlength="15" value="{{ r.gstin or '' }}" placeholder="GSTIN"></td>
+  <td><input type="text" name="address[]" class="form-control form-control-sm" maxlength="500" value="{{ r.address or '' }}" placeholder="Address"></td>
+  <td><input type="text" name="city[]" class="form-control form-control-sm" maxlength="100" value="{{ r.city or '' }}" placeholder="City"></td>
+  <td><select name="state[]" class="form-select form-select-sm">
+    <option value="">Select value</option>
+    {%- if r.state and r.state not in states %}<option value="{{ r.state }}" selected>{{ r.state }}</option>{% endif %}
+    {%- for s in states %}<option value="{{ s }}"{% if r.state == s %} selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select></td>
+  <td><select name="person_role[]" class="form-select form-select-sm">
+    <option value="">Select value</option>
+    {%- for p in person_roles %}<option value="{{ p }}"{% if r.person_role == p %} selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select></td>
+  <td><input type="text" name="person_name[]" class="form-control form-control-sm" maxlength="150" value="{{ r.person_name or '' }}" placeholder="Name"></td>
+  <td><input type="text" name="person_phone[]" class="form-control form-control-sm" maxlength="30" value="{{ r.person_phone or '' }}" placeholder="Phone"></td>
+  <td><input type="email" name="person_email[]" class="form-control form-control-sm" maxlength="150" value="{{ r.person_email or '' }}" placeholder="email@example.com"></td>
+  <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row title="Remove row"><i class="bi bi-trash"></i></button></td>
+</tr>
+{% endmacro %}
+
+{% if error %}
+<div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% endif %}
+
+{% if result %}
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header bg-transparent fw-semibold"><i class="bi bi-clipboard-check me-2"></i>Upload Result</div>
+  <div class="card-body">
+    <div class="row row-cols-2 row-cols-md-5 g-3 mb-2 text-center">
+      <div class="col"><div class="fs-3 fw-bold text-success">{{ result.accounts }}</div><div class="small text-muted">Accounts Updated</div></div>
+      <div class="col"><div class="fs-3 fw-bold text-info">{{ result.locations_created }}</div><div class="small text-muted">Locations Added</div></div>
+      <div class="col"><div class="fs-3 fw-bold text-primary">{{ result.contacts_created }}</div><div class="small text-muted">Persons Added</div></div>
+      <div class="col"><div class="fs-3 fw-bold text-warning">{{ result.skipped }}</div><div class="small text-muted">Skipped (already there)</div></div>
+      <div class="col"><div class="fs-3 fw-bold text-danger">{{ result.errors | length }}</div><div class="small text-muted">Errors</div></div>
+    </div>
+    {% if result.errors %}
+    <div class="alert alert-warning py-2 small mb-0"><strong>Row errors</strong> — these rows are kept in the grid below to fix and submit again:
+      <ul class="mb-0 mt-1">{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><i class="bi bi-people me-2"></i>Upload Teams</span>
+    <div class="d-flex gap-2 flex-wrap">
+      <label class="btn btn-sm btn-outline-secondary mb-0"><i class="bi bi-filetype-csv me-1"></i>Fill from CSV
+        <input type="file" id="teamsCsv" accept=".csv" hidden></label>
+      {% if can(current_user, 'crm_contacts', 'export') %}<a href="/static/samples/crm_teams_sample.csv" class="btn btn-sm btn-outline-secondary" download><i class="bi bi-download me-1"></i>Sample CSV</a>{% endif %}
+      <a href="/crm/contacts" class="btn btn-sm btn-outline-secondary">Back to Accounts</a>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="form-text mb-2">One row = one person at one location. The Account is found by <strong>GST</strong> (it must already exist).
+      A location the Account already has (same Address + City + State) is reused, and a person already there (same phone, else name) is not added twice.
+      CSV columns: <code>gstin, address, city, state, person_role, person_name, person_phone, person_email</code>.</div>
+    <form method="post" action="/crm/contacts/upload-teams" id="teamsForm">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-2" style="min-width:1100px">
+          <thead class="table-light"><tr>
+            <th style="width:13%">GST *</th><th style="width:18%">Address</th><th style="width:10%">City</th><th style="width:12%">State</th>
+            <th style="width:11%">Person Role</th><th style="width:12%">Person Name</th><th style="width:10%">Person Phone</th><th style="width:12%">Person Email</th><th style="width:2%"></th>
+          </tr></thead>
+          <tbody id="teamsBody">
+            {% for r in rows %}{{ team_row(r) }}{% else %}{{ team_row({}) }}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <template id="teamRowTpl">{{ team_row({}) }}</template>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" id="addTeamRow"><i class="bi bi-plus-lg me-1"></i>Add Row</button>
+        <button type="submit" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-upload me-1"></i>Upload Teams</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  var body = document.getElementById('teamsBody'), tpl = document.getElementById('teamRowTpl');
+  var FIELDS = ['gstin', 'address', 'city', 'state', 'person_role', 'person_name', 'person_phone', 'person_email'];
+  function newRow() { var tr = tpl.content.firstElementChild.cloneNode(true); body.appendChild(tr); return tr; }
+  document.getElementById('addTeamRow').addEventListener('click', newRow);
+  body.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-remove-row]'); if (!b) return;
+    var tr = b.closest('tr');
+    if (body.rows.length > 1) tr.remove(); else tr.querySelectorAll('input, select').forEach(function (el) { el.value = ''; });
+  });
+  function setVal(el, v) {
+    if (el.tagName !== 'SELECT') { el.value = v; return; }
+    var hit = Array.prototype.find.call(el.options, function (o) { return o.value.toLowerCase() === v.toLowerCase(); });
+    if (!hit && v) { hit = new Option(v, v); el.add(hit); }   // value not in the list: shown so it can be corrected
+    el.value = hit ? hit.value : '';
+  }
+  function parseCsv(text) {
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim(); }); });
+  }
+  var ALIAS = { gst: 'gstin', gst_number: 'gstin', role: 'person_role', name: 'person_name', phone: 'person_phone', email: 'person_email' };
+  document.getElementById('teamsCsv').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    var input = this, reader = new FileReader();
+    reader.onload = function () {
+      var data = parseCsv(String(reader.result).replace(/^﻿/, ''));
+      if (data.length < 2) { input.value = ''; return; }
+      var head = data[0].map(function (h) { var k = h.trim().toLowerCase().replace(/[\s\-]+/g, '_'); return ALIAS[k] || k; });
+      Array.prototype.slice.call(body.rows).forEach(function (tr) {   // empty rows give way to the CSV's
+        if (!Array.prototype.some.call(tr.querySelectorAll('input, select'), function (el) { return el.value; })) tr.remove();
+      });
+      data.slice(1).forEach(function (r) {
+        var tr = newRow();
+        FIELDS.forEach(function (fld) {
+          var idx = head.indexOf(fld); if (idx < 0) return;
+          setVal(tr.querySelector('[name="' + fld + '[]"]'), (r[idx] || '').trim());
+        });
+      });
+      input.value = '';
+    };
+    reader.readAsText(f);
+  });
+})();
+</script>
+{% endblock %}

@@ -18,11 +18,16 @@
 {%- endif -%}
 {%- endmacro %}
 
-{% macro spec_edit_btn(device, allowed) -%}
+{% macro spec_edit_btn(device, allowed, as_button=False) -%}
 {%- if allowed -%}
-{#- Plain blue pencil-square icon (2026-11-29, Pankaj) — was a filled blue circle -#}
+{#- Plain blue pencil-square icon (2026-11-29, Pankaj) — was a filled blue circle.
+    as_button: an outline "Edit" button instead (Final QC header, 2026-12-04). -#}
+{%- if as_button -%}
+<button type="button" class="btn btn-sm btn-outline-primary py-0 text-nowrap spec-edit-btn"
+{%- else -%}
 <button type="button" class="btn btn-link p-0 ms-1 spec-edit-btn text-primary align-baseline border-0 text-decoration-none"
         style="font-size:.85rem;line-height:1"
+{%- endif %}
         title="Edit Serial Number, CPU, Make, Model, RAM, Hard Drive"
         data-barcode="{{ device.barcode }}"
         data-serial="{{ device.serial_no or '' }}"
@@ -32,7 +37,7 @@
         data-model="{{ device.model or '' }}"
         data-ram="{{ _gb(device.ram_gb) }}"
         data-hdd="{{ _gb(device.storage_gb) }}"
-        data-grade="{{ (device.grade.value if device.grade.value is defined else device.grade) or '' }}"><i class="bi bi-pencil-square"></i></button>
+        data-grade="{{ (device.grade.value if device.grade.value is defined else device.grade) or '' }}">{% if as_button %}Edit{% else %}<i class="bi bi-pencil-square"></i>{% endif %}</button>
 {%- endif -%}
 {%- endmacro %}
 

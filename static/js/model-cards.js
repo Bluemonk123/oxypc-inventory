@@ -154,7 +154,7 @@
   function draw() {
     grid.innerHTML = S.cards.map(function (c, i) { return cardHtml(i, false); }).join('');
     document.getElementById('mcdEmpty').classList.toggle('d-none', S.cards.length > 0);
-    document.getElementById('mcdCount').textContent = S.total ? fmt(S.tags) + ' tags' : '';
+    document.getElementById('mcdCount').textContent = fmt(S.tags || 0);   // yellow count badge (2026-12-04)
     var xb = document.getElementById('mcdExportAll');
     if (xb) { document.getElementById('mcdExportN').textContent = fmt(S.tags); xb.disabled = !S.tags; }
     var left = S.total - S.cards.length;

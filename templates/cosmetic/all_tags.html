@@ -29,6 +29,7 @@
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-list-check me-2"></i>All Tags — Cosmetic Pipeline</span>
         {# Search Tags button removed (2026-11-09): the top-bar search opens the same modal. #}
+        <div class="d-flex align-items-center flex-wrap gap-2 cos-hdr-actions"></div>{# filters / buttons (2026-12-03, Pankaj) #}
       </div>
       <div class="card-body p-0">
         <table id="cosmeticAllTagsTable" class="table table-hover mb-0 small">
@@ -181,11 +182,11 @@ $(document).ready(function(){
     initComplete: function() {
       var container = $(this.api().table().container());
       // Cosmetic Stages filter dropdown, ahead of DataTables' own search box.
-      var select = $('<select id="cosmeticStageFilter" class="form-select form-select-sm d-inline-block w-auto me-2">' +
+      var select = $('<select id="cosmeticStageFilter" class="form-select form-select-sm d-inline-block w-auto">' +
                      '<option value="">All Stages</option>' +
                      {% for s in pipeline %}'<option value="{{ s.value }}">{{ stage_labels[s] }}</option>' +{% endfor %}
                      '</select>');
-      container.find('.dataTables_filter').prepend(select);
+      container.closest('.card').find('.cos-hdr-actions').first().append(select);   // card header, right side (2026-12-03)
       {% if flow_badges %}
       $('#flowBadgeArea').html({{ flow_badges_html|tojson }});
       {% endif %}

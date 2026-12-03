@@ -540,6 +540,7 @@ CATEGORIES = [
     ("crm_activity_type",   "CRM: Activity Type",           "crm"),
     ("crm_activity_outcome","CRM: Activity Outcome",        "crm"),
     ("crm_credit_days",     "CRM: Credit Days (Accounts)",  "crm"),
+    ("crm_person_role",     "CRM: Person Role (Accounts)",  "crm"),   # 2026-12-02: Account Create/Edit, Location Mapping, Upload Teams
     # ── WhatsApp / Market / Attendance / QA ───────────────────────
     ("whatsapp_message_type", "WhatsApp: Message Type",     "other_modules"),
     ("whatsapp_group_category", "WhatsApp: Group Category", "other_modules"),

@@ -173,7 +173,7 @@ asyncio.run(main())
 
         row = html.split(barcode, 1)[1].split("</tr>", 1)[0]
         assert "Cosmetic Engineer" in row
-        assert "Move to Cleaning" in row
+        assert "Assign to Cleaning" in row   # renamed 2026-12-04
         assert "Move to Final QC" in row
         assert "openFailModal(" in row
 

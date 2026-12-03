@@ -609,7 +609,7 @@ async def validate_bucket(
 
 async def _apply_department_move(
     db: AsyncSession, device: Device, department: str, engineer: User | None,
-    current_user: User, bucket: Bucket | None = None,
+    current_user: User, bucket: Bucket | None = None, note_prefix: str | None = None,
 ) -> bool:
     """Move ONE device to the stage `department` implies (DEPT_TO_STAGE),
     optionally handing it to `engineer` via a fresh WorkOrder + notification.
@@ -674,6 +674,8 @@ async def _apply_department_move(
     else:
         move_note = (f"Final QC Fail — assigned to {engineer.full_name or engineer.username}"
                      if engineer else f"Final QC Fail — moved to {department}")
+        if note_prefix:      # Final QC Fail decision (2026-12-03): note starts "Final QC Failed — ..."
+            move_note = f"{note_prefix} → {move_note}"
     db.add(StageMovement(
         device_id=device.id, from_stage=prev_stage, to_stage=new_stage,
         moved_by=current_user.username, notes=move_note,

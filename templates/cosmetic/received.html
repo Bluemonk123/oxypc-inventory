@@ -33,6 +33,7 @@
          already lives in the table-top toolbar), so the right side is empty. #}
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-inbox me-2"></i>Devices in {{ stage_label }}</span>
+        <div class="d-flex align-items-center flex-wrap gap-2 cos-hdr-actions"></div>{# filters / buttons (2026-12-03, Pankaj) #}
       </div>
       <div class="card-body p-0">
         <table id="cosmeticReceivedTable" class="table table-hover mb-0 small">
@@ -78,7 +79,7 @@
                 {% if can(current_user, 'cosmetic_received', 'edit') %}
                 <button type="button" class="btn btn-sm btn-success py-0 px-2"
                         onclick="openMoveModal('{{ device.barcode }}', 'Cleaning')">
-                  <i class="bi bi-check2 me-1"></i>Move to Cleaning
+                  <i class="bi bi-check2 me-1"></i>Assign to Cleaning
                 </button>
                 {% endif %}
                 {% if can(current_user, 'cosmetic_received', 'edit') %}
@@ -184,7 +185,7 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title"><i class="bi bi-person-check-fill text-primary me-2"></i>Assign &amp; Move to Cleaning</h5>
+        <h5 class="modal-title"><i class="bi bi-person-check-fill text-primary me-2"></i>Assign to Cleaning</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
@@ -301,8 +302,10 @@ async function directMoveToFinalQC(barcode, btn) {
 }
 
 function openFailModal(barcode) {
+  // One tag (row button) or a list (bulk Fail, 2026-12-04)
   _cosmeticFailBarcode = barcode;
-  document.getElementById('cosmeticFailBarcode').textContent = barcode;
+  if (Array.isArray(barcode) && !barcode.length) return;
+  document.getElementById('cosmeticFailBarcode').textContent = Array.isArray(barcode) ? barcode.length + ' tag(s): ' + barcode.join(', ') : barcode;
   document.getElementById('cosmeticFailEngineerSelect').value = '';
   document.getElementById('cosmeticFailNotes').value = '';
   new bootstrap.Modal(document.getElementById('cosmeticFailModal')).show();
@@ -315,19 +318,25 @@ async function submitCosmeticFail() {
   const notes = document.getElementById('cosmeticFailNotes').value;
   const btn = document.getElementById('cosmeticFailAssignBtn');
   btn.disabled = true;
+  const list = Array.isArray(_cosmeticFailBarcode) ? _cosmeticFailBarcode : [_cosmeticFailBarcode];
   try {
-    const r = await fetch(`/cosmetic/${_cosmeticFailBarcode}/fail`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': CSRF},
-      body: 'engineer_user_id=' + encodeURIComponent(engineerId) +
-            '&notes=' + encodeURIComponent(notes) +
-            '&csrf_token=' + encodeURIComponent(CSRF),
-    });
-    if (!r.ok) {
-      const text = await r.text().catch(() => '');
-      alert('Failed to assign' + (text ? ': ' + text.slice(0, 200) : ''));
-      btn.disabled = false;
-      return;
+    const failed = [];
+    for (const bc of list) {
+      const r = await fetch(`/cosmetic/${encodeURIComponent(bc)}/fail`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': CSRF},
+        body: 'engineer_user_id=' + encodeURIComponent(engineerId) +
+              '&notes=' + encodeURIComponent(notes) +
+              '&csrf_token=' + encodeURIComponent(CSRF),
+      });
+      if (!r.ok) {
+        const text = await r.text().catch(() => '');
+        failed.push(bc + (text ? ' (' + text.slice(0, 120) + ')' : ''));
+      }
+    }
+    if (failed.length) {
+      alert('Failed to assign: ' + failed.join(', '));
+      if (failed.length === list.length) { btn.disabled = false; return; }
     }
     window.location.reload();
   } catch (e) {
@@ -365,15 +374,24 @@ $(document).ready(function(){
     columnDefs: [{ orderable: false, targets: CAN_BULK_ASSIGN ? [0, -1] : [-1] }],
     initComplete: function() {
       {% if current_user.role.value in ('admin', 'cosmetic_manager') %}
-      var btn = $('<button {% if not can(current_user, 'cosmetic_received', 'add') %}hidden {% endif %}type="button" id="cosmeticRecvAssignBtn" class="btn btn-sm btn-primary me-2" disabled>' +
-                  '<i class="bi bi-person-check me-1"></i>Assign</button>');
+      // Bulk actions = the row's buttons (2026-12-04, Pankaj): Assign to
+      // Cleaning, Move to Final QC, Fail — shown once a row is ticked.
+      var btn = $('<button {% if not can(current_user, 'cosmetic_received', 'add') %}hidden {% endif %}type="button" id="cosmeticRecvAssignBtn" class="btn btn-sm btn-success text-nowrap" disabled>' +
+                  '<i class="bi bi-check2 me-1"></i>Assign to Cleaning</button>');
       btn.on('click', openCosmeticRecvBulkAssignModal);
-      $(this.api().table().container()).find('.dataTables_filter').prepend(btn);
+      var $acts = $(this.api().table().container()).closest('.card').find('.cos-hdr-actions').first();
+      $acts.append(btn);
+      {% if can(current_user, 'cosmetic_received', 'edit') %}
+      $acts.append($('<button type="button" id="cosmeticRecvBulkFqcBtn" class="btn btn-sm btn-outline-primary text-nowrap" disabled>' +
+                     '<i class="bi bi-skip-forward me-1"></i>Move to Final QC</button>').on('click', bulkRecvMoveToFinalQC));
+      $acts.append($('<button type="button" id="cosmeticRecvBulkFailBtn" class="btn btn-sm btn-outline-danger text-nowrap" disabled>' +
+                     '<i class="bi bi-x-circle me-1"></i>Fail</button>').on('click', function () { openFailModal(Array.from(cosmeticRecvSelected)); }));
       {% endif %}
-      var failedFqcFilter = $('<div class="form-check form-check-inline me-2">' +
+      {% endif %}
+      var failedFqcFilter = $('<div class="form-check form-check-inline m-0">' +
         '<input class="form-check-input" type="checkbox" id="cosmeticRecvFailedFqcFilter">' +
         '<label class="form-check-label small" for="cosmeticRecvFailedFqcFilter">Failed from Final QC</label></div>');
-      $(this.api().table().container()).find('.dataTables_filter').prepend(failedFqcFilter);
+      $(this.api().table().container()).closest('.card').find('.cos-hdr-actions').first().prepend(failedFqcFilter);   // card header, right side (2026-12-03)
       $('#cosmeticRecvFailedFqcFilter').on('change', function() { cosmeticRecvDt.draw(); });
     },
     {% if current_user.role.value in ('admin', 'cosmetic_manager') %}
@@ -429,10 +447,30 @@ function updateCosmeticRecvAssignButtonState() {
       else cosmeticRecvSelected.delete(this.value);
     });
   }
-  var count = cosmeticRecvSelected.size;
-  var btn = $('#cosmeticRecvAssignBtn');
-  btn.prop('disabled', count === 0);
-  btn.html('<i class="bi bi-person-check me-1"></i>Assign' + (count > 0 ? ' (' + count + ')' : ''));
+  var count = cosmeticRecvSelected.size, n = count > 0 ? ' (' + count + ')' : '';
+  $('#cosmeticRecvAssignBtn').prop('disabled', count === 0).html('<i class="bi bi-check2 me-1"></i>Assign to Cleaning' + n);
+  $('#cosmeticRecvBulkFqcBtn').prop('disabled', count === 0).html('<i class="bi bi-skip-forward me-1"></i>Move to Final QC' + n);
+  $('#cosmeticRecvBulkFailBtn').prop('disabled', count === 0).html('<i class="bi bi-x-circle me-1"></i>Fail' + n);
+}
+
+// Bulk Move to Final QC (2026-12-04): the row button's call for each ticked tag.
+async function bulkRecvMoveToFinalQC() {
+  var barcodes = Array.from(cosmeticRecvSelected);
+  if (!barcodes.length || !confirm('Move ' + barcodes.length + ' tag(s) to Final QC?')) return;
+  var btn = document.getElementById('cosmeticRecvBulkFqcBtn'), failed = [];
+  btn.disabled = true;
+  for (var i = 0; i < barcodes.length; i++) {
+    try {
+      var r = await fetch('/cosmetic/advance', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': CSRF},
+        body: 'barcode=' + encodeURIComponent(barcodes[i]) + '&target=final_qc&csrf_token=' + encodeURIComponent(CSRF),
+      });
+      if (!r.ok) failed.push(barcodes[i]);
+    } catch (e) { failed.push(barcodes[i]); }
+  }
+  if (failed.length) alert('Not moved: ' + failed.join(', '));
+  window.location.reload();
 }
 
 function openCosmeticRecvBulkAssignModal() {

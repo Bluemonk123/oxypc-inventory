@@ -23,6 +23,8 @@
             <td><select name="cn_role[]" class="form-select form-select-sm">
               <option value="">— Select —</option>
               {# Old values Directors / Other show as Director / Others (2026-11-15) #}{% set _pr = {'Directors': 'Director', 'Other': 'Others'}.get(cn.person_role, cn.person_role) %}
+              {#- A saved role no longer in Master Data stays selected (2026-12-02) -#}
+              {% if _pr and _pr not in person_roles %}<option value="{{ _pr }}" selected>{{ _pr }}</option>{% endif %}
               {% for r in person_roles %}<option value="{{ r }}" {% if _pr == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
             </select></td>
             <td><input type="text" name="cn_person[]" class="form-control form-control-sm" value="{{ cn.person_name or '' }}" placeholder="Name"></td>

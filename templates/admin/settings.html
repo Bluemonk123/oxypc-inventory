@@ -92,6 +92,37 @@
                       placeholder="e.g. 100% advance. Bank: ... A/C: ... IFSC: ...">{{ _b.payment_terms or '' }}</textarea>
             <div class="form-text small">Printed in the bottom box of the Tax Invoice. Leave empty to hide it.</div>
           </div>
+          {# Bank Details (2026-12-02, Pankaj): printed in the Tax Invoice's bottom box,
+             for the sale's Billing Entity. #}
+          {% set _bk = _b.bank or {} %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Bank Details <span class="text-muted fw-normal">(shown on the Tax Invoice)</span></label>
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label small mb-0">Bank Name</label>
+                <input type="text" name="bank_name" class="form-control form-control-sm" maxlength="100" value="{{ _bk.bank_name or '' }}" placeholder="e.g. HDFC Bank">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small mb-0">Account Holder</label>
+                <input type="text" name="account_holder" class="form-control form-control-sm" maxlength="120" value="{{ _bk.account_holder or '' }}" placeholder="Name on the account">
+              </div>
+              <div class="col-md-5">
+                <label class="form-label small mb-0">Bank Account Number</label>
+                <input type="text" name="account_number" class="form-control form-control-sm font-monospace" maxlength="34" value="{{ _bk.account_number or '' }}" inputmode="numeric">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small mb-0">Account Type</label>
+                <select name="account_type" class="form-select form-select-sm">
+                  <option value="">—</option>
+                  {% for t in account_types %}<option value="{{ t }}"{% if _bk.account_type == t %} selected{% endif %}>{{ t }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small mb-0">IFSC Code</label>
+                <input type="text" name="ifsc" class="form-control form-control-sm font-monospace text-uppercase" maxlength="11" value="{{ _bk.ifsc or '' }}" placeholder="HDFC0001234" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" title="11 characters, e.g. HDFC0001234">
+              </div>
+            </div>
+          </div>
           <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary btn-sm px-4">
               <i class="bi bi-save me-1"></i>{% if edit_company %}Update Company{% else %}Add Company{% endif %}

@@ -13,6 +13,15 @@
  * in sessionStorage and shown, selected, in the box on its device page.
  *
  * Data: GET /devices/api/quick-search?q= (routers/devices.py).
+ *
+ * Invoice Number (2026-12-02, Pankaj): typing or scanning an Invoice Number
+ * (the Code128 on the Tax Invoice) also asks GET /invoices/api/by-number; a
+ * match shows an "Invoice · N tags" row on top of the dropdown, and Enter /
+ * a scan opens the Invoice Tags modal listing every tag on it, 12 per page.
+ * Document barcodes (2026-12-03, Pankaj): the same lookup also matches a
+ * Rental Number (Rental Summary, Returnable Summary, Returnable Challan). The
+ * modal shows the document's details, buttons to open each printed document
+ * (Tax Invoice + Delivery Challan, or Summary + Challan) and its tags.
  */
 (function () {
   var input = document.getElementById('tbSearch');
@@ -68,11 +77,25 @@
     active = i;
     if (rows[i] && rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'nearest' });
   }
+  var invoice = null;      // matched document {kind, label, number, info[], docs[], columns[], tags[]}, or null
+  function invRow() {
+    if (!invoice) return '';
+    return '<div class="tbs-row tbs-inv" role="option" data-inv="1">' +
+      '<span class="tbs-tag"><i class="bi bi-' + docIcon(invoice) + ' me-1"></i>' + esc(invoice.number || invoice.invoice_no) + '</span>' +
+      '<span style="grid-column:span 5">' + esc(invoice.label || 'Invoice') + ' · ' + invoice.count + ' tag' + (invoice.count === 1 ? '' : 's') +
+      (invoice.customer ? ' · ' + esc(invoice.customer) : '') + '</span>' +
+      '<span class="tbs-stage"><span class="badge bg-primary">' + esc(invoice.label || 'Invoice') + '</span></span></div>';
+  }
+  function docIcon(d) { return d && d.kind && d.kind !== 'invoice' ? 'box-arrow-up-right' : 'receipt'; }
   function render() {
+    if (!results.length && invoice) {
+      menu.innerHTML = invRow();
+      active = -1; menu.hidden = false; return;
+    }
     if (!results.length) {
       menu.innerHTML = '<div class="tbs-empty">No tag found</div>';
     } else {
-      menu.innerHTML = results.map(function (r, i) {
+      menu.innerHTML = invRow() + results.map(function (r, i) {
         return '<div class="tbs-row" role="option" data-i="' + i + '">' +
           '<span class="tbs-tag">' + esc(r.barcode) + '</span>' +
           '<span>' + esc(r.lot_number) + '</span>' +
@@ -87,6 +110,94 @@
     active = -1;
     menu.hidden = false;
   }
+  var invSeq = 0;
+  function invLookup(q) {
+    var my = ++invSeq;
+    if (q.length < 3) return Promise.resolve(null);
+    return fetch('/invoices/api/by-number?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : { found: false }; })
+      .then(function (d) { return my === invSeq ? (d && d.found ? d : null) : undefined; })
+      .catch(function () { return my === invSeq ? null : undefined; });
+  }
+
+  // ── Invoice Tags modal (2026-12-02): every tag on the invoice, 12 per page ──
+  var PER = 12, invPage = 1, invModal = null;
+  function invModalEl() {
+    var el = document.getElementById('invoiceTagsModal');
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'modal fade'; el.id = 'invoiceTagsModal'; el.tabIndex = -1;
+    el.innerHTML =
+      '<div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h5 class="modal-title"><i class="bi bi-receipt me-2" data-inv-icon></i><span data-inv-label>Invoice</span> <span class="font-monospace" data-inv-no></span>' +
+      ' <span class="badge bg-secondary ms-2" data-inv-count></span></h5>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body p-0">' +
+      '<div class="px-3 pt-3 pb-2 border-bottom"><div class="small text-muted mb-2" data-inv-title></div>' +
+      '<div class="row row-cols-2 row-cols-md-4 g-2 small mb-2" data-inv-info></div>' +
+      '<div class="d-flex flex-wrap gap-2" data-inv-docs></div></div>' +
+      '<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">' +
+      '<thead><tr><th style="width:56px">SL.</th><th>Tag Number</th><th>Brand</th><th>Model</th><th data-inv-c1>Sale No.</th><th data-inv-c2>Sold On</th><th>Stage</th></tr></thead>' +
+      '<tbody data-inv-body></tbody></table></div></div>' +
+      '<div class="modal-footer justify-content-between"><span class="small text-muted" data-inv-range></span>' +
+      '<div class="btn-group btn-group-sm"><button type="button" class="btn btn-outline-secondary" data-inv-prev><i class="bi bi-chevron-left"></i></button>' +
+      '<span class="btn btn-outline-secondary disabled" data-inv-page></span>' +
+      '<button type="button" class="btn btn-outline-secondary" data-inv-next><i class="bi bi-chevron-right"></i></button></div></div>' +
+      '</div></div>';
+    document.body.appendChild(el);
+    el.querySelector('[data-inv-prev]').addEventListener('click', function () { invPage--; drawInv(); });
+    el.querySelector('[data-inv-next]').addEventListener('click', function () { invPage++; drawInv(); });
+    el.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-inv-tag]');
+      if (!a) return;
+      e.preventDefault();
+      var tag = a.getAttribute('data-inv-tag');
+      el.addEventListener('hidden.bs.modal', function once() { el.removeEventListener('hidden.bs.modal', once); open(tag); });
+      bootstrap.Modal.getOrCreateInstance(el).hide();
+    });
+    return el;
+  }
+  var invShown = null;
+  function drawInv() {
+    var el = invModalEl(), d = invShown, n = d.tags.length;
+    var pages = Math.max(1, Math.ceil(n / PER));
+    invPage = Math.min(Math.max(1, invPage), pages);
+    var from = (invPage - 1) * PER;
+    el.querySelector('[data-inv-no]').textContent = d.number || d.invoice_no;
+    el.querySelector('[data-inv-label]').textContent = d.label || 'Invoice';
+    el.querySelector('[data-inv-icon]').className = 'bi bi-' + docIcon(d) + ' me-2';
+    el.querySelector('[data-inv-count]').textContent = n + ' tag' + (n === 1 ? '' : 's');
+    el.querySelector('[data-inv-title]').textContent = d.title || '';
+    el.querySelector('[data-inv-info]').innerHTML = (d.info || []).map(function (kv) {
+      return '<div class="col"><div class="text-muted">' + esc(kv[0]) + '</div><div class="fw-semibold text-break">' + esc(kv[1]) + '</div></div>';
+    }).join('');
+    el.querySelector('[data-inv-docs]').innerHTML = (d.docs || []).map(function (dl, i) {
+      var isOpen = /^Open /.test(dl[0]);
+      return '<a href="' + esc(dl[1]) + '" target="_blank" rel="noopener" class="btn btn-sm ' + (isOpen ? 'btn-outline-secondary' : 'btn-outline-primary') + '">' +
+        '<i class="bi bi-' + (isOpen ? 'box-arrow-up-right' : 'printer') + ' me-1"></i>' + esc(dl[0]) + '</a>';
+    }).join('');
+    var cols = d.columns || ['Sale No.', 'Sold On'];
+    el.querySelector('[data-inv-c1]').textContent = cols[0];
+    el.querySelector('[data-inv-c2]').textContent = cols[1];
+    el.querySelector('[data-inv-body]').innerHTML = d.tags.slice(from, from + PER).map(function (t, i) {
+      return '<tr><td>' + (from + i + 1) + '</td>' +
+        '<td><a href="/devices/' + encodeURIComponent(t.barcode) + '" class="font-monospace fw-semibold text-decoration-none" data-inv-tag="' + esc(t.barcode) + '">' + esc(t.barcode) + '</a></td>' +
+        '<td>' + esc(t.brand) + '</td><td>' + esc(t.model) + '</td><td>' + esc(t.sale_number) + '</td>' +
+        '<td>' + esc(t.sold_at) + '</td><td><span class="badge bg-secondary">' + esc(t.stage) + '</span></td></tr>';
+    }).join('');
+    el.querySelector('[data-inv-range]').textContent = n ? ('Showing ' + (from + 1) + '–' + Math.min(n, from + PER) + ' of ' + n) : '';
+    el.querySelector('[data-inv-page]').textContent = invPage + ' / ' + pages;
+    el.querySelector('[data-inv-prev]').disabled = invPage <= 1;
+    el.querySelector('[data-inv-next]').disabled = invPage >= pages;
+  }
+  function openInvoice(d) {
+    if (!d || !window.bootstrap) return;
+    close(); input.blur();
+    invShown = d; invPage = 1;
+    drawInv();
+    bootstrap.Modal.getOrCreateInstance(invModalEl()).show();
+  }
+
   function lookup(q) {
     var my = ++seq;
     return fetch('/devices/api/quick-search?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
@@ -98,11 +209,12 @@
   input.addEventListener('input', function () {
     clearTimeout(timer);
     var q = input.value.trim();
-    if (q.length < 2) { seq++; results = []; close(); return; }
+    if (q.length < 2) { seq++; invSeq++; results = []; invoice = null; close(); return; }
     timer = setTimeout(function () {
-      lookup(q).then(function (res) {
-        if (res === null) return;       // stale
-        results = res;
+      Promise.all([lookup(q), invLookup(q)]).then(function (out) {
+        if (out[0] === null) return;       // stale
+        results = out[0];
+        if (out[1] !== undefined) invoice = out[1];
         render();
       });
     }, 200);
@@ -110,24 +222,31 @@
 
   input.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (menu.hidden || !results.length) return;
+      var n = results.length + (invoice ? 1 : 0);
+      if (menu.hidden || !n) return;
       e.preventDefault();
-      var n = results.length;
       highlight(e.key === 'ArrowDown' ? (active + 1) % n : (active - 1 + n) % n);
     } else if (e.key === 'Escape') {
       close();
     } else if (e.key === 'Enter') {
       e.preventDefault();
       input.select();                    // next scan overwrites this one
-      if (!menu.hidden && active >= 0 && results[active]) { open(results[active].barcode); return; }
+      var off = invoice ? 1 : 0;      // the Invoice row sits above the tag rows
+      if (!menu.hidden && active >= 0) {
+        if (invoice && active === 0) { openInvoice(invoice); return; }
+        if (results[active - off]) { open(results[active - off].barcode); return; }
+      }
       var q = input.value.trim();
       if (q.length < 2) return;
       clearTimeout(timer);
-      lookup(q).then(function (res) {
+      Promise.all([lookup(q), invLookup(q)]).then(function (out) {
+        var res = out[0];
         if (res === null) return;
         results = res;
+        if (out[1] !== undefined) invoice = out[1];
         var exact = res.filter(function (r) { return r.exact; });
         if (exact.length) { open(exact[0].barcode); return; }
+        if (invoice) { openInvoice(invoice); return; }    // a scanned document barcode (invoice / rental)
         if (res.length === 1) { open(res[0].barcode); return; }
         render();
       });
@@ -136,7 +255,7 @@
 
   input.addEventListener('focus', function () {
     input.select();
-    if (results.length && input.value.trim().length >= 2) menu.hidden = false;
+    if ((results.length || invoice) && input.value.trim().length >= 2) menu.hidden = false;
   });
   // A click that focuses the box keeps the focus selection (its mouseup would
   // otherwise clear it); later clicks place the caret normally.
@@ -147,11 +266,15 @@
   menu.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep focus in the box
   menu.addEventListener('click', function (e) {
     var row = e.target.closest('.tbs-row');
-    if (row) open(results[+row.getAttribute('data-i')].barcode);
+    if (!row) return;
+    if (row.hasAttribute('data-inv')) { openInvoice(invoice); return; }
+    open(results[+row.getAttribute('data-i')].barcode);
   });
   menu.addEventListener('mousemove', function (e) {
     var row = e.target.closest('.tbs-row');
-    if (row) highlight(+row.getAttribute('data-i'));
+    if (!row) return;
+    var rows = Array.prototype.slice.call(menu.querySelectorAll('.tbs-row'));
+    highlight(rows.indexOf(row));
   });
   document.addEventListener('mousedown', function (e) {
     if (!wrap.contains(e.target)) close();

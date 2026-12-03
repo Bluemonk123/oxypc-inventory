@@ -29,17 +29,21 @@
      data-can-export="{{ 1 if can_export else 0 }}" data-can-sell="{{ 1 if can_sell else 0 }}"
      data-can-block="{{ 1 if _can_block else 0 }}">
   <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2" data-hdr-keep>
-    <div class="d-flex align-items-center gap-2 flex-wrap">
+    {# Title, search, count together on the left; Sort joins the filters on the
+       right (2026-12-04, Pankaj — same as the tables). #}
+    <div class="d-flex align-items-center gap-2 flex-nowrap gt-hdr-left">
       <span class="fw-semibold">{{ 'As-Is Lots' if scope == 'lots' else 'Models' }}</span>
+      <div class="d-flex align-items-center flex-nowrap gap-2 gt-hdr-tools">
+        <input type="search" id="mcdSearch" class="form-control form-control-sm gtable-search-input" placeholder="Scan/Type here" title="Make, Model, CPU, Gen, RAM, Storage{{ ', Lot / Sub-Lot' if scope == 'lots' }} — e.g. 8gb 256" autocomplete="off">
+        <span class="badge bg-warning text-dark mcd-count-badge" id="mcdCount" title="Tags"></span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end mcd-filters">
       <select id="mcdSort" class="form-select form-select-sm" style="width:auto" title="Sort">
         <option value="stock">Sort: Most in stock</option>
         <option value="a">Sort: Most grade A</option>
         <option value="az">Sort: A–Z</option>
       </select>
-      <span class="small text-muted" id="mcdCount"></span>
-    </div>
-    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end mcd-filters">
-      <input type="search" id="mcdSearch" class="form-control form-control-sm" placeholder="{{ 'Search Lot, Model, RAM, Storage…' if scope == 'lots' else 'Search Model, CPU, RAM, Storage…' }}" title="Make, Model, CPU, Gen, RAM, Storage{{ ', Lot / Sub-Lot' if scope == 'lots' }} — e.g. 8gb 256" style="width:200px" autocomplete="off">
       {{ ms.multiselect_inline('mc_entity', 'Entity', entity_options, entity_default) }}
       {{ ms.multiselect_inline('mc_dtype', 'Device', dtype_options, '') }}
       {# Make filter hidden (2026-12-02, Pankaj): the search box already finds makes. Kept in the
@@ -64,10 +68,12 @@
     {# Grade tabs (2026-11-18): All <count>, then one per grade; drawn by model-cards.js
        (ms-card.js writes the picked grade into #mcdGrade and fires ms:change). #}
     <input type="hidden" id="mcdGrade" value="">
-    <ul class="nav nav-pills ms-gtabs px-3 pt-3 gap-1" id="mcdGTabs" data-hidden="mcdGrade"></ul>
+    <ul class="nav nav-pills ms-gtabs px-3 pt-3 gap-1" id="mcdGTabs" data-hidden="mcdGrade" data-tabfloat="sticky"></ul>
     <div class="mcd-grid" id="mcdGrid"></div>
     <div class="mcd-empty d-none" id="mcdEmpty">No models match these filters.</div>
     <div class="mcd-lm"><button type="button" id="mcdMore" class="d-none"><i class="bi bi-chevron-double-down me-1"></i>Load more</button></div>
+    {# Grade tabs as one floating "All" button at the bottom left (2026-12-04, Pankaj) #}
+    <div class="mcd-tabfloat-slot"></div>
   </div>
 </div>
 {# Pop-up: a card expanded ("+N more"), or a variant's tags. #}

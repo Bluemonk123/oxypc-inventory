@@ -103,16 +103,46 @@
   }
   function look(label) {
     var l = label.toLowerCase();
-    if (/^(mark complete|ready)$/.test(l)) return { name: 'Ready', icon: 'bi-check2-circle', rank: 1 };
+    if (/^(mark ready|mark complete|ready)$/.test(l)) return { name: 'Mark Ready', icon: 'bi-check2-circle', rank: 1, ready: true };
     if (/start repair/.test(l)) return { name: 'Start Repair', icon: 'bi-play-circle', rank: 2 };
     if (/pick this/.test(l)) return { name: 'Pick This', icon: 'bi-hand-index-thumb', rank: 3 };
     if (/request part/.test(l)) return { name: 'Raise Requests', icon: 'bi-box-seam', tone: 'warning', parts: true };
-    if (/l3\/l4/.test(l)) return { name: 'Request L3/L4', icon: 'bi-cpu', tone: 'secondary' };
+    if (/l3\/l4/.test(l)) return { name: 'Send to L3/L4', icon: 'bi-cpu', tone: 'secondary', l34: true };
+    if (/send to scrap/.test(l)) return { name: 'Send to Scrap', icon: 'bi-trash3', tone: 'danger' };   // was Back to Inventory (2026-12-04)
     if (/scrap/.test(l)) return { name: 'Scrap', icon: 'bi-trash3', tone: 'danger' };
     if (/back to/.test(l)) return { name: label, icon: 'bi-arrow-return-left', tone: 'danger' };
-    if (/replace/.test(l)) return { name: 'Replace', icon: 'bi-arrow-left-right', tone: 'info' };
+    if (/replace/.test(l)) return { name: 'Replace This', icon: 'bi-arrow-left-right', tone: 'info' };
     return { name: label, icon: '', tone: 'secondary' };
   }
+  // One colour scheme for the panel and the table's row buttons (2026-12-04,
+  // Pankaj): the row's next step solid (Mark Ready green, else blue), the
+  // rest soft tinted by kind (requests amber, L3/L4 grey, scrap red, replace blue).
+  function toneClass(lk, primary) {
+    var tone = lk.tone || 'secondary';
+    if (!primary && lk.l34) return 'gt-tone-l34';          // Send to L3/L4: soft purple, not grey (2026-12-04)
+    return primary ? (lk.ready ? 'btn-success' : 'btn-primary')
+      : 'bg-' + tone + '-subtle text-' + tone + '-emphasis border border-' + tone + '-subtle';
+  }
+  var TONE_RX = /(^|\s)(btn-(outline-)?(primary|secondary|success|danger|warning|info|light|dark)|bg-\w+-subtle|text-\w+-emphasis|border-\w+-subtle|border|gt-tone-l34)(?=\s|$)/g;
+  function styleRow(tr) {
+    var acts = rowActions(tr), best = null;
+    acts.forEach(function (a) { a.look = look(a.label); if (a.look.rank && (!best || a.look.rank < best.look.rank)) best = a; });
+    acts.forEach(function (a) {
+      var el = a.el;
+      if (!el.classList.contains('btn') || el.classList.contains('btn-link')) return;
+      // In the table every main step (Mark Ready, Start Repair, Pick This) is
+      // solid on every row — never grey (2026-12-04, Pankaj); the rest tinted.
+      el.className = el.className.replace(TONE_RX, ' ').replace(/\s+/g, ' ').trim() + ' ' + toneClass(a.look, !!a.look.rank);
+      el.style.removeProperty('background-color'); el.style.removeProperty('color'); el.style.removeProperty('border-color');
+    });
+  }
+  function styleRows() {
+    document.querySelectorAll('#' + TABLE_ID + ' tbody tr').forEach(styleRow);
+  }
+  if (window.jQuery) $(document).on('draw.dt', function (e) { if (e.target && e.target.id === TABLE_ID) styleRows(); });
+  document.addEventListener('DOMContentLoaded', styleRows);
+  setTimeout(styleRows, 0);
+
   function renderFoot() {
     var acts = rowActions(rowFor(cur.id)), best = null;
     acts.forEach(function (a, i) { a.look = look(a.label); a.i = i; });
@@ -126,19 +156,18 @@
       hint.innerHTML = '<i class="bi bi-info-circle me-1"></i>First pick this Tag for yourself';
       foot.appendChild(hint);
     }
-    // Back to Inventory shown: no Raise Requests. Request L3/L4 goes last.
-    if (acts.some(function (a) { return /^back to/i.test(a.label); })) {
+    // Send to Scrap (was Back to Inventory) shown: no Raise Requests. Request L3/L4 goes last.
+    if (acts.some(function (a) { return /^(back to|send to scrap)/i.test(a.label); })) {
       acts = acts.filter(function (a) { return !a.look.parts; });
     }
-    acts = acts.filter(function (a) { return a.look.name !== 'Request L3/L4'; })
-      .concat(acts.filter(function (a) { return a.look.name === 'Request L3/L4'; }));
+    acts = acts.filter(function (a) { return !a.look.l34; })
+      .concat(acts.filter(function (a) { return a.look.l34; }));
     acts.forEach(function (a) { if (a.look.rank && (!best || a.look.rank < best.look.rank)) best = a; });
     if (!acts.length) { foot.innerHTML = '<span class="small text-white-50 me-auto">No actions for this tag right now</span>'; return; }
     acts.forEach(function (a) {
       var b = document.createElement('button'), lk = a.look, primary = a === best, tone = lk.tone || 'secondary';
       b.type = 'button';
-      b.className = primary ? (lk.name === 'Ready' ? 'btn btn-success' : 'btn btn-primary')
-        : 'btn bg-' + tone + '-subtle text-' + tone + '-emphasis border border-' + tone + '-subtle';
+      b.className = 'btn ' + toneClass(lk, primary);
       b.innerHTML = (lk.icon ? '<i class="bi ' + lk.icon + ' me-1"></i>' : '') + esc(lk.name);
       // Ready held back by open PNAs: just disabled here, no pop-up (2026-12-01).
       var blocked = a.el.disabled || a.el.classList.contains('opacity-50') || a.el.classList.contains('mark-complete-pna-btn');

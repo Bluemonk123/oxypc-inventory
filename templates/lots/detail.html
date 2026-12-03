@@ -69,11 +69,9 @@
             <i class="bi bi-receipt-cutoff me-1"></i>Validate GRN
           </button>
           {% endif %}
-          {% if can(current_user, 'lots', 'add') %}
-          <a href="/lots/{{ lot.id }}/register" class="btn btn-sm btn-success py-0">
-            <i class="bi bi-plus-circle me-1"></i>Add Tag
-          </a>
-          {% endif %}
+          {# "Add Tag" (Register Devices) removed (2026-12-02, Pankaj): it created
+             tags with no IQC record. Tags come in through Product IQC, the
+             device bulk upload, OxyQC or the partner upload. #}
           {% if can(current_user, 'lots', 'edit') %}
           <a href="/lots/{{ lot.id }}/edit" class="btn btn-sm btn-outline-primary py-0">
             <i class="bi bi-pencil me-1"></i>Edit Lot

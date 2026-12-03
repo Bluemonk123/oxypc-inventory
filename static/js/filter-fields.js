@@ -577,7 +577,10 @@
       // toolbar; counting it added a Reset, twice after a re-tidy (2026-11-09).
       // A POST form in a header is an action (e.g. Quote's Update Status,
       // 2026-11-10), not a filter: no Reset for it.
+      // The table's own search / View / count beside the title (.gt-hdr-tools,
+      // 2026-12-03) are table controls, not header filters: no Reset for them.
       return !el.closest('.dropdown-menu') && !(el.matches('select') && el.closest('.ss-filter')) && !el.closest('.dataTables_length') &&
+             !el.closest('.gt-hdr-tools, .gt-hdr-right') &&
              !el.closest('.d-none, [hidden]') && !el.closest('form[method="post" i]');
     });
   }

@@ -121,6 +121,11 @@
     <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#invTagsTab" type="button">
       <i class="bi bi-hdd-stack me-1"></i>All Tags</button>
   </li>
+  {# Model Cards tab (2026-12-04, Pankaj): the Models card moved here from the bottom of the page; right after All Tags. #}
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#invCardsTab" type="button">
+      <i class="bi bi-grid-3x2-gap me-1"></i>Model Cards</button>
+  </li>
   <li class="nav-item">
     <button class="nav-link" data-bs-toggle="tab" data-bs-target="#invModelTab" type="button">
       <i class="bi bi-collection me-1"></i>Model Summary</button>
@@ -435,6 +440,12 @@
 </div>
 
 </div>{# /#invLotTab #}
+<div class="tab-pane fade" id="invCardsTab">
+<style>#invCardsTab > .mcd { margin-top: 0 !important; }</style>
+{% from "_model_cards.html" import model_cards with context %}
+{{ model_cards('inventory', entity_options + ['Unassigned'], ms_dtype_options, ms_make_options, ms_loc_options,
+               can_export=can(current_user, 'devices', 'export'), can_sell=False, inventory=True) }}
+</div>{# /#invCardsTab #}
 </div>{# /.tab-content #}
 
 <!-- Model Detail Modal -->
@@ -536,10 +547,7 @@ document.addEventListener('show.bs.modal', function (e) {
     .catch(function () { body.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-3">Could not load the tags</td></tr>'; });
 });
 </script>
-{# Model cards at the bottom of the page (2026-11-18, Pankaj) — templates/_model_cards.html. #}
-{% from "_model_cards.html" import model_cards with context %}
-{{ model_cards('inventory', entity_options + ['Unassigned'], ms_dtype_options, ms_make_options, ms_loc_options,
-               can_export=can(current_user, 'devices', 'export'), can_sell=False, inventory=True) }}
+{# Model cards: in the Model Cards tab since 2026-12-04 (#invCardsTab above). #}
 {% endblock %}
 {% block scripts %}
 <script src="/static/vendor/tom-select/js/tom-select.complete.min.js"></script>
@@ -843,7 +851,7 @@ $(document).ready(function() {
     language: { emptyTable: 'No models found.' },
     footerCallback: function () { msUpdateTotals(this.api()); },
   });
-  $(dtModel.table().container()).find('input[type="search"]').attr('placeholder', 'Search Make, Model, CPU, RAM, Storage…');
+  gtWhere(dtModel, 'input[type="search"]').attr({placeholder: 'Scan/Type here', title: 'Search Make, Model, CPU, RAM, Storage…'});
 
   // Total row: only the rows the search leaves visible (all pages)
   function msUpdateTotals(api) {
@@ -995,7 +1003,7 @@ $(document).ready(function() {
   }, {
     selectAll: { headerSelector: '#lotSelectAllChk', rowSelector: '.lotRowChk', onChange: updateLotSel, resetOnDraw: true },
   });
-  $(dtLot.table().container()).find('input[type="search"]').attr('placeholder', 'Search Lots…');
+  gtWhere(dtLot, 'input[type="search"]').attr({placeholder: 'Scan/Type here', title: 'Search Lots…'});
 });
 
 function openCustomiseModal(source){

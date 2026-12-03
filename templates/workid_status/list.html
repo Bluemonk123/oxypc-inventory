@@ -178,7 +178,7 @@
      is their Pass + Fail, so no separate Completed line. #}
   {% set _ = _ln.append({'title': ('Completed Stress tests: Pass = sent on to Cosmetic; Fail = sent back to L1/L2 or L3/L4' if key == 'stress'
                                    else ('Pass = moved out of a Cosmetic step (Cleaning .. Water Sanding) to Cosmetic Completed or Final QC in the range | Fail = sent back to L1/L2 or L3/L4 in the range' if key == 'cosmetic'
-                                   else 'Completed Final QC: Pass = Final QC Pass Hold / Ready to Sale; Fail = Fail Hold or sent back')),
+                                   else 'Completed Final QC: Pass = moved on to Ready for Sale; Fail = sent back for rework')),
                          'parts': [(t.pass, 'Pass', 'data-k="pass" data-server="' ~ t.pass ~ '"'),
                                    (t.fail, 'Fail', 'data-k="fail" data-server="' ~ t.fail ~ '"')]}) %}
   {% endif %}

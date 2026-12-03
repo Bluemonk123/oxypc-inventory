@@ -43,9 +43,10 @@
           {% endif %}
         </div>
       </div>
-      <div class="card-body">
-        <div id="blockAlert" class="alert alert-success py-2 small d-none no-autohide"></div>
-        <div id="blockErrorAlert" class="alert alert-danger py-2 small d-none"></div>
+      {# Table edge to edge like every other table card (2026-12-04, Pankaj) #}
+      <div class="card-body p-0">
+        <div id="blockAlert" class="alert alert-success py-2 small d-none no-autohide m-3"></div>
+        <div id="blockErrorAlert" class="alert alert-danger py-2 small d-none m-3"></div>
 
         {# Moved into the table's own toolbar (before pagination) once the
            DataTable initializes below — see the $('.gtable-right-toolbar')
@@ -71,12 +72,12 @@
           </div>
           <input type="file" id="blockUploadFile" accept=".csv,.txt,.xlsx,.xlsm" class="d-none">
         </div>
-        <div id="blockUploadResult" class="alert alert-info alert-dismissible py-2 small d-none no-autohide">
+        <div id="blockUploadResult" class="alert alert-info alert-dismissible py-2 small d-none no-autohide m-3">
           <span id="blockUploadResultText"></span>
           <button type="button" class="btn-close py-2" onclick="this.parentElement.classList.add('d-none')"></button>
         </div>
 
-        <div class="table-responsive">
+        <div>{# no .table-responsive: its overflow clipped the table's edge-to-edge margin (2026-12-04) #}
           <table id="blockTable" class="table table-hover mb-0 small">
             <thead class="table-dark">
               <tr>
@@ -361,7 +362,11 @@ $(document).ready(function () {
   // Relocate the Export/Bulk Release buttons into the table's own toolbar,
   // right before the pagination control — saves the filter bar's own row
   // from also having to carry them.
-  $('.gtable-right-toolbar').prepend($('#blockActionButtons').removeClass('d-none'));
+  // Card header (2026-12-04): search beside the title; Export Selected / Bulk
+  // Release beside Add Block Tags (shown once a row is ticked).
+  var $hdrRight = $('#bfClear').closest('.card-header').children('div').last();
+  $hdrRight.prepend($('#blockActionButtons').removeClass('d-none'));
+  if (window.gtPlaceSearch) gtPlaceSearch($('#blockTable_wrapper .gtable-top'), $('#bfSearch'));
 
   ['bfDate', 'bfContainer', 'bfBlockFor', 'bfLocation'].forEach(function (id) {
     document.getElementById(id).addEventListener('change', function () { blockDt.ajax.reload(); });

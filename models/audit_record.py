@@ -92,6 +92,10 @@ class AuditRecordItem(Base):
     system_location_id = Column(UUID(as_uuid=True), ForeignKey("storage_locations.id"), nullable=True)
     my_stage = Column(SAEnum(DeviceStage, name="devicestage"), nullable=False)
     my_location_id = Column(UUID(as_uuid=True), ForeignKey("storage_locations.id"), nullable=True)
+    # Audit/Physical Entity picked in Perform Audit (2026-12-03, Pankaj —
+    # schema change approved: "Save picked entity"). NULL on scans before it;
+    # the Floor Audit then uses the tag's own entity.
+    my_entity = Column(String(100), nullable=True)
 
     # Who this tag was assigned to/by at audit time. `assigned_by_user_id` is
     # currently always NULL — see routers/physical_audits.py's module

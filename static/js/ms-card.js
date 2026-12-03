@@ -21,10 +21,13 @@
   }
   function hideBuiltIn(id) {
     var w = document.getElementById(id + '_wrapper');
-    if (w) w.querySelectorAll('.dataTables_filter input[type="search"]').forEach(function (f) {
+    // The built-in box may have moved beside the card header title (2026-12-03).
+    var t = document.querySelector('.gt-hdr-tools[data-for="' + id + '"]');
+    var r = document.querySelector('.gt-hdr-right[data-for="' + id + '"]');
+    [w, t, r].forEach(function (root) { if (root) root.querySelectorAll('.dataTables_filter input[type="search"]').forEach(function (f) {
       var box = f.closest('label') || f.closest('.input-group') || f.parentNode;
       (box && box.classList && !box.classList.contains('dataTables_filter') ? box : f).style.display = 'none';
-    });
+    }); });
   }
   var timer;
   document.addEventListener('input', function (e) {

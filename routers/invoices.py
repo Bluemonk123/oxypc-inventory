@@ -2,8 +2,8 @@
 """Sale Invoice — printable HTML with GST breakdown."""
 from utils.price_export import price_export_block as _price_block   # Pricing Export (2026-11-03)
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from templates_config import templates
@@ -154,6 +154,111 @@ async def print_invoice(
         "company": company, "invoice_no": invoice_no, "gst": gst, "lines": lines,
         "brand": await _brand(db, company.get("id") or sale.company_id),
     })
+
+
+def invoice_barcode_svg(value: str) -> str:
+    """Code128 of the Invoice Number (2026-12-02) — utils.doc_barcode.barcode_svg."""
+    from utils.doc_barcode import barcode_svg
+    return barcode_svg(value)
+
+
+def _can_open_sales(user) -> bool:
+    """Same gate as the Sales list (routers/sales.py `allowed`): admin / sales /
+    sales_manager / telecaller, custom roles, or a Module Permission grant."""
+    from models.user import UserRole
+    from auth.dependencies import _matrix_grants_path
+    role = user.role
+    if role in (UserRole.admin, UserRole.sales, UserRole.sales_manager, UserRole.telecaller):
+        return True
+    rv = getattr(role, "value", None) or str(role)
+    if rv not in {r.value for r in UserRole}:
+        return True
+    return bool(_matrix_grants_path(rv, "/sales"))
+
+
+@router.get("/api/by-number")
+async def invoice_by_number(q: str = "", db: AsyncSession = Depends(get_db),
+                            current_user: User = Depends(get_current_user)):
+    """Top bar search / scan of a document barcode (2026-12-02/03, Pankaj).
+
+    Tax Invoice and Delivery Challan carry the Invoice Number; Rental Summary,
+    Returnable Summary and Returnable Challan carry the Rental Number. A match
+    returns the document's details, links to its printed documents and every
+    tag on it, for the Document modal. {"found": false} when nothing matches,
+    and for a role that can't open Sales (invoices) / Rentals (rentals)."""
+    num = (q or "").strip()
+    if len(num) < 3:
+        return JSONResponse({"found": False})
+    from models.device import STAGE_LABELS
+
+    def _stage(d):
+        st = d.current_stage if d is not None else None
+        return STAGE_LABELS.get(st, getattr(st, "value", st) or "") if st is not None else ""
+
+    if _can_open_sales(current_user):
+        rows = (await db.execute(
+            select(Sale, Device).join(Device, Sale.device_id == Device.id)
+            .where(func.upper(func.trim(Sale.invoice_no)) == num.upper())
+            .order_by(Sale.sale_number))).all()
+        if rows:
+            first = rows[0][0]
+            ent = ""
+            if first.company_id:
+                from models.company import Company
+                c = await db.get(Company, first.company_id)
+                ent = (getattr(c, "company_name", "") or "") if c else ""
+            tags = [{"barcode": d.barcode, "brand": d.brand or "", "model": d.model or "",
+                     "sale_number": s_.sale_number, "stage": _stage(d),
+                     "sold_at": s_.sold_at.strftime("%d-%m-%Y") if s_.sold_at else "",
+                     "customer": s_.customer_name or ""} for s_, d in rows]
+            inv = (first.invoice_no or "").strip()
+            info = [("Customer", first.customer_name or "Walk-in Customer"), ("Phone", first.customer_phone or ""),
+                    ("State", first.customer_state or ""),
+                    ("Invoice Date", first.sold_at.strftime("%d-%m-%Y") if first.sold_at else ""),
+                    ("Billing Entity", ent), ("Payment", (first.payment_mode or "").upper()),
+                    ("Transport", (first.transport_mode or "").replace("_", " ").title())]
+            return JSONResponse({
+                "found": True, "kind": "invoice", "label": "Invoice", "title": "Tax Invoice / Delivery Challan",
+                "number": inv, "invoice_no": inv, "customer": first.customer_name or "", "sale_id": str(first.id),
+                "info": [[k, v] for k, v in info if v],
+                "docs": [["Tax Invoice", f"/invoices/print/{first.id}"], ["Delivery Challan", f"/invoices/waybill/{first.id}"]],
+                "columns": ["Sale No.", "Sold On"], "count": len(tags), "tags": tags})
+
+    from models.role_permissions import has_perm
+    role = getattr(current_user.role, "value", None) or str(current_user.role)
+    if has_perm(role, "rentals", "enable"):
+        from models.rental import RentalRecord, RentalItem
+        r = (await db.execute(select(RentalRecord).where(
+            func.upper(func.trim(RentalRecord.rental_number)) == num.upper()))).scalars().first()
+        if r is not None:
+            from models.rental import RENTAL_STATUSES
+            from routers.rentals import _duration_text
+            items = (await db.execute(
+                select(RentalItem, Device).outerjoin(Device, RentalItem.device_id == Device.id)
+                .where(RentalItem.rental_id == r.id).order_by(RentalItem.barcode))).all()
+            ret = (r.rental_type or "rental") == "returnable"
+            name = "Returnable" if ret else "Rental"
+            tags = [{"barcode": it.barcode, "brand": it.make or "", "model": it.model or "",
+                     "sale_number": it.grade or "", "sold_at": " · ".join(x for x in (it.ram, it.storage) if x),
+                     "stage": _stage(d), "customer": ""} for it, d in items]
+            cust = r.customer_company or r.person_name or ""
+            info = [("Customer", cust), ("Person", r.person_name if r.customer_company else ""), ("Phone", r.phone or ""),
+                    ("City", ", ".join(x for x in (r.city, r.state) if x)),
+                    ("Start", r.start_date.strftime("%d-%m-%Y") if r.start_date else ""),
+                    ("Return By", r.end_date.strftime("%d-%m-%Y") if r.end_date else ""),
+                    ("Duration", _duration_text(r)), ("Status", dict(RENTAL_STATUSES).get(r.status, r.status or "")),
+                    ("DC No.", r.delivery_challan or ""), ("Billing Entity", r.billing_entity_name or "")]
+            docs = [[f"{name} Summary", f"/rentals/{r.id}/print"]]
+            if ret:
+                docs.append(["Returnable Challan", f"/rentals/{r.id}/challan"])
+            docs.append([f"Open {name}", f"/rentals/{r.id}"])
+            return JSONResponse({
+                "found": True, "kind": "returnable" if ret else "rental", "label": name,
+                "title": f"{name} Summary" + (" / Returnable Challan" if ret else ""),
+                "number": r.rental_number, "invoice_no": r.rental_number, "customer": cust, "rental_id": str(r.id),
+                "info": [[k, v] for k, v in info if v], "docs": docs,
+                "columns": ["Grade", "RAM · Storage"], "count": len(tags), "tags": tags})
+    return JSONResponse({"found": False})
 
 
 async def _invoice_group(db, sale_id) -> list:

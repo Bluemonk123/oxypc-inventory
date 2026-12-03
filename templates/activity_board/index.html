@@ -21,7 +21,7 @@
    Account Verification, Supplier Deals, Customer Deals — each with its own
    date filter (Added On / Created) and Export in the card header. Which cards
    a user sees: routers/activity_board.py _visible(). #}
-{% set P = {'accounts': 'acc', 'supplier': 'sup', 'customer': 'cus', 'negotiation': 'neg', 'pricing': 'prc', 'quotations': 'qtn'} %}
+{% set P = {'accounts': 'acc', 'supplier': 'sup', 'customer': 'cus', 'negotiation': 'neg', 'pricing': 'prc', 'quotations': 'qtn', 'inspection': 'ins', 'screening': 'scr'} %}
 {% macro card_header(kind, icon, title, count) %}
   {% set p = P[kind] %}
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -34,7 +34,7 @@
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#ab_{{ kind }}_c_pane">Completed</button></li>
       </ul>
     </div>
-    <div class="d-flex gap-2 flex-wrap align-items-center">
+    <div class="d-flex gap-2 flex-wrap align-items-center justify-content-end ms-auto ab-hdr-filters">
       <form method="get" action="/activity-board" class="d-flex gap-2 align-items-center mb-0">
         <input type="date" name="{{ p }}_from" value="{{ qp.get(p ~ '_from', '') }}" class="form-control form-control-sm" style="width:150px" title="{{ 'Created' if kind == 'accounts' else 'Added On' }} from">
         <input type="date" name="{{ p }}_to" value="{{ qp.get(p ~ '_to', '') }}" class="form-control form-control-sm" style="width:150px" title="{{ 'Created' if kind == 'accounts' else 'Added On' }} to">
@@ -166,7 +166,7 @@
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#ab_{{ tab }}_r_pane">Rejected</button></li>
       </ul>
     </div>
-    <form method="get" action="/activity-board" class="d-flex gap-2 align-items-center mb-0">
+    <form method="get" action="/activity-board" class="d-flex gap-2 align-items-center justify-content-end ms-auto mb-0 ab-hdr-filters">
       <input type="date" name="{{ p }}_from" value="{{ qp.get(p ~ '_from', '') }}" class="form-control form-control-sm" style="width:150px" title="Added On from">
       <input type="date" name="{{ p }}_to" value="{{ qp.get(p ~ '_to', '') }}" class="form-control form-control-sm" style="width:150px" title="Added On to">
       {% for k, op in P.items() if k != tab %}{% for sfx in ('_from', '_to') %}{% if qp.get(op ~ sfx) %}<input type="hidden" name="{{ op ~ sfx }}" value="{{ qp.get(op ~ sfx) }}">{% endif %}{% endfor %}{% endfor %}
@@ -329,8 +329,8 @@
   {# 2026-11-11 (Pankaj): Place / Person / Team as on the Accounts list (count
      buttons -> Locations / Contacts / Team pop-ups); Assigned To column next to
      Account Name with the assigned date and an aging badge. #}
-  <table class="table table-sm table-hover mb-0 small align-middle">
-    <thead class="table-light"><tr><th>Account Name</th><th>Assigned To</th><th>Manager</th><th>Place</th><th>Person</th><th>Team</th><th>Status</th><th>Download</th><th class="text-end">Action</th></tr></thead>
+  <table class="table table-sm align-middle mb-0 ab-table" id="ab_stt_{{ key }}_{{ sfx }}">
+    <thead><tr><th>Account Name</th><th>Assigned To</th><th>Manager</th><th>Place</th><th>Person</th><th>Team</th><th>Status</th><th>Download</th><th class="text-end">Action</th></tr></thead>
     <tbody>
     {% for r in rows %}{% set c = r.account %}{% set cid = (c.id | string) if c else '' %}{% set t = sc.team.get(cid, {}) %}
       <tr>
@@ -367,28 +367,34 @@
           {% else %}<a href="{{ r.url }}" class="btn btn-sm btn-outline-primary py-0"><i class="bi bi-eye me-1"></i>View</a>{% endif %}
         </td>
       </tr>
-    {% else %}
-      <tr><td colspan="9" class="text-center text-muted py-3">Nothing here</td></tr>
     {% endfor %}
     </tbody>
   </table>
 {% endmacro %}
 {% if stage_cards %}
 <div class="row g-3 mt-1 mb-4">
-  {% for key, title, word in [('inspection', 'Inspection', 'Inspection'), ('screening', 'Screening', 'Screening')] if key in stage_cards %}
-  {% set sc = stage_cards[key] %}
+  {% for key, title, word, icon in [('inspection', 'Inspection', 'Inspection', 'bi-clipboard-check'), ('screening', 'Screening', 'Screening', 'bi-person-check')] if key in stage_cards %}
+  {% set sc = stage_cards[key] %}{% set p = P[key] %}
   {% set p_rows = sc.rows | selectattr('status', 'equalto', 'pending') | list %}
   <div class="{{ 'col-lg-6' if stage_cards | length > 1 else 'col-12' }}">
     <div class="card border-0 shadow-sm h-100" id="ab-stage-{{ key }}">
-      <div class="card-header bg-transparent d-flex align-items-center flex-wrap gap-2" data-show-header>
-        <span class="fw-semibold">{{ title }}</span>
-        <ul class="nav pill-tabs ms-2" role="tablist">
-          <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#ab_st_{{ key }}_p">Pending</button></li>
-          <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#ab_st_{{ key }}_s">In Progress</button></li>
-          <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#ab_st_{{ key }}_c">Completed</button></li>
-        </ul>
+      {# Same card look as the cards above + Date range on the right (2026-12-04, Pankaj) #}
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <span class="fw-semibold"><i class="bi {{ icon }} me-2"></i>{{ title }}</span>
+          <ul class="nav pill-tabs" role="tablist">
+            <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#ab_st_{{ key }}_p">Pending</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#ab_st_{{ key }}_s">In Progress</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#ab_st_{{ key }}_c">Completed</button></li>
+          </ul>
+        </div>
+        <form method="get" action="/activity-board" class="d-flex gap-2 align-items-center justify-content-end ms-auto mb-0 ab-hdr-filters">
+          <input type="date" name="{{ p }}_from" value="{{ qp.get(p ~ '_from', '') }}" class="form-control form-control-sm" style="width:150px" title="Assigned On from">
+          <input type="date" name="{{ p }}_to" value="{{ qp.get(p ~ '_to', '') }}" class="form-control form-control-sm" style="width:150px" title="Assigned On to">
+          {% for k, op in P.items() if k != key %}{% for sfx in ('_from', '_to') %}{% if qp.get(op ~ sfx) %}<input type="hidden" name="{{ op ~ sfx }}" value="{{ qp.get(op ~ sfx) }}">{% endif %}{% endfor %}{% endfor %}
+        </form>
       </div>
-      <div class="card-body p-0 tab-content" style="max-height:360px;overflow:auto">
+      <div class="card-body tab-content">
         <div class="tab-pane fade show active" id="ab_st_{{ key }}_p">{{ stage_rows(key, sc.kind, word, p_rows, sc, 'p') }}</div>
         <div class="tab-pane fade" id="ab_st_{{ key }}_s">{{ stage_rows(key, sc.kind, word, sc.rows | selectattr('status', 'equalto', 'started') | list, sc, 's') }}</div>
         <div class="tab-pane fade" id="ab_st_{{ key }}_c">{{ stage_rows(key, sc.kind, word, sc.rows | selectattr('status', 'equalto', 'done') | list, sc, 'c') }}</div>

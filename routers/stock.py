@@ -3184,6 +3184,14 @@ async def grn_register_page(
     current_user: User = Depends(get_current_user),
 ):
     """GRN barcode registration page — category-wise device entry for a lot."""
+    # Retired (2026-12-02, Pankaj): Register Devices created tags with no IQC
+    # record (so no NEW IQC copy). The Lot page's "Add Tag" button is gone;
+    # an old link lands back on the Lot page. Tags come in through Product
+    # IQC, the device bulk upload, OxyQC or the partner upload.
+    from urllib.parse import quote as _q
+    return RedirectResponse(url=f"/lots/{lot_id}?error=" + _q(
+        "Register Devices has been removed — add tags through Product IQC or the device bulk upload"),
+        status_code=302)
     lot = (await db.execute(select(Lot).where(Lot.id == lot_id))).scalar_one_or_none()
     if not lot:
         return RedirectResponse(url="/lots?error=Lot+not+found", status_code=302)
@@ -3218,6 +3226,12 @@ async def register_device_barcode(
     current_user: User = Depends(get_current_user),
 ):
     """AJAX: register a single device barcode into a lot at GRN stage."""
+    # Retired with the Register Devices page (2026-12-02, Pankaj): it created
+    # tags with no IQC record. Tags are added through Product IQC, the device
+    # bulk upload, OxyQC, the partner upload, the JSON API or an External Tag
+    # return — each creates the tag together with its IQC record.
+    return JSONResponse({"ok": False, "error": "Register Devices has been removed — add tags through "
+                         "Product IQC or the device bulk upload."}, status_code=410)
     import json as _json
     body = await request.json()
 
@@ -3329,6 +3343,12 @@ async def register_bulk_csv(
     current_user: User = Depends(get_current_user),
 ):
     """Bulk register devices from uploaded CSV/Excel data."""
+    # Retired with the Register Devices page (2026-12-02, Pankaj): it created
+    # tags with no IQC record. Tags are added through Product IQC, the device
+    # bulk upload, OxyQC, the partner upload, the JSON API or an External Tag
+    # return — each creates the tag together with its IQC record.
+    return JSONResponse({"ok": False, "error": "Register Devices has been removed — add tags through "
+                         "Product IQC or the device bulk upload."}, status_code=410)
     import csv as _csv, io as _io
     lot = (await db.execute(select(Lot).where(Lot.id == lot_id))).scalar_one_or_none()
     if not lot:

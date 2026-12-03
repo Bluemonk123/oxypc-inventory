@@ -91,6 +91,12 @@ def _inspection_for(session, device_id, pending):
 def _take_iqc_copies(session, flush_context, instances):
     pending_insp = {o.device_id: o for o in list(session.new) + list(session.dirty)
                     if isinstance(o, IQCInspection) and o.device_id}
+    # A tag's first IQC record (2026-12-02): whatever stage the tag is at when
+    # its IQCInspection is first created (Edit Device on a tag that had none,
+    # External Tag return, OxyQC import …), that first IQC is its NEW copy —
+    # these used to get none and kept reappearing on Data Fixes' "Rebuild old
+    # IQC history" card.
+    first_insp = {o.device_id for o in session.new if isinstance(o, IQCInspection) and o.device_id}
     new_devices = {o.id for o in session.new if isinstance(o, Device)}
     new_sales = [o for o in session.new if isinstance(o, Sale) and o.device_id]
     intake_dirty = {o.id for o in session.dirty if isinstance(o, Device) and o.current_stage in _INTAKE}
@@ -110,7 +116,7 @@ def _take_iqc_copies(session, flush_context, instances):
             in_intake = device.current_stage in _INTAKE
             snap = session.execute(select(IQCSnapshot).where(
                 IQCSnapshot.device_id == did, IQCSnapshot.kind == "NEW")).scalars().first()
-            if snap is None and (in_intake or did in new_devices):
+            if snap is None and (in_intake or did in new_devices or did in first_insp):
                 insp = _inspection_for(session, did, pending_insp)
                 if insp is None:
                     continue

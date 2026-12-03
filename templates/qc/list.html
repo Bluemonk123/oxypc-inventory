@@ -345,6 +345,17 @@ function checklistBody() {
          '&na_items=' + encodeURIComponent(collectNaItems().join(','));
 }
 
+// Fail / Complete on a tag that isn't yours yet (the panel still shows Pick
+// This): stop and say "Pick This first" (2026-12-04, Pankaj).
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#stressFailBtn, #stressCompleteBtn');
+  if (!b) return;
+  var pick = document.querySelector('#stressHeadActions .stress-pick-btn');
+  if (!pick || !pick.offsetParent) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  if (window.oxPickFirst) window.oxPickFirst();
+}, true);
+
 // Pick This (2026-10-27): delegated, so rows on every page of the table work.
 document.addEventListener('click', async function (e) {
   const btn = e.target.closest && e.target.closest('.stress-pick-btn');
@@ -609,6 +620,9 @@ $(document).ready(function(){
   });
   $('#qcFailedFqcFilter').on('change', function() { dt.draw(); });
   $('#qcTable').on('draw.dt', function () { if (typeof markActiveRow === 'function') markActiveRow(); });
+  // First row open in the Stress Test panel by default (2026-12-04, Pankaj).
+  var firstStress = document.querySelector('#qcTable tbody tr .start-test-btn');
+  if (firstStress && !_barcode) activateStressTest(firstStress);
 
   // Fail Note tooltip on the "Failed from Final QC" badge's info icon —
   // rows are all present in the DOM at load (client-side DataTables), so a

@@ -515,13 +515,13 @@
         {% elif iqc_run and iqc_run.error %}
         <div class="alert alert-warning py-1 px-2 mb-2">Last run stopped after {{ "{:,}".format(iqc_run.done) }} tags (saved): {{ iqc_run.error }}. Click Rebuild to carry on.</div>
         {% elif iqc_run and iqc_run.finished_at %}
-        <div class="alert alert-success py-1 px-2 mb-2">Last run added {{ "{:,}".format(iqc_run.new) }} NEW and {{ "{:,}".format(iqc_run.sold) }} SOLD copies.</div>
+        <div class="alert alert-success py-1 px-2 mb-2">Last run added {{ "{:,}".format(iqc_run.new) }} FIRST and {{ "{:,}".format(iqc_run.sold) }} SOLD copies.</div>
         {% endif %}
         {% if not _ih %}
-        <div class="text-muted">Nothing to rebuild — every tag with an IQC has its NEW IQC, and every sale its SOLD IQC.</div>
+        <div class="text-muted">Nothing to rebuild — every tag with an IQC has its FIRST IQC, and every sale its SOLD IQC.</div>
         {% else %}
-        <p class="text-muted mb-2"><strong>{{ "{:,}".format(iqc_hist.new) }}</strong> tags have no NEW IQC and <strong>{{ "{:,}".format(iqc_hist.sold) }}</strong> sales have no SOLD IQC (from before IQC Compare existed).
-        Rebuild works back from today's IQC: changes with a saved old value (RAM / Hard Drive part changes, quick spec edits) are undone — all of them for NEW, those after the sale date for SOLD.
+        <p class="text-muted mb-2"><strong>{{ "{:,}".format(iqc_hist.new) }}</strong> tags have no FIRST IQC and <strong>{{ "{:,}".format(iqc_hist.sold) }}</strong> sales have no SOLD IQC (from before IQC Compare existed).
+        Rebuild works back from today's IQC: changes with a saved old value (RAM / Hard Drive part changes, quick spec edits) are undone — all of them for FIRST, those after the sale date for SOLD.
         Fields changed by Final QC "Revalidate IQC" show <em>Not recorded</em>. Edits that keep no log stay as today.</p>
         <p class="text-muted mb-0">Only adds copies, marked <em>Rebuilt from history</em> in IQC Compare — nothing existing is changed.</p>
         {% endif %}

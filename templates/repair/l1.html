@@ -121,7 +121,7 @@
                 <td>{# WorkID number hidden (2026-11-29, Pankaj) — engineer name only #}{% if wo %}<span class="d-none">{{ wo.work_id }}</span><small class="text-muted" title="WorkID {{ wo.work_id }}">{{ wo.assigned_name }}</small>{% endif %}{% if (not wo or not wo.mine) and has_perm(current_user.role.value, PM, 'add') and not (RMA and device.l1l2_status == 'Ready') %}{% if wo %}<br>{% endif %}<form method="post" action="{{ Q.url }}/pick" class="d-inline ajax-pick-form"{% if wo and not wo.unpicked %} onsubmit="return confirm('Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.')"{% endif %}>
                   <input type="hidden" name="device_id" value="{{ device.id }}">
                   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-                  <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap{% if wo %} mt-1{% endif %}"><i class="bi bi-hand-index-thumb me-1"></i>Pick This</button>
+                  <button type="submit" class="btn btn-sm btn-primary py-0 px-2 text-nowrap{% if wo %} mt-1{% endif %}"><i class="bi bi-hand-index-thumb me-1"></i>Pick This</button>
                 </form>{% elif not wo %}<span class="text-muted">—</span>{% endif %}{% if parts_alert_map is defined and parts_alert_map.get(device.id|string) %}<br><span class="badge bg-danger mt-1" title="Requested part not in stock">⚠ Part N/A</span>{% endif %}</td>
                 {# data-order carries the sortable ISO value; DataTables reads it
                    natively, so the visible date can stay in the format the floor
@@ -180,6 +180,16 @@
                   {% if RMA and device.l1l2_status == 'Ready' %}
                     {# RMA replacement tag: Ready as it arrives — dispatched from Return Stock. #}
                     <span class="text-muted small">In Return Stock</span>
+                  {% elif (not wo or not wo.mine) and has_perm(current_user.role.value, PM, 'add') %}
+                    {# Not picked by you (2026-12-04, Pankaj): Pick This in place of
+                       Start Repair / Mark Ready / Send to L3/L4 / Send to Scrap /
+                       Replace This — those show once you pick it. A new visit to
+                       this stage opens a new, unpicked WorkID, so it starts here again. #}
+                    <form method="post" action="{{ Q.url }}/pick" class="d-inline ajax-pick-form"{% if wo and not wo.unpicked %} onsubmit="return confirm('Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.')"{% endif %}>
+                      <input type="hidden" name="device_id" value="{{ device.id }}">
+                      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+                      <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-hand-index-thumb me-1"></i>Pick This</button>
+                    </form>
                   {% elif wo and not wo.mine and not full_queue %}
                     {# Someone else's tag — Pick This (WorkID column) first. #}
                   {% elif device.l34_status in ['Normal Scrap', 'Replacement Scrap'] %}
@@ -187,7 +197,7 @@
                     <form method="post" action="/repair/back-to-production" class="d-inline">
                       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                       <input type="hidden" name="device_id" value="{{ device.id }}">
-                      <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-arrow-return-left"></i> Back to Inventory</button>
+                      <button type="submit" class="btn btn-sm bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-trash3"></i> Send to Scrap</button>
                     </form>
                     {% endif %}
                   {% elif device.l1l2_status == 'Repair Started' %}
@@ -198,7 +208,7 @@
                     <button type="button" class="btn btn-sm btn-success mark-complete-pna-btn opacity-50"
                             aria-disabled="true" style="cursor:not-allowed"
                             data-barcode="{{ device.barcode }}" data-pna="{{ pna | join(', ') }}"
-                            title="Open PNA parts — unselect them first">{{ 'Ready' if RMA else 'Mark Complete' }}</button>
+                            title="Open PNA parts — unselect them first"><i class="bi bi-check2-circle"></i> Mark Ready</button>
                     {% endif %}
                     {% else %}
                     {% if can(current_user, PM, 'edit') %}
@@ -208,19 +218,19 @@
                           {% if RMA %}data-rma="1" {% endif %}{% if device.return_status and not (device.tag_return_status or '').startswith('Replaced by') and device.tag_return_status != 'Return for Credit Note' %}data-customer-return="{{ device.barcode }}"{% endif %}>
                       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                       <input type="hidden" name="device_id" value="{{ device.id }}">
-                      <button type="submit" class="btn btn-sm btn-success mark-complete-btn">{% if RMA %}<i class="bi bi-check2-circle"></i> Ready{% else %}Mark Complete{% endif %}</button>
+                      <button type="submit" class="btn btn-sm btn-success mark-complete-btn"><i class="bi bi-check2-circle"></i> Mark Ready</button>
                     </form>
                     {% endif %}
                     {% endif %}
                     {% if can(current_user, PM, 'edit') %}
-                    <button type="button" class="btn btn-sm btn-outline-primary request-l3l4-btn"
+                    <button type="button" class="btn btn-sm gt-tone-l34 request-l3l4-btn"
                             data-device="{{ device.id }}" data-barcode="{{ device.barcode }}">
-                      <i class="bi bi-arrow-up-right-circle"></i> Request to L3/L4</button>
+                      <i class="bi bi-cpu"></i> Send to L3/L4</button>
                     {% if RMA %}
                     {# Replace (2026-11-27): give the customer another tag in stock. #}
-                    <button type="button" class="btn btn-sm btn-outline-primary rma-replace-btn"
+                    <button type="button" class="btn btn-sm bg-info-subtle text-info-emphasis border border-info-subtle rma-replace-btn"
                             data-device="{{ device.id }}" data-barcode="{{ device.barcode }}">
-                      <i class="bi bi-arrow-left-right"></i> Replace</button>
+                      <i class="bi bi-arrow-left-right"></i> Replace This</button>
                     {% endif %}
                     {% endif %}
                   {% else %}
@@ -236,7 +246,7 @@
                      so it's always available regardless of repair status,
                      not just while "Repair Started". Same plain link-to-
                      device-page pattern L3/L4's Request Part now matches. #}
-                  <a href="/devices/{{ device.barcode }}" class="btn btn-sm" style="background-color:#ffc107;color:#000;border-color:#ffc107;"><i class="bi bi-bag-plus"></i> Request Part</a>
+                  <a href="/devices/{{ device.barcode }}" class="btn btn-sm bg-warning-subtle text-warning-emphasis border border-warning-subtle"><i class="bi bi-bag-plus"></i> Request Part</a>
                 </td>
               </tr>
               {% endfor %}
@@ -379,7 +389,7 @@
       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
       <input type="hidden" name="device_id" id="rl_device">
       <div class="modal-header">
-        <h5 class="modal-title"><i class="bi bi-arrow-up-right-circle me-2"></i>Request to L3/L4</h5>
+        <h5 class="modal-title"><i class="bi bi-cpu me-2"></i>Send to L3/L4</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
@@ -461,7 +471,7 @@
       <input type="hidden" name="device_id" id="rr_device">
       <input type="hidden" name="replacement_barcode" id="rr_repl">
       <div class="modal-header">
-        <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i>Replace <span class="font-monospace" id="rr_barcode"></span></h5>
+        <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i>Replace This <span class="font-monospace" id="rr_barcode"></span></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
@@ -843,7 +853,7 @@ function _openBulkPartRequest(requestType, partLabel, category, qty, requested) 
     var cr = form.getAttribute('data-customer-return');
     if (cr && !confirm(form.getAttribute('data-rma')
           ? (cr + ' is ready?\n\nIt moves to Sold (no new sale) and Return Stock shows it for dispatch. Continue?')
-          : (cr + ' is a customer return.\n\nMark Complete will move it straight to Sold (no new sale, no Stress Test). ' +
+          : (cr + ' is a customer return.\n\nMark Ready will move it straight to Sold (no new sale, no Stress Test). ' +
              'Its dispatch is done from Inventory Manager \u2192 Return Stock. Continue?'))) return;
     var deviceId = $(form).find('input[name="device_id"]').val();
     fetch('/repair/l1l2-complete-precheck?device_id=' + encodeURIComponent(deviceId))

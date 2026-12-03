@@ -205,7 +205,13 @@ asyncio.run(main())
         assert _device_stage(device_id) == "l1"
         html = app_client.get("/repair/l1", follow_redirects=True).text
         row = html.split(f'data-device-id="{device_id}"')[1].split("</tr>")[0]
-        assert "Back to Inventory" in row
+        # Not picked yet: Pick This in place of the action buttons (2026-12-04)
+        last = row.rsplit("<td", 1)[1]
+        assert "Pick This" in last and "Send to Scrap" not in last
+        app_client.post("/repair/l1/pick", data={"csrf_token": csrf, "device_id": device_id}, follow_redirects=False)
+        html = app_client.get("/repair/l1", follow_redirects=True).text
+        row = html.split(f'data-device-id="{device_id}"')[1].split("</tr>")[0]
+        assert "Send to Scrap" in row   # renamed 2026-12-04
         note = _run(f"""
 import asyncio, sys
 sys.path.insert(0, r"{ROOT}")

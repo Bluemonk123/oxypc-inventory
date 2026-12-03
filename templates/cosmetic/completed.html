@@ -31,13 +31,22 @@
          row-count badge, next to "Page view", already covers that). This
          table has no page-level buttons of its own, so the right side is
          empty. #}
+      {% set can_act = can(current_user, 'cosmetic_completed', 'edit') %}
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-check2-square me-2"></i>Devices in {{ stage_label }}</span>
+        {# Bulk actions = the row's buttons, shown once a row is ticked (2026-12-04, Pankaj) #}
+        <div class="d-flex align-items-center flex-wrap gap-2 cos-hdr-actions">
+          {% if can_act %}
+          <button type="button" id="cosCompBulkFqcBtn" class="btn btn-sm btn-success text-nowrap" disabled onclick="bulkCompMoveToFinalQC()"><i class="bi bi-check2 me-1"></i>Move to Final QC</button>
+          <button type="button" id="cosCompBulkFailBtn" class="btn btn-sm btn-outline-danger text-nowrap" disabled onclick="openFailModal(Array.from(cosCompSelected))"><i class="bi bi-x-circle me-1"></i>Fail</button>
+          {% endif %}
+        </div>
       </div>
       <div class="card-body p-0">
         <table id="cosmeticCompletedTable" class="table table-hover mb-0 small">
           <thead class="table-dark">
             <tr>
+              {% if can_act %}<th><input type="checkbox" id="cosCompSelectAll" title="Select all"></th>{% endif %}
               <th>Tag Number</th><th>WorkID</th><th>Cosmetic Stage</th><th>L1/L2 Engineer</th><th>Lot</th><th>Grade</th>
               <th>Brand</th><th>Model</th><th>Aging</th><th>Assigned to</th>
               <th>Assigned Date</th><th>Action</th>
@@ -47,6 +56,7 @@
             {% for device, lot_number in devices %}
             {% set wo = workid_map.get(device.id|string) %}
             <tr>
+              {% if can_act %}<td><input type="checkbox" class="cosmeticCompletedRowCheck" value="{{ device.barcode }}"></td>{% endif %}
               <td class="text-nowrap"><code>{{ device.barcode }}</code>{{ parts_badge(parts_badges, device.id) }}</td>
               <td>{% if wo %}<code class="small">{{ wo.work_id }}</code>{% else %}—{% endif %}</td>
               <td><span class="badge bg-teal">{{ stage_labels.get(device.current_stage, device.current_stage.value) }}</span></td>
@@ -155,8 +165,10 @@ async function directMoveToFinalQC(barcode, btn) {
 }
 
 function openFailModal(barcode) {
+  // One tag (row button) or a list (bulk Fail, 2026-12-04)
+  if (Array.isArray(barcode) && !barcode.length) return;
   _cosmeticFailBarcode = barcode;
-  document.getElementById('cosmeticFailBarcode').textContent = barcode;
+  document.getElementById('cosmeticFailBarcode').textContent = Array.isArray(barcode) ? barcode.length + ' tag(s): ' + barcode.join(', ') : barcode;
   document.getElementById('cosmeticFailEngineerSelect').value = '';
   document.getElementById('cosmeticFailNotes').value = '';
   new bootstrap.Modal(document.getElementById('cosmeticFailModal')).show();
@@ -169,19 +181,25 @@ async function submitCosmeticFail() {
   const notes = document.getElementById('cosmeticFailNotes').value;
   const btn = document.getElementById('cosmeticFailAssignBtn');
   btn.disabled = true;
+  const list = Array.isArray(_cosmeticFailBarcode) ? _cosmeticFailBarcode : [_cosmeticFailBarcode];
   try {
-    const r = await fetch(`/cosmetic/${_cosmeticFailBarcode}/fail`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': CSRF},
-      body: 'engineer_user_id=' + encodeURIComponent(engineerId) +
-            '&notes=' + encodeURIComponent(notes) +
-            '&csrf_token=' + encodeURIComponent(CSRF),
-    });
-    if (!r.ok) {
-      const text = await r.text().catch(() => '');
-      alert('Failed to assign' + (text ? ': ' + text.slice(0, 200) : ''));
-      btn.disabled = false;
-      return;
+    const failed = [];
+    for (const bc of list) {
+      const r = await fetch(`/cosmetic/${encodeURIComponent(bc)}/fail`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': CSRF},
+        body: 'engineer_user_id=' + encodeURIComponent(engineerId) +
+              '&notes=' + encodeURIComponent(notes) +
+              '&csrf_token=' + encodeURIComponent(CSRF),
+      });
+      if (!r.ok) {
+        const text = await r.text().catch(() => '');
+        failed.push(bc + (text ? ' (' + text.slice(0, 120) + ')' : ''));
+      }
+    }
+    if (failed.length) {
+      alert('Failed to assign: ' + failed.join(', '));
+      if (failed.length === list.length) { btn.disabled = false; return; }
     }
     window.location.reload();
   } catch (e) {
@@ -190,21 +208,61 @@ async function submitCosmeticFail() {
   }
 }
 
+// Ticked tags (a Set, like Cosmetic Received: rows off the page / out of a
+// search stay ticked).
+var cosCompSelected = new Set();
+var cosCompDt = null;
+function updateCosCompButtons() {
+  if (cosCompDt) {
+    $(cosCompDt.rows({search: 'applied'}).nodes()).find('.cosmeticCompletedRowCheck').each(function () {
+      if (this.checked) cosCompSelected.add(this.value); else cosCompSelected.delete(this.value);
+    });
+  }
+  var c = cosCompSelected.size, n = c ? ' (' + c + ')' : '';
+  $('#cosCompBulkFqcBtn').prop('disabled', !c).html('<i class="bi bi-check2 me-1"></i>Move to Final QC' + n);
+  $('#cosCompBulkFailBtn').prop('disabled', !c).html('<i class="bi bi-x-circle me-1"></i>Fail' + n);
+}
+// Bulk Move to Final QC (2026-12-04): the row button's call for each ticked tag.
+async function bulkCompMoveToFinalQC() {
+  var barcodes = Array.from(cosCompSelected);
+  if (!barcodes.length || !confirm('Move ' + barcodes.length + ' tag(s) to Final QC?')) return;
+  var btn = document.getElementById('cosCompBulkFqcBtn'), failed = [];
+  btn.disabled = true;
+  for (var i = 0; i < barcodes.length; i++) {
+    try {
+      var r = await fetch('/cosmetic/advance', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': CSRF},
+        body: 'barcode=' + encodeURIComponent(barcodes[i]) + '&csrf_token=' + encodeURIComponent(CSRF),
+      });
+      if (!r.ok) failed.push(barcodes[i]);
+    } catch (e) { failed.push(barcodes[i]); }
+  }
+  if (failed.length) alert('Not moved: ' + failed.join(', '));
+  window.location.reload();
+}
+
 $(document).ready(function(){
+  var CAN_ACT = {{ 'true' if can(current_user, 'cosmetic_completed', 'edit') else 'false' }};
   // Global Table behavior (static/js/global-table.js): the row-count badge
   // now comes from initGlobalTable's own re-skinned info slot (language.info)
   // rather than a hand-appended <span> — that piece of the old initComplete/
   // drawCallback is gone. Sort by Tag Number ascending (column 0 — since the
   // 2026-09-02 batch moved Tag Number before WorkID, this index moved with
   // it; it used to point at WorkID's old position before that swap).
-  var dt = initGlobalTable('#cosmeticCompletedTable', {
-    order: [[0, 'asc']],
-    columnDefs: [{ orderable: false, targets: [-1] }],
+  cosCompDt = initGlobalTable('#cosmeticCompletedTable', {
+    order: [[CAN_ACT ? 1 : 0, 'asc']],
+    columnDefs: [{ orderable: false, targets: CAN_ACT ? [0, -1] : [-1] }],
+    drawCallback: function () {
+      document.querySelectorAll('#cosmeticCompletedTable tbody .cosmeticCompletedRowCheck').forEach(function (cb) { cb.checked = cosCompSelected.has(cb.value); });
+    },
   }, {
-    // Scan + search + auto-select (2026-11-27): no checkboxes here, so the
-    // scanned tag's row is found and highlighted, ready for the next scan.
-    scan: { inputId: 'cosmeticCompletedScanInput', checkboxSelector: '.cosmeticCompletedRowCheck',
-            placeholder: 'Scan Tag/Serial, or search…' },
+    // Row checkboxes + Select all (2026-12-04, Pankaj), scope 'search' as on Cosmetic Received.
+    selectAll: CAN_ACT ? { headerSelector: '#cosCompSelectAll', rowSelector: '.cosmeticCompletedRowCheck', onChange: updateCosCompButtons, scope: 'search' } : undefined,
+    // Scan + search + auto-select — same as Cosmetic Received: a scanned
+    // tag's row is ticked (where there are checkboxes) and the box re-arms.
+    scan: { inputId: 'cosmeticCompletedScanInput', selection: cosCompSelected, checkboxSelector: '.cosmeticCompletedRowCheck',
+            onChange: updateCosCompButtons },
   });
 })
 </script>

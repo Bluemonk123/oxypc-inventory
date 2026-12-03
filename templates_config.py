@@ -166,8 +166,13 @@ def inr(value, decimals=0):
 
 templates.env.filters["inr"] = inr  # {{ amount | inr }} -> Indian lakh/crore grouping
 
+# Printed documents (2026-12-02): {{ no | barcode_svg }} Code128, {{ gstin | pan_from_gstin }}
+from utils.doc_barcode import barcode_svg as _barcode_svg, pan_from_gstin as _pan_from_gstin  # noqa: E402
+templates.env.filters["barcode_svg"] = _barcode_svg
+templates.env.filters["pan_from_gstin"] = _pan_from_gstin
 
-def tile_num(value):
+
+def tile_num(value, decimals=None):
     """Tile count text (2026-11-08, Pankaj): Indian short form from one lakh
     up -- 1,25,000 -> "1.250 Lk", 2,40,00,000 -> "2.400 Cr" (three decimals)
     -- for plain numbers and for rupee strings like "₹2,76,120" (-> "₹2.761 Lk"). The full figure
@@ -200,7 +205,9 @@ def tile_num(value):
             return value
         return full
     unit, div = ("Cr", 1e7) if a >= 1e7 else ("Lk", 1e5)
-    short = "%.3f" % (a / div)  # always 3 decimals: 3.211 Lk, 2.400 Cr (2026-11-08)
+    if decimals is None:            # rupees 2 decimals (₹2.75 Cr), counts 3 (1.250 Lk) — 2026-12-04, Pankaj
+        decimals = 2 if prefix else 3
+    short = "%.*f" % (decimals, a / div)  # 3 decimals: 3.211 Lk, 2.400 Cr (2026-11-08); Spare Parts Value 2 (2026-12-04)
     sign = "-" if num < 0 else ""
     text = f"{sign}{prefix}{short} {unit}"
     if not prefix:

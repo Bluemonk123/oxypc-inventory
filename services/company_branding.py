@@ -1,8 +1,9 @@
-"""Company logo and invoice Payment Terms (2026-12-01, Pankaj).
+"""Company logo, invoice Payment Terms and Bank Details (2026-12-01 / -02, Pankaj).
 
 Kept in the generic app_settings table (no schema change), one row each per
 company: company_logo:<company id> = path under uploads/ ; company_terms:<id>
-= Payment Terms text. The logo file lives in uploads/company_logos/ (the
+= Payment Terms text; company_bank:<id> = Bank Details as JSON (Bank Name,
+Account Number, Account Holder, Account Type, IFSC). The logo file lives in uploads/company_logos/ (the
 uploads folder is a Docker bind mount, so it survives rebuilds).
 """
 import os
@@ -46,12 +47,47 @@ async def branding(db, company_id, inline=False) -> dict:
     gives the logo as a data: URI (the invoice prints it with no extra
     request, so it also works when the page is saved or printed to PDF)."""
     if not company_id:
-        return {"logo_url": "", "payment_terms": ""}
+        return {"logo_url": "", "payment_terms": "", "bank": {}}
     logo = await _get(db, _key("logo", company_id)) or ""
     url = ("/uploads/" + logo) if logo else ""
     if logo and inline:
         url = _data_uri(logo) or url
-    return {"logo_url": url, "payment_terms": await _get(db, _key("terms", company_id)) or ""}
+    return {"logo_url": url, "payment_terms": await _get(db, _key("terms", company_id)) or "",
+            "bank": await bank_details(db, company_id)}
+
+
+# Bank Details (2026-12-02, Pankaj): printed in the Tax Invoice's bottom box.
+BANK_FIELDS = (("bank_name", "Bank Name", 100), ("account_number", "Account Number", 34),
+               ("account_holder", "Account Holder", 120), ("account_type", "Account Type", 40),
+               ("ifsc", "IFSC Code", 11))
+ACCOUNT_TYPES = ("Current", "Savings", "Cash Credit", "Overdraft")
+
+
+async def bank_details(db, company_id) -> dict:
+    """{bank_name, account_number, account_holder, account_type, ifsc} — only the
+    filled ones; {} when none are set."""
+    import json
+    raw = await _get(db, _key("bank", company_id)) if company_id else None
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        data = {}
+    return {k: str(data[k]).strip() for k, _l, _n in BANK_FIELDS if str(data.get(k) or "").strip()}
+
+
+async def save_bank(db, company_id, values: dict, username):
+    """values: field -> text (cut to length; IFSC upper-cased). All empty = removed."""
+    import json
+    clean = {}
+    for k, _label, n in BANK_FIELDS:
+        v = " ".join(str(values.get(k) or "").split())[:n]
+        if k == "ifsc":
+            v = v.replace(" ", "").upper()
+        if k == "account_number":
+            v = v.replace(" ", "")
+        if v:
+            clean[k] = v
+    await _set(db, _key("bank", company_id), json.dumps(clean) if clean else "", username)
 
 
 def _data_uri(rel: str) -> str:

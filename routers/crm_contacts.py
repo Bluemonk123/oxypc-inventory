@@ -34,6 +34,14 @@ PERSON_ROLES = ["Director", "Finance", "Procurement", "Manager", "Others"]   # 2
 PERSON_ROLE_OLD = {"Directors": "Director", "Other": "Others"}   # values saved before 2026-11-15
 
 
+async def _person_roles(db) -> list:
+    """Person Role options (2026-12-02, Pankaj): Master Data → Dropdown
+    Configuration → "CRM: Person Role (Accounts)"; PERSON_ROLES until an admin
+    fills that list, so the dropdown is never empty."""
+    from utils.master_data import master_values
+    return await master_values(db, "crm_person_role") or list(PERSON_ROLES)
+
+
 def _kyc_up(v):
     """KYC numbers are stored upper-case (2026-11-10, Pankaj)."""
     v = (v or "").strip().upper()
@@ -402,7 +410,7 @@ async def list_contacts(
         "bucket_labels": BUCKET_LABELS,
         **(await _partner_move_context(db, all_users, [c.id for c in contacts])),   # Move to External Partner (2026-11-11)
         "account_manager_names": {u.username: (u.full_name or u.username) for u in all_users},   # Account Manager column (2026-11-11 PM)
-        "person_roles": PERSON_ROLES,   # Location Mapping form (2026-11-11 PM)
+        "person_roles": await _person_roles(db),   # Location Mapping form (2026-11-11 PM)
         "f_vp_avp": f_vp_avp, "f_manager": f_manager,
         "f_am_dm_gm": f_am_dm_gm, "f_executive": f_executive,
         "contacted_set": contacted_set,
@@ -462,11 +470,15 @@ async def upload_contacts_csv(
     the same Account are matched by gstin first, then company_name, so a GST
     number can never create a second Account.
 
-    Location Contacts (role / name / phone / email) are no longer part of this
-    sheet (2026-11-11, Pankaj): they go in the separate Upload Locations sheet
-    (POST /crm/contacts/upload-locations), which adds Locations and their
-    Contacts to existing Accounts. A new Account's city / state still come from
-    its first row's location_city / location_state.
+    A new Account's city / state come from its first row's location_city /
+    location_state.
+
+    2026-12-02 (Pankaj): person_name / person_phone / person_email add a person
+    to the row's Location, with Role "Others" (same rule as Upload Locations: a
+    person already at that Location with the same phone, else name, is reused).
+    The source_type / buyer_type columns were removed from the sheet. One email
+    fills both: a blank person_email uses the row's email, and a new Account
+    with a blank email uses person_email.
     """
     from services.account_locations import LocationWriter, cell
     if not (file.filename or "").lower().endswith(".csv"):
@@ -487,8 +499,6 @@ async def upload_contacts_csv(
         })
 
     _valid_contact_types = {"supplier", "buyer", "both"}
-    _valid_source_types  = {v for v, _ in SOURCE_TYPES} | {""}
-    _valid_buyer_types   = {v for v, _ in BUYER_TYPES}  | {""}
     _valid_statuses      = {"active", "inactive", "blacklisted"}
 
     rows = list(reader)
@@ -518,12 +528,6 @@ async def upload_contacts_csv(
                     contact_type = (row.get("contact_type") or "buyer").strip()
                     if contact_type not in _valid_contact_types:
                         contact_type = "buyer"
-                    source_type = (row.get("source_type") or "").strip() or None
-                    if source_type and source_type not in _valid_source_types:
-                        source_type = None
-                    buyer_type = (row.get("buyer_type") or "").strip() or None
-                    if buyer_type and buyer_type not in _valid_buyer_types:
-                        buyer_type = None
                     status = (row.get("status") or "active").strip()
                     if status not in _valid_statuses:
                         status = "active"
@@ -532,10 +536,9 @@ async def upload_contacts_csv(
                     contact = CRMContact(
                         contact_code=code,
                         company_name=company,
-                        email=(row.get("email") or "").strip() or None,
+                        # One email fills both (2026-12-02, Pankaj): blank Company email takes person_email
+                        email=cell(row, "email") or cell(row, "person_email") or None,
                         contact_type=contact_type,
-                        source_type=source_type,
-                        buyer_type=buyer_type,
                         city=cell(row, "location_city") or None,
                         state=cell(row, "location_state") or None,
                         gstin=_kyc_up(row.get("gstin")),
@@ -554,11 +557,29 @@ async def upload_contacts_csv(
                 _loc, loc_new = await locs.location(contact, row)
                 row_added_something = row_added_something or loc_new
 
+                p_name, p_phone = cell(row, "person_name"), cell(row, "person_phone")
+                if p_name or p_phone:
+                    if _loc is None:
+                        errors.append(f"Row {i}: person '{p_name or p_phone}' not added — "
+                                      "needs location_address / city / state on the same row")
+                    elif await locs.contact_person(contact, _loc, {
+                            "location_contact_role": "Others", "location_contact_name": p_name,
+                            "location_contact_phone": p_phone,
+                            # blank person_email takes the row's Company email
+                            "location_contact_email": cell(row, "person_email") or cell(row, "email")}):
+                        row_added_something = True
+
                 if not row_added_something:
                     skipped += 1
         except Exception as e:
             errors.append(f"Row {i}: {str(e)[:100]}")
-    locations_created, contacts_created = locs.locations_created, 0
+    locations_created, contacts_created = locs.locations_created, locs.contacts_created
+    if created or locations_created or contacts_created:
+        await audit(db, user=current_user, action="ACCOUNTS_BULK_UPLOADED", table_name="crm_contacts",
+                    record_id=f"bulk:{created}",
+                    new_value={"file": file.filename, "accounts": created,
+                               "locations": locations_created, "persons": contacts_created},
+                    request=request)
 
     await db.commit()
 
@@ -645,6 +666,92 @@ async def upload_locations_csv(
     return templates.TemplateResponse(page, {"request": request, "current_user": current_user, "error": None,
         "result": {"accounts": len(accounts), "locations_created": locs.locations_created,
                    "contacts_created": locs.contacts_created, "skipped": skipped, "errors": errors}})
+
+
+# ── UPLOAD TEAMS (2026-12-02, Pankaj) ────────────────────────────────────────
+# A grid on the page (rows can also be filled from a CSV): GST, Address, City,
+# State, Person Role, Person Name, Person Phone, Person Email. Each row adds the
+# Location (reused when the Account already has the same address + city +
+# state) and the person under it, so several people at several locations go in
+# at once. The Account is found by GST and is never created here. State and
+# Person Role are dropdowns from Master Data (customer_state / crm_person_role).
+TEAM_FIELDS = ("gstin", "address", "city", "state", "person_role", "person_name", "person_phone", "person_email")
+
+
+async def _teams_page(request, db, current_user, result=None, error=None, rows=None):
+    from utils.master_data import master_values
+    return templates.TemplateResponse("crm/contacts/upload_teams.html", {
+        "request": request, "current_user": current_user, "result": result, "error": error,
+        "rows": rows or [], "person_roles": await _person_roles(db),
+        "states": await master_values(db, "customer_state")})
+
+
+@router.get("/upload-teams", response_class=HTMLResponse)
+async def upload_teams_form(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_module_perm("crm_contacts", "upload")),
+):
+    return await _teams_page(request, db, current_user)
+
+
+@router.post("/upload-teams")
+async def upload_teams(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_module_perm("crm_contacts", "upload")),
+):
+    from services.account_locations import LocationWriter
+    form = await request.form()
+    cols = {f: [str(v).strip() for v in form.getlist(f + "[]")] for f in TEAM_FIELDS}
+    n = max((len(v) for v in cols.values()), default=0)
+    rows = [{f: (cols[f][i] if i < len(cols[f]) else "") for f in TEAM_FIELDS} for i in range(n)]
+    rows = [r for r in rows if any(r.values())]
+    if not rows:
+        return await _teams_page(request, db, current_user, error="Fill in at least one row")
+    roles = set(await _person_roles(db))
+    by_gstin, _ = await _accounts_by_gstin_and_name(db, rows)
+    locs = LocationWriter(db)
+    accounts, skipped, errors, failed = set(), 0, [], []   # failed rows come back in the grid to fix
+    for i, r in enumerate(rows, start=1):
+        gst = r["gstin"].upper()
+        if not gst:
+            errors.append(f"Row {i}: GST is required"); failed.append(r)
+            continue
+        contact = by_gstin.get(gst)
+        if contact is None:
+            errors.append(f"Row {i}: no account found for GSTIN {gst} — add the account first"); failed.append(r)
+            continue
+        if not (r["address"] or r["city"] or r["state"]):
+            errors.append(f"Row {i}: Address, City or State is required"); failed.append(r)
+            continue
+        if r["person_role"] and r["person_role"] not in roles:
+            errors.append(f"Row {i}: Person Role '{r['person_role']}' is not in the Master Data list"); failed.append(r)
+            continue
+        try:
+            async with db.begin_nested():
+                loc, loc_new = await locs.location(contact, {
+                    "location_address": r["address"], "location_city": r["city"], "location_state": r["state"]})
+                person_new = await locs.contact_person(contact, loc, {
+                    "location_contact_role": r["person_role"], "location_contact_name": r["person_name"],
+                    "location_contact_phone": r["person_phone"], "location_contact_email": r["person_email"]})
+                if loc_new or person_new:
+                    accounts.add(contact.id)
+                else:
+                    skipped += 1
+        except Exception as e:
+            errors.append(f"Row {i}: {str(e)[:120]}"); failed.append(r)
+    if locs.locations_created or locs.contacts_created:
+        await audit(db, user=current_user, action="ACCOUNT_TEAMS_UPLOADED", table_name="crm_contact_numbers",
+                    record_id=f"bulk:{len(accounts)}",
+                    new_value={"rows": len(rows), "accounts": len(accounts),
+                               "locations": locs.locations_created, "persons": locs.contacts_created},
+                    request=request)
+    await db.commit()
+    return await _teams_page(request, db, current_user, result={
+        "accounts": len(accounts), "locations_created": locs.locations_created,
+        "contacts_created": locs.contacts_created, "skipped": skipped, "errors": errors},
+        rows=failed)
 
 
 @router.post("/locations-bulk")
@@ -1646,7 +1753,7 @@ async def new_contact_form(
         "request": request, "current_user": current_user,
         "contact": None, "locations": [],
         "source_types": SOURCE_TYPES, "buyer_types": BUYER_TYPES,
-        "users": users, "person_roles": PERSON_ROLES,
+        "users": users, "person_roles": await _person_roles(db),
         **(await _kyc_form_ctx(db, None, current_user)),
     })
 
@@ -1951,7 +2058,7 @@ async def edit_contact_form(
         "request": request, "current_user": current_user,
         "contact": contact, "locations": locations,
         "source_types": SOURCE_TYPES, "buyer_types": BUYER_TYPES,
-        "users": users, "person_roles": PERSON_ROLES,
+        "users": users, "person_roles": await _person_roles(db),
         **(await _kyc_form_ctx(db, contact, current_user)),
     })
 
