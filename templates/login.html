@@ -66,6 +66,14 @@
     @keyframes writeOn { to { stroke-dashoffset: 0; } }
     @media (prefers-reduced-motion: reduce) { .welcome-script path { animation: none; stroke-dashoffset: 0; } }
     @media (prefers-reduced-motion: reduce) { .login-bg i, .login-bg::before { animation: none; } .login-bg i { display: none; } }
+    /* Mobile (2026-12-04, Pankaj): the form card sits 100px from the top (not
+       centred) — the logo badge above it takes 39px of that — and the page
+       can scroll when the keyboard is open. */
+    @media (max-width: 767.98px) {
+      body { align-items: flex-start; overflow-y: auto; }
+      .login-wrap { margin-top: 72px; margin-bottom: 24px; }   /* card top lands at 100px (measured) */
+      .login-card { width: min(380px, calc(100vw - 32px)); }
+    }
   </style>
 </head>
 <body>

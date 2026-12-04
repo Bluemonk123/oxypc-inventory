@@ -110,7 +110,10 @@
       <img src="/static/img/oxypc-box-light.svg" alt="OxyPC" width="28" height="28" class="flex-shrink-0" style="margin-right:7px">
       <span class="fs-6 fw-bold text-nowrap">Inventory Lifecycle</span>
     </div>
-    <ul class="nav nav-pills flex-column mb-auto px-2" style="padding-top:1rem;padding-bottom:1rem;">
+    {# The menu is the scroll box (2026-12-04, Pankaj): it scrolls between the
+       logo header and the version footer, with a thin scroll thumb shown only
+       while the pointer is over the sidebar (takes no width). #}
+    <ul id="sidebarMenu" class="nav nav-pills flex-column flex-nowrap px-2" style="padding-top:1rem;padding-bottom:1rem;">
       {% set role = current_user.role.value %}
       {% if has_perm(role,'dashboard','enable') and has_perm(role,'dashboard','dashboard') and not module_hidden('dashboard') %}{# + Dashboard View (2026-11-14) #}
       <li class="nav-item" data-sb="/dashboard" style="order: {{ sb_order('/dashboard') }}">
@@ -1049,7 +1052,7 @@
      the sidebar — it lands on the new page already at the same spot. Saved
      on every scroll + right before a nav-link click (see bottom of body). */
   (function () {
-    var sidebar = document.getElementById('sidebar');
+    var sidebar = document.getElementById('sidebarMenu');
     if (!sidebar) return;
     var saved = sessionStorage.getItem('sidebarScrollTop');
     if (saved !== null) sidebar.scrollTop = parseInt(saved, 10) || 0;
@@ -1066,9 +1069,9 @@
          wrapper carry no overflow of their own) the same way #sidebar
          already does via its own position:sticky in app.css. -->
     <nav class="navbar navbar-expand topbar px-3 sticky-top">
-      {# A2 (2026-12-02): three groups — left (menu, history, title), the search
-         box in the centre, right (status, bell, buttons, user) — laid out by
-         theme-a2.css as a 1fr / auto / 1fr grid so the search is always centred. #}
+      {# Two groups (2026-12-04, Pankaj; was three with the search centred):
+         left (menu, history, title, connection status), right (search, bell,
+         buttons, user). #}
       <div class="tb-left d-flex align-items-center min-w-0">
       <button class="btn btn-link me-2" id="sidebarToggle"><i class="bi bi-list"></i></button>
       {# Mirrors routers/auth.py's _first_landing() — where login itself drops
@@ -1090,22 +1093,22 @@
       {# Optional page-specific badge right after the title (e.g. User
          Management's "Today Login"). Empty on every other page. #}
       {% block page_title_extra %}{% endblock %}
-      </div>
-      <!-- Search / Scan Tag Number (2026-10-24) — static/js/topbar-search.js;
-           centre column of the top bar (A2, 2026-12-02) -->
-      <div id="tbSearchWrap">
-        <i class="bi bi-upc-scan tbs-ico"></i>
-        <input type="search" id="tbSearch" class="form-control form-control-sm font-monospace"
-               placeholder="Search - Tag or Serial" autocomplete="off" spellcheck="false"
-               aria-label="Search a Tag Number or Serial Number">
+      <!-- Server connection status (next to the page title since 2026-12-04, Pankaj) —
+           real /health polling, see watchdog script near the closing </body>. -->
+      <span id="serverStatusBadge" class="ms-0" style="color:#6c757d" title="Live connection to the application server">
+        <i class="bi bi-arrow-repeat me-1"></i>CONNECTING
+      </span>
       </div>
       <div class="tb-right ms-auto d-flex align-items-center gap-3">
-        {# Order (2026-11-22, Pankaj): status, search, bell, Raise Ticket, "+", Change Stage. #}
-        <!-- Server connection status — real /health polling, see watchdog
-             script near the closing </body>. Not a decorative indicator. -->
-        <span id="serverStatusBadge" style="color:#6c757d" title="Live connection to the application server">
-          <i class="bi bi-arrow-repeat me-1"></i>CONNECTING
-        </span>
+        {# Order (2026-12-04, Pankaj): search, bell, Raise Ticket, "+", Change Stage
+           (the connection status moved next to the page title). #}
+        <!-- Search / Scan Tag Number (2026-10-24) — static/js/topbar-search.js -->
+        <div id="tbSearchWrap">
+          <i class="bi bi-upc-scan tbs-ico"></i>
+          <input type="search" id="tbSearch" class="form-control form-control-sm font-monospace"
+                 placeholder="Search - Tag or Serial" autocomplete="off" spellcheck="false"
+                 aria-label="Search a Tag Number or Serial Number">
+        </div>
         <!-- Notification Bell -->
         <div class="position-relative d-inline-block">
           <button type="button" class="btn btn-link text-dark p-1 text-decoration-none" title="Alerts" onclick="openNotifPanel()">
@@ -1366,13 +1369,50 @@ $.extend(true, $.fn.dataTable.defaults, {
    script near the top of <body> can put it back instantly on the next
    page — the sidebar should never visibly move when clicking an item. */
 (function () {
-  var sidebar = document.getElementById('sidebar');
+  var sidebar = document.getElementById('sidebarMenu');
   if (!sidebar) return;
   function save() { sessionStorage.setItem('sidebarScrollTop', sidebar.scrollTop); }
   sidebar.addEventListener('scroll', save, { passive: true });
   sidebar.querySelectorAll('a.nav-link').forEach(function (link) {
     link.addEventListener('click', save);
   });
+})();
+/* Sidebar scroll thumb (2026-12-04, Pankaj): the menu has no native scrollbar
+   (it would take width); this thin thumb floats over its right edge, between
+   the logo header and the version footer, and shows only while the pointer
+   is over the sidebar (or while dragging it). */
+(function () {
+  var nav = document.getElementById('sidebar'), menu = document.getElementById('sidebarMenu');
+  if (!nav || !menu) return;
+  var thumb = document.createElement('div'), drag = null;
+  thumb.className = 'sb-thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  nav.appendChild(thumb);
+  function place() {
+    var view = menu.clientHeight, total = menu.scrollHeight, max = total - view;
+    if (max <= 1) { thumb.style.display = 'none'; return; }
+    thumb.style.display = '';
+    var h = Math.max(30, view * view / total);
+    thumb.style.height = h + 'px';
+    thumb.style.top = (menu.offsetTop + menu.scrollTop / max * (view - h)) + 'px';
+  }
+  menu.addEventListener('scroll', place, { passive: true });
+  window.addEventListener('resize', place);
+  new ResizeObserver(place).observe(menu);
+  nav.addEventListener('mouseenter', place);
+  nav.addEventListener('transitionend', place);
+  thumb.addEventListener('pointerdown', function (e) {
+    var view = menu.clientHeight, total = menu.scrollHeight, h = thumb.offsetHeight;
+    drag = { y: e.clientY, s: menu.scrollTop, ratio: (total - view) / Math.max(1, view - h) };
+    thumb.classList.add('drag'); thumb.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  thumb.addEventListener('pointermove', function (e) {
+    if (drag) menu.scrollTop = drag.s + (e.clientY - drag.y) * drag.ratio;
+  });
+  function end() { if (drag) { drag = null; thumb.classList.remove('drag'); } }
+  thumb.addEventListener('pointerup', end);
+  thumb.addEventListener('pointercancel', end);
+  place();
 })();
 </script>
 {# Search Tags modal (2026-11-08): one shared copy for every page — the

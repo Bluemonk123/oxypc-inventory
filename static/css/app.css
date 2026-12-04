@@ -165,7 +165,10 @@ body {
   cursor: pointer;
   transition: color 0.15s;
 }
-.nav-history-btn i { line-height: 1; }
+.nav-history-btn i { line-height: 1; display: block; }
+/* Bootstrap Icons drop every glyph by .125em (vertical-align) for inline text;
+   here that pushed the triangles below the title's centre (2026-12-04). */
+.nav-history-btn i::before { vertical-align: 0; display: block; }
 .nav-history-btn:not(:disabled) { color: var(--brand-blue); }
 .nav-history-btn:not(:disabled):hover { color: var(--brand-blue); }
 .nav-history-btn:disabled { cursor: default; }
@@ -1965,3 +1968,18 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   width: auto; height: 4px; border: 0; border-radius: 0; background: var(--mcd-accent, #8f8f8f); pointer-events: none; z-index: 9; }
 .mcd-more { color: var(--mcd-accent, #8f8f8f); }
 #mcdModalBody .mcd-card::after { content: none; }
+
+/* Sidebar scrolling (2026-12-04, Pankaj): the menu (#sidebarMenu) is the
+   scroll box, between the logo header and the version footer, with no native
+   scrollbar (no extra width); base.html adds a thin .sb-thumb that shows only
+   while the pointer is over the sidebar. */
+#sidebar { overflow: hidden !important; }
+#sidebarMenu { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }
+#sidebarMenu::-webkit-scrollbar { display: none; width: 0; height: 0; }
+#sidebar .sb-thumb { position: absolute; right: 2px; width: 5px; border-radius: 3px; z-index: 4; cursor: pointer;
+  background: rgba(15,23,42,.32); opacity: 0; transition: opacity .15s ease, width .1s ease; }
+[data-bs-theme=dark] #sidebar .sb-thumb { background: rgba(255,255,255,.32); }
+#sidebar:hover .sb-thumb, #sidebar .sb-thumb.drag { opacity: 1; }
+#sidebar .sb-thumb:hover, #sidebar .sb-thumb.drag { width: 7px; background: rgba(15,23,42,.5); }
+[data-bs-theme=dark] #sidebar .sb-thumb:hover, [data-bs-theme=dark] #sidebar .sb-thumb.drag { background: rgba(255,255,255,.5); }
