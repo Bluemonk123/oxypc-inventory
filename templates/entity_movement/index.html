@@ -97,14 +97,30 @@
           <input type="text" class="form-control form-control-sm mb-1" id="ce_grn_filter" placeholder="Filter GRNs — number, invoice, entity or vendor">
           <select name="grn_id" id="ce_grn" class="form-select" size="6" required>
             {% for g in grns %}
-            <option value="{{ g.id }}" {% if not g.entity %}disabled{% endif %}
+            <option value="{{ g.id }}" {% if not g.entity %}disabled{% endif %} data-loc="{{ g.location_id or '' }}"
                     data-search="{{ (g.grn_number ~ ' ' ~ (g.invoice_number or '') ~ ' ' ~ (g.entity or '') ~ ' ' ~ (g.sender_name or ''))|lower }}">
               {{ g.grn_number }} · Inv {{ g.invoice_number or '—' }} · {{ g.entity or 'no entity — set it in Edit GRN' }}{% if g.sender_name %} · {{ g.sender_name }}{% endif %}
             </option>
             {% endfor %}
           </select>
-          <div class="form-text">Each tag gets this GRN's GRN number, invoice number, entity and Location ID (with its Zone and Location Type).
-            Every tag keeps its stage (Sold included). The rest of their lot is not changed.</div>
+          <div class="form-text">Each tag gets this GRN's GRN number, invoice number and entity.
+            Every tag keeps its stage (Sold included) and — unless you tick Change location below — its location. The rest of their lot is not changed.</div>
+        </div>
+        {# Change location (2026-12-04, Pankaj): optional; only when ticked do the
+           tags take the location picked here (pre-filled with the GRN's Location ID). #}
+        <div class="mb-3 p-2 rounded border">
+          <div class="form-check mb-1">
+            <input class="form-check-input" type="checkbox" name="change_location" value="1" id="ce_chg_loc">
+            <label class="form-check-label fw-semibold" for="ce_chg_loc">Change location</label>
+          </div>
+          <select name="location_id" id="ce_loc" class="form-select form-select-sm" disabled>
+            <option value="">Select value</option>
+            {% for l in locations %}
+            <option value="{{ l.id }}">{{ l.unit_id }} · {{ l.zone_label }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Ticked: every tag moves to this Location ID (with its Zone). Not ticked: locations stay as they are.
+            Tags later entering L1/L2, L3/L4, Stress, Cosmetic, Final QC or RMA Devices move to TRC Floor on their own.</div>
         </div>
         {# Correction (2026-12-02, Pankaj): tags put on the wrong GRN — they also
            leave the earlier GRNs' Stocked count (normally a GRN keeps counting a
@@ -141,6 +157,17 @@
       o.hidden = !!q && (o.getAttribute('data-search') || '').indexOf(q) === -1;
     });
   });
+  // Change location (2026-12-04): the dropdown works only when ticked, and
+  // follows the picked GRN's Location ID until the user changes it.
+  var chk = document.getElementById('ce_chg_loc'), loc = document.getElementById('ce_loc'), touched = false;
+  if (!chk || !loc) return;
+  function grnLoc() { var o = sel.options[sel.selectedIndex]; return o ? (o.getAttribute('data-loc') || '') : ''; }
+  chk.addEventListener('change', function () {
+    loc.disabled = !chk.checked; loc.required = chk.checked;
+    if (chk.checked && !touched) loc.value = grnLoc();
+  });
+  loc.addEventListener('change', function () { touched = true; });
+  sel.addEventListener('change', function () { if (!touched) loc.value = grnLoc(); });
 })();
 </script>
 <script>

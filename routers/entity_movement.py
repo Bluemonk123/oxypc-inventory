@@ -87,10 +87,15 @@ async def entity_movement_page(
         .order_by(GRNImport.created_at.desc()).limit(1000)
     )).scalars().all()
 
+    # Locations for ReGRN's optional "Change location" (2026-12-04, Pankaj).
+    locations = (await db.execute(
+        select(StorageLocation).where(StorageLocation.is_active.isnot(False)).order_by(StorageLocation.unit_id)
+    )).scalars().all()
+
     return templates.TemplateResponse("entity_movement/index.html", {
         "request": request, "current_user": current_user,
         "entity_values": entity_list, "counts": counts, "unassigned": unassigned,
-        "movements": movements, "grns": grns,
+        "movements": movements, "grns": grns, "locations": locations,
         "success": request.query_params.get("success"),
         "error": request.query_params.get("error"),
     })
@@ -102,6 +107,8 @@ async def change_entities(
     tags: str = Form(""),
     grn_id: str = Form(""),
     correction: str = Form(""),
+    change_location: str = Form(""),
+    location_id: str = Form(""),
     invoice_pdf: UploadFile | None = File(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(allowed),
@@ -160,11 +167,24 @@ async def change_entities(
     # location from its LATEST log (see routers/transfers.py); the raw
     # column alone would be ignored. A GRN with no Location ID leaves the
     # tags' locations as they are.
+    # Change location is optional (2026-12-04, Pankaj): only when ticked do the
+    # tags take a location — the one picked in the modal (pre-filled with the
+    # GRN's Location ID). Unticked, every tag keeps its location.
     grn_loc = None
-    if g.location_id:
+    if change_location:
+        _lid = (location_id or "").strip() or (str(g.location_id) if g.location_id else "")
+        try:
+            _lid = uuid.UUID(_lid) if _lid else None
+        except ValueError:
+            _lid = None
+        if _lid is None:
+            return RedirectResponse(url="/entity-movement?error=" + quote("Pick a Location to change it, or untick Change location."),
+                                    status_code=302)
         grn_loc = (await db.execute(
-            select(StorageLocation).where(StorageLocation.id == g.location_id)
+            select(StorageLocation).where(StorageLocation.id == _lid)
         )).scalar_one_or_none()
+        if grn_loc is None:
+            return RedirectResponse(url="/entity-movement?error=Location+not+found", status_code=302)
     last_loc: dict = {}  # device_id -> latest logged location_id
     if grn_loc is not None and devices:
         ids = [d.id for d in devices]

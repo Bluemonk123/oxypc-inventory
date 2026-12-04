@@ -1893,8 +1893,8 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
 .mcd-card { position: relative; }
 .mcd-card::before {
   content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 20px;
-  border-top: 8px solid rgb(14 58 122 / 100%); border-left: 8px solid rgb(14 58 122 / 100%);
-  pointer-events: none; z-index: 9;
+  border-top: 6px solid rgb(14 58 122 / 100%); border-left: 6px solid rgb(14 58 122 / 100%);
+  pointer-events: none; border-radius: 8px; z-index: 9;
 }
 
 /* Models card header (2026-12-04, Pankaj): title, search, count and every
@@ -1911,3 +1911,20 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
 #mcd > .card-header .mcd-filters .ms-filter .btn { overflow: hidden; }
 #mcd > .card-header .mcd-filters .ms-filter .ms-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 #mcd > .card-header .mcd-filters .ms-filter .btn > i { flex-shrink: 0; }
+
+/* Floating grade button (2026-12-04, Pankaj): opens on click (not hover) as a
+   vertical list, All at the top then A, B, C…; always above the cards. */
+.gt-tabfloat:hover:not(.gt-tf-shut) .gt-tabfloat-menu, .gt-tabfloat:focus-within:not(.gt-tf-shut) .gt-tabfloat-menu { display: none; }
+.gt-tabfloat.gt-tf-open .gt-tabfloat-menu { display: block !important; }
+.gt-tabfloat-menu .ms-gtabs { flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch;
+  width: auto !important; min-width: 170px; max-width: none !important; max-height: 60vh; overflow-y: auto; gap: 4px !important; }
+.gt-tabfloat-menu .ms-gtabs .nav-item { width: 100%; }
+.gt-tabfloat-menu .ms-gtabs .nav-link { width: 100%; display: flex !important; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+.gt-tabfloat.gt-tf-open .gt-tabfloat-caret { transform: rotate(180deg); }
+.mcd-tabfloat-slot { z-index: 40 !important; }
+.dataTables_wrapper > .gt-pager { z-index: 40; }
+/* Grade list items 140px wide; the open/close button matches the list's width
+   (140px + the list's 8px padding each side) — 2026-12-04, Pankaj */
+.gt-tabfloat-menu .ms-gtabs { min-width: 0 !important; width: max-content !important; }
+.gt-tabfloat-menu .ms-gtabs .nav-link { width: 120px !important; min-width: 120px; }   /* 120px (was 140) */
+.gt-tabfloat-btn { width: 136px; min-width: 136px; justify-content: space-between; }

@@ -529,10 +529,13 @@ function gtMakeTabFloat(ul) {
   };
   label();
   new MutationObserver(label).observe(ul, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-  $(ul).on('click', '.nav-link', function () { $fl.addClass('gt-tf-shut'); });
-  $fl.on('mouseleave', function () { $fl.removeClass('gt-tf-shut'); });
+  // Click to open / close (2026-12-04, Pankaj — was hover); picking a grade
+  // or clicking anywhere else closes it.
+  $(btn).on('click', function (e) { e.stopPropagation(); $('.gt-tabfloat.gt-tf-open').not($fl).removeClass('gt-tf-open'); $fl.toggleClass('gt-tf-open'); });
+  $(ul).on('click', '.nav-link', function () { $fl.removeClass('gt-tf-open'); });
   return $fl;
 }
+$(document).on('click', function (e) { if (!$(e.target).closest('.gt-tabfloat').length) $('.gt-tabfloat.gt-tf-open').removeClass('gt-tf-open'); });
 // Tabs over a card grid (no table, e.g. Model Cards): the button sticks to the
 // bottom left of the card while it scrolls (2026-12-04).
 $(function () {

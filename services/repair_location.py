@@ -1,4 +1,5 @@
-"""Repair stages put the tag on TRC Floor (2026-10-31).
+"""Repair stages put the tag on TRC Floor (2026-10-31; RMA Devices and every
+move between repair stages added 2026-12-04).
 
 A tag's location is its latest DeviceLocationLog (else Device.location_id).
 Moving a tag into repair never touched it, so a tag assigned out of the
@@ -26,9 +27,11 @@ from models.device import Device, DeviceStage, COSMETIC_STAGES
 current_user_id: contextvars.ContextVar = contextvars.ContextVar("current_user_id", default=None)
 current_user_name: contextvars.ContextVar = contextvars.ContextVar("current_user_name", default=None)
 
+# RMA Devices joined 2026-12-04 (Pankaj).
 REPAIR_STAGES = frozenset(
     [DeviceStage.trc_production, DeviceStage.l1, DeviceStage.l2, DeviceStage.l3, DeviceStage.qc_check,
-     DeviceStage.final_qc, DeviceStage.final_qc_pass_hold, DeviceStage.final_qc_fail_hold, *COSMETIC_STAGES])
+     DeviceStage.final_qc, DeviceStage.final_qc_pass_hold, DeviceStage.final_qc_fail_hold, DeviceStage.rma,
+     *COSMETIC_STAGES])
 
 TRC_UNIT_ID = "TRC-FLOOR"
 _cache: dict = {}
@@ -46,7 +49,11 @@ def _norm_stage(v):
 @event.listens_for(Device.current_stage, "set", active_history=True)
 def _mark_repair_entry(target, value, oldvalue, initiator):
     new, old = _norm_stage(value), _norm_stage(oldvalue)
-    if new in REPAIR_STAGES and old not in REPAIR_STAGES:
+    # Every move into a repair stage (2026-12-04, Pankaj) — also from one
+    # repair stage to the next, so a tag that a ReGRN put somewhere else while
+    # in repair goes back to TRC Floor on its next move. A tag already on TRC
+    # Floor is left alone (checked at flush).
+    if new in REPAIR_STAGES and new != old:
         target.__dict__["_to_trc_floor"] = True
 
 
@@ -82,7 +89,7 @@ def _log_trc_floor(session, flush_context, instances):
                 .select_from(DeviceLocationLog)
                 .join(StorageLocation, StorageLocation.id == DeviceLocationLog.location_id)
                 .where(DeviceLocationLog.device_id == d.id)
-                .order_by(DeviceLocationLog.logged_at.desc()).limit(1)).scalar()
+                .order_by(DeviceLocationLog.logged_at.desc(), DeviceLocationLog.id.desc()).limit(1)).scalar()
             if latest is None and d.location_id is not None:
                 latest = session.execute(select(StorageLocation.zone).where(
                     StorageLocation.id == d.location_id)).scalar()
@@ -111,7 +118,7 @@ async def trc_floor_plan(db):
     trc_id = (await db.execute(select(StorageLocation.id).where(
         StorageLocation.unit_id == TRC_UNIT_ID))).scalar()
     rn = func.row_number().over(partition_by=DeviceLocationLog.device_id,
-                                order_by=DeviceLocationLog.logged_at.desc()).label("rn")
+                                order_by=(DeviceLocationLog.logged_at.desc(), DeviceLocationLog.id.desc())).label("rn")
     latest = select(DeviceLocationLog.device_id, DeviceLocationLog.location_id, rn).subquery()
     last = select(latest.c.device_id, latest.c.location_id).where(latest.c.rn == 1).subquery()
     loc_id = func.coalesce(last.c.location_id, Device.location_id)
