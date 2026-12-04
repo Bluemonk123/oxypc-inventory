@@ -61,7 +61,7 @@ def _export_rows(items, monkeypatch):
         request=None, db=None, current_user=None, workid="", tag="", engineer="",
         completed_from="", completed_to="", cosmetic_stage="", exclude_admin="",
         show_reassigned="", scrap_type="none"))
-    return [["" if v is None else v for v in r] for r in export_sheet(resp.body)]
+    return [["" if v is None else v for v in r][:16] for r in export_sheet(resp.body, "All Tags with Repeats")]
 
 
 def test_export_pna_column(monkeypatch):

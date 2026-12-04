@@ -740,7 +740,7 @@ def _system_colors_ctx() -> dict:
                 for t in sc.TOKENS if t[2] == gkey]
         groups.append({"key": gkey, "label": glabel, "rows": rows})
     return {"sc_groups": groups, "sc_default_mode": sc.default_mode(),
-            "sc_reference": sc.DESIGN_REFERENCE}
+            "sc_reference": sc.DESIGN_REFERENCE, "sc_fixed": sc.FIXED_REFERENCE}
 
 
 async def _save_setting(db: AsyncSession, key: str, value: str, description: str, username: str) -> None:

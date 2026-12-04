@@ -2471,7 +2471,6 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     # Pending), Tag Summary (each tag once), Stage Summary, Staff Summary.
     ws = wb.active
     ws.title = "All Tags with Repeats"
-    ws_pending = wb.create_sheet("Pending on Stage")
     ws_tags = wb.create_sheet("Tag Summary")
     tag_rows = []
     for it in items:
@@ -2602,8 +2601,14 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             else:
                 out.append(" & ".join(sorted(vals, reverse=True)))
         return out
-    _sheet(ws_tags, [c.value for c in ws[1]][:16] + [lbl for _k, _o, lbl in _cols],
-           [v[1][:16] + _card_cols(v[1][0]) for v in
+    # The old Stress / Final QC / Cosmetic Result columns are left out of
+    # Tag Summary (2026-12-04, Pankaj): they only showed the result of the
+    # tag's latest stage and were read as the card counts. The per-card
+    # columns replace them (All Tags with Repeats keeps them).
+    _keep = list(range(11)) + [14, 15]
+    _hdr = [c.value for c in ws[1]]
+    _sheet(ws_tags, [_hdr[i] for i in _keep] + [lbl for _k, _o, lbl in _cols],
+           [[v[1][i] for i in _keep] + _card_cols(v[1][0]) for v in
             sorted(_one.values(), key=lambda v: v[0][1], reverse=True)])
     for row in ws_tags.iter_rows(min_row=2, min_col=7, max_col=9):
         for c in row:
@@ -2612,8 +2617,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     # ── Pending on Stage (2026-12-01, Pankaj): every tag counted in a card's
     # Pending — sitting on that stage on the last date, whenever it arrived
     # (the sheets above only hold WorkIDs active in the dates picked).
-    if db is not None:      # (unit tests call the export without a database)
-        await _pending_sheet(db, ws_pending, page.context.get("w_range"), tag, _sheet)
+    # "Pending on Stage" sheet removed (2026-12-04, Pankaj).
 
     # Attendance (2026-11-22, Pankaj): the same members as the cards' Team —
     # each stage's members who marked attendance in the selected date / range.
@@ -2749,13 +2753,15 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
            ["Stage", "Staff Attendance", "Date Completed", "Passed Quantity", "Failed Quantity", "Avg Per Person"],
            stage_rows, ["Total", _ta, "", _tp, _tf, _per(_tp, _ta)])
 
-    staff_rows = [[eng, _glabel.get(g, g), d, v[0], v[1]]
+    # Total Quantity = Passed + Failed (2026-12-04, Pankaj)
+    staff_rows = [[eng, _glabel.get(g, g), d, v[0], v[1], v[0] + v[1]]
                   for (eng, g, d), v in sorted(by_staff.items(), key=lambda kv: (
                       kv[0][0].lower(), _gorder.index(kv[0][1]) if kv[0][1] in _gorder else 99,
                       kv[0][2] or _date.min))]
     _sheet(wb.create_sheet("Staff Summary"),
-           ["Engineer", "Stage", "Date Completed", "Passed Quantity", "Failed Quantity"],
-           staff_rows, ["Total", "", "", sum(r[3] for r in staff_rows), sum(r[4] for r in staff_rows)])
+           ["Engineer", "Stage", "Date Completed", "Passed Quantity", "Failed Quantity", "Total Quantity"],
+           staff_rows, ["Total", "", "", sum(r[3] for r in staff_rows), sum(r[4] for r in staff_rows),
+                        sum(r[5] for r in staff_rows)])
     for _ws in (wb["Stage Summary"], wb["Staff Summary"]):
         for row in _ws.iter_rows(min_row=2, min_col=3 if _ws.title == "Staff Summary" else 3, max_col=3):
             for c in row:

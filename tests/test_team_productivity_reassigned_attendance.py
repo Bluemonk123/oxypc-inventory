@@ -73,7 +73,7 @@ asyncio.run(main())
         r = app_client.get(f"/workid-status/export?{q}")
         assert r.status_code == 200
         wb = load_workbook(io.BytesIO(r.content))
-        assert wb.sheetnames == ["All Tags with Repeats", "Pending on Stage", "Tag Summary", "Stage Summary", "Staff Summary"]
+        assert wb.sheetnames == ["All Tags with Repeats", "Tag Summary", "Stage Summary", "Staff Summary"]
 
         def rows(name):
             ws = wb[name]
@@ -89,7 +89,7 @@ asyncio.run(main())
         assert len(tm) == 1 and tm[0]["Engineer Name"].startswith("TP Eng B")    # its latest, not the reassigned row
         # Stage / Staff Summary per Date Completed (2026-11-27, Pankaj)
         sh, staff = rows("Staff Summary")
-        assert sh == ["Engineer", "Stage", "Date Completed", "Passed Quantity", "Failed Quantity"]
+        assert sh == ["Engineer", "Stage", "Date Completed", "Passed Quantity", "Failed Quantity", "Total Quantity"]
         assert not any(x["Engineer"] == f"TP Eng A {sfx}" for x in staff)     # reassigned WorkID: no result
         gh, stage = rows("Stage Summary")
         assert gh == ["Stage", "Staff Attendance", "Date Completed", "Passed Quantity", "Failed Quantity",

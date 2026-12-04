@@ -115,15 +115,21 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 #tbSearchWrap .tbs-ico { left: .75rem !important; font-size: 1rem; line-height: 1; }
 
 /* ===== Part 2: colours (light mode only) ===== */
-:root:not([data-bs-theme=dark]) { --bs-primary: #2563eb; --bs-primary-rgb: 37,99,235; --bs-link-color: #2563eb; --bs-link-color-rgb: 37,99,235;
-  --oxy-page-bg: #e9edf3; --oxy-border: #e3e8ef; --bs-border-color: #e3e8ef; --bs-body-color: #1e293b; }
-:root:not([data-bs-theme=dark]) body { background: #e9edf3 !important; }
-:root:not([data-bs-theme=dark]) .btn-primary { --bs-btn-bg: #2563eb; --bs-btn-border-color: #2563eb; --bs-btn-hover-bg: #1d4ed8; --bs-btn-hover-border-color: #1d4ed8; --bs-btn-active-bg: #1e40af; }
-:root:not([data-bs-theme=dark]) .btn-outline-primary { --bs-btn-color: #2563eb; --bs-btn-border-color: #bfd3fb; --bs-btn-hover-bg: #2563eb; --bs-btn-hover-border-color: #2563eb; }
-:root:not([data-bs-theme=dark]) .text-primary { color: #2563eb !important; }
-:root:not([data-bs-theme=dark]) .filter-bar .btn-primary { --bs-btn-color: #fff; --bs-btn-bg: #2563eb; --bs-btn-border-color: #2563eb; --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #1d4ed8; --bs-btn-hover-border-color: #1d4ed8; --bs-btn-active-color: #fff; --bs-btn-active-bg: #1e40af;
-  --bs-btn-active-border-color: #1e40af; color: #fff !important; }
+/* Colours come from Admin → Extra Settings → System Colors (2026-12-04): the
+   A2 values are its defaults (services/system_colors.py), so a change there
+   now shows here too. */
+:root:not([data-bs-theme=dark]) { --bs-link-color: var(--bs-primary); --bs-link-color-rgb: var(--bs-primary-rgb); }
+:root:not([data-bs-theme=dark]) body { background: var(--oxy-page-bg) !important; }
+:root:not([data-bs-theme=dark]) .btn-primary { --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-primary) 85%, #000); --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-primary) 85%, #000);
+  --bs-btn-active-bg: color-mix(in srgb, var(--bs-primary) 72%, #000); }
+:root:not([data-bs-theme=dark]) .btn-outline-primary { --bs-btn-color: var(--bs-primary); --bs-btn-border-color: color-mix(in srgb, var(--bs-primary) 30%, #fff);
+  --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
+:root:not([data-bs-theme=dark]) .text-primary { color: var(--bs-primary) !important; }
+:root:not([data-bs-theme=dark]) .filter-bar .btn-primary { --bs-btn-color: #fff; --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-primary) 85%, #000); --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-primary) 85%, #000);
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: color-mix(in srgb, var(--bs-primary) 72%, #000);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--bs-primary) 72%, #000); color: #fff !important; }
 /* top bar */
 :root:not([data-bs-theme=dark]) .topbar { border-bottom: 1px solid #e2e8f0; box-shadow: 0 3px 14px rgba(15,23,42,.16) !important; }
 :root:not([data-bs-theme=dark]) .topbar .btn-warning { background: linear-gradient(135deg, color-mix(in srgb, #d97706 82%, #0b1220), #d97706) !important;
@@ -135,7 +141,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   box-shadow: 0 1px 4px #0a235066 !important; }
 :root:not([data-bs-theme=dark]) #tbSearch::placeholder { color: #475569 !important; opacity: 1; }
 :root:not([data-bs-theme=dark]) #tbSearch:focus { box-shadow: 0 0 0 3px rgba(14,58,122,.18), 0 1px 4px #0a235066 !important; }
-:root:not([data-bs-theme=dark]) #tbSearchWrap .tbs-ico { color: #0e3a7a !important; }
+:root:not([data-bs-theme=dark]) #tbSearchWrap .tbs-ico { color: var(--brand-blue) !important; }
 /* cards: soft border; shadow on main cards, flat when inside another card */
 :root:not([data-bs-theme=dark]) .card,
 :root:not([data-bs-theme=dark]) .dash-card { border: 1px solid #e3e8ef !important; }
@@ -180,8 +186,8 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) .nav-tabs { border-bottom: 1px solid #e3e8ef; }
 :root:not([data-bs-theme=dark]) .nav-tabs .nav-link { border: 0 !important; color: #64748b; }
 :root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active,
-:root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active:hover { background: transparent !important; color: #2563eb !important; border: 0 !important; box-shadow: inset 0 -2px 0 #2563eb; }
-:root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active .bi { color: #2563eb !important; }
+:root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active:hover { background: transparent !important; color: var(--bs-primary) !important; border: 0 !important; box-shadow: inset 0 -2px 0 var(--bs-primary); }
+:root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active .bi { color: var(--bs-primary) !important; }
 /* badges: soft */
 :root:not([data-bs-theme=dark]) .badge.bg-success { background: #dcfce7 !important; color: #15803d !important; }
 :root:not([data-bs-theme=dark]) .badge.bg-warning { background: #fef3c7 !important; color: #b45309 !important; }
@@ -211,26 +217,28 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) .pipeline-tile { box-shadow: 0 1px 2px rgba(15,23,42,.06) !important; border: 1px solid #e3e8ef; }
 :root:not([data-bs-theme=dark]) .pipeline-strip.bg-secondary { background: #64748b !important; }
 /* sidebar: light green, dark text, green selected item, dark forest green logo block */
-:root:not([data-bs-theme=dark]) #sidebar { --a2-active: #0f7a37; background: #eaf5ee !important; border-right: 1px solid #d4e9db; scrollbar-color: #a9d3b7 #eaf5ee;
+:root:not([data-bs-theme=dark]) #sidebar { --a2-active: var(--sidebar-hover, #0f7a37); background: var(--sidebar-bg) !important;
+  border-right: 1px solid color-mix(in srgb, var(--sidebar-bg) 85%, var(--sidebar-hover));
+  scrollbar-color: color-mix(in srgb, var(--sidebar-bg) 60%, var(--sidebar-hover)) var(--sidebar-bg);
   box-shadow: 3px 0 16px rgba(15,23,42,.16) !important; }
-:root:not([data-bs-theme=dark]) #sidebar::-webkit-scrollbar-track { background: #eaf5ee; }
-:root:not([data-bs-theme=dark]) #sidebar .sidebar-brand { background: #0a5c2b !important; border-bottom: 0 !important; }
+:root:not([data-bs-theme=dark]) #sidebar::-webkit-scrollbar-track { background: var(--sidebar-bg); }
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-brand { background: var(--oxy-sidebar-header) !important; border-bottom: 0 !important; }
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-brand,
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-brand * { color: #fff !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link,
-:root:not([data-bs-theme=dark]) #sidebar .nav-link .bi { color: #0b1220 !important; font-weight: 500; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link .bi { color: var(--sidebar-text) !important; font-weight: 500; }
 /* hover = the green "selected" look (2026-12-02, Pankaj): green fill, white text, green triangle */
-:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { background: #0f7a37 !important; color: #fff !important; box-shadow: none !important;
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover { background: var(--sidebar-hover) !important; color: #fff !important; box-shadow: none !important;
   position: relative; overflow: visible; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 /* no fade and no shadow filter: the fill and its triangle appear and leave together
    (the 0.15s fade + drop-shadow repaint made the triangle lag behind when moving between items) */
 :root:not([data-bs-theme=dark]) #sidebar .nav-link { transition: none !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover * { color: #fff !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover::after { content: ""; position: absolute; top: 0; bottom: 0; right: -17px; width: 18px;
-  background: #0f7a37; clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
-:root:not([data-bs-theme=dark]) #sidebar .nav-link.active::after { background: #0e3a7a !important; }
+  background: var(--sidebar-hover); clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link.active::after { background: var(--sidebar-active) !important; }
 /* triangle = right-end colour of the navy gradient */
-:root:not([data-bs-theme=dark]) #sidebar .nav-link.active { background: linear-gradient(120deg, #0a1a33, #0e3a7a) !important; color: #fff !important; font-weight: 600; box-shadow: none !important;
+:root:not([data-bs-theme=dark]) #sidebar .nav-link.active { background: linear-gradient(120deg, color-mix(in srgb, var(--sidebar-active) 45%, #000), var(--sidebar-active)) !important; color: #fff !important; font-weight: 600; box-shadow: none !important;
   filter: drop-shadow(0 2px 3px rgba(10,26,51,.35)); }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link.active .bi { color: #fff !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-section,
@@ -240,12 +248,13 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 /* card header inside tab content = same sky blue as the main cards (A2: the tab strip is white now,
    so the old light-grey tab header looked out of place) */
 :root:not([data-bs-theme=dark]) .tab-pane .card:not(.card-plain) > .card-header:is(:not([class*="bg-"]), .bg-transparent, .bg-white, .bg-light) { background: var(--oxy-sky, #d9ebf6) !important; }
-:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer { background: #ddefe3 !important; border-top: 1px solid #cfe5d6; }
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer { background: color-mix(in srgb, var(--sidebar-bg) 92%, var(--sidebar-hover)) !important;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-bg) 85%, var(--sidebar-hover)); }
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer,
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer *,
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer small { color: #334155 !important; }
 /* page header band: dark navy gradient from dash.css (2026-12-02: light override removed) */
 :root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-apply,
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary { background: #fff !important; color: #0e3a7a !important; border-color: #fff !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary { background: #fff !important; color: var(--brand-blue) !important; border-color: #fff !important; }
 :root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-apply *,
-:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary * { color: #0e3a7a !important; }
+:root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary * { color: var(--brand-blue) !important; }

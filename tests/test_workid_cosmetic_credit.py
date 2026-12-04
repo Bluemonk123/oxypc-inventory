@@ -68,12 +68,12 @@ asyncio.run(main())
         # The export follows the card (2026-12-04): Pass on 26-10 (out of
         # Water Sanding), nothing on 27-10 (Cosmetic Completed -> Final QC).
         x27 = app_client.get("/workid-status/export?engineer=ccr_eng&work_from=2026-10-27&work_to=2026-10-27")
-        assert not [r for r in export_sheet(x27.content)[1:] if r[0] == tag and r[-1] == "Pass"]
+        assert not [r for r in export_sheet(x27.content, "All Tags with Repeats")[1:] if r[0] == tag and r[-1] == "Pass"]
         x = app_client.get("/workid-status/export?engineer=ccr_eng&work_from=2026-10-26&work_to=2026-10-26")
         rows = export_sheet(x.content)
         h = rows[0]
         mine = [r for r in rows[1:] if r[0] == tag]
-        assert len(mine) == 1 and mine[0][h.index("Cosmetic Result")] == "Pass", mine
+        assert len(mine) == 1 and mine[0][h.index("Cosmetic Pass")] == "Pass", mine
         assert mine[0][h.index("Cosmetic Pass")] == "Pass" and not mine[0][h.index("Cosmetic Fail")]         # Tag Summary per-card column
         staff = export_sheet(x.content, "Staff Summary")
         sh = staff[0]

@@ -70,9 +70,9 @@ def test_export_pending_sheet_matches_cards():
     import pathlib
     src = (pathlib.Path(__file__).resolve().parent.parent / "routers/workid_status.py").read_text(encoding="utf-8")
     assert 'ws.title = "All Tags with Repeats"' in src
-    assert src.index('create_sheet("Pending on Stage")') < src.index('create_sheet("Tag Summary")')
+    # "Pending on Stage" sheet removed (2026-12-04, Pankaj)
+    assert 'create_sheet("Pending on Stage")' not in src
     assert "rows = await _page_pending_rows(db, when, device_ids)" in src      # cards
-    assert "rows = await _page_pending_rows(db, hi, tag_ids)" in src           # sheet
 
 
 def test_card_team_line_attendance_worked_total():

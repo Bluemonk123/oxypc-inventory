@@ -1928,3 +1928,40 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
 .gt-tabfloat-menu .ms-gtabs { min-width: 0 !important; width: max-content !important; }
 .gt-tabfloat-menu .ms-gtabs .nav-link { width: 120px !important; min-width: 120px; }   /* 120px (was 140) */
 .gt-tabfloat-btn { width: 136px; min-width: 136px; justify-content: space-between; }
+
+/* Model cards — "image 1" look (2026-12-04, Pankaj): blue accent bar beside
+   the header only (replaces the corner mark), an all-round shadow that lifts
+   each card off the page background (no grey band above it), wider gaps,
+   full model names on one line, the Blocked pill clear of the category icon.
+   Variant rows keep their tight 30px height. */
+.mcd-grid { gap: 16px; padding: 16px; }
+.mcd-card::before { content: none; display: none; }
+.mcd-hd::before { content: none; display: none; }   /* left blue bar removed (2026-12-04) */
+.mcd-card, :root:not([data-bs-theme=dark]) .mcd-card { margin-top: 0; border-color: #d5dde8;
+  box-shadow: none; }   /* no card shadow (2026-12-04, Pankaj) — also stops the older top band */
+.mcd-card:hover { border-color: #c2cddb; box-shadow: 0 4px 10px rgba(15,23,42,.16), 0 14px 30px rgba(15,23,42,.14); }
+[data-bs-theme=dark] .mcd-card { border-color: var(--oxy-border); box-shadow: none; }
+[data-bs-theme=dark] .mcd-card:hover { box-shadow: 0 4px 10px rgba(0,0,0,.55), 0 14px 30px rgba(0,0,0,.45); }
+/* header: soft inner shade at the top (2026-12-04, Pankaj) */
+.mcd-hs8 .mcd-hd, :root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-hd { box-shadow: inset 0 16px 10px -10px #8b8b8b !important;
+  border-bottom: 1px solid var(--oxy-border) !important; }
+.mcd-hd { padding: 12px 14px 12px 16px; }
+.mcd-nm { font-size: 16px; padding-right: 44px; }
+.mcd-tot { font-size: 24px; }
+.mcd-cat { font-size: 40px; top: 8px; right: 8px; }
+.mcd-trow { margin-top: 4px; }
+.mcd-blk { position: relative; z-index: 2; }
+/* Grade column (2026-12-04, Pankaj): grades stood out too little from the card —
+   a stronger tint, darker grade text, grades touching (no gap). */
+.mcd-gc[class*="mcd-g-"] { background: color-mix(in srgb, var(--g) 24%, var(--oxy-surface));
+  color: color-mix(in srgb, var(--g) 78%, #000); box-shadow: none; font-weight: 700; }   /* no gap between grades */
+.mcd-gc[class*="mcd-g-"]:hover { background: color-mix(in srgb, var(--g) 36%, var(--oxy-surface)); }
+.mcd-gc[class*="mcd-g-"].on { background: var(--g); color: #fff; }
+[data-bs-theme=dark] .mcd-gc[class*="mcd-g-"] { color: color-mix(in srgb, var(--g) 70%, #fff); }
+/* Bottom bar of each model card (2026-12-04, Pankaj): grey, 4px, the full
+   width of the variant column (the grade column is 66px wide); "+N more" in
+   the same colour. System Colors → "Model card accent". */
+.mcd-card::after { content: ""; position: absolute; bottom: 0; top: auto; left: 66px; right: 0; transform: none;
+  width: auto; height: 4px; border: 0; border-radius: 0; background: var(--mcd-accent, #8f8f8f); pointer-events: none; z-index: 9; }
+.mcd-more { color: var(--mcd-accent, #8f8f8f); }
+#mcdModalBody .mcd-card::after { content: none; }

@@ -123,6 +123,8 @@ asyncio.run(main())
         assert sum(x[3] for x in stage) == 1, stage
         staff = [list(x) for x in wb["Staff Summary"].iter_rows(min_row=2, values_only=True) if x[1] == "L1/L2"]
         assert sum(x[3] for x in staff) == 2 and len({x[0] for x in staff}) == 2, staff
+        assert [c.value for c in wb["Staff Summary"][1]][-1] == "Total Quantity"
+        assert all(x[5] == x[3] + x[4] for x in staff)
         ts = wb["Tag Summary"]
         th = [c.value for c in ts[1]]
         mine = [list(x) for x in ts.iter_rows(min_row=2, values_only=True) if x[0] == bc]

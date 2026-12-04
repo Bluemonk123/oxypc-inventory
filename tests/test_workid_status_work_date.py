@@ -149,7 +149,7 @@ asyncio.run(main())
         assert 'name="workid"' not in html and 'name="tag"' not in html      # search boxes hidden
         from tests.workid_helpers import export_sheet
         x = app_client.get("/workid-status/export?engineer=sp_eng&work_from=2026-10-27&work_to=2026-10-27")
-        tag_rows = export_sheet(x.content)
+        tag_rows = export_sheet(x.content, "All Tags with Repeats")
         si, fi = tag_rows[0].index("Stress Result"), tag_rows[0].index("Final QC Result")
         by_tag = {r[0]: (r[si], r[fi]) for r in tag_rows[1:]}
         assert by_tag["{tp}".format(tp=tp)] == ("Pass", None) and by_tag[tf] == ("Fail", None)
