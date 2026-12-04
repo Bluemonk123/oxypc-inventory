@@ -447,6 +447,7 @@ ROUTE_ACTIONS = {
     ('GET', '/audits/export/workbook'): ('physical_audits', 'export'),  # export_workbook
     ('GET', '/audits/matrix/export'): ('physical_audits', 'export'),  # floor_matrix_export: TRC + Showroom floor audit report (2026-12-03)
     ('POST', '/audits/scan-done'): ('physical_audits', 'add'),  # scan_done: saves the day's floor matrix as a report (2026-12-03)
+    ('POST', '/audits/scan-reports/delete'): None,  # scan_report_delete: anyone who can open Physical Audits (Pankaj, 2026-12-04) — checked by require_module_perm(enable)
     ('POST', '/audits/submit'): ('physical_audits', 'add'),  # submit_audit
     ('POST', '/audits/no-tags'): ('physical_audits', 'add'),  # record_no_tags
     ('POST', '/audits/upload'): ('physical_audits', 'add'),  # upload_tags: records audit rows like Validate — no separate Upload tick (2026-12-01)

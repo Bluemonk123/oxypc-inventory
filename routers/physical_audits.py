@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 from templates_config import templates
 from utils.timezone import app_now
-from auth.dependencies import get_current_user, require_roles, verify_csrf
+from auth.dependencies import get_current_user, require_module_perm, require_roles, verify_csrf
 from models.user import User, UserRole
 from services.pna_lookup import active_pna_parts
 from models.device import Device, DeviceStage, STAGE_LABELS, DROPDOWN_STAGES
@@ -1513,6 +1513,47 @@ async def scan_done(
                 request=request)
     await db.commit()
     return JSONResponse({"ok": True})
+
+
+@router.post("/scan-reports/delete",
+             dependencies=[Depends(require_module_perm("physical_audits", "enable"))])
+async def scan_report_delete(
+    request: Request,
+    report_date: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete a Scan Report (2026-12-04, Pankaj): permanently removes that
+    Report Date's scans (audit records + scanned tags) and its saved Scan
+    Done report. Anyone who can open Physical Audits may do it — not gated
+    on the Delete permission (route_actions maps it to None)."""
+    from services.audit_engine import audit
+    try:
+        r_date = date.fromisoformat((report_date or "").strip())
+    except ValueError:
+        return JSONResponse({"ok": False, "error": "Pick a valid Report Date."}, status_code=400)
+    records = (await db.execute(select(AuditRecord).where(AuditRecord.report_date == r_date))).scalars().all()
+    rec_ids = [r_.id for r_ in records]
+    items = (await db.execute(select(AuditRecordItem).where(AuditRecordItem.audit_record_id.in_(rec_ids)))).scalars().all() if rec_ids else []
+    key = SCAN_DONE_PREFIX + r_date.isoformat()
+    saved = await db.get(AppSetting, key)
+    if not records and saved is None:
+        return JSONResponse({"ok": False, "error": "No scan report for this Report Date."}, status_code=404)
+    # Audit log first — the rows are gone after commit.
+    await audit(db, user=current_user, action="PHYSICAL_AUDIT_REPORT_DELETED", table_name="audit_records",
+                record_id=r_date.isoformat(),
+                old_value={"report_date": r_date.isoformat(), "audit_records": len(records),
+                           "scanned_tags": len(items), "scan_done_report": saved is not None,
+                           "barcodes": [i.barcode for i in items][:500]},
+                new_value=None, request=request)
+    for it in items:
+        await db.delete(it)
+    for r_ in records:
+        await db.delete(r_)
+    if saved is not None:
+        await db.delete(saved)
+    await db.commit()
+    return JSONResponse({"ok": True, "deleted_tags": len(items)})
 
 
 @router.get("/scan-reports")

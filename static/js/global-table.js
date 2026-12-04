@@ -589,11 +589,13 @@ function gtPagerFollow() {
   var vh = window.innerHeight || document.documentElement.clientHeight;
   document.querySelectorAll('.dataTables_wrapper > .gt-pager').forEach(function (pg) {
     var w = pg.parentNode, r = w.getBoundingClientRect();
-    // An empty table shows no pager — it would sit on "No matching records found" (2026-12-04).
+    // The pager shows only when it's needed (2026-12-04, Pankaj): more than
+    // 12 rows (the standard first page) after search / filters. Fewer rows —
+    // or none — and there's nothing to page through.
     var empty = false;
     try {
       var tb = w.id ? document.getElementById(w.id.replace(/_wrapper$/, '')) : null;
-      empty = !!(tb && $(tb).DataTable().page.info().recordsDisplay === 0);
+      empty = !!(tb && $(tb).DataTable().page.info().recordsDisplay <= 12);
     } catch (e) {}
     pg.style.display = empty ? 'none' : '';
     if (!r.height || empty) return;

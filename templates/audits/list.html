@@ -841,8 +841,12 @@ $(function () {
               }).join('');
             }).join('') +
             '<td class="small text-muted fm-sep">' + (r.done_at ? fmEsc(r.done_at + ' · ' + r.done_by) : '—') + '</td>' +
-            '<td class="text-end">' + (canExport && r.report_date ? '<a class="btn btn-sm btn-outline-success" href="/audits/matrix/export?report_date=' +
-              encodeURIComponent(r.date) + '" title="Download this Report Date\'s report (tag lists as they are now)"><i class="bi bi-download"></i></a>' : '') + '</td></tr>';
+            '<td class="text-end text-nowrap">' + (canExport && r.report_date ? '<a class="btn btn-sm btn-outline-success" href="/audits/matrix/export?report_date=' +
+              encodeURIComponent(r.date) + '" title="Download this Report Date\'s report (tag lists as they are now)"><i class="bi bi-download"></i></a>' : '') +
+              // Delete (2026-12-04, Pankaj): permanently removes that Report Date's scans + report
+              (r.report_date ? ' <button type="button" class="btn btn-sm btn-outline-danger sr-del" data-date="' + fmEsc(r.date) +
+                '" data-label="' + fmEsc(fmDmy(r.report_date)) + '" title="Delete this report permanently"><i class="bi bi-trash3"></i></button>' : '') +
+            '</td></tr>';
         }).join('') || '<tr><td colspan="' + (4 + repEnts.length * 5) + '" class="text-center text-muted small py-3">No reports in this range.</td></tr>';
       })
       .catch(function () {});
@@ -874,6 +878,27 @@ $(function () {
     clearTimeout(fmTimer); fmTimer = setTimeout(loadFloorMatrix, 150);
   });
   loadFloorMatrix();
+
+  // Delete a Scan Report (2026-12-04): asks first, then removes that Report
+  // Date's scans and saved report for good.
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('.sr-del');
+    if (!b) return;
+    if (!confirm('Permanently delete the scan report for ' + b.dataset.label + '?\n\nAll tags scanned on this Report Date and its saved report will be removed. This cannot be undone.')) return;
+    b.disabled = true;
+    var csrf = (document.cookie.match(/(?:^|; )csrf_token=([^;]*)/) || [])[1] || '';
+    try {
+      var r = await fetch('/audits/scan-reports/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': decodeURIComponent(csrf)},
+        body: 'report_date=' + encodeURIComponent(b.dataset.date) + '&csrf_token=' + csrf,
+      });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.ok) { alert(d.error || ('Could not delete (HTTP ' + r.status + ')')); b.disabled = false; return; }
+      loadFloorMatrix();          // also reloads the Scan Reports card
+      if (window.auditRecordsDt) window.auditRecordsDt.ajax.reload(null, false);
+    } catch (err) { alert('Could not delete: ' + err.message); b.disabled = false; }
+  });
   document.getElementById('fmRefresh').addEventListener('click', loadFloorMatrix);
   // Refresh - Data Update appears only when any tag's data changed (new tag,
   // edit, stage / location move, audit scan) since the counts were loaded.
