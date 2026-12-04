@@ -1,6 +1,7 @@
 """WorkID Status (2026-11-22): the stage cards agree with the table rows —
 for a single date and for a range. Recounting the table's rows the card way
-(a tag once per day, its latest WorkID; reassigned left out) gives each
+(a tag once per card for the dates — its latest finished WorkID, else its
+latest, since 2026-12-04; reassigned left out) gives each
 card's Moved In / Started / Pass / Fail / Scrap. Pending is not from the
 table: it is the tags sitting on the stage on the last date."""
 import json
@@ -38,15 +39,16 @@ def _recount(rows, stages, group, win):
     for r in rows:
         if r["sv"] not in stages or r["st"] == "reassigned":
             continue
-        k = (r["b"], r["md"])
-        if k not in best or r["mt"] >= best[k]["mt"]:
+        k = r["b"]                    # a tag once per card for the dates (2026-12-04)
+        rk = (r["st"] == "completed" or bool(r["x"]), r["mt"])
+        if k not in best or rk >= (best[k]["st"] == "completed" or bool(best[k]["x"]), best[k]["mt"]):
             best[k] = r
     mine = list(best.values())
     res = group in ("stress", "final_qc")
     c = {"moved": len(mine)}
     # Started (2026-11-22): engineer on the WorkID, Start Date in the window,
     # finished or not — a tag once per start day, from every row
-    c["started"] = len({(r["b"], r["as"][:8]) for r in rows
+    c["started"] = len({r["b"] for r in rows
                         if r["sv"] in stages and r["st"] != "reassigned"
                         and not r["wt"] and r["as"] and win[0] <= r["as"][:8] <= win[1]})
     if res:
@@ -86,7 +88,7 @@ async def main():
                              assigned_username="{eng}", assigned_name="{eng}"))
         def mv(d, f, t, at, notes=None):
             db.add(StageMovement(device_id=d.id, from_stage=f, to_stage=t, moved_at=at, moved_by="t", notes=notes))
-        # A: L1/L2 done on the 10th, failed Stress, back to L1/L2 the same day (pending) -> once that day
+        # A: L1/L2 done on the 10th, failed Stress, back to L1/L2 the same day (pending) -> counts its Pass once
         a = dev(S.l1); await db.flush()
         wo(a, "l1", "completed", D(10, 9), D(10, 10)); mv(a, S.l1, S.qc_check, D(10, 10))
         wo(a, "qc", "completed", D(10, 10), D(10, 11), "STRS-"); mv(a, S.qc_check, S.l1, D(10, 11))
@@ -133,7 +135,7 @@ asyncio.run(main())
             assert dk["Total Scrap"] <= cards["l1l2"]["scrap"] + cards["l3l4"]["scrap"], (q, dk)
         # spot values: the 10th
         h10 = _cards(app_client.get(f"/workid-status?engineer={eng}&work_from=2026-08-10&work_to=2026-08-10").text)
-        assert "moved" not in h10["l1l2"][1] and h10["l1l2"][1]["completed"] == 0       # no Moved In footer (2026-11-27)
+        assert "moved" not in h10["l1l2"][1] and h10["l1l2"][1]["completed"] == 1       # A's pass still counts while it waits again (2026-12-04)
         assert "started" not in h10["l1l2"][1]     # Started line hidden on the cards (2026-11-27)
         assert h10["stress"][1]["fail"] == 1 and h10["final_qc"][1]["pass"] == 1
         # range 10th-11th: E scrapped on both cards, counted once in Total Scrap

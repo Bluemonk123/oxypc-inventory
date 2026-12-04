@@ -116,7 +116,8 @@ async def main():
                 ("{tf}", DeviceStage.qc_check, DeviceStage.l1, "STRS-F{sfx}", "qc"),
                 ("{tp}Q", DeviceStage.final_qc, DeviceStage.final_qc_pass_hold, "FQP{sfx}", "fqc"),
                 ("{tf}Q", DeviceStage.final_qc, DeviceStage.final_qc_fail_hold, "FQF{sfx}", "fqc"),
-                ("{tp}C", DeviceStage.cosmetic_completed, DeviceStage.final_qc, "CSP{sfx}", "comp"),
+                # Cosmetic Pass = out of a Cosmetic work step (the card's rule, 2026-12-01)
+                ("{tp}C", DeviceStage.cleaning, DeviceStage.final_qc, "CSP{sfx}", "clean"),
                 ("{tf}C", DeviceStage.cleaning, DeviceStage.l1, "CSF{sfx}", "clean"),
                 ("{tp}W", DeviceStage.water_sanding, DeviceStage.painting, "CSW{sfx}", "water")):
             d = Device(id=uuid.uuid4(), barcode=bc, lot_id=lot, current_stage=nxt)

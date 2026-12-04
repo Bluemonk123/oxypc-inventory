@@ -9,6 +9,8 @@ Now, when Device.current_stage is set:
   - from L1/L2 to Stress (L1/L2 passed),
   - to Ready for Sale, or
   - to Sold (incl. a customer return repaired straight back to Sold),
+  - from anywhere else into a past-repair stage (L3/L4 -> Stress, L1/L2 ->
+    Scrap / Scrap for Sale, ... — 2026-12-04),
 every active DevicePNAPart of the tag is cleared — is_active False,
 cleared_at now, cleared_by "<user> (auto: <reason>)" — so PNA History keeps
 it. L1/L2 -> L3/L4 does NOT clear: the tag is still in repair. Done on the
@@ -22,6 +24,12 @@ from models.device import Device, DeviceStage
 from services.repair_location import _norm_stage, current_user_name
 
 _L12 = (DeviceStage.l1, DeviceStage.l2)
+# Same list as routers/system_health._PNA_PAST_REPAIR (the Data Fix card).
+_PAST_REPAIR = frozenset(DeviceStage(v) for v in (
+    "qc_check", "cosmetic_received", "cleaning", "putty", "dry_sanding", "masking", "painting",
+    "water_sanding", "cosmetic_completed", "final_qc", "final_qc_pass_hold", "final_qc_fail_hold",
+    "ready_to_sale", "sold", "returned", "scrapped", "scrap_for_sale", "scrap", "on_rent")
+    if v in DeviceStage.__members__)
 
 
 def _reason(old, new):
@@ -31,6 +39,11 @@ def _reason(old, new):
         return "ready for sale"
     if new == DeviceStage.qc_check and old in _L12:
         return "passed L1/L2"
+    # Leaving repair any other way (2026-12-04, Pankaj): L3/L4 -> Stress,
+    # Scrap / Scrap for Sale, ... — the stages the Data Fixes "Old PNA marks"
+    # card treats as past repair. Moves within them clear nothing new.
+    if new in _PAST_REPAIR and old not in _PAST_REPAIR:
+        return "left repair"
     return None
 
 

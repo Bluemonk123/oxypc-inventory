@@ -118,8 +118,12 @@ async def open_for_stage(db: AsyncSession, device, stage, *, assignee=None, crea
     rows = await open_work_orders(db, device.id, stage)
     if rows:
         cur = rows[0]
+        # Extra open WorkIDs of the same visit (a double-click, an old
+        # leftover) close as reassigned, not completed (2026-12-04): each
+        # completed one counted as one more Pass in the Team Productivity
+        # export.
         for extra in rows[1:]:
-            _complete(extra, at)
+            _reassign(extra, at)
         if assignee is None:
             return cur
         if _unpicked(cur):
@@ -180,8 +184,9 @@ async def finish(db: AsyncSession, device, stage, user, at=None, *, record_if_no
         cur = rows[0]
         if _unpicked(cur):
             _assign(cur, user, at)
-        for w in rows:
-            _complete(w, at)
+        _complete(cur, at)
+        for w in rows[1:]:          # extras: reassigned, one Pass per visit (2026-12-04)
+            _reassign(w, at)
         return cur
     if not record_if_none:
         return None

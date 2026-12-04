@@ -469,13 +469,15 @@ $(document).ready(function(){
         var seen = {};
         mine.forEach(function (r) {
           var d = (r.as || '').slice(0, 8);
-          if (!r.wt && d && d >= START_WIN[0] && d <= START_WIN[1]) seen[r.b + '|' + d] = 1;
+          if (!r.wt && d && d >= START_WIN[0] && d <= START_WIN[1]) seen[r.b] = 1;   // a tag once (2026-12-04)
         });
         return Object.keys(seen).length;
       })();
-      // A tag once per day, its latest WorkID of the day (2026-11-21).
+      // A tag once per card for the dates (2026-12-04; was once per day):
+      // its latest finished WorkID (completed / scrap), else its latest one.
       var _best = {};
-      mine.forEach(function (r) { var k = r.b + '|' + r.md; if (!_best[k] || r.mt >= _best[k].mt) _best[k] = r; });
+      var _rk = function (r) { return ((r.st === 'completed' || r.x) ? '1' : '0') + (r.mt || ''); };
+      mine.forEach(function (r) { var k = r.b; if (!_best[k] || _rk(r) >= _rk(_best[k])) _best[k] = r; });
       mine = Object.keys(_best).map(function (k) { return _best[k]; });
       var isCos = g.getAttribute('data-group') === 'cosmetic' || g.getAttribute('data-group') === 'returned';
       var isLx = g.getAttribute('data-group') === 'l1l2' || g.getAttribute('data-group') === 'l3l4';

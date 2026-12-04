@@ -276,6 +276,7 @@ import models.role_permissions  # ensures tables are in Base.metadata for db_val
 import models.ticket  # ensures tickets table is created on startup
 import services.repair_location  # noqa: F401  repair stages -> TRC Floor location (2026-10-31)
 import services.pna_autoclear  # noqa: F401  PNA clears once the repair is past (2026-11-22)
+import services.stage_wo_autoclose  # noqa: F401  leaving a stage closes its WorkIDs (2026-12-04)
 import services.iqc_snapshot  # noqa: F401  NEW / SOLD IQC copies (2026-11-22)
 import services.notes_history  # noqa: F401  every note kept as history (2026-11-23)
 import services.email_notify as _email_notify   # every notification also emailed (2026-11-09)

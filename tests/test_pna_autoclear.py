@@ -51,6 +51,8 @@ async def main():
         devs["c"].current_stage = S.sold          # customer return repaired back to Sold
         out["to_sold"] = list(await active("c"))
         await db.execute(text("delete from device_pna_parts where barcode like 'PNAC%{sfx}'"))
+        # repair moves also log TRC Floor (services/repair_location.py)
+        await db.execute(text("delete from device_location_logs where device_id in (select id from devices where barcode like 'PNAC%{sfx}')"))
         await db.execute(text("delete from devices where barcode like 'PNAC%{sfx}'"))
         await db.commit()
     print(json.dumps(out))

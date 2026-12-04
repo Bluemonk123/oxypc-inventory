@@ -73,7 +73,9 @@ def test_tiles_and_export_add_up_to_rows(app_client, make_user):  # noqa: F811
         for col in ("Passed Quantity", "Failed Quantity"):
             assert sum(b[hdr.index(col)] for b in body) == last[hdr.index(col)]
         totals[name] = (last[hdr.index("Passed Quantity")], last[hdr.index("Failed Quantity")])
-    assert totals["Stage Summary"] == totals["Staff Summary"]
+    # 2026-12-04 (Pankaj): Stage Summary = the cards (a tag once per stage);
+    # Staff Summary credits every engineer's visit, so it can only be higher.
+    assert all(st >= sg for st, sg in zip(totals["Staff Summary"], totals["Stage Summary"])), totals
 
 
 def test_default_is_today_and_cleared_dates_mean_all(app_client, make_user):  # noqa: F811
