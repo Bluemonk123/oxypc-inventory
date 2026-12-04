@@ -41,7 +41,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (toggleBtn && sidebar) {
     toggleBtn.addEventListener('click', function () {
-      if (window.innerWidth <= 768) {
+      // Same test as the CSS (@media max-width: 768px), not window.innerWidth:
+      // on a phone, a page wider than the screen (e.g. a long filter bar)
+      // makes innerWidth report that wider width, so the tap toggled the
+      // desktop "collapsed" class and the menu never opened (2026-12-04).
+      if (window.matchMedia('(max-width: 768px)').matches) {
         sidebar.classList.toggle('show');
         if (overlay) overlay.classList.toggle('show');
       } else {

@@ -17,7 +17,8 @@
          switch) shows above the page when it is turned on (2026-11-14). #}
       <div class="dash-title-row">
         <h1 class="dash-title">{{ title }}</h1>
-        {% if view_data %}<a href="#" class="dash-toggle" data-dash-toggle><i class="bi bi-table me-1"></i><span>View Data</span></a>{% endif %}
+        {% if view_data %}{# Dashboard | Data sliding switch (2026-12-04, Pankaj): both views shown, the
+           active one in blue (html.dash-show-data); icons only on phones. #}<a href="#" class="dash-toggle dash-seg" data-dash-toggle role="switch" aria-label="Dashboard or Data view" title="Switch between Dashboard and Data view"><span class="seg-o seg-dash"><i class="bi bi-speedometer2"></i><span class="seg-l">Dashboard</span></span><span class="seg-o seg-data"><i class="bi bi-table"></i><span class="seg-l">Data</span></span></a>{% endif %}
       </div>
       {% if sub %}<span class="dash-sub">{{ sub }}</span>{% endif %}
     </div>

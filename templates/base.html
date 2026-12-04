@@ -1101,13 +1101,19 @@
       </div>
       <div class="tb-right ms-auto d-flex align-items-center gap-3">
         {# Order (2026-12-04, Pankaj): search, bell, Raise Ticket, "+", Change Stage
-           (the connection status moved next to the page title). #}
-        <!-- Search / Scan Tag Number (2026-10-24) — static/js/topbar-search.js -->
+           (the connection status moved next to the page title). Phones: see the
+           "Top bar on phones" block in app.css. #}
+        <!-- Search / Scan (2026-10-24) — static/js/topbar-search.js. Tag / Serial,
+             and document barcodes: Invoice, Rental / Returnable, Block / Hold ID.
+             On phones the box is hidden behind a search icon and floats over
+             the second row when opened (2026-12-04, Pankaj). -->
+        <button type="button" class="btn tb-search-btn" id="tbSearchOpen" title="Search" aria-label="Open search"><i class="bi bi-search tb-mob-ico" aria-hidden="true"></i></button>
         <div id="tbSearchWrap">
           <i class="bi bi-upc-scan tbs-ico"></i>
           <input type="search" id="tbSearch" class="form-control form-control-sm font-monospace"
-                 placeholder="Search - Tag or Serial" autocomplete="off" spellcheck="false"
-                 aria-label="Search a Tag Number or Serial Number">
+                 placeholder="Serial or Barcode (Device or Document)" autocomplete="off" spellcheck="false"
+                 aria-label="Search a Serial Number or a Device or Document barcode">
+          <button type="button" class="tbs-close" id="tbSearchClose" title="Close search" aria-label="Close search"><i class="bi bi-x-lg"></i></button>
         </div>
         <!-- Notification Bell -->
         <div class="position-relative d-inline-block">
@@ -1125,7 +1131,7 @@
         <button type="button" class="btn btn-warning btn-sm fw-semibold"
                 data-bs-toggle="modal" data-bs-target="#raiseTicketModal"
                 title="Raise a support ticket">
-          Raise Ticket
+          <i class="bi bi-ticket-perforated tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Raise Ticket</span>
         </button>
         {# Quick Add "+" (2026-11-08): every Add this user's Permission Matrix
            allows (services/quick_add.py). Hidden when there is none. #}
@@ -1166,7 +1172,7 @@
            shared modal (_change_stage_modal.html, included near </body>). #}
         {% if can_change_stage(current_user) %}
         <button type="button" class="btn btn-primary btn-sm fw-semibold text-nowrap" id="tbChangeStageBtn"
-                onclick="openChangeEngineerModal()" title="Change the stage of one or more tags">Change Stage</button>
+                onclick="openChangeEngineerModal()" title="Change the stage of one or more tags"><i class="bi bi-arrow-left-right tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Change Stage</span></button>
         {% endif %}
         <!-- Username + role, stacked (role badge below the name). Since
              2026-10-19 the name opens a menu with My Profile and Logout —
@@ -1180,7 +1186,8 @@
           <a href="#" class="d-flex align-items-center gap-2 px-3 text-decoration-none dropdown-toggle"
              id="userMenuToggle" data-bs-toggle="dropdown" aria-expanded="false" title="Account"
              style="background-color:var(--oxy-user-box, #e7f1ff)">
-            <span class="d-flex flex-column align-items-center lh-1">
+            <i class="bi bi-person-circle tb-mob-ico" aria-hidden="true"></i>
+            <span class="d-flex flex-column align-items-center lh-1 tb-txt">
               <span class="fw-bold text-dark text-uppercase" style="font-size:.95rem">{{ current_user.full_name }}</span>
               {# Role (2026-10-27): plain coloured text — no badge border or background. #}
               <span class="text-primary fw-semibold" style="font-size:.72rem; margin-top:.2rem">{{ role_display(role) }}</span>

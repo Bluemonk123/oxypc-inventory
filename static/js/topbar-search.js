@@ -19,7 +19,8 @@
  * match shows an "Invoice · N tags" row on top of the dropdown, and Enter /
  * a scan opens the Invoice Tags modal listing every tag on it, 12 per page.
  * Document barcodes (2026-12-03, Pankaj): the same lookup also matches a
- * Rental Number (Rental Summary, Returnable Summary, Returnable Challan). The
+ * Rental Number (Rental Summary, Returnable Summary, Returnable Challan), and
+ * since 2026-12-04 a Block / Hold ID (the Block Tags barcode label). The
  * modal shows the document's details, buttons to open each printed document
  * (Tax Invoice + Delivery Challan, or Summary + Challan) and its tags.
  */
@@ -86,7 +87,10 @@
       (invoice.customer ? ' · ' + esc(invoice.customer) : '') + '</span>' +
       '<span class="tbs-stage"><span class="badge bg-primary">' + esc(invoice.label || 'Invoice') + '</span></span></div>';
   }
-  function docIcon(d) { return d && d.kind && d.kind !== 'invoice' ? 'box-arrow-up-right' : 'receipt'; }
+  function docIcon(d) {
+    if (d && d.kind === 'block') return 'lock';            // Block / Hold ID (2026-12-04)
+    return d && d.kind && d.kind !== 'invoice' ? 'box-arrow-up-right' : 'receipt';
+  }
   function render() {
     if (!results.length && invoice) {
       menu.innerHTML = invRow();
@@ -278,6 +282,29 @@
   });
   document.addEventListener('mousedown', function (e) {
     if (!wrap.contains(e.target)) close();
+  });
+
+  // Phones (2026-12-04, Pankaj): the box sits narrow in the second row of the
+  // top bar; tapping it expands it over the whole row, the X (or Esc, or
+  // leaving it empty) shrinks it back.
+  var bar = wrap.closest('.topbar');
+  var openBtn = document.getElementById('tbSearchOpen'), closeBtn = document.getElementById('tbSearchClose');
+  var phone = window.matchMedia('(max-width: 767.98px)');
+  function showFloat() { if (bar) { bar.classList.add('tb-search-open'); input.focus(); } }
+  function hideFloat() { if (bar) { bar.classList.remove('tb-search-open'); close(); input.blur(); } }
+  if (openBtn) openBtn.addEventListener('click', showFloat);
+  input.addEventListener('focus', function () { if (phone.matches && bar) bar.classList.add('tb-search-open'); });
+  input.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (bar && phone.matches && !input.value.trim() && document.activeElement !== input) bar.classList.remove('tb-search-open');
+    }, 150);
+  });
+  if (closeBtn) {
+    closeBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    closeBtn.addEventListener('click', hideFloat);
+  }
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && bar && bar.classList.contains('tb-search-open') && menu.hidden) hideFloat();
   });
 
   // On the device page just opened from here: show its tag, ready for the next scan.

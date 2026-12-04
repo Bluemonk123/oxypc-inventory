@@ -14,12 +14,15 @@
   function apply(mode) {
     var html = document.documentElement;
     html.classList.toggle('dash-show-data', mode === 'data');
-    document.querySelectorAll('[data-dash-toggle] span').forEach(function (s) {
+    // The Dashboard | Data switch (.dash-seg, 2026-12-04) shows its state from
+    // html.dash-show-data in CSS; only an old single link swaps its text.
+    document.querySelectorAll('[data-dash-toggle]:not(.dash-seg) span').forEach(function (s) {
       s.textContent = mode === 'data' ? 'View Dashboard' : 'View Data';
     });
-    document.querySelectorAll('[data-dash-toggle] i').forEach(function (i) {
+    document.querySelectorAll('[data-dash-toggle]:not(.dash-seg) i').forEach(function (i) {
       i.className = (mode === 'data' ? 'bi bi-speedometer2' : 'bi bi-table') + ' me-1';
     });
+    document.querySelectorAll('.dash-seg').forEach(function (t) { t.setAttribute('aria-checked', mode === 'data' ? 'true' : 'false'); });
     if (mode === 'data') {
       setTimeout(function () {
         try { if (window.jQuery && jQuery.fn.dataTable) jQuery.fn.dataTable.tables({ visible: true, api: true }).columns.adjust(); } catch (e) {}

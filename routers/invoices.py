@@ -258,6 +258,40 @@ async def invoice_by_number(q: str = "", db: AsyncSession = Depends(get_db),
                 "number": r.rental_number, "invoice_no": r.rental_number, "customer": cust, "rental_id": str(r.id),
                 "info": [[k, v] for k, v in info if v], "docs": docs,
                 "columns": ["Grade", "RAM · Storage"], "count": len(tags), "tags": tags})
+
+    # Block / Hold Tags (2026-12-04, Pankaj): the Block ID printed on the
+    # block's barcode label (e.g. 01102026-SHELF-0001) opens the same modal —
+    # the block's details, its label and every tag in it with its status.
+    if has_perm(role, "block_tags", "enable"):
+        from models.block_tags import BlockRecord, BlockRecordItem, BLOCK_ITEM_STATUS_LABELS
+        b = (await db.execute(select(BlockRecord).where(
+            func.upper(func.trim(BlockRecord.block_id)) == num.upper()))).scalars().first()
+        if b is not None:
+            items = (await db.execute(
+                select(BlockRecordItem, Device).outerjoin(Device, BlockRecordItem.device_id == Device.id)
+                .where(BlockRecordItem.block_record_id == b.id).order_by(BlockRecordItem.barcode))).all()
+            users = {}
+            for uid in {b.block_for_user_id, b.created_by_user_id} - {None}:
+                u = await db.get(User, uid)
+                users[uid] = (u.full_name or u.username) if u else ""
+            tags = [{"barcode": it.barcode, "brand": (d.brand if d else "") or "", "model": it.model or (d.model if d else "") or "",
+                     "sale_number": BLOCK_ITEM_STATUS_LABELS.get(it.status, getattr(it.status, "value", it.status) or ""),
+                     "sold_at": " · ".join(x for x in ((f"{it.ram_gb} GB" if it.ram_gb else ""),
+                                                       (f"{it.storage_gb} GB" if it.storage_gb else "")) if x),
+                     "stage": _stage(d), "customer": ""} for it, d in items]
+            held = sum(1 for it, _d in items if getattr(it.status, "value", it.status) == "blocked")
+            info = [("Block Date", b.block_date.strftime("%d-%m-%Y") if b.block_date else ""),
+                    ("Container", str(b.container_label or "")), ("Box", b.box_number or ""),
+                    ("Location", b.location_zone_label if b.location_zone else ""),
+                    ("Block For", users.get(b.block_for_user_id, "")), ("Customer", b.customer_name or ""),
+                    ("Blocked / Total", f"{held} / {len(items)}"), ("Created By", users.get(b.created_by_user_id, ""))]
+            return JSONResponse({
+                "found": True, "kind": "block", "label": "Block / Hold", "title": "Block / Hold Tags",
+                "number": b.block_id, "invoice_no": b.block_id, "customer": b.customer_name or "",
+                "block_id": str(b.id), "info": [[k, v] for k, v in info if v],
+                "docs": [["Barcode Label", f"/block-tags/{b.id}/barcode?inline=1"],
+                         ["Open Block / Hold Tags", f"/block-tags?q={b.block_id}"]],
+                "columns": ["Status", "RAM · Storage"], "count": len(tags), "tags": tags})
     return JSONResponse({"found": False})
 
 

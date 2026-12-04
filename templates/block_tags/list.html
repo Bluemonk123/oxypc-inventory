@@ -13,7 +13,7 @@
           {# ── Filter Bar (in the header, before New Block Tags) ── #}
           <div class="d-flex flex-wrap gap-2 align-items-center">
             <input type="text" id="bfSearch" placeholder="Search Block ID / Box / Tag / Lot / Customer"
-                   class="form-control form-control-sm" style="width:240px">
+                   class="form-control form-control-sm" style="width:240px" value="{{ request.query_params.get('q', '') }}">
             <input type="date" id="bfDate" class="form-control form-control-sm" style="width:150px">
             {# Container filter hidden (2026-10-10, on request) — remove d-none to show it again. #}
             <select id="bfContainer" class="form-select form-select-sm d-none" style="width:140px">
