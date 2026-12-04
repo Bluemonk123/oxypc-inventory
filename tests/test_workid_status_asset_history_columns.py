@@ -149,9 +149,12 @@ def test_export_header_uses_stage_not_current_status(app_client, make_user):  # 
     _login(app_client, username, password)
     r = app_client.get("/workid-status/export", follow_redirects=True)
     assert r.status_code == 200
-    header = export_sheet(r.content)[0]
+    header = export_sheet(r.content, "All Tags with Repeats")[0]
     assert "Stage" in header
     assert "Current Status" not in header
+    # Tag Summary leaves Stage out (2026-12-05): its per-card columns are filtered instead
+    ts = export_sheet(r.content)[0]
+    assert "Stage" not in ts and "Stress" in ts and "Final QC" in ts
 
 
 def test_date_from_to_params_no_longer_accepted_as_filters(app_client, make_user):  # noqa: F811

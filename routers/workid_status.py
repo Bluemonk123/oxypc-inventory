@@ -2605,7 +2605,9 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     # Tag Summary (2026-12-04, Pankaj): they only showed the result of the
     # tag's latest stage and were read as the card counts. The per-card
     # columns replace them (All Tags with Repeats keeps them).
-    _keep = list(range(11)) + [14, 15]
+    # Stage (column F, the tag's current stage) left out too (2026-12-05, Pankaj):
+    # it was filtered instead of the per-card columns and gave other counts.
+    _keep = [0, 1, 2, 3, 4] + list(range(6, 11)) + [14, 15]
     _hdr = [c.value for c in ws[1]]
     _sheet(ws_tags, [_hdr[i] for i in _keep] + [lbl for _k, _o, lbl in _cols],
            [[v[1][i] for i in _keep] + _card_cols(v[1][0]) for v in
