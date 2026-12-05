@@ -512,8 +512,30 @@
     });
   }
   window.oxsInitBars = initBars;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(initBars, 0); });
-  else setTimeout(initBars, 0);
+  // Pages that rebuild their content after loading (the Dashboard swaps in a
+  // fresh filter bar) get the new bar folded too (2026-12-06): watch for any
+  // .filter-bar added later.
+  function watchBars() {
+    if (!window.MutationObserver || !document.body) return;
+    var queued = false;
+    new MutationObserver(function (muts) {
+      if (queued) return;
+      for (var i = 0; i < muts.length; i++) {
+        var nodes = muts[i].addedNodes;
+        for (var j = 0; j < nodes.length; j++) {
+          var n = nodes[j];
+          if (n.nodeType === 1 && ((n.classList && n.classList.contains('filter-bar')) || (n.querySelector && n.querySelector('.filter-bar')))) {
+            queued = true;
+            setTimeout(function () { queued = false; initBars(); }, 50);
+            return;
+          }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  function start() { setTimeout(initBars, 0); watchBars(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 
   function filterPanel(bar) {
     var fields = barFields(bar), sel = 0;

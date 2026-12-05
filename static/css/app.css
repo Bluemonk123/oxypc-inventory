@@ -2074,13 +2074,19 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   #tbSearchWrap #tbSearch::-webkit-search-cancel-button { display: none; }
 }
 /* Top bar on tablets, 768–991px (2026-12-06, Pankaj): row 1 = menu, page title,
-   connection icon, then Raise Ticket, Change Stage, bell and profile; row 2 =
+   connection icon, Dashboard / Data switch (with labels), then Raise Ticket,
+   Change Stage, bell and profile; row 2 =
    the search box across the whole width. Phones (under 768px) keep the
    layout above; 992px and wider use the normal one-row top bar. */
 @media (min-width: 768px) and (max-width: 991.98px) {
-  .topbar > .tb-right > .btn { order: 3; }
-  .topbar > .tb-right > .position-relative { order: 4; margin-left: 0; }
-  .topbar > .tb-right > .dropdown { order: 4; }
+  /* row 1: ... connection icon (2), Dashboard / Data switch with labels (3),
+     Raise Ticket + Change Stage (4), bell (5), profile (6); row break after */
+  .topbar::after { order: 9; }
+  .topbar .dash-toggle.dash-seg { order: 3; }
+  .topbar .dash-seg .seg-l { display: block !important; }
+  .topbar > .tb-right > .btn { order: 4; }
+  .topbar > .tb-right > .position-relative { order: 5; margin-left: 0; }
+  .topbar > .tb-right > .dropdown { order: 6; }
   #tbSearchWrap { flex: 1 1 100% !important; }
 }
 /* Longer placeholder (2026-12-04): a wider box on large screens */

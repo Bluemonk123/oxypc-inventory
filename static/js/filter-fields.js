@@ -918,6 +918,8 @@
 
   window.reinitFilterFields = function () {
     initDateRanges(); initMsSearch(); initSsSearch(); initHeaders(); tidyFilterBars();
+    // phone / tablet: fold the rebuilt filter bar into "Filters" (mobile-sheet.js, 2026-12-06)
+    if (window.oxsInitBars) window.oxsInitBars();
   };
 
   function init() {
