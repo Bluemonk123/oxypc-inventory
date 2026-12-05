@@ -271,3 +271,12 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   #tbSearchWrap { width: 220px !important; max-width: 220px !important; }
   .topbar .tb-right { gap: .75rem !important; }
 }
+
+/* Accordion headers (Admin Settings, Product Management, …) — no pointer
+   triangle, all corners rounded, when open/selected or hovered (2026-12-05). */
+:root #sidebar .nav-link[data-bs-toggle="collapse"],
+:root #sidebar .nav-link[data-bs-toggle="collapse"].active,
+:root #sidebar .nav-link[data-bs-toggle="collapse"]:hover { border-radius: 8px !important; }
+:root #sidebar .nav-link[data-bs-toggle="collapse"]::after,
+:root #sidebar .nav-link[data-bs-toggle="collapse"].active::after,
+:root #sidebar .nav-link[data-bs-toggle="collapse"]:hover::after { content: none !important; display: none !important; }

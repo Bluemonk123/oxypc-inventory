@@ -3,6 +3,7 @@
 {% block page_title %}Audit Log{% endblock %}
 {% block content %}
 
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/admin/audit-log" class="filter-bar">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
@@ -25,11 +26,19 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-journal-text me-2"></i>Audit Log
-      <span class="text-muted fw-normal small ms-1">{{ total_count }} log entries</span></span>
+      <span class="text-muted fw-normal small ms-1">{{ "{:,}".format(total_count) }} log entries</span></span>
+    {% if pages > 1 %}
+    <div class="d-flex align-items-center gap-2 small" id="auditPager">
+      <span class="text-muted">Showing {{ "{:,}".format((page - 1) * per_page + 1) }}–{{ "{:,}".format([page * per_page, total_count]|min) }} · Page {{ page }} of {{ pages }}</span>
+      {% if prev_url %}<a href="{{ prev_url }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i> Newer</a>{% endif %}
+      {% if next_url %}<a href="{{ next_url }}" class="btn btn-sm btn-outline-secondary">Older <i class="bi bi-chevron-right"></i></a>{% endif %}
+    </div>
+    {% endif %}
   </div>
   <div class="card-body">
     <div>

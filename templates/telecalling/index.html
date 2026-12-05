@@ -2,40 +2,8 @@
 {% block title %}Telecalling — OxyPC{% endblock %}
 {% block page_title %}Telecalling Dashboard{% endblock %}
 {% block content %}
-
-<!-- KPI Cards — counts match the Recent Calls table below -->
 {% import "_tiles.html" as tl %}
-<div class="oxt-row mb-1">
-  {# Dark single-count tiles (2026-11-06, _tiles.html). #}
-  {% set stats = [
-    ('Total Calls',    today_stats.get('total',0),          '#0d6efd', 'bi-telephone',      ''),
-    ('Interested',     today_stats.get('interested',0),     '#0F7A37', 'bi-star-fill',      'outcome=interested'),
-    ('Callback',       today_stats.get('callback',0),       '#fd7e14', 'bi-arrow-repeat',   'outcome=callback'),
-    ('Not Interested', today_stats.get('not_interested',0), '#dc3545', 'bi-x-circle',       'outcome=not_interested'),
-    ('Not Connected',  today_stats.get('not_connected',0),  '#6c757d', 'bi-telephone-x',    'outcome=not_connected'),
-    ('Connected',      today_stats.get('connected',0),      '#0aa2c0', 'bi-telephone-fill', ''),
-  ] %}
-  {% for label, val, color, icon, filter_qs in stats %}
-  {% set _href = ('/telecalling?' ~ filter_qs ~ '&date_from=' ~ date_from ~ '&date_to=' ~ date_to ~ ('&assigned=' ~ assigned if assigned else '')) if filter_qs else None %}
-  {{ tl.single(val, label, color, icon, variant='dark', href=_href) }}
-  {% endfor %}
-</div>
-
-<div class="text-muted small mb-3 ps-1">
-  <i class="bi bi-funnel me-1"></i>
-  Showing:
-  {% if date_from == date_to %}
-    {{ date_from }}
-  {% else %}
-    {{ date_from }} – {{ date_to }}
-  {% endif %}
-  {% if assigned %} · Agent: <strong>{{ assigned }}</strong>{% endif %}
-  {% if outcome %} · Outcome: <strong>{{ outcome | replace('_',' ') | title }}</strong>{% endif %}
-  {% if q %} · Search: <strong>"{{ q }}"</strong>{% endif %}
-  {% if city %} · City: <strong>{{ city }}</strong>{% endif %}
-</div>
-
-<!-- Filter bar — Global filter bar (app.css .filter-bar, 2026-11-08); labels live in title= -->
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/telecalling" class="filter-bar">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
@@ -84,6 +52,42 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
+
+<!-- KPI Cards — counts match the Recent Calls table below -->
+
+<div class="oxt-row mb-1">
+  {# Dark single-count tiles (2026-11-06, _tiles.html). #}
+  {% set stats = [
+    ('Total Calls',    today_stats.get('total',0),          '#0d6efd', 'bi-telephone',      ''),
+    ('Interested',     today_stats.get('interested',0),     '#0F7A37', 'bi-star-fill',      'outcome=interested'),
+    ('Callback',       today_stats.get('callback',0),       '#fd7e14', 'bi-arrow-repeat',   'outcome=callback'),
+    ('Not Interested', today_stats.get('not_interested',0), '#dc3545', 'bi-x-circle',       'outcome=not_interested'),
+    ('Not Connected',  today_stats.get('not_connected',0),  '#6c757d', 'bi-telephone-x',    'outcome=not_connected'),
+    ('Connected',      today_stats.get('connected',0),      '#0aa2c0', 'bi-telephone-fill', ''),
+  ] %}
+  {% for label, val, color, icon, filter_qs in stats %}
+  {% set _href = ('/telecalling?' ~ filter_qs ~ '&date_from=' ~ date_from ~ '&date_to=' ~ date_to ~ ('&assigned=' ~ assigned if assigned else '')) if filter_qs else None %}
+  {{ tl.single(val, label, color, icon, variant='dark', href=_href) }}
+  {% endfor %}
+</div>
+
+<div class="text-muted small mb-3 ps-1">
+  <i class="bi bi-funnel me-1"></i>
+  Showing:
+  {% if date_from == date_to %}
+    {{ date_from }}
+  {% else %}
+    {{ date_from }} – {{ date_to }}
+  {% endif %}
+  {% if assigned %} · Agent: <strong>{{ assigned }}</strong>{% endif %}
+  {% if outcome %} · Outcome: <strong>{{ outcome | replace('_',' ') | title }}</strong>{% endif %}
+  {% if q %} · Search: <strong>"{{ q }}"</strong>{% endif %}
+  {% if city %} · City: <strong>{{ city }}</strong>{% endif %}
+</div>
+
+<!-- Filter bar — Global filter bar (app.css .filter-bar, 2026-11-08); labels live in title= -->
+
 
 <!-- Follow-ups due today — accordion (collapsed by default) -->
 <div class="accordion mb-3" id="followupsAccordion">

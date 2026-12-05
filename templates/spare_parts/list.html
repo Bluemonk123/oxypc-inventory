@@ -2,6 +2,42 @@
 {% block title %}Spare Parts — OxyPC{% endblock %}
 {% block page_title %}Spare Parts Inventory{% endblock %}
 {% block content %}
+{% import "_tiles.html" as tl %}
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
+<form method="get" action="/spare-parts" class="filter-bar" id="globalFilterBar">
+  <div class="filter-bar-row">
+    <div>
+      <input type="date" name="added_from" value="{{ added_from }}" title="Added From" class="form-control form-control-sm">
+    </div>
+    <div>
+      <input type="date" name="added_to" value="{{ added_to }}" title="Added To" class="form-control form-control-sm">
+    </div>
+    <div>
+      <select name="category" class="form-select form-select-sm" style="min-width:0" title="Category">
+        <option value="">All Categories</option>
+        {% for c in harvest_categories %}<option value="{{ c }}" {% if filter_category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      {# Wired to the Spare Part Names master dropdown, same source as Add Harvest Part. #}
+      <select name="part_name" class="form-select form-select-sm" style="min-width:0" title="Part Name">
+        <option value="">All Part Names</option>
+        {% for n in part_names %}<option value="{{ n }}" {% if filter_part_name == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <select name="engineer" class="form-select form-select-sm" style="min-width:0" title="Engineer">
+        <option value="">All Engineers</option>
+        {% for e in engineer_options %}<option value="{{ e }}" {% if filter_engineer == e %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary btn-sm text-nowrap">Apply</button>
+      <a href="/spare-parts" class="btn btn-outline-secondary btn-sm bg-white text-nowrap">Reset</a>
+    </div>
+  </div>
+</form>
+{% endcall %}</div>
 <style>
 /* Actions/Action column on the 4 request-style tables never wraps its
    buttons onto a second line — the column widens instead, and the Global
@@ -40,7 +76,7 @@
 {# Shared tile macros (templates/_tiles.html, 2026-11-06): Double count,
    light tint. Each tile = heading, New count, Harvest count. All 7 stay on
    one row (scrolls sideways on a narrow screen). #}
-{% import "_tiles.html" as tl %}
+
 <style>
   #partsCards{flex-wrap:nowrap; overflow-x:auto}
 </style>
@@ -74,39 +110,7 @@
    - Category / Part Name: every tab.
    - Engineer: Part Requests, Faulty Request and Parts Consumption (Part
      Master and Sourcing Requests have no engineer). #}
-<form method="get" action="/spare-parts" class="filter-bar" id="globalFilterBar">
-  <div class="filter-bar-row">
-    <div>
-      <input type="date" name="added_from" value="{{ added_from }}" title="Added From" class="form-control form-control-sm">
-    </div>
-    <div>
-      <input type="date" name="added_to" value="{{ added_to }}" title="Added To" class="form-control form-control-sm">
-    </div>
-    <div>
-      <select name="category" class="form-select form-select-sm" style="min-width:0" title="Category">
-        <option value="">All Categories</option>
-        {% for c in harvest_categories %}<option value="{{ c }}" {% if filter_category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-      </select>
-    </div>
-    <div>
-      {# Wired to the Spare Part Names master dropdown, same source as Add Harvest Part. #}
-      <select name="part_name" class="form-select form-select-sm" style="min-width:0" title="Part Name">
-        <option value="">All Part Names</option>
-        {% for n in part_names %}<option value="{{ n }}" {% if filter_part_name == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
-      </select>
-    </div>
-    <div>
-      <select name="engineer" class="form-select form-select-sm" style="min-width:0" title="Engineer">
-        <option value="">All Engineers</option>
-        {% for e in engineer_options %}<option value="{{ e }}" {% if filter_engineer == e %}selected{% endif %}>{{ e }}</option>{% endfor %}
-      </select>
-    </div>
-    <div>
-      <button type="submit" class="btn btn-primary btn-sm text-nowrap">Apply</button>
-      <a href="/spare-parts" class="btn btn-outline-secondary btn-sm bg-white text-nowrap">Reset</a>
-    </div>
-  </div>
-</form>
+
 
 {# Supplier Deal card (2026-11-12, Pankaj): same card as Inventory Manager,
    col-lg-4 on the left of the tabs. #}

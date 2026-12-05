@@ -149,7 +149,9 @@ async def trigger_aging_refresh(
 async def audit_log_view(request: Request, db: AsyncSession = Depends(get_db),
                           current_user: User = Depends(admin_only)):
     result = await db.execute(
-        select(AuditLog).order_by(AuditLog.timestamp.desc())
+        # Page speed (2026-12-05): the title says "Last 500 Actions" but the
+        # query had no limit, so the whole audit table (56 MB of HTML) loaded.
+        select(AuditLog).order_by(AuditLog.timestamp.desc()).limit(500)
     )
     logs = result.scalars().all()
     return templates.TemplateResponse("stage_control/audit.html", {

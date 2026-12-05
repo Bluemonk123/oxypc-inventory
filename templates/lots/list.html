@@ -10,6 +10,7 @@
 <div class="alert alert-warning alert-dismissible fade show"><i class="bi bi-exclamation-triangle me-2"></i>{{ request.query_params.get('warning') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
 {% endif %}
 
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/lots" class="filter-bar">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
@@ -24,6 +25,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 {# Hidden form used to POST selected lot IDs for CSV export #}
 <form id="exportSelectedForm" method="post" action="/lots/export-csv" style="display:none">

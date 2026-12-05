@@ -52,6 +52,7 @@ _VERSIONED_ASSETS = [
     # not a real position:sticky engine gap between browsers.
     os.path.join(BASE_DIR, "static", "js", "global-table.js"),
     os.path.join(BASE_DIR, "static", "js", "filter-fields.js"),
+    os.path.join(BASE_DIR, "static", "js", "mobile-sheet.js"),   # phone bottom sheet for dropdowns + dates (2026-12-05)
     # Same stale-cache gap as global-table.js above, found the same way: the
     # dropdown-positioning fix landed in this file and deployed cleanly, but
     # templates/workid_status/list.html's <script src> had no ?v= stamp, so

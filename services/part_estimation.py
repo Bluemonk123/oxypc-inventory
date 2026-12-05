@@ -73,11 +73,19 @@ async def required_counts_by_lot(db: AsyncSession) -> dict:
     )).all()
 
     totals: dict = {}
+    # Page speed (2026-12-05): compute_required reads only the selected device
+    # and IQC values, and thousands of tags share the same values, so each
+    # distinct combination is worked out once (it was ~57k calls per load).
+    memo: dict = {}
     for row in rows:
-        lot_id, device, iqc = _split(row)
-        if lot_id is None:
+        if row[0] is None:
             continue
-        n = sum(1 for r in compute_required(iqc, device) if r["required"])
+        key = tuple(row[1:])
+        n = memo.get(key)
+        if n is None:
+            lot_id, device, iqc = _split(row)
+            n = memo[key] = sum(1 for r in compute_required(iqc, device) if r["required"])
+        lot_id = row[0]
         if n:
             totals[lot_id] = totals.get(lot_id, 0) + n
     return totals

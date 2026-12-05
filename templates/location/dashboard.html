@@ -5,6 +5,7 @@
 {% block content %}
 <!-- Filters: Zone / Type reload the page (GET); the two search boxes filter
      the rendered card grid client-side (no name, never sent to the server). -->
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/locations/dashboard" id="locFilterForm" class="filter-bar">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
@@ -35,6 +36,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 <!-- In-hand summary banner -->
 {% if in_hand_detail %}

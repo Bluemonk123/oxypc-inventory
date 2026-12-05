@@ -440,9 +440,21 @@ async def daily_stock_report(
     day_end = day_start + timedelta(days=1)  # exclusive boundary == start of next day
     entities = _parse_multi(entity)
 
-    opening_counts = await _stock_as_of(db, day_start, exclude_admin, entities)
-    closing_counts = await _stock_as_of(db, day_end, exclude_admin, entities, open_as_of=day_start)
-    sold_today = await _sold_in_day(db, day_start, day_end, exclude_admin, entities)
+    # Page speed (2026-12-05): the three counts are independent read-only
+    # queries (about 1 s each), so they run at the same time, each on its own
+    # connection, instead of one after another.
+    import asyncio
+    from database import AsyncSessionLocal
+
+    async def _on_own_session(fn, *a, **kw):
+        async with AsyncSessionLocal() as s:
+            return await fn(s, *a, **kw)
+
+    opening_counts, closing_counts, sold_today = await asyncio.gather(
+        _on_own_session(_stock_as_of, day_start, exclude_admin, entities),
+        _on_own_session(_stock_as_of, day_end, exclude_admin, entities, open_as_of=day_start),
+        _on_own_session(_sold_in_day, day_start, day_end, exclude_admin, entities),
+    )
 
     rows = []
     total_open = total_close = 0
@@ -816,18 +828,22 @@ async def sales_report(request: Request, db: AsyncSession = Depends(get_db), cur
         to_date_str   = to_dt.strftime("%Y-%m-%d")
 
     result = await db.execute(
-        select(Sale, Device.barcode, Device.brand, Device.model, Device.grade, Lot.lot_number)
+        # Page speed (2026-12-05): only the columns the page shows — loading
+        # whole Sale rows (tens of thousands of objects) took over a second.
+        select(Sale.sale_number, Sale.sold_at, Sale.sale_price, Sale.customer_name,
+               Sale.customer_phone, Sale.payment_mode, Sale.sold_by,
+               Device.barcode, Device.brand, Device.model, Device.grade, Lot.lot_number)
         .join(Device, Sale.device_id == Device.id)
         .join(Lot, Device.lot_id == Lot.id)
         .where(Sale.sold_at >= from_dt, Sale.sold_at <= to_dt)
         .order_by(Sale.sold_at.desc())
     )
     rows = [{
-        "sale_number": s.Sale.sale_number, "sold_at": s.Sale.sold_at, "barcode": s.barcode,
+        "sale_number": s.sale_number, "sold_at": s.sold_at, "barcode": s.barcode,
         "brand": s.brand, "model": s.model, "lot_number": s.lot_number, "grade": s.grade,
-        "sale_price": s.Sale.sale_price, "customer_name": s.Sale.customer_name,
-        "customer_phone": s.Sale.customer_phone,
-        "payment_mode": s.Sale.payment_mode, "sold_by": s.Sale.sold_by, "has_sale": True,
+        "sale_price": s.sale_price, "customer_name": s.customer_name,
+        "customer_phone": s.customer_phone,
+        "payment_mode": s.payment_mode, "sold_by": s.sold_by, "has_sale": True,
     } for s in result.all()]
     total = sum(float(r["sale_price"] or 0) for r in rows)
 

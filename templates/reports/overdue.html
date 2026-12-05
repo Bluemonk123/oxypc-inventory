@@ -3,6 +3,7 @@
 {% block page_title %}Overdue Devices{% endblock %}
 {% block content %}
 
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/reports/overdue" class="filter-bar">
   <div class="filter-bar-row">
     <div>
@@ -25,6 +26,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 {% if rows %}
 <div class="card border-0 shadow-sm">

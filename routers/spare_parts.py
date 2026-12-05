@@ -404,15 +404,26 @@ async def parts_list(request: Request, db: AsyncSession = Depends(get_db),
         if _n(p.name):
             rows_by_name.setdefault(_n(p.name), []).append(p)
     req_stock: dict = {}
+    # Page speed (2026-12-05): many requests ask for the same Part Name +
+    # Make + Model, and each one re-scanned every part of that name (about
+    # 2 million checks per load). Work each combination out once.
+    _stock_memo: dict = {}
+
+    def _stock_for(name, make, model):
+        key = (_n(name), _n(make), _n(model))
+        if key not in _stock_memo:
+            mine = rows_by_name.get(key[0], [])
+            if key[1]:
+                mine = [p for p in mine if _n(p.make) == key[1]]
+            if key[2]:
+                mine = [p for p in mine if _n(p.model) == key[2]]
+            _stock_memo[key] = (sum(_live(p) for p in mine if p.source != "harvest"),
+                                sum(_live(p) for p in mine if p.source == "harvest"),
+                                sorted({p.crate_number for p in mine if p.crate_number and _live(p) > 0}))
+        return _stock_memo[key]
+
     for r in all_part_reqs:
-        mine = rows_by_name.get(_n(r.part_name), [])
-        if _n(r.part_make):
-            mine = [p for p in mine if _n(p.make) == _n(r.part_make)]
-        if _n(r.part_model):
-            mine = [p for p in mine if _n(p.model) == _n(r.part_model)]
-        new_q = sum(_live(p) for p in mine if p.source != "harvest")
-        hv_q = sum(_live(p) for p in mine if p.source == "harvest")
-        crates = sorted({p.crate_number for p in mine if p.crate_number and _live(p) > 0})
+        new_q, hv_q, crates = _stock_for(r.part_name, r.part_make, r.part_model)
         meta = part_meta.get(str(r.part_id), {})
         req_stock[str(r.id)] = {
             "s": new_q + hv_q, "new": new_q, "harvest": hv_q,

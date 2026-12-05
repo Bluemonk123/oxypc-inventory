@@ -13,8 +13,10 @@ DIR=${OXYPC_BACKUP_DIR:-/opt/oxypc/backups}
 FILE=${1:-$(ls -t "$DIR"/oxypc_*.sql.gz* 2>/dev/null | head -1)}
 [ -n "$FILE" ] && [ -f "$FILE" ] || { echo "No backup found in $DIR" >&2; exit 1; }
 DB=oxypc_restore_test
-if ! command -v psql >/dev/null 2>&1 && command -v docker >/dev/null 2>&1; then
-  C=${OXYPC_DB_CONTAINER:-oxypc-db}; U=${OXYPC_DB_USER:-oxypc_user}
+C=${OXYPC_DB_CONTAINER:-oxypc-db}; U=${OXYPC_DB_USER:-oxypc_user}
+# Database in a Docker container (DRServer2): the host may have the psql client
+# tools but no server, so decide by whether the container is running.
+if command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$C"; then
   psql()   { docker exec -i "$C" psql -U "$U" "$@"; }
   dropdb() { docker exec "$C" dropdb -U "$U" "$@"; }
   createdb() { docker exec "$C" createdb -U "$U" "$@"; }

@@ -15,6 +15,7 @@
 </div>
 
 <!-- Filters -->
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/qa/defects" class="filter-bar">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
@@ -42,6 +43,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 <!-- Table -->
 <div class="card border-0 shadow-sm">

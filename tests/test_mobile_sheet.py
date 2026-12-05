@@ -1,0 +1,35 @@
+"""Phone bottom sheet for dropdowns and dates (static/js/mobile-sheet.js, 2026-12-05)."""
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def test_loaded_after_filter_fields_in_base():
+    base = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+    ff = base.index("/static/js/filter-fields.js")
+    ms = base.index("/static/js/mobile-sheet.js")
+    assert ff < ms
+
+
+def test_filter_fields_hands_date_boxes_to_the_sheet():
+    js = (ROOT / "static" / "js" / "filter-fields.js").read_text(encoding="utf-8")
+    assert "wrap._dr = { from: from, to: to }" in js
+    assert "wrap._dr = { single: inp }" in js
+    assert js.count("window.oxsActive && window.oxsActive()") >= 2
+
+
+def test_sheet_is_phone_only_and_has_apply_reset_close():
+    js = (ROOT / "static" / "js" / "mobile-sheet.js").read_text(encoding="utf-8")
+    assert "max-width: 767.98px" in js
+    for cls in ("oxs-apply", "oxs-reset", "oxs-close", "oxs-search"):
+        assert cls in js
+    css = (ROOT / "static" / "css" / "app.css").read_text(encoding="utf-8")
+    assert "max-height: calc(var(--full-vh, 100vh) * .8)" in css
+
+
+def test_phone_filter_bar_folds_into_all_filters_panel():
+    js = (ROOT / "static" / "js" / "mobile-sheet.js").read_text(encoding="utf-8")
+    assert "function filterPanel(bar)" in js and "'All Filters'" in js
+    assert "Filters Applied" in js
+    css = (ROOT / "static" / "css" / "app.css").read_text(encoding="utf-8")
+    assert ".filter-bar.oxf .filter-bar-row { display: none !important; }" in css

@@ -146,6 +146,31 @@ async def lowest_grn_price(db: AsyncSession, name, make, model):
     return min(prices) if prices else None
 
 
+async def grn_price_map(db: AsyncSession) -> dict:
+    """{group_key: (latest price, lowest price)} for every part at once — the
+    same rows and rules as latest_grn_price / lowest_grn_price, in one query
+    (page speed, 2026-12-05: the Data Fixes crate check called those two
+    once per part, ~1,900 queries per page load)."""
+    from models.parts_grn import PartsGRN, PartsGRNLineItem
+    rows = (await db.execute(
+        select(PartsGRNLineItem.part_name, PartsGRNLineItem.part_brand, PartsGRNLineItem.part_model,
+               PartsGRNLineItem.price, func.lower(func.trim(PartsGRNLineItem.part_name)))
+        .join(PartsGRN, PartsGRNLineItem.grn_id == PartsGRN.id)
+        .where(PartsGRNLineItem.is_harvest.isnot(True), PartsGRNLineItem.price > 0,
+               ~func.coalesce(PartsGRN.grn_number, "").like("BULK-%"))
+        .order_by(PartsGRNLineItem.created_at.desc()))).all()
+    out: dict = {}
+    for n, mk, md, price, sql_name in rows:
+        k = group_key(n, mk, md)
+        if sql_name != k[0]:     # the single-part lookups match the name in SQL (lower+trim)
+            continue
+        if k not in out:
+            out[k] = (price, price)          # first row = latest
+        elif price < out[k][1]:
+            out[k] = (out[k][0], price)
+    return out
+
+
 async def price_for(db: AsyncSession, name, make, model, source):
     """The price rule (2026-11-02): New = latest Parts GRN unit price,
     Harvest = lowest Parts GRN unit price, of the same Name + Make + Model."""
@@ -352,9 +377,9 @@ async def crate_fix_plan(db: AsyncSession) -> dict:
 
     # 3. prices
     prices = []
+    _grn_prices = await grn_price_map(db)
     for g, grp in groups.items():
-        pr_new = await latest_grn_price(db, *g)
-        pr_hv = await lowest_grn_price(db, *g)
+        pr_new, pr_hv = _grn_prices.get(group_key(*g), (None, None))
         for p in grp:
             if str(p.id) in keep_of:
                 continue

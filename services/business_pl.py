@@ -70,12 +70,16 @@ async def compute_year_parts_labour_cogs(db: AsyncSession, year: int) -> tuple[l
     # Cosmetic or Final QC) + Packing + Freight Charges where they apply. Was a
     # flat "Labour Rate per Repair Attempt" per worked-on sold tag.
     from models.device import Device
+    # Page speed (2026-12-05): only the fields repair cost reads (id, Device
+    # Type, Sub Category, Sub Lot) — whole Device rows for a year of sales
+    # took seconds to load.
     sold = (await db.execute(
-        select(extract("month", Sale.sold_at).label("month"), Device)
+        select(extract("month", Sale.sold_at).label("month"), Device.id, Device.device_type,
+               Device.sub_category, Device.sub_lot_number)
         .join(Device, Sale.device_id == Device.id)
         .where(extract("year", Sale.sold_at) == year)
     )).all()
-    labour_by_month = await _repair_cost_by(db, [(int(m), d) for m, d in sold])
+    labour_by_month = await _repair_cost_by(db, [(int(r.month), r) for r in sold])
     monthly_labour_cogs = [labour_by_month.get(m, 0.0) for m in range(1, 13)]
 
     overrides = {
@@ -206,8 +210,9 @@ async def compute_range_revenue_profit(db: AsyncSession, start=None, end=None, d
     )).scalar() or 0
     # Labour = repair cost per sold tag (2026-10-29), same as Business P&L.
     sold = (await db.execute(
-        select(Device).select_from(Sale).join(Device, Sale.device_id == Device.id).where(*sales_where)
-    )).scalars().all()
+        select(Device.id, Device.device_type, Device.sub_category, Device.sub_lot_number)
+        .select_from(Sale).join(Device, Sale.device_id == Device.id).where(*sales_where)
+    )).all()
     labour = sum((await _repair_cost_by(db, [(0, d) for d in sold])).values())
     revenue = float(rev or 0)
     return revenue, revenue - float(dev or 0) - float(parts) - labour

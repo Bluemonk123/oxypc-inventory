@@ -2,23 +2,8 @@
 {% block title %}CRM Contacts — OxyPC{% endblock %}
 {% block page_title %}CRM Contacts{% endblock %}
 {% block content %}
-{% import "crm/contacts/_type_pills.html" as tp %}
-{% import "_multiselect_filter.html" as ms %}
-
-<!-- Summary tiles: dark single-count tiles (2026-11-06, _tiles.html) -->
-{% import "_tiles.html" as tl %}
-<div class="oxt-row">
-  {% for label, val, color, icon in [('Total', counts.total, '#343a40', 'bi-people'), ('Suppliers', counts.suppliers, '#0d6efd', 'bi-box-arrow-in-down'), ('Buyers', counts.buyers, '#0aa2c0', 'bi-cart'), ('Active', counts.active, '#0F7A37', 'bi-check-circle')] %}
-  {{ tl.single(val, label, color, icon, variant='dark') }}
-  {% endfor %}
-</div>
-
-{# Global filter bar (app.css .filter-bar, 2026-11-08) — labels live in title=. #}
-{# One row (2026-11-10, Pankaj): this bar can hold 9+ filters, which the
-   global rule would wrap into 6-per-row; keep it on one line here. Hidden
-   filters sit outside the row so they don't count. #}
-<style>.filter-bar.fb-one-row .filter-bar-row.fb-one-row { display: flex; }
-.filter-bar.fb-one-row .filter-bar-row.fb-one-row > div:not(:last-child) { min-width: 0; }</style>
+{% import "crm/contacts/_type_pills.html" as tp %}{% import "_multiselect_filter.html" as ms %}{% import "_tiles.html" as tl %}
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/crm/contacts" class="filter-bar fb-one-row">
   <input type="hidden" name="contacted" value="{{ contacted }}">
   <div class="filter-bar-row fb-one-row">
@@ -80,6 +65,25 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
+
+
+
+<!-- Summary tiles: dark single-count tiles (2026-11-06, _tiles.html) -->
+
+<div class="oxt-row">
+  {% for label, val, color, icon in [('Total', counts.total, '#343a40', 'bi-people'), ('Suppliers', counts.suppliers, '#0d6efd', 'bi-box-arrow-in-down'), ('Buyers', counts.buyers, '#0aa2c0', 'bi-cart'), ('Active', counts.active, '#0F7A37', 'bi-check-circle')] %}
+  {{ tl.single(val, label, color, icon, variant='dark') }}
+  {% endfor %}
+</div>
+
+{# Global filter bar (app.css .filter-bar, 2026-11-08) — labels live in title=. #}
+{# One row (2026-11-10, Pankaj): this bar can hold 9+ filters, which the
+   global rule would wrap into 6-per-row; keep it on one line here. Hidden
+   filters sit outside the row so they don't count. #}
+<style>.filter-bar.fb-one-row .filter-bar-row.fb-one-row { display: flex; }
+.filter-bar.fb-one-row .filter-bar-row.fb-one-row > div:not(:last-child) { min-width: 0; }</style>
+
 
 <!-- Main contacts table -->
 <div class="card border-0 shadow-sm mb-4">

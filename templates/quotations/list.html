@@ -4,6 +4,7 @@
 {% block content %}
 
 {# Global filter bar (app.css .filter-bar, 2026-11-08) — labels live in title=. #}
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/quotations" class="filter-bar">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
@@ -32,6 +33,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 {% set qt_perm_module = 'quotations' %}
 {% include "dealers/_quotation_shared_table.html" %}

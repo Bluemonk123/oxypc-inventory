@@ -4,6 +4,7 @@
 {% block page_title %}Daily Stock{% endblock %}
 {% block content %}
 
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/reports/daily-stock" id="dsFilterForm" class="filter-bar">
   <div class="filter-bar-row">
     {{ ms.multiselect('entity', 'Entity', entity_options, selected_entity, '') }}
@@ -20,6 +21,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">

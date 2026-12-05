@@ -513,21 +513,34 @@ async def audit_log_view(
     username: str = Query(default=""),
     action: str = Query(default=""),
     table_name: str = Query(default=""),
+    page: int = Query(default=1),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
-    q = select(AuditLog)
+    # Page speed (2026-12-05): this loaded every audit row ever written (82 MB
+    # of HTML, 9 s on production). Now 500 rows per page, newest first; the
+    # filters still search the whole log.
+    from urllib.parse import urlencode
+    per_page = 500
+    conds = []
     if username:
-        q = q.where(AuditLog.username.ilike(f"%{username}%"))
+        conds.append(AuditLog.username.ilike(f"%{username}%"))
     if action:
-        q = q.where(AuditLog.action.ilike(f"%{action}%"))
+        conds.append(AuditLog.action.ilike(f"%{action}%"))
     if table_name:
-        q = q.where(AuditLog.table_name == table_name)
+        conds.append(AuditLog.table_name == table_name)
 
+    total_count = (await db.execute(
+        select(func.count()).select_from(AuditLog).where(*conds)
+    )).scalar() or 0
+    pages = max(1, -(-total_count // per_page))
+    page = min(max(1, page), pages)
     logs = (await db.execute(
-        q.order_by(AuditLog.timestamp.desc())
+        select(AuditLog).where(*conds).order_by(AuditLog.timestamp.desc())
+        .offset((page - 1) * per_page).limit(per_page)
     )).scalars().all()
-    total_count = len(logs)
+    _qs = {k: v for k, v in (("username", username), ("action", action), ("table_name", table_name)) if v}
+    page_url = lambda n: "/admin/audit-log?" + urlencode({**_qs, "page": n})  # noqa: E731
 
     # Distinct table names for the filter dropdown
     table_names_result = await db.execute(
@@ -540,6 +553,9 @@ async def audit_log_view(
         "current_user": current_user,
         "logs": logs,
         "total_count": total_count,
+        "page": page, "pages": pages, "per_page": per_page,
+        "prev_url": page_url(page - 1) if page > 1 else "",
+        "next_url": page_url(page + 1) if page < pages else "",
         "username": username,
         "action": action,
         "table_name": table_name,

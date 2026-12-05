@@ -90,7 +90,7 @@
     @keyframes srvBlink { 0%,100% { opacity:1; } 50% { opacity:.45; } }
     @media (prefers-reduced-motion: reduce) {
       #serverStatusBadge[data-state="down"], #serverStatusBadge[data-state="down"] .srv-ico { animation:none; } }
-    .srv-ico { width:1.35em; height:1.35em; margin-right:.3em; }
+    .srv-ico { width:2em; height:2em; margin-right:.3em; }
   </style>
   <link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">
@@ -1352,6 +1352,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 <!-- Global Filter fields: one-box date range + search in multi-selects. -->
 <script src="/static/vendor/flatpickr/flatpickr.min.js"></script>
 <script src="/static/js/filter-fields.js?v={{ ASSET_VERSION }}"></script>
+<script src="/static/js/mobile-sheet.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/dash.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/barcode.js"></script>
 <!-- Form draft auto-save: persists in-progress form entry to the browser so a
@@ -1868,10 +1869,10 @@ $.extend(true, $.fn.dataTable.defaults, {
     // inlined so they take the text colour (currentColor).
     if (state === 'up') {
       badge.style.color = '#129042';
-      badge.innerHTML = '<svg class="srv-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><defs><mask id="cem"><rect width="24" height="24" fill="#fff"/><path d="M13.4 8.6L9.3 13.9h3l-1 4.2 4.3-5.6h-3.1z" fill="#000" stroke="#000" stroke-width="0.8" stroke-linejoin="round"/></mask></defs><path d="M7 18.5h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 10.6 4 4 0 0 0 7 18.5z" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" mask="url(#cem)"/></svg>CONNECTED';
+      badge.innerHTML = '<svg class="srv-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><defs><mask id="cem"><rect width="24" height="24" fill="#fff"/><path d="M13.4 8.6L9.3 13.9h3l-1 4.2 4.3-5.6h-3.1z" fill="#000" stroke="#000" stroke-width="0.8" stroke-linejoin="round"/></mask></defs><path d="M7 18.5h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 10.6 4 4 0 0 0 7 18.5z" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" mask="url(#cem)"/></svg>ONLINE';
     } else if (state === 'down') {
       badge.style.color = '#dc3545';
-      badge.innerHTML = '<svg class="srv-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g transform="translate(12 12.5) scale(.86) translate(-12 -13)"><defs><clipPath id="csfl"><path d="M0 0H12.6L11.2 9.2L13.2 12.6L11.6 24H0Z"/></clipPath><clipPath id="csfr"><path d="M24 0H12.6L11.2 9.2L13.2 12.6L11.6 24H24Z"/></clipPath></defs><g fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><g transform="translate(-1.3 0)"><path d="M7 18.5h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 10.6 4 4 0 0 0 7 18.5z" clip-path="url(#csfl)"/></g><g transform="translate(1.3 0)"><path d="M7 18.5h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 10.6 4 4 0 0 0 7 18.5z" clip-path="url(#csfr)"/></g></g></g></svg>DISCONNECTED';
+      badge.innerHTML = '<svg class="srv-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g transform="translate(12 12.5) scale(.86) translate(-12 -13)"><defs><clipPath id="csfl"><path d="M0 0H12.6L11.2 9.2L13.2 12.6L11.6 24H0Z"/></clipPath><clipPath id="csfr"><path d="M24 0H12.6L11.2 9.2L13.2 12.6L11.6 24H24Z"/></clipPath></defs><g fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><g transform="translate(-1.3 0)"><path d="M7 18.5h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 10.6 4 4 0 0 0 7 18.5z" clip-path="url(#csfl)"/></g><g transform="translate(1.3 0)"><path d="M7 18.5h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 10.6 4 4 0 0 0 7 18.5z" clip-path="url(#csfr)"/></g></g></g></svg>OFFLINE';
     } else {
       badge.style.color = '#6c757d';
       badge.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>CONNECTING';

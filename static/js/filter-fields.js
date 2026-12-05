@@ -90,6 +90,7 @@
     wrap.appendChild(btn);
     wrap.setAttribute('data-label', title || 'Date range');
     cellA.insertBefore(wrap, cellA.firstChild);
+    wrap._dr = { from: from, to: to };   // phones: mobile-sheet.js opens its own calendar
 
     function fire(el) {
       el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -136,8 +137,9 @@
         cal.style.left = Math.max(4, Math.min(left, maxLeft)) + 'px';
         cal.style.right = 'auto';
       },
+      onOpen: function (d, s, inst) { if (window.oxsActive && window.oxsActive()) inst.close(); },
       onChange: function (dates) { if (dates.length === 2) write(dates); },
-      onClose: function (dates) { write(dates); },
+      onClose: function (dates) { if (!(window.oxsActive && window.oxsActive())) write(dates); },
     });
     // flatpickr writes its own text into the box; keep ours.
     fp.config.onValueUpdate.push(show);
@@ -215,6 +217,7 @@
     wrap.setAttribute('data-label', (inp.getAttribute('title') || 'Date').replace(/\s*[:—-].*$/, ''));
     inp.parentNode.insertBefore(wrap, inp);
     wrap.appendChild(box); wrap.appendChild(btn); wrap.appendChild(inp);
+    wrap._dr = { single: inp };
     var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     function show() {
       var a = parseIso(d.get.call(inp));
@@ -242,6 +245,7 @@
         cal.style.left = Math.max(4, Math.min(left, (window.innerWidth / z) - cw - 8)) + 'px';
         cal.style.right = 'auto';
       },
+      onOpen: function (d, s, inst) { if (window.oxsActive && window.oxsActive()) inst.close(); },
       onChange: function (dates) { write(dates.length ? iso(dates[0]) : ''); },
     });
     fp.config.onValueUpdate.push(show);
@@ -877,6 +881,41 @@
   // A page that swaps its content in after load (e.g. the Overall Inventory
   // Dashboard, fetched behind a skeleton) calls this once the new HTML is in
   // place, so its filter bar gets the same global design (2026-11-16).
+  // Ticked options first each time the menu opens, the rest in their usual
+  // order, so a selection can be seen and unticked without scrolling
+  // (2026-12-05). Not re-sorted while ticking, so rows don't jump.
+  function selectedFirst(menu) {
+    var rows = Array.prototype.map.call(menu.querySelectorAll('.ms-opt'), function (b, i) {
+      var row = b.closest('.form-check') || b.parentNode;
+      if (!row.hasAttribute('data-ms-i')) row.setAttribute('data-ms-i', i);
+      return row;
+    });
+    if (!rows.length) return;
+    var host = rows[0].parentNode;
+    if (rows.some(function (r) { return r.parentNode !== host; })) return;
+    var anchor = rows.reduce(function (a, r) { return a && a.compareDocumentPosition(r) & 2 ? r : a; }, rows[0]);
+    var before = anchor.previousSibling;
+    rows.sort(function (a, b) {
+      var ca = a.querySelector('.ms-opt').checked ? 0 : 1, cb = b.querySelector('.ms-opt').checked ? 0 : 1;
+      return ca - cb || (+a.getAttribute('data-ms-i')) - (+b.getAttribute('data-ms-i'));
+    });
+    var frag = document.createDocumentFragment();
+    rows.forEach(function (r) { r.classList.remove('ms-sel-last'); frag.appendChild(r); });
+    var lastOn = rows.filter(function (r) { return r.querySelector('.ms-opt').checked; }).pop();
+    if (lastOn && lastOn !== rows[rows.length - 1]) lastOn.classList.add('ms-sel-last');
+    host.insertBefore(frag, before ? before.nextSibling : host.firstChild);
+    menu.scrollTop = 0;
+  }
+  window.msSelectedFirst = selectedFirst;
+  // Every .ms-filter on every page (some pages wire their own copy of the
+  // multiselect), so listen once for Bootstrap's bubbling show event.
+  document.addEventListener('show.bs.dropdown', function (e) {
+    var w = e.target.closest && e.target.closest('.ms-filter');
+    var inst = w && window.bootstrap && window.bootstrap.Dropdown && window.bootstrap.Dropdown.getInstance(e.target);
+    var m = w && (w.querySelector('.dropdown-menu') || (inst && inst._menu));
+    if (m) selectedFirst(m);
+  });
+
   window.reinitFilterFields = function () {
     initDateRanges(); initMsSearch(); initSsSearch(); initHeaders(); tidyFilterBars();
   };

@@ -10,6 +10,7 @@
 </div>
 
 {# Global filter bar (app.css .filter-bar, 2026-11-08) — labels live in title=. #}
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/crm/price-matrix" class="filter-bar">
   <div class="filter-bar-row">
     <div>
@@ -34,6 +35,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">

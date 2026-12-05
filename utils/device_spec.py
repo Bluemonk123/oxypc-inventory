@@ -11,6 +11,7 @@ Upload and Export use just two values, RAM and Storage. A bare number gets
 ("8GB+8GB", "1TB SSD"). The number in GB is worked out from it for ram_gb /
 storage_gb (TB x 1024, parts like "8GB+8GB" added up).
 """
+import functools
 import re
 
 _NUM_ONLY = re.compile(r"^\s*\d+(?:\.\d+)?\s*$")
@@ -20,6 +21,24 @@ _NUM_ONLY = re.compile(r"^\s*\d+(?:\.\d+)?\s*$")
 # a part that is just a number ("16") counts as GB.
 _SPLIT = re.compile(r"[,+]")
 _SIZED = re.compile(r"(\d+(?:\.\d+)?)\s*(TB|GB|T|G)(?![A-Za-z])", re.I)
+
+
+
+def _memo(fn):
+    """Cache a pure text helper (page speed, 2026-12-05): Ready to Sale and
+    Data Fixes call these tens of thousands of times with a few hundred
+    distinct values. An unhashable argument just skips the cache."""
+    cached = functools.lru_cache(maxsize=8192)(fn)
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        if kwargs:
+            return fn(*args, **kwargs)
+        try:
+            return cached(*args)
+        except TypeError:
+            return fn(*args)
+    return wrapper
 
 
 def normalize_size(value):
@@ -37,15 +56,22 @@ def normalize_size(value):
 def _part_sizes(value):
     """GB of each part in a size text, in order. Parts with no size are skipped."""
     v = (str(value) if value is not None else "").strip()
+    return list(_part_sizes_text(v)) if v else []
+
+
+@functools.lru_cache(maxsize=8192)
+def _part_sizes_text(v):
+    # Page speed (2026-12-05): the same few hundred size texts are parsed over
+    # a million times on Data Fixes / Ready to Sale, so each is parsed once.
     out = []
-    for part in _SPLIT.split(v) if v else []:
+    for part in _SPLIT.split(v):
         m = _SIZED.search(part)
         if m:
             n = float(m.group(1))
             out.append(n * 1024 if m.group(2).upper().startswith("T") else n)
         elif _NUM_ONLY.match(part):
             out.append(float(part))
-    return out
+    return tuple(out)
 
 
 def size_to_gb(value):
@@ -343,6 +369,7 @@ _GEN_TAIL = re.compile(r"[\s\-_/]*(\d{1,2})\s*(?:st|nd|rd|th)?\s*(?:gen(?:eratio
 _INTEL = re.compile(r"^(?:intel\s*)?(?:core\s*)?i\s*-?\s*([3579])$", re.I)
 
 
+@_memo
 def gen_label(gen) -> str:
     """CPU Gen as one label: " 10th " / "10TH" / "10th Gen" -> "10TH"."""
     s = re.sub(r"\s+", " ", str(gen or "")).strip()
@@ -354,6 +381,7 @@ def gen_label(gen) -> str:
     return s.upper()
 
 
+@_memo
 def cpu_label(cpu, gen=None) -> str:
     """CPU as one label: "I7" / "i7" / "Core i7" -> "i7"; a trailing
     generation that repeats the CPU Gen ("i7 10th" with Gen 10th) is dropped.

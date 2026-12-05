@@ -5,6 +5,7 @@
 
 {# Global filter bar (app.css .filter-bar) — filters apply as you type /
    pick; Search re-runs the table, Reset clears every filter. #}
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form class="filter-bar" id="rtsFilterBar" data-on-submit="@prevent">
   <div class="filter-bar-row">
     <div>
@@ -31,6 +32,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center">

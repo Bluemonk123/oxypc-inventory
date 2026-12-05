@@ -83,6 +83,7 @@
 </div>
 
 {# ── Filter bar — Global filter bar (app.css .filter-bar, 2026-11-08); labels live in title= ── #}
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/crm/assign-social-leads" class="filter-bar" id="filterForm">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
@@ -117,6 +118,7 @@
     </div>
   </div>
 </form>
+{% endcall %}</div>
 
 {# ── Empty state ─────────────────────────────────────────────────────────── #}
 {% if not groups %}
