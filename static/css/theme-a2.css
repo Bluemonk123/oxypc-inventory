@@ -73,8 +73,14 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 #sidebar .nav-link > i.bi:not(.bi-chevron-down):not(.bi-chevron-up):not(.bi-chevron-right):not(.transition-icon) { display: none !important; }
 /* selected item: a small triangle on its right end, pointing at the page */
 #sidebar .nav-link.active { position: relative; overflow: visible; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
-#sidebar .nav-link.active::after { content: ""; position: absolute; top: 0; bottom: 0; right: -17px; width: 18px;
-  background: var(--a2-active, var(--sidebar-active)); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* smooth corners (2026-12-05, Pankaj): the arrow is a mask with a rounded tip
+   and curved joins; it starts 4px inside the item so the item's square
+   right corners are covered and the edge flows into the arrow. */
+#sidebar .nav-link.active::after,
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover::after { content: ""; position: absolute; top: 0; bottom: 0; right: -18px; width: 22px;
+  pointer-events: none; clip-path: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 28' preserveAspectRatio='none'%3E%3Cpath d='M0 0H3Q5 0 6.6 1.3L20.6 12.4Q22 14 20.6 15.6L6.6 26.7Q5 28 3 28H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 28' preserveAspectRatio='none'%3E%3Cpath d='M0 0H3Q5 0 6.6 1.3L20.6 12.4Q22 14 20.6 15.6L6.6 26.7Q5 28 3 28H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%; }
+#sidebar .nav-link.active::after { background: var(--a2-active, var(--sidebar-active)); }
 /* logo block exactly as tall as the top bar */
 #sidebar .sidebar-brand { height: var(--topbar-height, 56px) !important; min-height: 0 !important; padding-top: 0 !important;
   padding-bottom: 0 !important; box-sizing: border-box; }
@@ -164,6 +170,10 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-count, .oxt-mcount) { color: color-mix(in srgb, var(--tc) 78%, #000) !important; font-weight: 800; }
 :root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint .oxt-title { color: color-mix(in srgb, var(--tc) 70%, #000) !important; font-weight: 700; }
 :root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-label, .oxt-secondary, .oxt-mlabel, .oxt-msep) { color: #334155 !important; font-weight: 600; }
+/* tile hover: the same shadow as buttons (2026-12-05, Pankaj) — the two rules
+   above fix the resting shadow with !important, so hover has to be set here */
+:root:not([data-bs-theme=dark]) .oxt-tile:is(.oxt-dark, .oxt-tint):hover,
+:root:not([data-bs-theme=dark]) .oxt-link:hover .oxt-tile { box-shadow: 0 1px 8px 4px rgb(0 0 0 / 40%) !important; }
 :root:not([data-bs-theme=dark]) .dash-kpi { border: 0 !important; box-shadow: 0 4px 12px rgba(15,23,42,.18); }
 :root:not([data-bs-theme=dark]) .dash-kpi .dash-kpi-v { font-weight: 800; }
 :root:not([data-bs-theme=dark]) .dash-kpi .dash-kpi-l { font-weight: 600; opacity: 1; }
@@ -235,8 +245,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
    (the 0.15s fade + drop-shadow repaint made the triangle lag behind when moving between items) */
 :root:not([data-bs-theme=dark]) #sidebar .nav-link { transition: none !important; }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover * { color: #fff !important; }
-:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover::after { content: ""; position: absolute; top: 0; bottom: 0; right: -17px; width: 18px;
-  background: var(--sidebar-hover); clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
+:root:not([data-bs-theme=dark]) #sidebar .nav-link:not(.active):hover::after { background: var(--sidebar-hover); }
 :root:not([data-bs-theme=dark]) #sidebar .nav-link.active::after { background: var(--sidebar-active) !important; }
 /* triangle = right-end colour of the navy gradient */
 :root:not([data-bs-theme=dark]) #sidebar .nav-link.active { background: linear-gradient(120deg, color-mix(in srgb, var(--sidebar-active) 45%, #000), var(--sidebar-active)) !important; color: #fff !important; font-weight: 600; box-shadow: none !important;

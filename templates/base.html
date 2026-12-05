@@ -1775,15 +1775,27 @@ $.extend(true, $.fn.dataTable.defaults, {
     setTimeout(function () { el.remove(); }, 8000);
   }
 
+  // Same title + message shown in the last minute is not shown again
+  // (2026-12-05): one event can arrive as several notifications.
+  var recentText = {};
+  function seenRecently(n) {
+    var k = (n.title || '') + '\n' + (n.message || ''), now = Date.now();
+    var hit = recentText[k] && now - recentText[k] < 60000;
+    recentText[k] = now;
+    return hit;
+  }
+
   function poll() {
-    var url = '/notifications/since' + (lastSeenId != null ? ('?after_id=' + lastSeenId) : '');
+    // First call: start from the NEWEST unread notification (latest=1), so
+    // only ones arriving after the page opened pop up (2026-12-05).
+    var url = '/notifications/since' + (lastSeenId != null ? ('?after_id=' + lastSeenId) : '?latest=1');
     fetch(url, { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var notifs = d.notifications || [];
         var isFirstRun = (lastSeenId == null);
         notifs.forEach(function (n) {
-          if (!isFirstRun) showToast(n);   // don't flood the whole unread backlog on first page load
+          if (!isFirstRun && !seenRecently(n)) showToast(n);   // don't flood the whole unread backlog on first page load
           lastSeenId = (lastSeenId == null) ? n.id : Math.max(lastSeenId, n.id);
         });
         if (lastSeenId == null) lastSeenId = 0;   // no unread at all — still establish a baseline

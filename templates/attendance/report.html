@@ -23,6 +23,12 @@
       </select>
     </div>
     <div>
+      <select name="reports_to" class="form-select form-select-sm" title="Report To">
+        <option value="">All Report To</option>
+        {% for uname, label in report_to_choices %}<option value="{{ uname }}" {% if uname == reports_to %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
       <select name="status_filter" class="form-select form-select-sm" title="Status">
         <option value="">All Statuses</option>
         {% for s in status_choices %}<option value="{{ s }}" {% if s == status_filter %}selected{% endif %}>{{ s | replace('_',' ') | title }}</option>{% endfor %}
@@ -40,7 +46,7 @@
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-file-earmark-bar-graph me-2"></i>Attendance Records</span>
     <div class="d-flex gap-2 align-items-center">
-      {% if can(current_user, 'attendance_report', 'export') %}<a href="?date_from={{ date_from }}&date_to={{ date_to }}&user_id={{ user_id }}&status_filter={{ status_filter }}&export=csv" class="btn btn-outline-success btn-sm"><i class="bi bi-download me-1"></i>CSV</a>{% endif %}
+      {% if can(current_user, 'attendance_report', 'export') %}<a href="?date_from={{ date_from }}&date_to={{ date_to }}&user_id={{ user_id }}&status_filter={{ status_filter }}&reports_to={{ reports_to | urlencode }}&export=csv" class="btn btn-outline-success btn-sm"><i class="bi bi-download me-1"></i>CSV</a>{% endif %}
     </div>
   </div>
   <div class="card-body">

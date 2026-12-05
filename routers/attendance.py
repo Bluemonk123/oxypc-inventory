@@ -474,6 +474,7 @@ async def report(
     date_to: str = Query(default=None),
     user_id: str = Query(default=None),
     status_filter: str = Query(default=None),
+    reports_to: str = Query(default=None),
     export: str = Query(default=None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -512,6 +513,11 @@ async def report(
         filters.append(Attendance.user_id == user_id)
     if status_filter:
         filters.append(Attendance.status == status_filter)
+    if reports_to:
+        # Report To filter (2026-12-05, Pankaj): people whose Report To (User
+        # Management) is the chosen user.
+        filters.append(Attendance.username.in_(
+            select(User.username).where(User.reports_to == reports_to)))
 
     rows_result = await db.execute(
         select(Attendance)
@@ -575,6 +581,13 @@ async def report(
     )
     users = u_res.scalars().all()
 
+    # Report To choices: everyone the listed employees report to.
+    _rt = sorted({u.reports_to for u in users if u.reports_to})
+    _rt_names = dict((await db.execute(
+        select(User.username, User.full_name).where(User.username.in_(_rt))
+    )).all()) if _rt else {}
+    report_to_choices = sorted(((u, _rt_names.get(u) or u) for u in _rt), key=lambda c: (c[1] or "").lower())
+
     # Role per user_id, for the report's "Role" column
     role_map = {}
     user_ids = {r.user_id for r in records if r.user_id}
@@ -595,6 +608,8 @@ async def report(
             "date_to": date_to,
             "user_id": user_id or "",
             "status_filter": status_filter or "",
+            "reports_to": reports_to or "",
+            "report_to_choices": report_to_choices,
             "users": users,
             "role_map": role_map,
             "status_choices": ["present", "absent", "half_day", "wfh"],

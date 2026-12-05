@@ -1291,7 +1291,7 @@ table.gtable tbody td .gtable-clamp2 {
    and the layout never move. */
 .lt-tile, .pm-tile, .dash-tile, .inv-tile, .prod-tile, .hw-tile{transition:transform .15s, box-shadow .15s}
 .lt-tile:hover, .pm-tile:hover, .dash-tile:hover, .inv-tile:hover, .prod-tile:hover, .hw-tile:hover{
-  box-shadow:0 10px 30px 4px rgba(0,0,0,.30), inset 0 -6px 0 #212529 !important; transform:translateY(-3px)}
+  box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%), inset 0 -6px 0 #212529 !important; transform:translateY(-3px)}   /* button hover shadow (2026-12-05) */
 
 /* ── Tiles (oxt-) — the app's four tile types (2026-11-06, Pankaj) ────────
    templates/_tiles.html macros. Set the colour with --tc (done by the macro).
@@ -1342,7 +1342,12 @@ table.gtable tbody td .gtable-clamp2 {
 .oxt-dark .oxt-dl:hover{background:#fff; color:var(--tc)}
 .oxt-dark .oxt-wm{color:rgba(255,255,255,.2)}
 .oxt-link:hover .oxt-tile, .oxt-tile:has(.oxt-dl):hover{transform:translateY(-3px);
-  box-shadow:0 10px 30px 4px rgba(0,0,0,.30), 0 4px 0 #212529}   /* hover (2026-11-09, Pankaj) */
+  box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%), 0 4px 0 #212529}   /* hover (2026-11-09, Pankaj); button shadow 2026-12-05 */
+/* Every tile, dark or tint, clickable or not, and the dashboard KPI tiles: the
+   same hover shadow as buttons (2026-12-05, Pankaj). */
+.oxt-tile, .dash-kpi{transition:transform .15s, box-shadow .15s}
+.oxt-tile:hover{box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%)}
+.dash-kpi:hover{box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%) !important}
 /* multi count */
 .oxt-multi .oxt-title{font-size:.85rem; font-weight:700}
 .oxt-tint.oxt-multi .oxt-title{color:var(--tc)}
@@ -1384,7 +1389,7 @@ table.gtable tbody td .gtable-clamp2 {
 .oxt-p-ex{white-space:nowrap}
 .oxt-p-ex b{font-weight:600; color:#6c757d}
 .oxt-p-sep{color:#adb5bd}
-.oxt-link:hover .oxt-parent{box-shadow:0 10px 30px 4px rgba(0,0,0,.18)}
+.oxt-link:hover .oxt-parent{box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%)}   /* button hover shadow (2026-12-05) */
 /* parent count, dark: solid colour card, white text */
 .oxt-parent.oxt-p-dark{background:var(--tc); color:#fff; box-shadow:none}
 .oxt-p-dark .oxt-p-title, .oxt-p-dark .oxt-p-sub{color:rgba(255,255,255,.75)}

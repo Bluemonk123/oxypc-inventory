@@ -143,20 +143,18 @@ async def _clean_extra_entities(db: AsyncSession, picked: list, primary: str, cu
 async def list_users(
     request: Request,
     role: str = Query(default=""),
-    last_login_date: str = Query(default=""),
+    reports_to: str = Query(default=""),
     show_inactive: str = Query(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
+    # Filters in the page header (2026-12-05, Pankaj): Show Inactive, Role and
+    # Report To; the Last Login date filter is removed.
     query = select(User)
     if role:
         query = query.where(User.role == role)
-    if last_login_date:
-        try:
-            day = datetime.strptime(last_login_date, "%Y-%m-%d").date()
-            query = query.where(func.date(User.last_login) == day)
-        except ValueError:
-            pass
+    if reports_to:
+        query = query.where(User.reports_to == reports_to)
     # Delete (User Management's own soft-delete) sets status=False — without
     # this filter that row just sat there re-labeled "Inactive" instead of
     # disappearing, which read as "the button doesn't work". Same pattern as
@@ -176,11 +174,17 @@ async def list_users(
 
     all_users_result = await db.execute(select(User.username, User.full_name))
     users_by_username = {u.username: u.full_name for u in all_users_result.all()}
+    # Report To choices: everyone at least one user reports to.
+    report_to_choices = sorted(
+        ((u, users_by_username.get(u) or u) for u in (await db.execute(
+            select(User.reports_to).where(User.reports_to.isnot(None), User.reports_to != "").distinct()
+        )).scalars().all()),
+        key=lambda c: (c[1] or "").lower())
 
     return templates.TemplateResponse("admin/users.html", {
         "request": request, "users": users, "current_user": current_user,
         "role_choices": role_choices, "role_label_map": role_label_map,
-        "role_filter": role, "last_login_date_filter": last_login_date,
+        "role_filter": role, "reports_to_filter": reports_to, "report_to_choices": report_to_choices,
         "show_inactive_filter": show_inactive_on,
         "today_login_count": today_login_count,
         "users_by_username": users_by_username,

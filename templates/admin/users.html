@@ -3,8 +3,46 @@
 {% block page_title %}User Management{% endblock %}
 {% block content %}
 {# Today Login sits in the card header after the yellow count badge (moved
-   there by the script below once the table is set up, 2026-12-05); filters +
-   Login Log / Add User live in the card header, right side. #}
+   there by the script below once the table is set up, 2026-12-05). Filters
+   (Show Inactive, Role, Report To) are in the page header (2026-12-05, Pankaj);
+   Login Log / Export / Add User stay in the card header. #}
+{% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
+<form method="get" action="/admin/users" class="filter-bar">
+  <div class="filter-bar-row">
+    <div class="filter-bar-check">
+      <div class="form-check mb-0">
+        {# Deleted users (status=False) are excluded by default — same
+           soft-delete-hides-by-default convention as is_trashed/is_active
+           everywhere else in this app. Check this to find and re-enable one. #}
+        <input class="form-check-input" type="checkbox" name="show_inactive" id="showInactiveChk"
+               {% if show_inactive_filter %}checked{% endif %}>
+        <label class="form-check-label" for="showInactiveChk">Show Inactive</label>
+      </div>
+    </div>
+    <div>
+      <select name="role" class="form-select form-select-sm" title="Role">
+        <option value="">All Roles</option>
+        {% for value, label in role_choices %}
+        <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <select name="reports_to" class="form-select form-select-sm" title="Report To">
+        <option value="">All Report To</option>
+        {% for uname, label in report_to_choices %}
+        <option value="{{ uname }}" {% if reports_to_filter == uname %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-sm btn-primary text-nowrap">Apply</button>
+      <a href="/admin/users" class="btn btn-sm btn-outline-secondary bg-white text-nowrap">Reset</a>
+    </div>
+  </div>
+</form>
+{% endcall %}</div>
+
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
     <strong class="small text-nowrap"><i class="bi bi-people me-1"></i>Users</strong>
@@ -12,26 +50,7 @@
           title="Users who logged in today">
       <i class="bi bi-box-arrow-in-right me-1"></i>Today Login <span class="fw-bold ms-1">{{ today_login_count }}</span>
     </span>
-    <form method="get" class="d-flex flex-wrap align-items-center gap-2">
-      <div class="form-check mb-0 text-nowrap">
-        {# Deleted users (status=False) are excluded by default — same
-           soft-delete-hides-by-default convention as is_trashed/is_active
-           everywhere else in this app. Check this to find and re-enable one. #}
-        <input class="form-check-input" type="checkbox" name="show_inactive" id="showInactiveChk"
-               {% if show_inactive_filter %}checked{% endif %}
-               data-on-change="@submit">
-        <label class="form-check-label small" for="showInactiveChk">Show Inactive</label>
-      </div>
-      <select name="role" class="form-select form-select-sm" style="width:170px" title="Role">
-        <option value="">All Roles</option>
-        {% for value, label in role_choices %}
-        <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-      <input type="date" name="last_login_date" value="{{ last_login_date_filter }}"
-             class="form-control form-control-sm" style="width:150px" title="Last Login date">
-      <button class="btn btn-sm btn-outline-primary">Filter</button>
-      <a href="/admin/users" class="btn btn-sm btn-outline-secondary">Clear</a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
       <a href="/admin/login-log" class="btn btn-sm btn-outline-secondary text-nowrap">
         <i class="bi bi-clock-history me-1"></i>Login Log
       </a>
@@ -51,7 +70,7 @@
         <i class="bi bi-plus-circle me-1"></i>Add User
       </a>
       {% endif %}
-    </form>
+    </div>
     {% if can(current_user, 'admin_users', 'edit') %}
     <form id="bulkDeactForm" method="post" action="/admin/users/bulk-deactivate" class="d-none">
       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">

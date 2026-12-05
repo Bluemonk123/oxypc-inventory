@@ -150,6 +150,7 @@ async def recent_notifications(
 @router.get("/notifications/since")
 async def notifications_since(
     after_id: int = 0,
+    latest: int = 0,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -170,6 +171,15 @@ async def notifications_since(
         )
         .order_by(Notification.id.asc())
     )
+    if latest:
+        # Starting point for the pop-up (2026-12-05): the NEWEST unread one.
+        # The page used the oldest 20 as its start, so anyone with more than
+        # 20 unread saw the old backlog replayed as toasts every 15 seconds,
+        # again on every page load.
+        query = query.order_by(None).order_by(Notification.id.desc())
+        result = await db.execute(query.limit(1))
+        notifs = result.scalars().all()
+        return JSONResponse({"notifications": [{"id": n.id} for n in notifs]})
     if after_id:
         query = query.where(Notification.id > after_id)
     result = await db.execute(query.limit(20))
