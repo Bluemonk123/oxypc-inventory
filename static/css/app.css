@@ -1352,6 +1352,17 @@ table.gtable tbody td .gtable-clamp2 {
 .oxt-multi .oxt-title{font-size:.85rem; font-weight:700}
 .oxt-tint.oxt-multi .oxt-title{color:var(--tc)}
 .oxt-mline{display:flex; align-items:baseline; gap:.35rem; position:relative; z-index:1; white-space:nowrap}
+/* narrow tiles (phones, small columns): a line wraps between count + label
+   pairs instead of cutting the last ones off (2026-12-06, Pankaj) */
+.oxt-mline{flex-wrap:wrap; row-gap:.1rem}
+.oxt-mpart{display:inline-flex; align-items:baseline; gap:.35rem; white-space:nowrap}
+@media (max-width:575.98px){ .oxt-mline .oxt-msep{display:none} .oxt-mline{column-gap:.75rem} }   /* phones: no dangling "|" when a line wraps */
+/* tile text that is too long for its tile wraps instead of running off the
+   edge, at every screen width — KPI sub-lines, tile titles and labels, a label
+   next to its count, text counts like "Not Required" (2026-12-06, Pankaj) */
+.dash-kpi .dash-kpi-d, .oxt-tile .oxt-label, .oxt-tile .oxt-secondary, .oxt-tile .oxt-title { white-space: normal !important; overflow-wrap: anywhere; }
+.oxt-mpart { flex-wrap: wrap; }
+.oxt-mline > .oxt-mcount, .oxt-mline > .oxt-mlabel, .oxt-mpart > .oxt-mlabel { white-space: normal; min-width: 0; }
 /* Tiles with a footer band (WorkID Status, 2026-11-21): roomier title / lines /
    footer spacing, and the watermark icon sits above the footer. */
 .oxt-has-foot .oxt-title{margin-bottom:.65rem}
@@ -1381,7 +1392,7 @@ table.gtable tbody td .gtable-clamp2 {
 .oxt-p-row{display:flex; align-items:center; padding:.25rem 0; border-bottom:1px solid #dee2e6}
 .oxt-p-ic{width:24px; height:24px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:.8rem;
           flex-shrink:0; color:var(--ic); background:color-mix(in srgb, var(--ic) 10%, transparent)}
-.oxt-p-label{margin-left:.5rem; white-space:nowrap}
+.oxt-p-label{margin-left:.5rem; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis}   /* a long label shortens with … so the number stays inside (2026-12-06) */
 .oxt-p-val{margin-left:auto; padding-left:.5rem; white-space:nowrap}
 .oxt-p-excl{margin-top:auto; padding-top:.5rem}
 .oxt-p-sub{font-size:.7rem; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#6c757d; margin-bottom:.25rem}
@@ -1529,6 +1540,7 @@ table.gtable tbody td .gtable-clamp2 {
 #themeToggle .tm-light, #themeToggle .tm-dark { color: var(--bs-secondary); transition: color .15s; }
 /* Same icon-to-label gap as the other menu items (1.15rem icon + .5rem). */
 #themeToggle .tm-ico { display: inline-block; width: 1.15rem; text-align: center; }
+#themeToggle { flex-wrap: nowrap !important; white-space: nowrap; }   /* Light · switch · Dark on one line, phones too (2026-12-06) */
 #themeToggle .form-switch { padding-left: 0; min-height: 0; display: inline-flex; }
 #themeToggle .form-switch .form-check-input { width: 2.2em; float: none; margin: 0 .35rem !important; }
 :root:not([data-bs-theme=dark]) #themeToggle .tm-light { color: var(--bs-primary); font-weight: 600; }
@@ -2008,6 +2020,8 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   #serverStatusBadge { order: 2; font-size: 0 !important; padding: 0 .2rem !important; margin: 0 !important; flex-shrink: 0; }
   #serverStatusBadge i { font-size: 15px; margin: 0 !important; }
   #serverStatusBadge .srv-ico { width: 26px !important; height: 26px !important; margin: 0 !important; }
+  /* OFFLINE always spelled out, any screen size (2026-12-06, Pankaj) */
+  #serverStatusBadge[data-state="down"] { font-size: 12px !important; font-weight: 700; padding: 0 .45rem !important; gap: .25rem; }
   .topbar::after { content: ""; order: 5; flex-basis: 100%; height: 0; margin-top: -8px; }   /* row break */
   /* row 2 */
   #tbSearchOpen { display: none !important; }
@@ -2061,6 +2075,9 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   #serverStatusBadge { height: 36px; align-items: center; }
   #userMenuToggle { height: 36px; align-items: center; }
   .topbar.tb-search-open #tbSearchClose { display: inline-flex; }
+  /* just after the X closes the box, the buttons that were under it ignore
+     the rest of that tap (profile menu opened, 2026-12-06) */
+  .topbar.tbs-closing > .tb-right > *, .topbar.tbs-closing .dash-toggle { pointer-events: none !important; }
   /* X: red-tint end of the same box, rounded on the right only, bold
      and centred (2026-12-05, Pankaj) */
   #tbSearchClose { position: absolute; right: 0; top: 0; height: 100%; width: var(--tbs-h, 36px); touch-action: manipulation;

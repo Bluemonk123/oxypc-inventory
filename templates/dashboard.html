@@ -704,7 +704,8 @@
 .oxt-row.cat-tiles > div { flex: 0 0 calc((100% - .75rem) / 2); max-width: calc((100% - .75rem) / 2); min-width: 0; }
 @media (min-width: 768px) { .oxt-row.cat-tiles > div { flex-basis: calc((100% - 1.5rem) / 3); max-width: calc((100% - 1.5rem) / 3); } }
 @media (min-width: 1200px) { .oxt-row.cat-tiles > div { flex-basis: calc((100% - 3.75rem) / 6); max-width: calc((100% - 3.75rem) / 6); } }
-.cat-tiles .oxt-secondary > div { white-space: nowrap; }
+.cat-tiles .oxt-secondary > div { white-space: normal; }   /* wraps when the tile is too narrow (2026-12-06, was nowrap: 'In Ready for Sale: 3,670' ran off) */
+.cat-tiles .oxt-secondary strong { white-space: nowrap; }
 /* Dashboard spacing (2026-10-31): more room under the filter bar's line
    and between the card sections. */
 .filter-bar { margin-bottom: 1.75rem; }

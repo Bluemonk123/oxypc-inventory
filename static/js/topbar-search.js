@@ -335,6 +335,8 @@
     closeBtn.addEventListener('pointerdown', function (e) {
       if (!bar || !bar.classList.contains('tb-search-open')) return;
       e.preventDefault(); hideFloat(); swallowUntil = Date.now() + 700;
+      bar.classList.add('tbs-closing');
+      setTimeout(function () { bar.classList.remove('tbs-closing'); }, 700);
     });
     closeBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
     closeBtn.addEventListener('click', hideFloat);
