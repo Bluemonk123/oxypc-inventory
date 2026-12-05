@@ -65,7 +65,7 @@ SQL
 On the **laptop** (PowerShell), dump the current DB:
 
 ```powershell
-$env:PGPASSWORD = "oxypc123"
+$env:PGPASSWORD = "<the oxypc database password>"
 & "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -U oxypc -h localhost -d oxypc_db -Fc -f C:\Users\Pankaj.sehgal\oxypc_prod.dump
 ```
 

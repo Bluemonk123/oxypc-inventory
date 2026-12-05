@@ -4,7 +4,9 @@ import asyncpg
 
 
 async def fix():
-    conn = await asyncpg.connect("postgresql://oxypc:oxypc123@localhost:5432/oxypc_db")
+    # Database address from .env / config.ini (no password in code, 2026-12-06)
+    from config import DATABASE_URL
+    conn = await asyncpg.connect(DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://", 1))
 
     # Check current enum values
     rows = await conn.fetch(

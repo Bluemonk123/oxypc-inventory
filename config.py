@@ -24,17 +24,19 @@ def _get(section, key, default):
     except KeyError:
         return default
 
-# ── Secrets (Data Security Checklist A10 / C5, 2026-11-29) ───────────────────
-# Real values come from env (.env) or config.ini. The built-in fallbacks below
-# only keep a fresh dev machine starting; when one is in use it is listed in
-# SECURITY_WARNINGS (logged at startup, shown on /admin/system/health) so a
-# server running on a default is visible. Nothing is refused, so no install
-# breaks the day this ships.
+# ── Secrets (Data Security Checklist A10 / C5) ──────────────────────────────
+# Real values come from env (.env) or config.ini only. No secret is written in
+# this file any more (2026-12-06): the built-in dev database password and OxyQC
+# key were removed once production's health page showed no security warnings.
+# A missing setting is listed in SECURITY_WARNINGS (logged at startup, shown
+# on /admin/system/health); a missing database URL stops the app with a clear
+# message, since nothing can work without it.
 SECURITY_WARNINGS: list[str] = []
-_DEV_DB_URL = "postgresql+asyncpg://oxypc:" + "oxypc123" + "@localhost:5432/oxypc_db"   # dev-only default
-DATABASE_URL = os.environ.get("OXYPC_DATABASE_URL") or _get("database", "url", _DEV_DB_URL)
-if DATABASE_URL == _DEV_DB_URL:
-    SECURITY_WARNINGS.append("Database URL is the built-in dev default — set OXYPC_DATABASE_URL.")
+DATABASE_URL = os.environ.get("OXYPC_DATABASE_URL") or _get("database", "url", "")
+if not DATABASE_URL:
+    raise RuntimeError(
+        "No database address: set OXYPC_DATABASE_URL in .env (or [database] url in config.ini), e.g. "
+        "OXYPC_DATABASE_URL=postgresql+asyncpg://<user>:<password>@localhost:5432/oxypc_db")
 SECRET_KEY = os.environ.get("OXYPC_SECRET_KEY") or _get("security", "secret_key", "")
 if not SECRET_KEY:
     SECRET_KEY = secrets.token_hex(32)
@@ -54,23 +56,26 @@ APP_NAME = "OxyPC Inventory Lifecycle"
 COOKIE_SECURE = (os.environ.get("OXYPC_COOKIE_SECURE")
                  or _get("security", "cookie_secure", "0")).strip().lower() in ("1", "true", "yes")
 
-# OxyQC machine-to-machine API key (used by standalone OxyQC app)
-_DEFAULT_OXYQC_KEY = "oxyqc-default-key-change-me"
-OXYQC_API_KEY = os.environ.get("OXYPC_API_KEY") or _get("oxyqc", "api_key", _DEFAULT_OXYQC_KEY)
-if OXYQC_API_KEY == _DEFAULT_OXYQC_KEY:
-    SECURITY_WARNINGS.append("OxyQC API key is the built-in default — set OXYPC_API_KEY (and the same key in the OxyQC app).")
+# OxyQC machine-to-machine API key (used by standalone OxyQC app). Not set =
+# a random key nobody knows, so OxyQC uploads are refused until it is set
+# (2026-12-06: the built-in default key was removed).
+OXYQC_API_KEY = os.environ.get("OXYPC_API_KEY") or _get("oxyqc", "api_key", "")
+if not OXYQC_API_KEY or OXYQC_API_KEY == "oxyqc-default-key-change-me":
+    OXYQC_API_KEY = secrets.token_urlsafe(32)
+    SECURITY_WARNINGS.append("No OXYPC_API_KEY — OxyQC uploads are refused until it is set (same key in the OxyQC app).")
 
-# WhatsApp service → app shared secret (header X-WA-Secret). Falls back to the
-# old built-in value so the running wa-service keeps working until both sides
-# get OXYPC_WA_SECRET.
+# WhatsApp service → app shared secret (header X-WA-Secret). Not set = a random
+# value nobody knows, so the wa-service is refused (2026-12-06: the old
+# built-in value was removed).
 # WhatsApp features are OFF (2026-11-29, Pankaj: not used any more). The
 # WhatsApp router and its nav entries were already disabled; this switch also
 # stops Care offer sends. OXYPC_WHATSAPP_ENABLED=1 turns the sends back on.
 WHATSAPP_ENABLED = (os.environ.get("OXYPC_WHATSAPP_ENABLED") or "0").strip().lower() in ("1", "true", "yes")
-_DEFAULT_WA_SECRET = "oxypc-wa-internal"
-WA_SECRET = os.environ.get("OXYPC_WA_SECRET") or _get("whatsapp", "secret", _DEFAULT_WA_SECRET)
-if WHATSAPP_ENABLED and WA_SECRET == _DEFAULT_WA_SECRET:
-    SECURITY_WARNINGS.append("WhatsApp service secret is the old built-in value — set OXYPC_WA_SECRET for the app and the wa-service.")
+WA_SECRET = os.environ.get("OXYPC_WA_SECRET") or _get("whatsapp", "secret", "")
+if not WA_SECRET or WA_SECRET == "oxypc-wa-internal":
+    WA_SECRET = secrets.token_urlsafe(32)
+    if WHATSAPP_ENABLED:
+        SECURITY_WARNINGS.append("No OXYPC_WA_SECRET — set it for the app and the wa-service.")
 
 # Ecosystem CORS — comma-separated origins allowed to call /api/v1/*
 # Example env: OXYPC_ALLOWED_ORIGINS=https://portal.oxypc.in,https://esg.oxypc.in

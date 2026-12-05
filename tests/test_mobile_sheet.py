@@ -20,7 +20,7 @@ def test_filter_fields_hands_date_boxes_to_the_sheet():
 
 def test_sheet_is_phone_only_and_has_apply_reset_close():
     js = (ROOT / "static" / "js" / "mobile-sheet.js").read_text(encoding="utf-8")
-    assert "max-width: 767.98px" in js
+    assert "max-width: 991.98px" in js
     for cls in ("oxs-apply", "oxs-reset", "oxs-close", "oxs-search"):
         assert cls in js
     css = (ROOT / "static" / "css" / "app.css").read_text(encoding="utf-8")

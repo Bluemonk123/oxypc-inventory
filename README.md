@@ -28,7 +28,7 @@ Download from https://www.postgresql.org/download/windows/ and install.
 Then create the database:
 ```
 psql -U postgres
-CREATE USER oxypc WITH PASSWORD 'oxypc123';
+CREATE USER oxypc WITH PASSWORD '<choose-a-password>';
 CREATE DATABASE oxypc_db OWNER oxypc;
 \q
 ```

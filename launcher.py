@@ -141,7 +141,7 @@ def main():
     cfg = configparser.ConfigParser()
     cfg.read(str(APP_DIR / "config.ini"))
     db_url = cfg.get("database", "url",
-                     fallback="postgresql+asyncpg://oxypc:oxypc123@localhost:5432/oxypc_db")
+                     fallback=os.environ.get("OXYPC_DATABASE_URL") or "postgresql+asyncpg://localhost:5432/oxypc_db")   # port only; no password in code
     # Extract port from URL
     try:
         pg_port = int(db_url.split(":")[3].split("/")[0])

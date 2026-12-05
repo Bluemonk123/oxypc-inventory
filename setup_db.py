@@ -97,7 +97,7 @@ async def main():
         print(f"\nERROR: Cannot connect to database.")
         print(f"  {e}")
         print("\nMake sure PostgreSQL is running and the database exists:")
-        print("  psql -U postgres -c \"CREATE USER oxypc WITH PASSWORD 'oxypc123';\"")
+        print("  psql -U postgres -c \"CREATE USER oxypc WITH PASSWORD '<choose-a-password>';\"")
         print("  psql -U postgres -c \"CREATE DATABASE oxypc_db OWNER oxypc;\"")
         sys.exit(1)
 

@@ -137,7 +137,7 @@ function createClient(id) {
       };
       fetch('http://localhost:8000/whatsapp/incoming-group-msg', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-WA-Secret': process.env.OXYPC_WA_SECRET || 'oxypc-wa-internal' },  // set OXYPC_WA_SECRET on both sides
+        headers: { 'Content-Type': 'application/json', 'X-WA-Secret': process.env.OXYPC_WA_SECRET || '' },  // OXYPC_WA_SECRET must be set on both sides (no built-in value, 2026-12-06)
         body: JSON.stringify(payload),
       }).catch(() => {});  // silently ignore if FastAPI is down
     } catch (_) {}

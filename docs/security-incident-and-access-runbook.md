@@ -1,7 +1,8 @@
 # OxyPC — Security Incident Plan & Access Review
 
-Draft 29 Nov 2026 (Data Security Checklist E10 — incident plan & people access). Owner: Pankaj (Director).
-Fill in every ▢ (names, phones, emails, server access) and review every 6 months.
+Draft 29 Nov 2026, contacts filled 6 Dec 2026 (Data Security Checklist E10 — incident plan & people access).
+Owner: Pankaj (Director). Single point of contact for now: Vipin Gupta. Review every 6 months
+and whenever a person or a server changes.
 
 ---
 
@@ -16,10 +17,10 @@ server breach, data sent to the wrong person.
 
 | Role | Name | Phone | Email |
 |---|---|---|---|
-| Decides (incident lead) | ▢ Pankaj | ▢ | ▢ |
-| Technical lead (servers, app) | ▢ Vipin | ▢ | ▢ |
-| Backup technical contact | ▢ | ▢ | ▢ |
-| Informs customers / partners | ▢ | ▢ | ▢ |
+| Decides (incident lead) | Vipin Gupta | +91 91237 98572 | vipin.gupta@oxypc.com |
+| Technical lead (servers, app) | Vipin Gupta | +91 91237 98572 | vipin.gupta@oxypc.com |
+| Backup technical contact | Vipin Gupta (single point of contact for now) | +91 91237 98572 | vipin.gupta@oxypc.com |
+| Informs customers / partners | Vipin Gupta | +91 91237 98572 | vipin.gupta@oxypc.com |
 
 ### Signs to watch
 
@@ -80,13 +81,13 @@ server breach, data sent to the wrong person.
 
 | Server | Purpose | People with admin / SSH access | Access type (SSH key / Windows admin / DB) |
 |---|---|---|---|
-| 10.199.206.109 | Production | ▢ | ▢ |
-| 172.16.20.28 (DRServer2) | Staging | ▢ | ▢ |
-| Testing PC | Testing | ▢ | ▢ |
+| 172.16.20.28 (DRServer2) — app.oxypc.com | Production (Docker: oxypc-app, oxypc-db) | Vipin Gupta | SSH with sudo; database through `docker exec oxypc-db` |
+| 10.199.206.109 — app.oxypc.org | Staging (office network only) | Vipin Gupta | SSH with sudo; database |
+| Testing PC | Testing | Vipin Gupta | Windows admin |
 
 ### Quarterly access review (15 min)
 
-Every Jan / Apr / Jul / Oct — by ▢:
+Every Jan / Apr / Jul / Oct — by Vipin Gupta:
 
 1. User Management → list active users. Anyone who has left? → status off.
 2. Anyone with **admin** who doesn't need it? → change role.
@@ -98,4 +99,10 @@ Every Jan / Apr / Jul / Oct — by ▢:
 
 | Date | Reviewed by | Changes made |
 |---|---|---|
-| ▢ | ▢ | ▢ |
+| Jan 2027 (first review due) | Vipin Gupta | — |
+
+---
+
+## Sign-off
+
+Approved by management (Director): ______________________  Date: ____________

@@ -290,16 +290,52 @@
   var bar = wrap.closest('.topbar');
   var openBtn = document.getElementById('tbSearchOpen'), closeBtn = document.getElementById('tbSearchClose');
   var phone = window.matchMedia('(max-width: 991.98px), (pointer: coarse) and (max-height: 500px)');
-  function showFloat() { if (bar) { bar.classList.add('tb-search-open'); input.focus(); } }
+  // Open in the same place (2026-12-05): the open box covers the row exactly
+  // (its top and its tallest item) instead of a fixed bottom offset.
+  function openAtRow() {
+    if (!bar || bar.classList.contains('tb-search-open')) return;
+    // The row = every top-bar item level with the box, measured after the box
+    // is lifted out of it (the other items settle a little lower then); the
+    // open box spans the tallest of them, so no button edge shows around it.
+    var r = wrap.getBoundingClientRect(), mid = r.top + r.height / 2;
+    bar.classList.add('tb-search-open');
+    var t = Infinity, b = -Infinity;
+    bar.querySelectorAll(':scope > *, :scope > .tb-right > *').forEach(function (el) {
+      if (el === wrap || el.contains(wrap)) return;
+      var q = el.getBoundingClientRect();
+      if (q.height && q.top <= mid + 8 && q.bottom >= mid - 8) { t = Math.min(t, q.top); b = Math.max(b, q.bottom); }
+    });
+    if (t === Infinity) { t = r.top; b = r.bottom; }
+    bar.style.setProperty('--tbs-top', '0px');
+    var wr = wrap.getBoundingClientRect(), base = wr.top;      // where top:0 lands
+    // the right-hand group is drawn smaller on phones (CSS zoom): screen px -> CSS px
+    var z = (wr.height / parseFloat(getComputedStyle(wrap).height)) || 1;
+    bar.style.setProperty('--tbs-top', ((t - base) / z) + 'px');
+    bar.style.setProperty('--tbs-h', ((b - t) / z) + 'px');
+    bar.style.setProperty('--tbs-bg', getComputedStyle(bar).backgroundColor);   // gap beside the X hides the row
+  }
+  function showFloat() { if (bar) { openAtRow(); input.focus(); } }
   function hideFloat() { if (bar) { bar.classList.remove('tb-search-open'); close(); input.blur(); } }
   if (openBtn) openBtn.addEventListener('click', showFloat);
-  input.addEventListener('focus', function () { if (phone.matches && bar) bar.classList.add('tb-search-open'); });
+  input.addEventListener('focus', function () { if (phone.matches) openAtRow(); });
   input.addEventListener('blur', function () {
     setTimeout(function () {
       if (bar && phone.matches && !input.value.trim() && document.activeElement !== input) bar.classList.remove('tb-search-open');
     }, 150);
   });
   if (closeBtn) {
+    // Close on the first touch (2026-12-05): on phones the keyboard starts to
+    // close when the X is touched, the bar moves, and the later click missed.
+    // The click that follows the touch is swallowed, so it can't land on the
+    // button that was under the open box (bell, Raise Ticket...).
+    var swallowUntil = 0;
+    document.addEventListener('click', function (e) {
+      if (Date.now() < swallowUntil) { swallowUntil = 0; e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    closeBtn.addEventListener('pointerdown', function (e) {
+      if (!bar || !bar.classList.contains('tb-search-open')) return;
+      e.preventDefault(); hideFloat(); swallowUntil = Date.now() + 700;
+    });
     closeBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
     closeBtn.addEventListener('click', hideFloat);
   }

@@ -226,7 +226,7 @@ body {
 
 /* Clickable KPI cards */
 .card-hover { transition: transform 0.15s, box-shadow 0.15s; cursor: pointer; }
-.card-hover:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.1) !important; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 1px 8px 4px rgb(0 0 0 / 40%) !important; }   /* button hover shadow (2026-12-05) */
 
 /* Card header spacing + card-body tables (applies across all cards app-wide) */
 .card-header { padding: 0.5em 1em; }
@@ -1643,8 +1643,8 @@ span.hf { display: inline-block; vertical-align: middle; }
 /* Default card shadow (2026-11-27, Pankaj). */
 .mcd-card { box-shadow:0 -12px 16px -8px rgba(14,30,60,.4); margin-top:4px; }
 /* Hover (2026-11-18): dark highlight shadow. */
-.mcd-card:hover { box-shadow:0 4px 16px 12px rgba(14,30,60,.4); border-color:#b8c4d4; }
-[data-bs-theme=dark] .mcd-card:hover { box-shadow:0 8px 24px rgba(255,255,255,.7); border-color:#4a5563; }
+.mcd-card:hover { box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%); border-color:#b8c4d4; }
+[data-bs-theme=dark] .mcd-card:hover { box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%); border-color:#4a5563; }
 #mcdModalBody .mcd-card:hover { box-shadow:none; }
 /* Card header (2026-11-18, Pankaj): option 8 on all three pages — white header
    with a faint tint and a 4px blue line along its bottom edge. */
@@ -1947,9 +1947,9 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
 .mcd-hd::before { content: none; display: none; }   /* left blue bar removed (2026-12-04) */
 .mcd-card, :root:not([data-bs-theme=dark]) .mcd-card { margin-top: 0; border-color: #d5dde8;
   box-shadow: none; }   /* no card shadow (2026-12-04, Pankaj) — also stops the older top band */
-.mcd-card:hover { border-color: #c2cddb; box-shadow: 0 4px 10px rgba(15,23,42,.16), 0 14px 30px rgba(15,23,42,.14); }
+.mcd-card:hover { border-color: #c2cddb; box-shadow: 0 1px 8px 4px rgb(0 0 0 / 40%); }   /* button hover shadow (2026-12-05) */
 [data-bs-theme=dark] .mcd-card { border-color: var(--oxy-border); box-shadow: none; }
-[data-bs-theme=dark] .mcd-card:hover { box-shadow: 0 4px 10px rgba(0,0,0,.55), 0 14px 30px rgba(0,0,0,.45); }
+[data-bs-theme=dark] .mcd-card:hover { box-shadow: 0 1px 8px 4px rgb(0 0 0 / 40%); }
 /* header: soft inner shade at the top (2026-12-04, Pankaj) */
 .mcd-hs8 .mcd-hd, :root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-hd { box-shadow: inset 0 16px 10px -10px #8b8b8b !important;
   border-bottom: 1px solid var(--oxy-border) !important; }
@@ -2031,9 +2031,20 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
      over the whole row, the X shrinks it back */
   #tbSearchWrap { display: block !important; order: 10; flex: 1 1 0 !important; min-width: 64px !important;
     width: auto !important; max-width: none !important; position: relative; }
-  .topbar.tb-search-open #tbSearchWrap { position: absolute !important; left: 10px; right: 10px; bottom: 6px; z-index: 6; }
+  /* open: same place and height as the closed box (the row's height), as a
+     rounded rectangle so it covers the row's buttons (2026-12-05, Pankaj) */
+  .topbar.tb-search-open #tbSearchWrap { position: absolute !important; left: 7px; right: 7px; top: var(--tbs-top, auto);
+    bottom: auto; height: var(--tbs-h, auto); z-index: 6; background: var(--tbs-bg, #fff); }
+  /* the X sits outside the box, on its right (2026-12-05, Pankaj) */
+  /* one shadow around box + X together (2026-12-05, Pankaj): the box's own
+     shadow / focus ring moves to the wrapper that holds both */
+  /* the button hover shadow, both themes (2026-12-05, Pankaj) */
+  .topbar.tb-search-open #tbSearchWrap { border-radius: 10px; box-shadow: 0 1px 8px 4px rgb(0 0 0 / 40%); }
+  :root .topbar.tb-search-open #tbSearchWrap #tbSearch, :root .topbar.tb-search-open #tbSearchWrap #tbSearch:focus { box-shadow: none !important; }
+  /* box + X joined into one (2026-12-05, Pankaj): box rounded on the left only */
+  .topbar.tb-search-open #tbSearchWrap #tbSearch { height: 100% !important; border-radius: 10px 0 0 10px !important;
+    width: calc(100% - var(--tbs-h, 36px)) !important; border-right-width: 0 !important; }
   #tbSearchWrap #tbSearch { width: 100%; min-width: 0; height: 36px !important; padding-right: .5rem !important; text-overflow: ellipsis; }
-  .topbar.tb-search-open #tbSearchWrap #tbSearch { padding-right: 2.4rem !important; }
   /* every top-bar icon on its centre line (Bootstrap Icons drop glyphs by .125em) */
   .topbar .bi::before { vertical-align: 0 !important; }
   .topbar #sidebarToggle, .topbar > .tb-right > .position-relative > .btn { display: inline-flex; align-items: center;
@@ -2050,11 +2061,27 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   #serverStatusBadge { height: 36px; align-items: center; }
   #userMenuToggle { height: 36px; align-items: center; }
   .topbar.tb-search-open #tbSearchClose { display: inline-flex; }
-  #tbSearchClose { position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-    width: 28px; height: 28px; align-items: center; justify-content: center; border: 0; border-radius: 50%;
-    background: transparent; color: #475569; z-index: 2; }
-  #tbSearchClose:hover { background: #e2e8f0; }
+  /* X: red-tint end of the same box, rounded on the right only, bold
+     and centred (2026-12-05, Pankaj) */
+  #tbSearchClose { position: absolute; right: 0; top: 0; height: 100%; width: var(--tbs-h, 36px); touch-action: manipulation;
+    align-items: center; justify-content: center; padding: 0; border: 0;
+    border-left: 1px solid color-mix(in srgb, var(--bs-danger) 45%, transparent);   /* no outline; the left edge = the one separator line */
+    border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--bs-danger) 10%, transparent);
+    color: var(--bs-danger); z-index: 2; }
+  #tbSearchClose > i { display: block; line-height: 1; font-size: 1rem; -webkit-text-stroke: 1.2px currentColor; }
+  #tbSearchClose > i::before { display: block; vertical-align: 0 !important; }
+  #tbSearchClose:hover, #tbSearchClose:active { background: color-mix(in srgb, var(--bs-danger) 18%, transparent); }
   #tbSearchWrap #tbSearch::-webkit-search-cancel-button { display: none; }
+}
+/* Top bar on tablets, 768–991px (2026-12-06, Pankaj): row 1 = menu, page title,
+   connection icon, then Raise Ticket, Change Stage, bell and profile; row 2 =
+   the search box across the whole width. Phones (under 768px) keep the
+   layout above; 992px and wider use the normal one-row top bar. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .topbar > .tb-right > .btn { order: 3; }
+  .topbar > .tb-right > .position-relative { order: 4; margin-left: 0; }
+  .topbar > .tb-right > .dropdown { order: 4; }
+  #tbSearchWrap { flex: 1 1 100% !important; }
 }
 /* Longer placeholder (2026-12-04): a wider box on large screens */
 @media (min-width: 1500px) { #tbSearchWrap { width: 330px !important; max-width: 330px !important; } }
@@ -2123,6 +2150,8 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
   border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .18); display: flex; flex-direction: column;
   max-height: calc(var(--full-vh, 100vh) * .8); transform: translateY(100%); transition: transform .22s ease-out;
   padding-bottom: env(safe-area-inset-bottom, 0); font-size: 16px; }
+/* tablets: the sheet stays phone-width, centred (2026-12-06) */
+@media (min-width: 768px) { .oxs { left: 50%; right: auto; width: 640px; margin-left: -320px; } }
 .oxs.show { transform: translateY(0); }
 .oxs-grab { width: 42px; height: 5px; border-radius: 3px; background: #cfd5de; margin: 8px auto 2px; flex: none; }
 .oxs-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 16px 10px 18px; flex: none; }
@@ -2180,9 +2209,10 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
 [data-bs-theme=dark] .oxs-search input { color: #e6e9ef; }
 [data-bs-theme=dark] .oxs-q, [data-bs-theme=dark] .oxs-mo { background: #2a303d; border-color: #3a4152; color: #cfd5de; }
 
-/* Phone filter bar → "Filters" + All Filters panel (mobile-sheet.js, 2026-12-05) */
+/* Phone filter bar → "Filters" + All Filters panel (mobile-sheet.js, 2026-12-05);
+   phones and tablets up to 991px (2026-12-06, Pankaj) */
 .filter-bar .oxf-bar { display: none; }
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
   .filter-bar.oxf .filter-bar-row { display: none !important; }
   .filter-bar.oxf .oxf-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
 }

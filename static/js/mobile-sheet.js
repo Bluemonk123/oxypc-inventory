@@ -14,7 +14,7 @@
  */
 (function () {
   'use strict';
-  var mq = window.matchMedia('(max-width: 767.98px)');
+  var mq = window.matchMedia('(max-width: 991.98px)');   // phones + tablets (2026-12-06, Pankaj: up to 991, same as the phone top bar)
   function active() { return mq.matches && !document.documentElement.hasAttribute('data-no-sheet'); }
   window.oxsActive = active;
 
