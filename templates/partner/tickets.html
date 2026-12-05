@@ -44,7 +44,7 @@
       <div class="d-flex justify-content-between align-items-center mb-1">
         <span class="fw-semibold">{{ t.ticket_id }}
           <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ms-2"
-                  onclick="openTicketThread('/partner/tickets/{{ t.ticket_id }}/thread', '{{ t.ticket_id }}')">
+                  data-on-click="openTicketThread" data-args-click='[{{ ("/partner/tickets/" ~ (t.ticket_id)|string ~ "/thread")|tojson }}, {{ ((t.ticket_id)|string)|tojson }}]'>
             <i class="bi bi-chat-left-text me-1"></i>View conversation</button></span>
         {% if t.simple_status == 'Closed' %}
           <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Closed</span>
@@ -74,7 +74,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   function csrf() { var m = document.cookie.match(/(?:^|;\s*)partner_csrf_token=([^;]+)/); return m ? decodeURIComponent(m[1]) : '{{ partner_csrf }}'; }
   document.getElementById('tkSubmit').addEventListener('click', async function () {

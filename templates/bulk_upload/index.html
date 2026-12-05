@@ -164,7 +164,7 @@
             </select>
           </div>
           <div class="col-md-3 d-flex align-items-end gap-2">
-            {% if can(current_user, 'admin_master', 'export') %}<button class="btn btn-sm btn-outline-secondary" onclick="downloadMasterTemplate()">
+            {% if can(current_user, 'admin_master', 'export') %}<button class="btn btn-sm btn-outline-secondary" data-on-click="downloadMasterTemplate">
               <i class="bi bi-download me-1"></i>Download Template
             </button>{% endif %}
             <a href="/admin/master" class="btn btn-sm btn-outline-primary">
@@ -178,7 +178,7 @@
               <div class="input-group input-group-sm">
                 <input type="file" name="file" class="form-control" accept=".csv" required id="masterBulkFile">
                 {% if can(current_user, 'admin_master', 'upload') %}
-                <button type="button" class="btn btn-primary" onclick="submitMasterBulk()">
+                <button type="button" class="btn btn-primary" data-on-click="submitMasterBulk">
                   <i class="bi bi-upload me-1"></i>Import
                 </button>
                 {% endif %}
@@ -211,7 +211,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 const section = document.getElementById('section-{{ preselect_type or "devices" }}');
 if (section) setTimeout(() => section.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
 

@@ -37,8 +37,8 @@
         {# Bulk actions = the row's buttons, shown once a row is ticked (2026-12-04, Pankaj) #}
         <div class="d-flex align-items-center flex-wrap gap-2 cos-hdr-actions">
           {% if can_act %}
-          <button type="button" id="cosCompBulkFqcBtn" class="btn btn-sm btn-success text-nowrap" disabled onclick="bulkCompMoveToFinalQC()"><i class="bi bi-check2 me-1"></i>Move to Final QC</button>
-          <button type="button" id="cosCompBulkFailBtn" class="btn btn-sm btn-outline-danger text-nowrap" disabled onclick="openFailModal(Array.from(cosCompSelected))"><i class="bi bi-x-circle me-1"></i>Fail</button>
+          <button type="button" id="cosCompBulkFqcBtn" class="btn btn-sm btn-success text-nowrap" disabled data-on-click="bulkCompMoveToFinalQC"><i class="bi bi-check2 me-1"></i>Move to Final QC</button>
+          <button type="button" id="cosCompBulkFailBtn" class="btn btn-sm btn-outline-danger text-nowrap" disabled data-on-click="cosCompOpenFail"><i class="bi bi-x-circle me-1"></i>Fail</button>
           {% endif %}
         </div>
       </div>
@@ -77,13 +77,13 @@
               <td>
                 {% if can(current_user, 'cosmetic_completed', 'edit') %}
                 <button type="button" class="btn btn-sm btn-success py-0 px-2"
-                        onclick="directMoveToFinalQC('{{ device.barcode }}', this)">
+                        data-on-click="directMoveToFinalQC" data-args-click='[{{ ((device.barcode)|string)|tojson }}, {"$": "this"}]'>
                   <i class="bi bi-check2 me-1"></i>Move to Final QC
                 </button>
                 {% endif %}
                 {% if can(current_user, 'cosmetic_completed', 'edit') %}
                 <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-1"
-                        onclick="openFailModal('{{ device.barcode }}')">
+                        data-on-click="openFailModal" data-args-click='[{{ ((device.barcode)|string)|tojson }}]'>
                   <i class="bi bi-x-circle me-1"></i>Fail
                 </button>
                 {% endif %}
@@ -125,17 +125,20 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="cosmeticFailAssignBtn" class="btn btn-danger btn-sm" onclick="submitCosmeticFail()">Assign</button>
+        <button type="button" id="cosmeticFailAssignBtn" class="btn btn-danger btn-sm" data-on-click="submitCosmeticFail">Assign</button>
       </div>
     </div>
   </div>
 </div>
 {% endblock %}
 {% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+function cosCompOpenFail() { openFailModal(Array.from(cosCompSelected)); }
+</script>
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 let _cosmeticFailBarcode = null;
 const CSRF = (document.cookie.split(';').find(c => c.trim().startsWith('csrf_token=')) || '').split('=').slice(1).join('=').trim();
 

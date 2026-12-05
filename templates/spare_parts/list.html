@@ -180,18 +180,18 @@
       <strong class="small text-nowrap"><i class="bi bi-box-seam me-1"></i>Part Master</strong>
       <div class="d-flex gap-2 flex-wrap align-items-center">
         {{ filter_bar('partsTable', ['New', 'Harvest']) }}
-        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" onclick="spExport('partsTable',false)">
+        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" data-on-click="spExport" data-args-click='["partsTable", false]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export All
         </button>{% endif %}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_partsTable" class="btn btn-outline-info btn-sm d-none text-nowrap" onclick="spExport('partsTable',true)" disabled>
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_partsTable" class="btn btn-outline-info btn-sm d-none text-nowrap" data-on-click="spExport" data-args-click='["partsTable", true]' disabled>
           <i class="bi bi-download me-1"></i>Export Selected
         </button>
-        <button {% if not can(current_user, 'spare_parts', 'delete') %}hidden {% endif %}id="delSel_partsTable" class="btn btn-outline-danger btn-sm d-none text-nowrap" onclick="spBulkDelete()" disabled>
+        <button {% if not can(current_user, 'spare_parts', 'delete') %}hidden {% endif %}id="delSel_partsTable" class="btn btn-outline-danger btn-sm d-none text-nowrap" data-on-click="spBulkDelete" disabled>
           <i class="bi bi-trash3 me-1"></i>Delete Selected
         </button>
         {# Bulk Edit (2026-11-03): Make / Category / Unit Price on the ticked rows #}
         {% if can(current_user, 'spare_parts', 'edit') %}
-        <button type="button" id="bulkEdit_partsTable" class="btn btn-outline-primary btn-sm d-none text-nowrap" onclick="spBulkEditOpen()" disabled>
+        <button type="button" id="bulkEdit_partsTable" class="btn btn-outline-primary btn-sm d-none text-nowrap" data-on-click="spBulkEditOpen" disabled>
           <i class="bi bi-pencil-square me-1"></i>Bulk Edit (<span id="bulkEditCount">0</span>)
         </button>
         {% endif %}
@@ -308,7 +308,7 @@
                 {% endif %}
                 {% if can(current_user, 'spare_parts', 'delete') %}
                 <button type="button" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2"
-                        onclick="if(confirm('Delete part {{ part.part_code }}?')) { document.getElementById('delPart_{{ loop.index }}').submit(); }"
+                        data-on-click="@confirm-submit" data-args-click='["delPart_{{ loop.index }}"]' data-confirm="Delete part {{ part.part_code }}?"
                         title="Delete">
                   <i class="bi bi-trash3"></i>
                 </button>
@@ -331,10 +331,10 @@
     <div class="card-header bg-transparent py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
       <strong class="small text-nowrap"><i class="bi bi-tools me-1"></i>Consumption</strong>
       <div class="d-flex gap-2 flex-wrap align-items-center">
-        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" onclick="spExport('consumptionTable',false)">
+        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" data-on-click="spExport" data-args-click='["consumptionTable", false]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export All
         </button>{% endif %}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_consumptionTable" class="btn btn-outline-info btn-sm d-none text-nowrap" onclick="spExport('consumptionTable',true)" disabled>
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_consumptionTable" class="btn btn-outline-info btn-sm d-none text-nowrap" data-on-click="spExport" data-args-click='["consumptionTable", true]' disabled>
           <i class="bi bi-download me-1"></i>Export Selected
         </button>
         {% if can(current_user, 'spare_parts', 'add') %}
@@ -391,18 +391,18 @@
       <strong class="small text-nowrap" title="Handover is enabled whenever Part Master stock is available"><i class="bi bi-bag-plus me-1"></i>Part Requests</strong>
       <div class="d-flex gap-2 flex-wrap align-items-center">
         {{ filter_bar('partReqTable', ['New', 'Replace', 'Downgrade']) }}
-        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" onclick="spExport('partReqTable',false)">
+        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" data-on-click="spExport" data-args-click='["partReqTable", false]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export All
         </button>{% endif %}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_partReqTable" class="btn btn-outline-info btn-sm d-none text-nowrap" onclick="spExport('partReqTable',true)" disabled>
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_partReqTable" class="btn btn-outline-info btn-sm d-none text-nowrap" data-on-click="spExport" data-args-click='["partReqTable", true]' disabled>
           <i class="bi bi-download me-1"></i>Export Selected
         </button>
         <button {% if not can(current_user, 'spare_parts', 'edit') %}hidden {% endif %}id="bulkHandover_partReqTable" class="btn btn-outline-success btn-sm text-nowrap"
-                onclick="spBulkRequestAction('partReqTable','handover')" disabled>
+                data-on-click="spBulkRequestAction" data-args-click='["partReqTable", "handover"]' disabled>
           <i class="bi bi-box-arrow-right me-1"></i>Handover Selected
         </button>
         <button {% if not can(current_user, 'spare_parts', 'delete') %}hidden {% endif %}id="bulkDelete_partReqTable" class="btn btn-outline-danger btn-sm text-nowrap"
-                onclick="spBulkRequestAction('partReqTable','delete')" disabled>
+                data-on-click="spBulkRequestAction" data-args-click='["partReqTable", "delete"]' disabled>
           <i class="bi bi-trash3 me-1"></i>Delete Selected
         </button>
       </div>
@@ -430,18 +430,18 @@
       <strong class="small text-nowrap" title="Handover is enabled whenever Part Master stock is available"><i class="bi bi-clipboard2-check me-1"></i>Pre-Sale IQC Requests</strong>
       <div class="d-flex gap-2 flex-wrap align-items-center">
         {{ filter_bar('psiqcReqTable', ['New', 'Replace', 'Downgrade']) }}
-        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" onclick="spExport('psiqcReqTable',false)">
+        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" data-on-click="spExport" data-args-click='["psiqcReqTable", false]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export All
         </button>{% endif %}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_psiqcReqTable" class="btn btn-outline-info btn-sm d-none text-nowrap" onclick="spExport('psiqcReqTable',true)" disabled>
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_psiqcReqTable" class="btn btn-outline-info btn-sm d-none text-nowrap" data-on-click="spExport" data-args-click='["psiqcReqTable", true]' disabled>
           <i class="bi bi-download me-1"></i>Export Selected
         </button>
         <button {% if not can(current_user, 'spare_parts', 'edit') %}hidden {% endif %}id="bulkHandover_psiqcReqTable" class="btn btn-outline-success btn-sm text-nowrap"
-                onclick="spBulkRequestAction('psiqcReqTable','handover')" disabled>
+                data-on-click="spBulkRequestAction" data-args-click='["psiqcReqTable", "handover"]' disabled>
           <i class="bi bi-box-arrow-right me-1"></i>Handover Selected
         </button>
         <button {% if not can(current_user, 'spare_parts', 'delete') %}hidden {% endif %}id="bulkDelete_psiqcReqTable" class="btn btn-outline-danger btn-sm text-nowrap"
-                onclick="spBulkRequestAction('psiqcReqTable','delete')" disabled>
+                data-on-click="spBulkRequestAction" data-args-click='["psiqcReqTable", "delete"]' disabled>
           <i class="bi bi-trash3 me-1"></i>Delete Selected
         </button>
       </div>
@@ -468,18 +468,18 @@
       <strong class="small text-nowrap" title="Handover is enabled whenever Part Master stock is available"><i class="bi bi-exclamation-triangle me-1"></i>Faulty Request</strong>
       <div class="d-flex gap-2 flex-wrap align-items-center">
         {{ filter_bar('faultyReqTable', ['Faulty']) }}
-        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" onclick="spExport('faultyReqTable',false)">
+        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" data-on-click="spExport" data-args-click='["faultyReqTable", false]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export All
         </button>{% endif %}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_faultyReqTable" class="btn btn-outline-info btn-sm d-none text-nowrap" onclick="spExport('faultyReqTable',true)" disabled>
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_faultyReqTable" class="btn btn-outline-info btn-sm d-none text-nowrap" data-on-click="spExport" data-args-click='["faultyReqTable", true]' disabled>
           <i class="bi bi-download me-1"></i>Export Selected
         </button>
         <button {% if not can(current_user, 'spare_parts', 'edit') %}hidden {% endif %}id="bulkHandover_faultyReqTable" class="btn btn-outline-success btn-sm text-nowrap"
-                onclick="spBulkRequestAction('faultyReqTable','handover')" disabled>
+                data-on-click="spBulkRequestAction" data-args-click='["faultyReqTable", "handover"]' disabled>
           <i class="bi bi-box-arrow-right me-1"></i>Handover Selected
         </button>
         <button {% if not can(current_user, 'spare_parts', 'delete') %}hidden {% endif %}id="bulkDelete_faultyReqTable" class="btn btn-outline-danger btn-sm text-nowrap"
-                onclick="spBulkRequestAction('faultyReqTable','delete')" disabled>
+                data-on-click="spBulkRequestAction" data-args-click='["faultyReqTable", "delete"]' disabled>
           <i class="bi bi-trash3 me-1"></i>Delete Selected
         </button>
       </div>
@@ -515,14 +515,14 @@
         {# Consumption Summary (2026-10-29): the former Tags Summary + Parts
            Summary in one xlsx (sheets "Tag Summary" and "Parts Summary"),
            built on the server from the same filtered rows. #}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="pcExportBtn" type="button" class="btn btn-outline-secondary btn-sm text-nowrap" onclick="spPostConsumptionExport('/spare-parts/consumption-summary')"
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="pcExportBtn" type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-on-click="spPostConsumptionExport" data-args-click='["/spare-parts/consumption-summary"]'
                 title="One file, two sheets: Tag Summary (the table's rows) and Parts Summary (one row per part name)">
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Consumption Summary
         </button>
         {# Repair Summary (2026-10-29): one row per tag, every changed part side by
            side + Labour / Packing / Freight (Additional Rates) — xlsx built on the
            server from the same filtered rows (POST /spare-parts/repair-summary). #}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="pcExportRepairSummaryBtn" type="button" class="btn btn-outline-primary btn-sm text-nowrap" onclick="spPostConsumptionExport('/spare-parts/repair-summary')"
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="pcExportRepairSummaryBtn" type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-on-click="spPostConsumptionExport" data-args-click='["/spare-parts/repair-summary"]'
                 title="One row per tag: details, each changed part's name and cost, Total Parts Cost, Labour, Packing, Freight and Grand Total">
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Repair Summary
         </button>
@@ -565,10 +565,10 @@
     <div class="card-header bg-transparent py-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
       <strong class="small text-nowrap" title="Pending Requests For Part Sourcing — synced with CRM Dashboard (read-only here)"><i class="bi bi-box-arrow-in-down me-1"></i>Sourcing Requests</strong>
       <div class="d-flex gap-2 flex-wrap align-items-center">
-        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" onclick="spExport('sourcingTable',false)">
+        {% if can(current_user, 'spare_parts', 'export') %}<button class="btn btn-outline-secondary btn-sm text-nowrap" data-on-click="spExport" data-args-click='["sourcingTable", false]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export All
         </button>{% endif %}
-        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_sourcingTable" class="btn btn-outline-info btn-sm d-none text-nowrap" onclick="spExport('sourcingTable',true)" disabled>
+        <button {% if not can(current_user, 'spare_parts', 'export') %}hidden {% endif %}id="expSel_sourcingTable" class="btn btn-outline-info btn-sm d-none text-nowrap" data-on-click="spExport" data-args-click='["sourcingTable", true]' disabled>
           <i class="bi bi-download me-1"></i>Export Selected
         </button>
       </div>
@@ -659,7 +659,7 @@
               {% if can(current_user, 'spare_parts', 'edit') %}
               <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
                       data-docs='{{ (deal_docs.get(_deal.id | string, []) if _deal else []) | tojson }}'
-                      onclick="openSourcingVerifyModal('{{ s.id }}', '{{ s.part_name }}', this)">Verify</button>
+                      data-on-click="openSourcingVerifyModal" data-args-click='[{{ ((s.id)|string)|tojson }}, {{ ((s.part_name)|string)|tojson }}, {"$": "this"}]'>Verify</button>
               {% endif %}
               {% elif s.source == 'production' %}
                 {% if s.confirmed %}
@@ -669,12 +669,12 @@
                 {% if _est and _est.estimate_type == 'open' and can(current_user, 'spare_parts', 'edit') %}
                 {# Edit (2026-11-15): reopen the Part Estimation pop-up to change Store Inputs #}
                 <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Edit Store Inputs"
-                        onclick="confirmProductionRequest('{{ s.id }}', this)"><i class="bi bi-pencil"></i></button>
+                        data-on-click="confirmProductionRequest" data-args-click='[{{ ((s.id)|string)|tojson }}, {"$": "this"}]'><i class="bi bi-pencil"></i></button>
                 {% endif %}
                 {% else %}
                 {% if can(current_user, 'spare_parts', 'edit') %}
                 <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                        onclick="confirmProductionRequest('{{ s.id }}', this)">Confirm Request</button>
+                        data-on-click="confirmProductionRequest" data-args-click='[{{ ((s.id)|string)|tojson }}, {"$": "this"}]'>Confirm Request</button>
                 {% endif %}
                 {% endif %}
               {% else %}
@@ -753,7 +753,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-outline-warning" onclick="submitSourcingReupload()"><i class="bi bi-arrow-counterclockwise me-1"></i>Send to Reupload</button>
+          <button type="button" class="btn btn-outline-warning" data-on-click="submitSourcingReupload"><i class="bi bi-arrow-counterclockwise me-1"></i>Send to Reupload</button>
           <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Confirm Verify</button>
         </div>
       </form>
@@ -777,7 +777,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="ho_confirm" class="btn btn-success" disabled onclick="hoSubmit()"><i class="bi bi-check-lg me-1"></i>Confirm Handover</button>
+        <button type="button" id="ho_confirm" class="btn btn-success" disabled data-on-click="hoSubmit"><i class="bi bi-check-lg me-1"></i>Confirm Handover</button>
       </div>
     </div>
   </div>
@@ -819,7 +819,7 @@
       </div>
       <div class="modal-footer py-2">
         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-sm btn-primary" id="beSubmit" onclick="spBulkEditSubmit()">Update</button>
+        <button type="button" class="btn btn-sm btn-primary" id="beSubmit" data-on-click="spBulkEditSubmit">Update</button>
       </div>
     </div>
   </div>
@@ -849,7 +849,7 @@
           <i class="bi bi-plus-circle me-2"></i>Add Part
         </a>
         <button type="button" class="btn btn-outline-secondary"
-                onclick="bootstrap.Modal.getInstance(document.getElementById('addPartModal')).hide(); setTimeout(function(){ new bootstrap.Modal(document.getElementById('harvestModal')).show(); }, 300);">
+                data-on-click="spOpenHarvestFromAdd">
           <i class="bi bi-plus-circle me-2"></i>Add Harvest Part
         </button>
         <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Close</button>
@@ -986,7 +986,7 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-success" onclick="submitHarvestPart()">
+          <button type="button" class="btn btn-success" data-on-click="submitHarvestPart">
             <i class="bi bi-save me-1"></i>Save Harvest Part
           </button>
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -999,8 +999,14 @@
 {% endblock %}
 
 {% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+function spOpenHarvestFromAdd() {
+  bootstrap.Modal.getInstance(document.getElementById('addPartModal')).hide();
+  setTimeout(function () { new bootstrap.Modal(document.getElementById('harvestModal')).show(); }, 300);
+}
+</script>
 <script src="/static/js/crate_match.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // ── Global Tables (2026-10-19) — one per tab. A tab's table is built the
 // first time that tab is shown, not all at page load. Part Requests and
 // Faulty Request (≈10,000 rows) are fed from their JSON rows and only draw
@@ -1020,7 +1026,7 @@ function spEsc(v) {
 function spPost(action, label, cls, confirmText) {
   {% if not can(current_user, 'spare_parts', 'edit') %}return '';  // no 'edit' permission on this module: no state-change buttons
   {% endif %}  return '<form method="post" action="' + action + '" class="d-inline"' +
-    (confirmText ? ' onsubmit="return confirm(\'' + confirmText + '\')"' : '') + '>' +
+    (confirmText ? ' data-on-submit="@confirm" data-confirm="' + spEsc(confirmText) + '"' : '') + '>' +
     '<input type="hidden" name="csrf_token" value="' + spEsc(SP_CSRF) + '">' +
     '<button class="btn btn-sm ' + cls + ' py-0 px-2">' + label + '</button></form>';
 }
@@ -1042,7 +1048,7 @@ function spStatusCell(r) {
 function spActionCell(r, faulty) {
   var h = '';
   if (r.st === 'requested') {
-{% if can(current_user, 'spare_parts', 'edit') %}    h += '<button class="btn btn-sm btn-success py-0 px-2" onclick="hoOpen([\'' + spEsc(r.id) + '\'])"' +
+{% if can(current_user, 'spare_parts', 'edit') %}    h += '<button class="btn btn-sm btn-success py-0 px-2" data-on-click="hoOpen" data-args-click=\'' + oxyArgs([r.id]) + '\'' +
          (r.av ? '' : ' disabled') + '>Handover</button>';{% endif %}
   } else if (r.st === 'handed_over') h += '<span class="badge bg-success">Handed Over &times;' + spEsc(r.h) + '</span>';
   else if (r.st === 'not_in_stock') h += '<span class="badge bg-danger">Not In Stock</span>';
@@ -1272,7 +1278,7 @@ function hoRender() {
       return '<div class="py-1"' + (dis ? ' style="opacity:.7"' : '') + '>' +
              '<div class="form-check mb-0">' +
              '<input type="radio" class="form-check-input" name="ho_src_' + i + '" id="ho_' + src + '_' + i + '" value="' + src + '"' +
-             (def === src ? ' checked' : '') + (dis ? ' disabled' : '') + ' onchange="hoSrc(' + i + ',this.value)">' +
+             (def === src ? ' checked' : '') + (dis ? ' disabled' : '') + ' data-on-change="hoSrc" data-args-change=\'' + oxyArgs(i, oxyArgs.VALUE) + '\'>' +
              '<label class="form-check-label fw-semibold" for="ho_' + src + '_' + i + '">' + label +
              ' <span class="badge ' + (src === 'new' ? 'bg-success' : 'bg-warning text-dark') + ' ms-1">' + t[src] + ' available</span></label></div>' +
              '<div class="ms-4 mt-2" style="font-size:.9rem;color:#212529"><i class="bi bi-box-seam me-1" style="color:#0e3a7a"></i>Crate: <span class="fw-semibold" style="color:#0e3a7a">' + (crates.length ? crates.join(', ') : '—') + '</span></div></div>';
@@ -1284,7 +1290,7 @@ function hoRender() {
         '<div><span class="text-muted">Qty:</span> <strong>' + r.qty + '</strong></div></div>' +
       '<div class="d-flex flex-wrap gap-3 align-items-center mt-3 p-3 rounded border" style="background:#f3f7fc;box-shadow:0 .25rem .6rem rgba(0,0,0,.35)">' +
         '<div class="d-flex align-items-start flex-wrap" style="column-gap:3rem;row-gap:.75rem">' + radio('new', 'New') + radio('harvest', 'Harvest') + '</div>' +
-        '<select class="form-select form-select-sm ho-pick d-none" style="max-width:300px" onchange="hoEval(' + i + ')"></select>' +
+        '<select class="form-select form-select-sm ho-pick d-none" style="max-width:300px" data-on-change="hoEval" data-args-change=\'' + oxyArgs(i) + '\'></select>' +
       '</div>' +
       '<div class="ho-msg mt-3" style="min-height:1.25rem"></div>' +
     '</div>';

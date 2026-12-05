@@ -41,7 +41,7 @@
       </div>
       <div class="col ms-auto text-end">
         <a href="/lots/{{ lot.id }}" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left me-1"></i>Back to Lot</a>
-        {% if can(current_user, 'lots', 'edit') %}<button class="btn btn-sm btn-warning" onclick="advanceToIQC()"><i class="bi bi-arrow-right-circle me-1"></i>Send All to IQC</button>{% endif %}
+        {% if can(current_user, 'lots', 'edit') %}<button class="btn btn-sm btn-warning" data-on-click="advanceToIQC"><i class="bi bi-arrow-right-circle me-1"></i>Send All to IQC</button>{% endif %}
       </div>
     </div>
     {# Progress bar #}
@@ -72,7 +72,7 @@
         <!-- Line Item Picker -->
         <div class="mb-2{% if not can(current_user, 'lots', 'pricing') %} d-none{% endif %}" id="lineItemPickerWrap">
           <label class="form-label fw-semibold small">Apply Invoice Price (select line item)</label>
-          <select id="lineItemPicker" class="form-select form-select-sm" onchange="applyLineItem(this.value)">
+          <select id="lineItemPicker" class="form-select form-select-sm" data-on-change="applyLineItem" data-args-change='[{"$": "this.value"}]'>
             <option value="">— Select to auto-fill price —</option>
           </select>
           <div class="text-muted small mt-1" id="lineItemPickerHint"></div>
@@ -82,14 +82,14 @@
           <div class="input-group input-group-lg">
             <input type="text" id="barcodeInput" class="form-control barcode-field"
                    placeholder="Scan or type tag number…" autofocus autocomplete="off"
-                   onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('registerBtn').click();}">
+                   data-on-keydown="@enter-click" data-args-keydown='["registerBtn"]'>
             <button type="button" class="btn btn-outline-secondary" id="genTagBtn"
                     title="System-generate the next sequential tag number for this lot">
               <i class="bi bi-magic"></i> Generate
             </button>
           </div>
         </div>
-        <script>
+        <script nonce="{{ csp_nonce() }}">
         document.getElementById('genTagBtn').addEventListener('click', function(){
           fetch('/lots/{{ lot.id }}/next-tag')
             .then(function(r){ return r.json(); })
@@ -140,10 +140,10 @@
           </div>
         </div>
         <div class="d-flex gap-2">
-          <button id="registerBtn" class="btn btn-success flex-grow-1" onclick="registerDevice()">
+          <button id="registerBtn" class="btn btn-success flex-grow-1" data-on-click="registerDevice">
             <i class="bi bi-plus-circle me-1"></i>Register Device
           </button>
-          <button class="btn btn-outline-secondary" onclick="clearForm()" title="Clear form">
+          <button class="btn btn-outline-secondary" data-on-click="clearForm" title="Clear form">
             <i class="bi bi-x-circle"></i>
           </button>
         </div>
@@ -161,13 +161,13 @@
         <p class="small text-muted mb-2">Upload a CSV file with columns: <code>barcode, brand, model, serial_no, sub_category, device_price</code></p>
         <div class="input-group">
           <input type="file" id="csvFile" class="form-control form-control-sm" accept=".csv,.txt">
-          <button class="btn btn-sm btn-outline-success" onclick="uploadCSV()">
+          <button class="btn btn-sm btn-outline-success" data-on-click="uploadCSV">
             <i class="bi bi-upload me-1"></i>Import
           </button>
         </div>
         <div id="csvFeedback" class="mt-2 d-none"></div>
         <div class="mt-2">
-          {% if can(current_user, 'lots', 'export') %}<a href="#" class="small text-muted" onclick="downloadTemplate(); return false">
+          {% if can(current_user, 'lots', 'export') %}<a href="#" class="small text-muted" data-on-click="downloadTemplate" data-ret-click="0">
             <i class="bi bi-download me-1"></i>Download CSV template
           </a>{% endif %}
         </div>
@@ -205,8 +205,8 @@
         </span>
         <div class="d-flex gap-2">
           <input type="text" id="regSearch" class="form-control form-control-sm" style="width:160px"
-                 placeholder="Search barcode…" oninput="filterTable(this.value)">
-          <select id="catFilter" class="form-select form-select-sm" style="width:130px" onchange="filterTable(document.getElementById('regSearch').value)">
+                 placeholder="Search barcode…" data-on-input="filterTable" data-args-input='[{"$": "this.value"}]'>
+          <select id="catFilter" class="form-select form-select-sm" style="width:130px" data-on-change="grnRegCatChanged">
             <option value="">All categories</option>
             <option value="Laptop">Laptop</option>
             <option value="Desktop">Desktop</option>
@@ -252,7 +252,7 @@
                 {% if d.current_stage.value == 'grn' %}
                 {% if can(current_user, 'lots', 'delete') %}
                 <button class="btn btn-link btn-sm p-0 text-danger"
-                        onclick="removeDevice('{{ d.barcode }}')" title="Remove">
+                        data-on-click="removeDevice" data-args-click='[{{ ((d.barcode)|string)|tojson }}]' title="Remove">
                   <i class="bi bi-trash"></i>
                 </button>
                 {% endif %}
@@ -270,7 +270,7 @@
 
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 const LOT_ID = "{{ lot.id }}";
 const LOT_QTY = {{ lot.qty }};
 let registeredCount = {{ total_registered }};
@@ -421,7 +421,7 @@ function addRowToTable(d) {
     <td class="text-muted">${d.serial_no || '—'}</td>
     <td>{% if can(current_user, 'lots', 'pricing') %}${d.device_price ? '₹'+Number(d.device_price).toLocaleString('en-IN') : '—'}{% else %}—{% endif %}</td>
     <td><span class="badge bg-warning text-dark">GRN</span></td>
-    <td>{% if can(current_user, 'lots', 'delete') %}<button class="btn btn-link btn-sm p-0 text-danger" onclick="removeDevice('${d.barcode}')" title="Remove"><i class="bi bi-trash"></i></button>{% endif %}</td>
+    <td>{% if can(current_user, 'lots', 'delete') %}<button class="btn btn-link btn-sm p-0 text-danger" data-on-click="removeDevice" data-args-click='${oxyArgs(d.barcode)}' title="Remove"><i class="bi bi-trash"></i></button>{% endif %}</td>
   `;
   tbody.insertBefore(tr, tbody.firstChild);
 }
@@ -482,5 +482,8 @@ document.addEventListener('DOMContentLoaded', loadLineItems);
 
 // Auto-focus barcode input on load
 document.getElementById('barcodeInput')?.focus();
+</script>
+<script nonce="{{ csp_nonce() }}">
+function grnRegCatChanged() { filterTable(document.getElementById('regSearch').value); }
 </script>
 {% endblock %}

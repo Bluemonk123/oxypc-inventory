@@ -391,7 +391,7 @@
 {% block scripts %}
 {{ rt.script() }}
 <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // requestSubmit() fires the submit event, so the global processing bar runs
 // while the server builds the sale form.
 function _submitShowingBar(form){

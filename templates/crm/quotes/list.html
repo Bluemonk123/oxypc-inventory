@@ -6,7 +6,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
   <div class="text-muted small">{{ quotes | length }} quote(s) total</div>
-  {% if can(current_user, 'crm_quotes', 'add') %}<button type="button" class="btn btn-sm btn-success" onclick="openCreateQuotation({type: 'buyer'})"><i class="bi bi-plus-circle me-1"></i>Add Quote</button>{% endif %}
+  {% if can(current_user, 'crm_quotes', 'add') %}<button type="button" class="btn btn-sm btn-success" data-on-click="openCreateQuotation" data-args-click='[{"type": "buyer"}]'><i class="bi bi-plus-circle me-1"></i>Add Quote</button>{% endif %}
 </div>
 
 <div class="card border-0 shadow-sm">
@@ -76,7 +76,7 @@
 {% include "_quote_tags.html" %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Global Table (2026-10-27). Date column sorts by data-order (ISO date).
 $(function () {
   initGlobalTable('#quotesTable', {

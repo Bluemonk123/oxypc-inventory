@@ -88,20 +88,20 @@
       <input type="hidden" name="action" id="locBulkAction">
       <span class="small fw-semibold"><span id="locBulkCount">0</span> selected</span>
       {% if can_bulk_edit %}
-      <button type="button" class="btn btn-sm btn-outline-success" onclick="locBulk('activate')"><i class="bi bi-check-circle me-1"></i>Activate</button>
-      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="locBulk('deactivate')"><i class="bi bi-slash-circle me-1"></i>Deactivate</button>
+      <button type="button" class="btn btn-sm btn-outline-success" data-on-click="locBulk" data-args-click='["activate"]'><i class="bi bi-check-circle me-1"></i>Activate</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-on-click="locBulk" data-args-click='["deactivate"]'><i class="bi bi-slash-circle me-1"></i>Deactivate</button>
       <div class="input-group input-group-sm" style="width:auto">
         <select name="zone" id="locBulkZone" class="form-select form-select-sm" style="min-width:150px">
           <option value="">Change zone to…</option>
           {% for z in zone_types %}<option value="{{ z.value }}">{{ zone_labels[z] }}</option>{% endfor %}
         </select>
-        <button type="button" class="btn btn-outline-primary" onclick="locBulk('zone')">Apply</button>
+        <button type="button" class="btn btn-outline-primary" data-on-click="locBulk" data-args-click='["zone"]'>Apply</button>
       </div>
       {% endif %}
       {% if can_bulk_del %}
-      <button type="button" class="btn btn-sm btn-outline-danger" onclick="locBulk('delete')"><i class="bi bi-trash3 me-1"></i>Delete</button>
+      <button type="button" class="btn btn-sm btn-outline-danger" data-on-click="locBulk" data-args-click='["delete"]'><i class="bi bi-trash3 me-1"></i>Delete</button>
       {% endif %}
-      <button type="button" class="btn btn-sm btn-link text-muted px-1" onclick="locClearSel()" title="Clear selection"><i class="bi bi-x-lg"></i></button>
+      <button type="button" class="btn btn-sm btn-link text-muted px-1" data-on-click="locClearSel" title="Clear selection"><i class="bi bi-x-lg"></i></button>
     </form>
     {% endif %}
   </div>
@@ -115,7 +115,7 @@
       <span><b>{{ removed | length }}</b> active location{{ '' if removed | length == 1 else 's' }} still use{{ 's' if removed | length == 1 else '' }}
         a zone removed from Master Data ({{ rz.names | join(', ') }}). Removing a zone there only hides it from the dropdowns —
         tick these rows and use <b>Change Zone</b>, <b>Deactivate</b> or <b>Delete</b>.</span>
-      <button type="button" class="btn btn-sm btn-outline-dark py-0 ms-auto" onclick="locSelectRemoved()">Select them</button>
+      <button type="button" class="btn btn-sm btn-outline-dark py-0 ms-auto" data-on-click="locSelectRemoved">Select them</button>
     </div>
     {% endif %}
     <table class="table table-hover align-middle mb-0" id="locTable">
@@ -165,11 +165,11 @@
           <td class="text-nowrap">
             {% if can(current_user, 'location_master', 'edit') %}
             <button type="button" class="btn btn-outline-primary btn-sm py-0 me-1" title="Edit"
-                    onclick='openEditLocationModal({{ {
+                    data-on-click="openEditLocationModal" data-args-click='[{{ {
                       "id": loc.id|string, "zone": loc.zone.value, "unit_type": loc.unit_type.value,
                       "unit_id": loc.unit_id, "slot": loc.slot or "", "description": loc.description or "",
                       "capacity": loc.capacity if loc.capacity is not none else "",
-                    } | tojson }})'>
+                    } | tojson }}]'>
               <i class="bi bi-pencil"></i>
             </button>
             {% endif %}
@@ -183,7 +183,7 @@
             {% endif %}
             {% if can(current_user, 'location_master', 'delete') %}
             <form action="/locations/master/{{ loc.id }}/delete" method="post" class="d-inline"
-                  onsubmit="return confirm('Permanently delete {{ loc.unit_id }}? This only works if it has never been used — otherwise it will be rejected. This cannot be undone.');">
+                  data-on-submit="@confirm" data-args-submit='[{{ ("Permanently delete " ~ (loc.unit_id)|string ~ "? This only works if it has never been used \u2014 otherwise it will be rejected. This cannot be undone.")|tojson }}]'>
               <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
               <button class="btn btn-outline-danger btn-sm py-0 ms-1" title="Delete">
                 <i class="bi bi-trash3"></i>
@@ -308,7 +308,7 @@
 
 {% block scripts %}
 {{ dz.script(input_id='locCsvFile', zone_id='locDropZone', icon_id='locDropIcon', status_id='locDropStatus') }}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Inactive locations hidden unless "Show inactive" is on (remembered per browser).
   var sw = document.getElementById('locShowInactive');

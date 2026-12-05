@@ -334,7 +334,7 @@
 <script src="/static/vendor/datatables/js/jquery.dataTables.min.js"></script>
 <script src="/static/vendor/datatables/js/dataTables.bootstrap5.min.js"></script>
 <script src="/static/js/global-table.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Global Tables (2026-11-11 PM, Pankaj): all rows on one page — no paging or
    "Page view". The toolbar (count + search) moves up into the card, above the
    scrolling pane, so it stays put while the rows scroll. */
@@ -367,7 +367,7 @@ document.addEventListener('click', function (e) {
   bootstrap.Modal.getOrCreateInstance(document.getElementById('lotCatModal')).show();
 });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var inr = function (n) {
     return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 0});

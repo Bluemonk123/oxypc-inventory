@@ -68,6 +68,7 @@
   .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
   .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
 </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
 <div class="page">
@@ -229,9 +230,9 @@
 </div>
 
 <div class="actions no-print">
-  <button onclick="window.print()">Print / Save as PDF</button>
+  <button data-on-click="@print">Print / Save as PDF</button>
   <a href="/rentals/{{ r.id }}">Back to {{ kind }}</a>
 </div>
-<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+<script nonce="{{ csp_nonce() }}">window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
 </body>
 </html>

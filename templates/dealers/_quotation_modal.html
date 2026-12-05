@@ -106,7 +106,7 @@
 
           <div class="d-flex justify-content-between align-items-center mb-1">
             <div class="small fw-semibold text-uppercase text-muted">Line Items <span class="fw-normal text-lowercase" id="qcPrefillNote"></span></div>
-            <button type="button" class="btn btn-sm btn-outline-primary" onclick="qcAddRow()"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-on-click="qcAddRow"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
           </div>
           <div class="table-responsive">
             <table class="table table-sm mb-0 qc-items">
@@ -135,7 +135,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var DATA = null, DATA_OPP = null, pending = null;
   var F = ['device_category', 'make', 'model_name', 'cpu', 'cpu_gen', 'ram', 'storage', 'grade'];

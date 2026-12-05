@@ -16,11 +16,11 @@
        (Quotations page); opens the shared Create Quotation modal. #}
     {% if qtn_add_dealer is defined and can(current_user, 'dealers', 'add') and can(current_user, 'dealers', 'pricing_add') %}
     {# Dealer page (2026-11-10): Add Quotation for this dealer #}
-    <button type="button" class="btn btn-sm btn-primary ms-auto" data-hdr-primary onclick='openQuotationModal({{ qtn_add_dealer | tojson }})'>
+    <button type="button" class="btn btn-sm btn-primary ms-auto" data-hdr-primary data-on-click="openQuotationModal" data-args-click='[{{ qtn_add_dealer | tojson }}]'>
       <i class="bi bi-plus-circle me-1"></i>Add Quotation
     </button>
     {% elif qtn_dealers is defined and can(current_user, 'dealers', 'add') %}
-    <button type="button" class="btn btn-sm btn-primary ms-auto" onclick="openQuotationModalPickDealer()">
+    <button type="button" class="btn btn-sm btn-primary ms-auto" data-on-click="openQuotationModalPickDealer">
       <i class="bi bi-plus-circle me-1"></i>Add Quote
     </button>
     {% endif %}
@@ -92,7 +92,7 @@
   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
   <input type="hidden" name="return_to" value="{{ request.url.path }}">
 </form>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Delegated, so rows a paged table re-inserts later still respond.
 document.addEventListener('click', function(e){
   var btn = e.target.closest && e.target.closest('.qtnDeleteBtn');

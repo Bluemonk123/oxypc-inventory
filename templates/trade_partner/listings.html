@@ -107,7 +107,7 @@
                 {% elif l.status == 'published' %}
                 {% if can(current_user, 'trade_partner_listings', 'edit') %}
                 <form method="post" action="/trade-partner/listings/{{ l.id }}/pause" class="d-inline"
-                      onsubmit="return confirm('Pause {{ l.listing_code }}? Dealers will stop seeing it.');">
+                      data-on-submit="@confirm" data-args-submit='[{{ ("Pause " ~ (l.listing_code)|string ~ "? Dealers will stop seeing it.")|tojson }}]'>
                         <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
                   <button class="btn btn-outline-warning" title="Pause"><i class="bi bi-pause-circle"></i></button>
                 </form>
@@ -323,7 +323,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
   var typeSel = document.getElementById('cl_type');
   var fg = document.getElementById('cl_fg_source');

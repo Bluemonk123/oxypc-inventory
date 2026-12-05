@@ -122,11 +122,12 @@ def test_repair_router_counts_requested_status_as_open():
 def test_bulk_part_request_modal_deducts_already_requested_from_applies_count():
     src = (pathlib.Path(ROOT) / "templates" / "repair" / "l1.html").read_text(encoding="utf-8")
     # Server-rendered rows and the client-side rebuild both pass Total
-    # Requested through as a 5th arg to openBulkPartRequest(...) now.
-    assert "openBulkPartRequest('new', '{{ bp.label | e }}', '{{ bp.category | e }}', {{ bp.qty }}, {{ bp.requested }})" in src
-    assert "openBulkPartRequest('replace', '{{ bp.label | e }}', '{{ bp.category | e }}', {{ bp.qty }}, {{ bp.requested }})" in src
-    assert "openBulkPartRequest('downgrade', '{{ bp.label | e }}', '{{ bp.category | e }}', {{ bp.qty }}, {{ bp.requested }})" in src
-    assert 'var args = "\'" + esc(bp.label) + "\', \'" + esc(bp.category) + "\', " + bp.qty + ", " + bp.requested;' in src
+    # Requested through as a 5th arg to openBulkPartRequest(...) now
+    # (as data-on-click JSON args since the C9 security policy, 2026-12-05).
+    for kind in ("new", "replace", "downgrade"):
+        assert ('data-on-click="openBulkPartRequest" data-args-click=\'["%s", {{ ((bp.label)|string)|tojson }}, '
+                '{{ ((bp.category)|string)|tojson }}, {{ (bp.qty)|tojson }}, {{ (bp.requested)|tojson }}]\'' % kind) in src
+    assert 'oxyArgs(kind, bp.label, bp.category, bp.qty, bp.requested)' in src   # client-side rebuild
     assert "var appliesCount = Math.max(0, qty - (requested || 0));" in src
     assert "Applies to <strong>' + appliesCount + '</strong> tag'" in src
 

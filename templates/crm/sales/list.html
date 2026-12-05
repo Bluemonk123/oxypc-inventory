@@ -164,7 +164,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Global Table (2026-10-27).
 $(function () {
   initGlobalTable('#salesTable', {

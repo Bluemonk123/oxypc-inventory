@@ -158,7 +158,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var qty = document.getElementById('bk_qty');
   if (!qty) return;

@@ -90,7 +90,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 {% if can(current_user, 'report_sales', 'pricing') %}
 var SR_DATA = {{ sales_data | tojson }};
 $(document).ready(function(){

@@ -27,7 +27,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>$(document).ready(function(){
+<script nonce="{{ csp_nonce() }}">$(document).ready(function(){
   initGlobalTable('#smTable', {
     order: [[0, 'desc']],
     language: { emptyTable: 'No stage movements recorded.' },

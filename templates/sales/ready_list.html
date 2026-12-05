@@ -575,7 +575,7 @@
 {% if _ps and can(current_user, 'pre_sale_iqc', 'edit') %}
 {% from "_tag_spec_edit.html" import spec_edit_modal %}
 {{ spec_edit_modal() }}
-<script>window.specEditRefresh = function () { return new Promise(function (res) { if (window.readyDt) readyDt.ajax.reload(function () { res(true); }, false); else res(false); }); };</script>
+<script nonce="{{ csp_nonce() }}">window.specEditRefresh = function () { return new Promise(function (res) { if (window.readyDt) readyDt.ajax.reload(function () { res(true); }, false); else res(false); }); };</script>
 {% endif %}
 {% endblock %}
 {% block scripts %}
@@ -583,7 +583,7 @@
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
 {{ rt.script() }}
-<script>
+<script nonce="{{ csp_nonce() }}">
 var readyDt;
 // Selected barcodes persist here rather than being read off checkbox state in
 // the DOM. With server-side paging only the current page's rows exist in the
@@ -1301,7 +1301,7 @@ document.getElementById('modelReqForm').addEventListener('submit', function(e){
 });
 </script>
 {% if _ps %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Pre-Sale IQC actions (2026-10-29, routers/pre_sale_iqc.py). Rows come
    from the DataTables feed, so every handler is delegated. */
 (function () {

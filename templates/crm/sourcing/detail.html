@@ -296,7 +296,7 @@
         </form>
       </div>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
     (function () {
       var base = '/crm/sourcing/{{ deal.id }}/steps/';
       document.addEventListener('click', function (e) {
@@ -588,7 +588,7 @@
               <input type="number" id="c_sell" class="form-control form-control-sm" step="1" min="0" value="0" placeholder="0">
             </div>
             <div class="col-md-3 d-flex align-items-end">
-              <button class="btn btn-success btn-sm w-100" onclick="calcProfit()">
+              <button class="btn btn-success btn-sm w-100" data-on-click="calcProfit">
                 <i class="bi bi-play-fill me-1"></i>Calculate
               </button>
             </div>
@@ -664,7 +664,7 @@
                 </td>
                 <td>
                   {% if can(current_user, 'crm_sourcing', 'delete') %}
-                  <form method="post" action="/crm/sourcing/{{ deal.id }}/po-items/{{ li.id }}/delete" onsubmit="return confirm('Remove this item?')">
+                  <form method="post" action="/crm/sourcing/{{ deal.id }}/po-items/{{ li.id }}/delete" data-on-submit="@confirm" data-args-submit='["Remove this item?"]'>
                     <input type="hidden" name="csrf_token" value="{{ csrf }}">
                     <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
                   </form>
@@ -733,7 +733,7 @@
         </form>
       </div>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
     document.querySelectorAll('.offer-price-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var itemId = btn.getAttribute('data-item-id');
@@ -902,7 +902,7 @@
 {% endblock %}
 {% block scripts %}
 {% include "crm/sourcing/_pricing_js.html" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function calcProfit() {
   var acq      = parseFloat(document.getElementById('c_acq').value)      || 0;
   var qty      = parseFloat(document.getElementById('c_qty').value)      || 0;

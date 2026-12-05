@@ -78,7 +78,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   if ($('#adminAuditTable tbody tr td').length > 1) initGlobalTable('#adminAuditTable', { order: [] });
 });

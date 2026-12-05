@@ -40,7 +40,7 @@
 {% endblock %}
 {% block scripts %}
 {% include "grn/_post_iqc_scripts.html" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('show.bs.modal', function (e) {
   if (e.target.id !== 'grnLotsModal' || !e.relatedTarget) return;
   var b = e.relatedTarget, body = document.getElementById('glBody');

@@ -288,7 +288,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function () {
   var trashChk = !!document.getElementById('trashSelectAll');
   var dtTags = initGlobalTable('#trashTagsTable', {

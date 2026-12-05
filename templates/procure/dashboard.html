@@ -215,7 +215,7 @@
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.getElementById('linkDealModal').addEventListener('show.bs.modal', function (e) {
   var b = e.relatedTarget; if (!b) return;
   // Parts Sourcing -> /part-sourcing/<id>/link-deal; Device Sourcing -> /procure-dashboard/device-sourcing/<id>/link-deal
@@ -255,7 +255,7 @@ document.getElementById('linkDealModal').addEventListener('show.bs.modal', funct
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Global Table on every Pending Requests table; re-fit when a tab / pill is shown
 (function () {
   document.querySelectorAll('.pr-table').forEach(function (t) {

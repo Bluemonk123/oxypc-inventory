@@ -55,7 +55,7 @@
 
 {% include "ticket_board/_new_modal.html" %}
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('#tbFilters select').forEach(function (s) {
     s.addEventListener('change', function () { s.form.submit(); });

@@ -26,7 +26,7 @@
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="text-muted small">These locations and their contact numbers are added to <b>every selected account</b>.
                   A location the account already has (same address, city and state) is kept, not duplicated.</span>
-                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" onclick="addLocationBlock()"><i class="bi bi-plus-lg me-1"></i>Add Location</button>
+                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-on-click="addLocationBlock"><i class="bi bi-plus-lg me-1"></i>Add Location</button>
               </div>
               <div id="locationsContainer">
                 {% set loc = None %}
@@ -78,11 +78,11 @@
     <td><input type="email" name="cn_email[]" class="form-control form-control-sm" placeholder="email@example.com"></td>
     <td class="text-center">
       <input type="hidden" name="cn_location_index[]" class="cn-loc-index" value="0">
-      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeNumberRow(this)"><i class="bi bi-trash"></i></button>
+      <button type="button" class="btn btn-sm btn-outline-danger" data-on-click="removeNumberRow" data-args-click='[{"$": "this"}]'><i class="bi bi-trash"></i></button>
     </td>
   </tr>
 </template>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Same helpers as the Add Account page (templates/crm/contacts/form.html)
 function syncLocationIndices() {
   document.querySelectorAll('#locationsContainer .location-block').forEach(function (block, idx) {

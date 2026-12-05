@@ -93,7 +93,7 @@
             <td style="max-width:280px">
               <div class="text-truncate" style="max-width:260px" id="msg_{{ loop.index }}">{{ m.message_text | truncate(80) if m.message_text else '—' }}</div>
               {% if m.message_text and m.message_text|length > 80 %}
-              <a href="#" class="small text-muted" onclick="this.previousElementSibling.style.whiteSpace='pre-wrap';this.previousElementSibling.style.maxWidth='none';this.remove();return false">show all</a>
+              <a href="#" class="small text-muted" data-on-click="waShowAll" data-args-click='[{"$": "event"}, {"$": "this"}]'>show all</a>
               {% endif %}
             </td>
           </tr>
@@ -105,7 +105,13 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
+function waShowAll(ev, a) {
+  ev.preventDefault();
+  var p = a.previousElementSibling; p.style.whiteSpace = 'pre-wrap'; p.style.maxWidth = 'none'; a.remove();
+}
+</script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   initGlobalTable('#waAuditTable', {
     order: [],

@@ -74,7 +74,7 @@
         </div>
         <div id="blockUploadResult" class="alert alert-info alert-dismissible py-2 small d-none no-autohide m-3">
           <span id="blockUploadResultText"></span>
-          <button type="button" class="btn-close py-2" onclick="this.parentElement.classList.add('d-none')"></button>
+          <button type="button" class="btn-close py-2" data-on-click="@hide-parent"></button>
         </div>
 
         <div>{# no .table-responsive: its overflow clipped the table's edge-to-edge margin (2026-12-04) #}
@@ -239,7 +239,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function blockCsrf() { return (document.cookie.match(/csrf_token=([^;]+)/) || [,''])[1]; }
 // ── Bulk QC (2026-10-28): latest QC report of every tag in a block, one zip.
 // fetch + blob rather than a link, so a block with no reports shows a

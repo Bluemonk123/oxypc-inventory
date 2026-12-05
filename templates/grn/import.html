@@ -125,7 +125,7 @@
               {% endif %}
               {% if can(current_user, 'grn', 'delete') %}
               <form method="post" action="/grn/{{ g.id }}/delete" class="d-inline"
-                    onsubmit="return confirm('Delete GRN {{ g.grn_number }}? It will be removed from the list (kept for audit).');">
+                    data-on-submit="@confirm" data-args-submit='[{{ ("Delete GRN " ~ (g.grn_number)|string ~ "? It will be removed from the list (kept for audit).")|tojson }}]'>
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                 <input type="hidden" name="source" value="invoice">
                 <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash3"></i></button>
@@ -172,7 +172,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   var dt = null;
 

@@ -14,7 +14,7 @@
            placeholder="Scan / search Tag Number…" autocomplete="off">
     <form method="get" class="d-flex align-items-center gap-2 mb-0">
       <select name="entity" class="form-select form-select-sm" style="width:160px"
-              onchange="this.form.submit()">
+              data-on-change="@submit">
         <option value="">All Entities</option>
         {% for e in entity_options %}
         <option value="{{ e }}" {% if e == f_entity %}selected{% endif %}>{{ e }}</option>
@@ -371,7 +371,7 @@
 </div>
 </div>{# /fqcHoldTabs #}
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // 1/4 card list -> switches which device's 3/4 detail pane is shown.
 (function () {
   document.querySelectorAll('.fqc-card').forEach(function (card) {
@@ -507,7 +507,7 @@
 {# Search Tags modal is included once by base.html (2026-11-08). #}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Tag list and tag details fill the screen down to its bottom edge (2026-12-04, Pankaj).
 (function () {
   function fit() {
@@ -523,8 +523,8 @@
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.fqc-card, [data-bs-toggle="tab"]')) setTimeout(fit, 50); });
 })();
 </script>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
-<script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">
 // Complete / Fail on a tag that isn't yours yet (the tag bar still shows Pick
 // This): stop and say "Pick This first" (2026-12-04, Pankaj).
 document.addEventListener('submit', function (e) {
@@ -558,9 +558,9 @@ document.addEventListener('click', async function (e) {
 });
 </script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Must live in block scripts (renders after base.html's jQuery/global-table.js
-// <script src> tags) — block content renders before those load, so putting
+// <script nonce="{{ csp_nonce() }}" src> tags) — block content renders before those load, so putting
 // GTABLE_EMPTY_SVG-dependent or jQuery-dependent code there found both
 // undefined.
 (function () {

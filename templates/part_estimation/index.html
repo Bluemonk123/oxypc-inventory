@@ -77,7 +77,7 @@
                 {% if can(current_user, 'part_estimation', 'delete') %}
                 <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 border-0"
                         title="Delete this file"
-                        onclick="deleteEstimateFile('{{ est.id }}', '{{ r.lot.lot_number }}', this)">
+                        data-on-click="deleteEstimateFile" data-args-click='[{{ ((est.id)|string)|tojson }}, {{ ((r.lot.lot_number)|string)|tojson }}, {"$": "this"}]'>
                   <i class="bi bi-trash3"></i>
                 </button>
                 {% endif %}
@@ -90,7 +90,7 @@
           </td>
           <td class="text-nowrap">
             <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 d-none"
-                    onclick="openEstimateModal('{{ r.lot.id }}', '{{ r.lot.lot_number }}')"
+                    data-on-click="openEstimateModal" data-args-click='[{{ ((r.lot.id)|string)|tojson }}, {{ ((r.lot.lot_number)|string)|tojson }}]'
                     {% if not r.total_parts_required %}disabled title="No parts required for this lot"{% endif %}>
               <i class="bi bi-calculator me-1"></i>Generate Estimate
             </button>
@@ -106,7 +106,7 @@
                Panel/etc.), one column per Model in the lot. Hidden — kept in
                the DOM in case it's needed again, same as Part Estimate above. #}
             <button type="button" class="btn btn-sm btn-primary py-0 px-2 d-none"
-                    onclick="openChecklistEstimateModal('{{ r.lot.id }}', '{{ r.lot.lot_number }}')"
+                    data-on-click="openChecklistEstimateModal" data-args-click='[{{ ((r.lot.id)|string)|tojson }}, {{ ((r.lot.lot_number)|string)|tojson }}]'
                     {% if not r.total_products %}disabled title="This lot has no tags"{% endif %}>
               <i class="bi bi-clipboard2-data me-1"></i>Create Estimate
             </button>
@@ -114,7 +114,7 @@
                nothing derived from IQC. #}
             {% if can(current_user, 'part_estimation', 'add') %}
             <button type="button" class="btn btn-sm btn-primary py-0 px-2"
-                    onclick="openOpenEstimateModal('{{ r.lot.id }}', '{{ r.lot.lot_number }}')"
+                    data-on-click="openOpenEstimateModal" data-args-click='[{{ ((r.lot.id)|string)|tojson }}, {{ ((r.lot.lot_number)|string)|tojson }}]'
                     {% if not r.total_products %}disabled title="This lot has no tags"{% endif %}>
               <i class="bi bi-grid-3x3 me-1"></i>Open Estimate
             </button>
@@ -178,7 +178,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="est_submit" onclick="submitEstimate()" disabled>
+        <button type="button" class="btn btn-primary" id="est_submit" data-on-click="submitEstimate" disabled>
           <i class="bi bi-download me-1"></i>Download and Attach Estimate
         </button>
       </div>
@@ -260,7 +260,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-dark" id="me_submit" onclick="submitModelEstimate()" disabled>
+        <button type="button" class="btn btn-dark" id="me_submit" data-on-click="submitModelEstimate" disabled>
           <i class="bi bi-download me-1"></i>Generate Estimate
         </button>
       </div>
@@ -395,7 +395,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-dark" id="ce_submit" onclick="submitChecklistEstimate()" disabled>
+        <button type="button" class="btn btn-dark" id="ce_submit" data-on-click="submitChecklistEstimate" disabled>
           <i class="bi bi-download me-1"></i>Generate Estimate
         </button>
       </div>
@@ -457,7 +457,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-dark" id="oe_submit" onclick="submitOpenEstimate()" disabled>
+        <button type="button" class="btn btn-dark" id="oe_submit" data-on-click="submitOpenEstimate" disabled>
           <i class="bi bi-download me-1"></i>Generate Estimate
         </button>
       </div>
@@ -470,7 +470,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function () {
   initGlobalTable('#lotsSummaryTable', {
     order: [[1, 'desc']],

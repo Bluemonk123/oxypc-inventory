@@ -42,7 +42,7 @@
               {% else %}<span class="badge bg-warning text-dark">Not ready</span>{% endif %}
             </td>
             <td>
-              <form method="post" action="/care-support/provision/{{ d.id }}" onsubmit="return confirm('Generate a one-time provisioning secret for {{ d.barcode }}?');">
+              <form method="post" action="/care-support/provision/{{ d.id }}" data-on-submit="@confirm" data-args-submit='[{{ ("Generate a one-time provisioning secret for " ~ (d.barcode)|string ~ "?")|tojson }}]'>
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                 {% if can(current_user, 'care_support', 'add') %}<button class="btn btn-sm btn-outline-primary">Provision</button>{% endif %}
               </form>

@@ -115,7 +115,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   // Zoom / pan inside the frame (no page scroll): buttons, Ctrl+wheel, drag
   function Viewer(el) {

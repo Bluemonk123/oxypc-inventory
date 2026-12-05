@@ -84,7 +84,8 @@ async def main():
         c.cookies.set("csrf_token", "t"); h = {{"X-CSRF-Token": "t"}}
         r = await c.post("/parts-grn/master/bulk-upload/part_category", data={{"csrf_token": "t"}},
                          files={{"file": ("list.exe", b"value\\nZZSEC", "application/octet-stream")}}, headers=h)
-        out["master_type"] = (r.status_code, "not allowed" in (r.headers.get("location") or "").replace("%20", " "))
+        # .exe never reaches the route: the upload guard refuses it first (utils/upload_guard.py, 2026-12-05)
+        out["master_type"] = (r.status_code, "list.exe" in r.text)
         r = await c.post("/parts-grn/master/bulk-upload/part_category", data={{"csrf_token": "t"}},
                          files={{"file": ("list.csv", b"x" * (5 * 1024 * 1024 + 10), "text/csv")}}, headers=h)
         out["master_size"] = (r.status_code, "larger" in (r.headers.get("location") or "").replace("%20", " "))
@@ -94,7 +95,7 @@ async def main():
             out["leads_type"] = (r.status_code, "not allowed" in r.text)
         r = await c.post("/parts-grn/new", data={{"csrf_token": "t", "vendor_name": "ZZ"}},
                          files={{"invoice_file": ("inv.exe", b"MZ", "application/octet-stream")}}, headers=h)
-        out["grn_type"] = (r.status_code, "PDF+or+an+image" in (r.headers.get("location") or ""))
+        out["grn_type"] = (r.status_code, "inv.exe" in r.text)
         out["docs"] = [(await c.get(p)).status_code for p in ("/docs", "/openapi.json")]
     app.dependency_overrides.clear()
     tok = create_access_token({{"sub": admin.username}})
@@ -113,11 +114,11 @@ print("RESULT" + json.dumps(out))
     line = [l for l in r.stdout.splitlines() if l.startswith("RESULT")]
     assert line, r.stderr[-3000:]
     out = json.loads(line[-1][6:])
-    assert out["master_type"] == [302, True], out
+    assert out["master_type"] == [400, True], out
     assert out["master_size"] == [302, True], out
     assert out["master_unchanged"] is True
     if "leads_type" in out:
         assert out["leads_type"] == [400, True], out
-    assert out["grn_type"] == [303, True], out
+    assert out["grn_type"] == [400, True], out
     assert out["docs"] == [404, 404], out
     assert out["logout"][0] == 200 and out["logout"][1] in (302, 303), out

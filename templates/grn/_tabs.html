@@ -99,7 +99,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 window.grnTabsInit = window.grnTabsInit || function (root) {
   root.querySelectorAll('table.grn-dev-table').forEach(function (t) {
     if (!$.fn.dataTable.isDataTable(t)) initGlobalTable(t, {

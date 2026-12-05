@@ -264,7 +264,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function () {
   if (window.initGlobalTable) initGlobalTable('#pgPartsTable', { order: [], language: { emptyTable: 'No parts on this GRN.' } });
   // Edit one part line (2026-11-04)

@@ -212,9 +212,9 @@
 
 {% endblock %}
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Global Table module (static/js/global-table.js): frozen Tag Number
   // column (moved before WorkID in this same batch), 32-char clamp+

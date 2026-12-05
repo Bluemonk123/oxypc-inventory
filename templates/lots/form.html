@@ -221,7 +221,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── Item 13: live duplicate Lot Number detection ── */
 (function(){
   var inp = document.getElementById('lotNumberInput');

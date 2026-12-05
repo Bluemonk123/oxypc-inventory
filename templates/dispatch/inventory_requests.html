@@ -203,7 +203,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Delegated: the Global Table rewrites cell HTML at init (and pages rows), so
 // a listener bound directly on each button would be lost.
 $(document).on('click', '.reject-btn', function () {

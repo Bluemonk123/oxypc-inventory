@@ -1,7 +1,7 @@
 {# GRN post-IQC scripts — see _post_iqc_body.html. #}
 <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Cards are recomputed from the rows that survive the current filter, not from
   // a server-side total — one code path keeps cards and table in agreement.
@@ -367,7 +367,7 @@ if (em) { em.addEventListener('show.bs.modal', function(e){
 
 // Mapped Lots popup — opened from the LOT column's "N Lots" count.
 // Keyed by grn_number rather than embedded per-button as a JSON attribute,
-// since tojson's escaping targets <script> contexts, not HTML attributes,
+// since tojson's escaping targets <script nonce="{{ csp_nonce() }}"> contexts, not HTML attributes,
 // and a lot number could contain a double quote.
 var lotsByGrn = {{ (lots_json if lots_json is defined else {}) | tojson }};
 $(document).on('click', '.lot-count-btn', function(){

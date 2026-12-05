@@ -17,6 +17,8 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse, RedirectResponse
 
 PARTNER_OK_PREFIX = "/partner/photos/"
+INLINE_TYPES = {b"application/pdf", b"image/png", b"image/jpeg", b"image/gif", b"image/webp",
+                b"text/plain", b"text/csv"}
 
 
 async def _staff_ok(request) -> bool:
@@ -66,6 +68,14 @@ class ProtectedUploads(StaticFiles):
             if message["type"] == "http.response.start":
                 headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"cache-control"]
                 headers.append((b"cache-control", b"private, no-store"))
+                # Only PDFs and plain images open in the browser; anything else
+                # (an old .html / .svg upload, office files) downloads and can't
+                # run scripts on our site (Data Security Checklist A6, 2026-12-05).
+                ctype = next((v for k, v in headers if k.lower() == b"content-type"), b"").split(b";")[0].strip().lower()
+                if ctype not in INLINE_TYPES:
+                    headers = [(k, v) for k, v in headers if k.lower() != b"content-disposition"]
+                    headers.append((b"content-disposition", b"attachment"))
+                    headers.append((b"content-security-policy", b"sandbox; default-src 'none'"))
                 message = dict(message, headers=headers)
             await send(message)
 

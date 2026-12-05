@@ -312,7 +312,7 @@
   </div>
 </div>
 {% endif %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function spMode(tag) {               // same Set Price modal for a lot or a tag (2026-11-27)
   var f = document.getElementById('setPriceForm');
   f.action = tag ? '/trade-partner/manage-lots/tag-set-price' : '/trade-partner/manage-lots/set-price';
@@ -385,7 +385,7 @@ document.addEventListener('click', function (e) {
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   function ticked(scope) {
     return Array.prototype.slice.call(document.querySelectorAll(
@@ -485,7 +485,7 @@ document.addEventListener('click', function (e) {
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Open the tab named in ?tab= (lots / models / tags) after an action redirect.
 (function () {
   var t = new URLSearchParams(location.search).get('tab');

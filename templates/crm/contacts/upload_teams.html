@@ -87,7 +87,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var body = document.getElementById('teamsBody'), tpl = document.getElementById('teamRowTpl');
   var FIELDS = ['gstin', 'address', 'city', 'state', 'person_role', 'person_name', 'person_phone', 'person_email'];

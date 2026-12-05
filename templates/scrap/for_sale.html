@@ -74,14 +74,14 @@
                the Scrap Sale Report and moves its tags to Sold (2026-10-23). #}
             {% if can(current_user, 'scrap_for_sale', 'add') %}
             <button type="button" class="btn btn-sm btn-outline-success py-0 px-2"
-                    onclick="openScrapSale({batch: '{{ r.id }}'})">Sell</button>
+                    data-on-click="openScrapSale" data-args-click='[{"batch": {{ (r.id)|string|tojson }}}]'>Sell</button>
             {% endif %}
             {% else %}
             <span class="badge bg-success">Sold</span>
             {% endif %}
             {% if can(current_user, 'scrap_for_sale', 'delete') %}
             <form method="post" action="/scrap-for-sale/{{ r.id }}/delete" class="d-inline"
-                  onsubmit="return confirm('Remove Scrap {{ r.scrap_id }} from this list?');">
+                  data-on-submit="@confirm" data-args-submit='[{{ ("Remove Scrap " ~ (r.scrap_id)|string ~ " from this list?")|tojson }}]'>
               <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
               <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
             </form>
@@ -165,7 +165,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 initGlobalTable('#scrapForSaleTable', {
   order: [[0, 'desc']],
   language: { emptyTable: 'No Scrap for Sale batches yet — created from /transfers when Transfer Type is Scrap for Sale.' },

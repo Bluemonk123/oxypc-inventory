@@ -498,7 +498,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Parts / Device Sourcing tables (2026-11-15): Global Table, re-fit on tab / pill change
 (function () {
   document.querySelectorAll('.pr-table').forEach(function (t) {
@@ -510,7 +510,7 @@
   });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Map Manager: picking an Executive fills the Team Leader from their Report To chain (by designation)
 document.addEventListener('change', function (e) {
   if (e.target.id !== 'abMgrExec') return;
@@ -520,7 +520,7 @@ document.addEventListener('change', function (e) {
   if (want && tl.querySelector('option[value="' + want + '"]')) tl.value = want;
 });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function () {
   document.querySelectorAll('.ab-table').forEach(function (t) {
     if (window.initGlobalTable) initGlobalTable('#' + t.id, { order: [], columnDefs: [{ orderable: false, targets: [-1] }] });

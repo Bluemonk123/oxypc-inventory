@@ -63,7 +63,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 function ceCsrf() { var m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/); return m ? decodeURIComponent(m[1]) : ''; }
 // Move to Stage (2026-11-02): no user / role pick — the tag moves to the
 // chosen stage unassigned (routers/stock.py _move_to_stage_unassigned).

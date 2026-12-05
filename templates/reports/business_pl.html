@@ -172,7 +172,7 @@
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.querySelectorAll('.pl-edit-btn').forEach(function(btn){
   btn.addEventListener('click', function(){
     document.getElementById('plEditYear').value = this.dataset.year;
@@ -190,7 +190,7 @@ document.querySelectorAll('.pl-edit-btn').forEach(function(btn){
 
 <script src="/static/vendor/chartjs/chart.umd.min.js"></script>
 <script src="/static/js/chart-zoom-fix.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 const ctx = document.getElementById('plChart').getContext('2d');
 new Chart(ctx, {
   type: 'line',

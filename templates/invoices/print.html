@@ -64,6 +64,7 @@
   .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
   .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
 </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
 <div class="page">
@@ -195,7 +196,7 @@
   <div class="declare">We declare that this invoice shows the actual price of the goods described and all particulars are true and correct.</div>
 </div>
 <div class="actions no-print">
-  <button onclick="window.print()">Print Invoice</button>
+  <button data-on-click="@print">Print Invoice</button>
   <a href="/sales">Back to Sales</a>
 </div>
 </body>

@@ -18,7 +18,7 @@
 {% endblock %}
 
 {% block page_script %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 let LEADS = [], FILTER = 'all';
 
 function render() {

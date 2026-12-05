@@ -128,7 +128,7 @@
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
     <span class="fw-semibold"><i class="bi bi-geo-alt me-2 text-primary"></i>Locations</span>
-    <button type="button" class="btn btn-sm btn-outline-primary" onclick="addLocationBlock()">
+    <button type="button" class="btn btn-sm btn-outline-primary" data-on-click="addLocationBlock">
       <i class="bi bi-plus-lg me-1"></i>Add Location
     </button>
   </div>
@@ -225,13 +225,13 @@
     <td><input type="email" name="cn_email[]" class="form-control form-control-sm" placeholder="email@example.com"></td>
     <td class="text-center">
       <input type="hidden" name="cn_location_index[]" class="cn-loc-index" value="0">
-      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeNumberRow(this)"><i class="bi bi-trash"></i></button>
+      <button type="button" class="btn btn-sm btn-outline-danger" data-on-click="removeNumberRow" data-args-click='[{"$": "this"}]'><i class="bi bi-trash"></i></button>
     </td>
   </tr>
 </template>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // KYC (2026-11-15): Buyers skip MSME / Director 1 / Director 2 / Vendor Form;
 // admin uploads a sample file per document.
 (function () {

@@ -135,7 +135,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 var MANUALS = {{ manuals | tojson }};
 var SHARE_OK = {{ share_ok | tojson }};
 (function () {

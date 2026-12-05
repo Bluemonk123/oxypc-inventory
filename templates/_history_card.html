@@ -21,7 +21,7 @@
     </table>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
   if (window.initGlobalTable && window.jQuery) {
     initGlobalTable('#recordHistoryTable', { pageLength: 12, order: [[3, 'desc']],

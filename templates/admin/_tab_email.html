@@ -107,7 +107,7 @@
   </div>
   {% endfor %}
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Show the fields of the chosen sending method (2026-11-24) */
 document.querySelectorAll('[data-em-method]').forEach(function (sel) {
   var key = sel.getAttribute('data-em-method');

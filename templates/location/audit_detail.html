@@ -25,7 +25,7 @@
   </div>
   {% if audit.status.value == 'in_progress' %}
   <form action="/locations/audit/{{ audit.id }}/close" method="post"
-        onsubmit="return confirm('Close this audit? This is final and cannot be undone.')">
+        data-on-submit="@confirm" data-args-submit='["Close this audit? This is final and cannot be undone."]'>
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
     {% if can(current_user, 'location_audit', 'edit') %}
     <button class="btn btn-success btn-sm">
@@ -256,7 +256,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Auto-focus barcode field after each scan submission
 document.getElementById('barcodeInput')?.focus();
 </script>

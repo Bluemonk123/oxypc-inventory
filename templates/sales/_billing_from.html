@@ -22,7 +22,7 @@
     <div><span class="text-muted">Email:</span> <span id="bfEmail">—</span></div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var sel = document.getElementById('billingCompany');
   if (!sel) return;

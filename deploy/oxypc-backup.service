@@ -25,6 +25,7 @@ Type=oneshot
 User=www-data
 Group=www-data
 WorkingDirectory=/opt/oxypc
+EnvironmentFile=-/etc/default/oxypc-backup
 ExecStart=/usr/local/bin/oxypc-backup
 # Files must stay group-readable so the admin Database Backup panel
 # (/admin/backup-list, /admin/backup-download) can list and serve them.

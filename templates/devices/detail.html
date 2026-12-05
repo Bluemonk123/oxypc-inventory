@@ -374,7 +374,7 @@
         {# Multi Request + Remove All PNA together on the right (2026-10-29). #}
         <div class="d-flex align-items-center gap-2">
         <button type="button" id="pcMultiRequestBtn" class="btn btn-sm btn-primary py-0 px-2" disabled
-                style="text-transform:none" onclick="openMultiRequestModal()">
+                style="text-transform:none" data-on-click="openMultiRequestModal">
           <i class="bi bi-bag-plus me-1"></i>Multi Request
         </button>
         {# Clears every PNA tick on this tag at once (2026-10-17); enabled
@@ -455,7 +455,7 @@
                   {% elif r.status == 'requested' %}<span class="badge bg-warning text-dark">Requested &times;{{ r.qty_requested }}</span>
                   {% elif r.status == 'handed_over' %}
                     <button type="button" id="verifyBtn_{{ r.id }}" class="btn btn-sm btn-outline-primary py-0 px-2"
-                            onclick="verifyPartReceived('{{ r.id }}')">
+                            data-on-click="verifyPartReceived" data-args-click='[{{ ((r.id)|string)|tojson }}]'>
                       <i class="bi bi-check2-circle"></i> Verify &times;{{ r.qty_handed_over }}
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 faulty-part-btn"
@@ -486,16 +486,16 @@
                     <i class="bi bi-clock-history me-1"></i>Changed earlier</span>
                   {% endif %}
                   <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                          onclick="openPartRequestModal('new', 1, '{{ p.category | e }}', '{{ p.part_id }}', '{{ p.label | e }}')">
+                          data-on-click="openPartRequestModal" data-args-click='["new", 1, {{ ((p.category)|string)|tojson }}, {{ ((p.part_id)|string)|tojson }}, {{ ((p.label)|string)|tojson }}]'>
                     <i class="bi bi-bag-plus"></i> New</button>
                   <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
-                          onmouseenter="if(!this.disabled)this.classList.replace('btn-outline-secondary','btn-outline-warning')"
-                          onmouseleave="this.classList.replace('btn-outline-warning','btn-outline-secondary')"
-                          onclick="openPartRequestModal('replace', 1, '{{ p.category | e }}', '{{ p.part_id }}', '{{ p.label | e }}')">
+                          data-on-mouseenter="@hover-swap" data-args-mouseenter='["btn-outline-secondary", "btn-outline-warning"]'
+                          data-on-mouseleave="@hover-swap" data-args-mouseleave='["btn-outline-warning", "btn-outline-secondary"]'
+                          data-on-click="openPartRequestModal" data-args-click='["replace", 1, {{ ((p.category)|string)|tojson }}, {{ ((p.part_id)|string)|tojson }}, {{ ((p.label)|string)|tojson }}]'>
                     <i class="bi bi-arrow-repeat"></i> {{ 'Replace / Upgrade' if p.label in ('RAM', 'Hard Drive') else 'Replace' }}</button>
                   {% if p.label in ('RAM', 'Hard Drive') %}
                   <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2"
-                          onclick="openDowngradeModal('{{ p.label | e }}')">
+                          data-on-click="openDowngradeModal" data-args-click='[{{ ((p.label)|string)|tojson }}]'>
                     <i class="bi bi-arrow-down-circle"></i> Downgrade</button>
                   {% endif %}
                 </div>
@@ -549,7 +549,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-sm btn-success" onclick="mrSubmit()"><i class="bi bi-check-lg me-1"></i>Submit Request</button>
+            <button type="button" class="btn btn-sm btn-success" data-on-click="mrSubmit"><i class="bi bi-check-lg me-1"></i>Submit Request</button>
           </div>
         </div>
       </div>
@@ -565,7 +565,7 @@
     <div class="modal fade" id="partRequestModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog">
         <form method="post" action="/part-requests/create" id="partRequestForm"
-              onsubmit="flipRowToRequested(); var b=this.querySelector('button[type=submit]'); b.disabled=true; b.innerHTML='<i class=\'bi bi-hourglass-split\'></i> Submitting…';">
+              data-on-submit="partRequestSubmitting" data-args-submit='[{"$": "this"}]'>
           <div class="modal-content">
             <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
             <input type="hidden" name="barcode" value="{{ device.barcode }}">
@@ -581,21 +581,21 @@
                 <div class="col-md-6">
                   <label class="form-label form-label-sm mb-1">Part Name</label>
                   <select name="part_name" id="pr_part_name" class="form-select form-select-sm" required
-                          onchange="prFillPartMakes()">
+                          data-on-change="prFillPartMakes">
                     <option value="">— Select —</option>
                   </select>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label form-label-sm mb-1">Part Make</label>
                   <select name="part_make" id="pr_part_make" class="form-select form-select-sm"
-                          onchange="prFillPartModels()">
+                          data-on-change="prFillPartModels">
                     <option value="">— Select a part name first —</option>
                   </select>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label form-label-sm mb-1">Part Model</label>
                   <select name="part_model" id="pr_part_model" class="form-select form-select-sm"
-                          onchange="prSelectModel()">
+                          data-on-change="prSelectModel">
                     <option value="">— Select a part make first —</option>
                   </select>
                 </div>
@@ -614,7 +614,7 @@
         </form>
       </div>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
       const ALL_SPARE_PARTS = {{ all_spare_parts | tojson }};
       // Tag Make / Model (2026-10-30): New / Replace / Downgrade / Multi
       // Request pick the tag's own Make (brand) and Model in Part Make / Part
@@ -1134,19 +1134,19 @@
               <div class="row g-3">
                 <div class="col-md-4">
                   <label class="form-label form-label-sm mb-1">Part Name</label>
-                  <select id="dg_part_name" class="form-select form-select-sm" required onchange="dgRefresh(true)">
+                  <select id="dg_part_name" class="form-select form-select-sm" required data-on-change="dgRefresh" data-args-change='[true]'>
                     <option value="">— Select —</option>
                   </select>
                 </div>
                 <div class="col-md-4">
                   <label class="form-label form-label-sm mb-1">Part Make</label>
-                  <select id="dg_part_make" class="form-select form-select-sm" onchange="dgRefresh()">
+                  <select id="dg_part_make" class="form-select form-select-sm" data-on-change="dgRefresh">
                     <option value="">—</option>
                   </select>
                 </div>
                 <div class="col-md-4">
                   <label class="form-label form-label-sm mb-1">Part Model</label>
-                  <select id="dg_part_model" class="form-select form-select-sm" onchange="dgRefresh()">
+                  <select id="dg_part_model" class="form-select form-select-sm" data-on-change="dgRefresh">
                     <option value="">—</option>
                   </select>
                 </div>
@@ -1164,7 +1164,7 @@
         </form>
       </div>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
       // ── Mark As → PNA ────────────────────────────────────────────────────
       // Saved per checkbox rather than behind a Save button: an engineer ticks
       // one part and walks away, and a pending unsaved tick would silently lose
@@ -1454,7 +1454,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var btn = document.getElementById('iqcCompareBtn');
   if (!btn) return;
@@ -1527,7 +1527,7 @@
 </script>
 {% include "_notes_history_modal.html" %}
 {% if _panel %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Parts Consumption slide-out bridge (2026-12-01): tell the repair page when
    something changed here (a request raised / verified, a PNA tick) so it
    refreshes its side panel and table row without reloading. */
@@ -1551,4 +1551,12 @@
 })();
 </script>
 {% endif %}
+<script nonce="{{ csp_nonce() }}">
+function partRequestSubmitting(form) {
+  flipRowToRequested();
+  var b = form.querySelector('button[type=submit]');
+  b.disabled = true;
+  b.innerHTML = '<i class="bi bi-hourglass-split"></i> Submitting…';
+}
+</script>
 {% endblock %}

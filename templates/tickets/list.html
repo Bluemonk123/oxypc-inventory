@@ -79,7 +79,7 @@
             <td class="text-nowrap">
               {# Conversation (2026-11-16): replies and changes, for the raiser and admins. #}
               <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1"
-                      onclick="openTicketThread('/tickets/{{ t.ticket_id }}/thread', '{{ t.ticket_id }}')"
+                      data-on-click="openTicketThread" data-args-click='[{{ ("/tickets/" ~ (t.ticket_id)|string ~ "/thread")|tojson }}, {{ ((t.ticket_id)|string)|tojson }}]'
                       title="See the replies and updates on this ticket">
                 <i class="bi bi-chat-left-text me-1"></i>View
               </button>
@@ -88,7 +88,7 @@
               {# Admins record why the ticket is being closed; the note is
                  appended to any existing notes, never replacing them. #}
               <button class="btn btn-sm btn-outline-danger py-0 px-2"
-                      onclick="openCloseTicket('{{ t.ticket_id }}')"
+                      data-on-click="openCloseTicket" data-args-click='[{{ ((t.ticket_id)|string)|tojson }}]'
                       title="Add a note and close">
                 <i class="bi bi-x-circle me-1"></i>Close
               </button>
@@ -174,7 +174,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Standard tables, newest first; the Closed table is measured when shown.
 // (DOMContentLoaded: jQuery loads at the end of base.html.)
 document.addEventListener('DOMContentLoaded', function () {

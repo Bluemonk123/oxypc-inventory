@@ -48,7 +48,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.querySelectorAll('.tm-del-form').forEach(function (f) {
   f.addEventListener('submit', function (e) {
     if (!confirm('Delete this page? Its text is kept in the audit log.')) e.preventDefault();

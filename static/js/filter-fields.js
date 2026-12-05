@@ -616,7 +616,7 @@
     var submit = function () { if (form.requestSubmit) form.requestSubmit(); else form.submit(); };
     form.addEventListener('change', function (e) {
       var t = e.target;
-      if (t.hasAttribute && t.hasAttribute('onchange')) return;       // already submits itself
+      if (t.hasAttribute && (t.hasAttribute('onchange') || t.hasAttribute('data-on-change'))) return;       // already submits itself
       if (t.closest && t.closest('.ms-filter, .dropdown-menu')) return; // multi-select: on close
       // flatpickr fires change on its visible box at every click; the date
       // filter applies when the hidden from/to inputs change (2026-11-09).
@@ -662,7 +662,7 @@
         var fm = f.closest('form');
         // Only a real server filter form: an explicit method="get", named fields, no JS submit handler.
         if (fm && (fm.getAttribute('method') || '').toLowerCase() === 'get' && h.contains(fm) &&
-            !fm.hasAttribute('onsubmit') &&
+            !fm.hasAttribute('onsubmit') && !fm.hasAttribute('data-on-submit') &&
             // A Date range box keeps its dates in hidden inputs, so a form holding
             // only a date range counts too (Lots Estimation, 2026-11-09).
             fm.querySelector('[name]:not([type=hidden]), .dr-cell > input[type=hidden][name], .dr-wrap input[type=hidden][name]')) autoApply(fm);
@@ -680,7 +680,7 @@
         reset.setAttribute('data-hdr-auto-reset', '');
         var form = fields[0].closest('form');
         reset.addEventListener('click', function () {
-          if (form && (form.method || 'get').toLowerCase() === 'get' && !form.querySelector('[onsubmit]')) {
+          if (form && (form.method || 'get').toLowerCase() === 'get' && !form.querySelector('[onsubmit], [data-on-submit]') && !form.hasAttribute('data-on-submit')) {
             var url = new URL(form.getAttribute('action') || location.pathname, location.href);
             var keep = new URLSearchParams(location.search);
             Array.prototype.forEach.call(form.elements, function (el) { if (el.name) keep.delete(el.name); });
@@ -799,6 +799,8 @@
     form.querySelectorAll('[onchange]').forEach(function (el) {
       if (/^\s*(this\.)?form\.(request)?submit\(\)\s*;?\s*$/i.test(el.getAttribute('onchange') || '')) el.removeAttribute('onchange');
     });
+    // same, written as data-on-change="@submit" since the C9 security policy (2026-12-05)
+    form.querySelectorAll('[data-on-change="@submit"]').forEach(function (el) { el.removeAttribute('data-on-change'); });
   }
   function cleanLabel(t) {
     t = (t || '').replace(/\s*(—|:|\(|\|).*$/, '').replace(/^\s*(filter|select|choose)\s+(by\s+)?/i, '').trim();

@@ -27,7 +27,7 @@
       <thead class="table-light"><tr><th>Name</th><th>Designation</th><th>Role</th><th>Bucket</th></tr></thead><tbody></tbody></table></div>
   </div></div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var LABELS = {executive: 'Executive', am_dm_gm: 'Team Leader', manager: 'Manager', vp_avp: 'AVP/VP', finance: 'Finance Manager'};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }

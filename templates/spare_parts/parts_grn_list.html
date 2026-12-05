@@ -74,7 +74,7 @@
               <a href="/parts-grn/{{ g.id }}" class="btn btn-xs btn-outline-primary btn-sm py-0 px-2">View</a>
               {% if can(current_user, 'spare_parts', 'delete') %}
               <button type="button" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2 ms-1"
-                      onclick="if(confirm('Delete GRN {{ g.grn_number }}?')) { document.getElementById('delGrn_{{ loop.index }}').submit(); }"
+                      data-on-click="@confirm-submit" data-args-click='["delGrn_{{ loop.index }}"]' data-confirm="Delete GRN {{ g.grn_number }}?"
                       title="Delete">
                 <i class="bi bi-trash3"></i>
               </button>
@@ -134,7 +134,7 @@
                   {# Hide / Show button hidden here (2026-11-23, Pankaj) — still on Master Data #}
                   {% endif %}
                   {% if _pd %}
-                  <form action="/parts-grn/master/{{ item.id }}/delete" method="post" class="d-inline" onsubmit="return confirm('Delete ' + {{ item.value|tojson }} + '?')">
+                  <form action="/parts-grn/master/{{ item.id }}/delete" method="post" class="d-inline" data-on-submit="@confirm" data-args-submit='[{{ ("Delete ' + " ~ (item.value|tojson)|string ~ " + '?")|tojson }}]'>
                     <input type="hidden" name="csrf_token" value="{{ _csrf }}">
                     <button type="submit" class="btn btn-sm py-0 px-1 btn-outline-danger" title="Delete"><i class="bi bi-trash" style="font-size:.7rem"></i></button>
                   </form>
@@ -180,7 +180,7 @@
     <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Upload</button></div>
   </form>
 </div></div></div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('click', function (e) {
   var a = e.target.closest('.pl-add, .pl-edit, .pl-upload');
   if (!a) return;
@@ -208,7 +208,7 @@ document.addEventListener('click', function (e) {
    base.html loads jQuery, so "$ is not defined" and the table never got
    sorting/paging. #}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function () {
   // Global table (2026-11-04): same look, paging, search and count badge as other pages.
   var dt = initGlobalTable('#grnTable', { order: [[7, 'desc']],

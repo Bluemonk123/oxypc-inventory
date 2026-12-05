@@ -52,7 +52,7 @@
                     {% endif %}
                     {% if can(current_user, 'terms_conditions', 'delete') %}
                     <form method="post" action="/admin/terms-conditions/{{ t.id }}/delete" class="d-inline"
-                          onsubmit="return confirm('Delete this policy?')">
+                          data-on-submit="@confirm" data-args-submit='["Delete this policy?"]'>
                       <input type="hidden" name="csrf_token" value="{{ csrf }}">
                       <button class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-trash3"></i></button>
                     </form>
@@ -115,7 +115,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var modal = new bootstrap.Modal(document.getElementById('editTermModal'));
   document.querySelectorAll('.edit-term-btn').forEach(function (btn) {

@@ -143,17 +143,17 @@
       {% endif %}
       {% if can_manage_dealers %}
       <button {% if not can(current_user, 'dealers', 'delete') %}hidden {% endif %}type="button" id="dealerBulkDeleteBtn" class="btn btn-sm text-nowrap btn-outline-danger" disabled
-              onclick="submitDealerBulkDelete()">
+              data-on-click="submitDealerBulkDelete">
         <i class="bi bi-trash me-1"></i>Delete Selected (<span id="dealerSelCount">0</span>)
       </button>
       {% endif %}
       <button {% if not can(current_user, 'dealers', 'export') %}hidden {% endif %}type="button" id="dealerExportBtn" class="btn btn-sm text-nowrap btn-outline-secondary"
               title="Export the selected rows, or every dealer matching the filters and search"
-              onclick="exportDealers()">
+              data-on-click="exportDealers">
         <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export
       </button>
       {% if can(current_user, 'dealers', 'add') %}
-      <button type="button" class="btn btn-sm text-nowrap btn-primary" onclick="openDealerAddModal()">
+      <button type="button" class="btn btn-sm text-nowrap btn-primary" data-on-click="openDealerAddModal">
         <i class="bi bi-plus-circle me-1"></i>Add Dealer
       </button>
       {% endif %}
@@ -299,9 +299,9 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Link text is set via textContent and only http(s) URLs become links, so a
-// value imported from a file can never inject markup or a javascript: URL.
+// value imported from a file can never inject markup or a script URL.
 function _setLink(id, text, url){
   var el = document.getElementById(id);
   el.textContent = '';

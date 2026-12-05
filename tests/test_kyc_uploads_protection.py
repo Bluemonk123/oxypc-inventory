@@ -67,7 +67,8 @@ async def main():
         base = {{"csrf_token": "t", "contact_type": "buyer", "company_name": "ZZ KYC " + NAME[:8], "status": "active"}}
         r = await c.post("/crm/contacts/new", data=base, files={{"pan_doc": ("pan.exe", b"MZ", "application/octet-stream")}},
                          headers={{"X-CSRF-Token": "t"}})
-        out["bad_type"] = (r.status_code, "not allowed" in unquote_plus(r.headers.get("location") or ""))
+        # .exe is refused by the upload guard before the route (utils/upload_guard.py, 2026-12-05)
+        out["bad_type"] = (r.status_code, "pan.exe" in unquote_plus(r.headers.get("location") or "") + r.text)
         big = b"0" * (10 * 1024 * 1024 + 10)
         r = await c.post("/crm/contacts/new", data=base, files={{"pan_doc": ("pan.pdf", big, "application/pdf")}},
                          headers={{"X-CSRF-Token": "t"}})
@@ -90,5 +91,5 @@ print("RESULT" + json.dumps(out))
     assert o["anon_photo"] == 401 and o["fake_partner"] == 401, o
     assert o["staff_file"][0] == 200 and o["staff_file"][1] == "private, no-store" and o["staff_file"][2].startswith("%PDF"), o
     assert o["staff_missing"] == 404 and o["traversal"] in (400, 404), o
-    assert o["bad_type"] == [302, True] and o["too_big"] == [302, True], o
+    assert o["bad_type"][0] in (303, 400) and o["bad_type"][1] and o["too_big"] == [302, True], o
     assert o["nothing_saved"] == 0, o

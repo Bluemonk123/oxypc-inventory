@@ -28,7 +28,7 @@
             </div>
           </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 const _lotData = {
   {% for lot in lots %}
   "{{ lot.id }}": {

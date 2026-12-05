@@ -170,7 +170,7 @@
             <div class="col-md-4">
               <label class="form-label small">Stock Type</label>
               <select name="stock_type" id="customiseStockType" class="form-select form-select-sm"
-                      onchange="var w=document.getElementById('customiseSubLotWrap');var on=this.value==='as_is';w.classList.toggle('d-none',!on);document.getElementById('customiseSubLot').required=on;">
+                      data-on-change="customiseStockTypeChanged" data-args-change='[{"$": "this"}]'>
                 <option value="">— Leave unchanged —</option>
                 <option value="as_is">As-Is Lot</option>
                 <option value="finish_good">Finish Good</option>
@@ -194,7 +194,7 @@
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* GRN dropdown in the Customise modal (2026-12-02): live GRNs from
    /api/iqc-form-options, loaded the first time the modal opens. */
 (function () {
@@ -219,4 +219,11 @@
     if (loc && !loc.value && g.location_id && [].some.call(loc.options, function (x) { return x.value === g.location_id; })) loc.value = g.location_id;
   });
 })();
+</script>
+<script nonce="{{ csp_nonce() }}">
+function customiseStockTypeChanged(sel) {
+  var on = sel.value === 'as_is';
+  document.getElementById('customiseSubLotWrap').classList.toggle('d-none', !on);
+  document.getElementById('customiseSubLot').required = on;
+}
 </script>

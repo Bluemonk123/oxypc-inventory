@@ -264,7 +264,7 @@ asyncio.run(main())
                             follow_redirects=False)
         assert r.status_code == 302
         cl = app_client.get("/cosmetic/cleaning").text
-        assert f"cosmeticComplete('{k}'" in cl and "Cosmetic Complete" in cl
+        assert 'data-on-click="cosmeticComplete"' in cl and f'["{k}", ' in cl and "Cosmetic Complete" in cl
         r = app_client.post("/cosmetic/cosmetic-complete", data={"csrf_token": csrf, "barcode": k}, headers=H)
         assert r.status_code == 200 and r.json()["moved_to"] == "cosmetic_completed", r.text
         out = _run(f"""

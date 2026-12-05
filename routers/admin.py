@@ -723,17 +723,22 @@ _BACKUP_DIR = Path(__file__).resolve().parent.parent / "backups"
 _BACKUP_SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "backup_db.py"
 
 
+def _backup_files() -> list[Path]:
+    """Backup files, newest first: plain oxypc_*.sql.gz and the nightly job's
+    encrypted oxypc_*.sql.gz.enc (deploy/oxypc-backup.sh with
+    OXYPC_BACKUP_KEY_FILE, Data Security Checklist E7, 2026-12-05)."""
+    files = [f for f in _BACKUP_DIR.glob("oxypc_*.sql.gz*")
+             if f.is_file() and _BACKUP_FILENAME_RE.match(f.name)]
+    return sorted(files, key=lambda f: f.stat().st_mtime, reverse=True)
+
+
 @router.get("/backup-status")
 async def backup_status(current_user: User = Depends(require_admin)):
     """Return info about the most recent backup file."""
     if not _BACKUP_DIR.exists():
         return JSONResponse({"status": "no_backups", "last_backup": None})
 
-    backups = sorted(
-        _BACKUP_DIR.glob("oxypc_*.sql.gz"),
-        key=lambda f: f.stat().st_mtime,
-        reverse=True,
-    )
+    backups = _backup_files()
     if not backups:
         return JSONResponse({"status": "no_backups", "last_backup": None})
 
@@ -758,7 +763,7 @@ async def backup_status(current_user: User = Depends(require_admin)):
 
 # Filename must match this pattern exactly — guards backup-download/backup-delete
 # against path traversal (../, absolute paths, or any file outside _BACKUP_DIR).
-_BACKUP_FILENAME_RE = re.compile(r"^oxypc_\d{8}_\d{6}\.sql\.gz$")
+_BACKUP_FILENAME_RE = re.compile(r"^oxypc_\d{8}_\d{6}\.sql\.gz(\.enc)?$")
 
 
 def _safe_backup_path(filename: str) -> Path:
@@ -777,11 +782,7 @@ async def backup_list(current_user: User = Depends(require_admin)):
     if not _BACKUP_DIR.exists():
         return JSONResponse({"backups": []})
 
-    files = sorted(
-        _BACKUP_DIR.glob("oxypc_*.sql.gz"),
-        key=lambda f: f.stat().st_mtime,
-        reverse=True,
-    )
+    files = _backup_files()
     backups = []
     for f in files:
         mtime = app_from_timestamp(f.stat().st_mtime)
@@ -790,6 +791,7 @@ async def backup_list(current_user: User = Depends(require_admin)):
             "size_mb":   round(f.stat().st_size / (1024 * 1024), 2),
             "age_hours": round((app_now() - mtime).total_seconds() / 3600, 1),
             "taken_at":  mtime.strftime("%Y-%m-%d %H:%M ") + get_app_timezone_name(),
+            "encrypted": f.name.endswith(".enc"),
         })
     return JSONResponse({"backups": backups})
 
@@ -799,7 +801,8 @@ async def backup_download(filename: str, current_user: User = Depends(require_ad
     """Download a specific backup file."""
     from fastapi.responses import FileResponse
     path = _safe_backup_path(filename)
-    return FileResponse(path, filename=filename, media_type="application/gzip")
+    media = "application/octet-stream" if filename.endswith(".enc") else "application/gzip"
+    return FileResponse(path, filename=filename, media_type=media)
 
 
 @router.post("/backup-delete/{filename}")

@@ -100,7 +100,7 @@
 </div>{# /dash #}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 initGlobalTable('#scrapSaleReportTable', {
   order: [[1, 'desc'], [0, 'desc']],
   language: { emptyTable: 'No scrap sales yet — sell a Scrap ID or Tags Scrapped tags, or add a Custom Sale.' },

@@ -333,7 +333,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function auditCsrfToken() {
   var m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
   return m ? decodeURIComponent(m[1]) : '';

@@ -195,7 +195,7 @@
 
 {% block scripts %}
 {% include "product_master/_common.html" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Success message as a top-right toast, like L1/L2 (2026-10-18)
 document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });
 (function () {

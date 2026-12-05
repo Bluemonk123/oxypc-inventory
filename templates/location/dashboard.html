@@ -130,7 +130,7 @@
   <div class="card-body">
     <div class="input-group" style="max-width:400px;">
       <input type="text" id="quickBarcode" class="form-control" placeholder="Scan or type tag number…" autofocus>
-      <button class="btn btn-primary" onclick="lookupDevice()">
+      <button class="btn btn-primary" data-on-click="lookupDevice">
         <i class="bi bi-search"></i> Find
       </button>
     </div>
@@ -140,7 +140,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Escape values before they go into innerHTML (Data Security Checklist A4, 2026-11-29).
 function _e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 async function lookupDevice() {

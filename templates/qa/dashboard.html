@@ -297,7 +297,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   initGlobalTable('#qaChangesTable', { order: [[0, 'desc']] });
 });

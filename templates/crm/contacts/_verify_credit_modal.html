@@ -50,7 +50,7 @@
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   function inr(v) { var n = Number(v || 0); return n.toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
   document.addEventListener('click', function (e) {

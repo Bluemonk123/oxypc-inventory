@@ -1,6 +1,6 @@
 {# RAM / Hard Drive autofill (2026-11-24), shared by Register Device and
    Device Edit. Inputs carry data-spec="<field name>". #}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* RAM / Hard Drive autofill (2026-11-24, Pankaj): fill RAM or Total RAM Size
    (one size, or several parts split by "," or "+") and the other two fill in.
    Same for Hard Drive. Counts start at 0. Only empty fields (or a 0 count), or fields this script filled, are

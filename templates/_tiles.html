@@ -50,7 +50,7 @@
 {%- macro _close(href) -%}</div>{%- if href -%}</a>{%- endif -%}{%- endmacro -%}
 
 {%- macro _download(url, label) -%}
-{%- if url -%}<a href="{{ url }}" class="btn btn-sm oxt-dl" onclick="event.stopPropagation()" title="{{ label }}"><i class="bi bi-download me-1"></i>{{ label }}</a>{%- endif -%}
+{%- if url -%}<a href="{{ url }}" class="btn btn-sm oxt-dl" data-on-click="@stop" title="{{ label }}"><i class="bi bi-download me-1"></i>{{ label }}</a>{%- endif -%}
 {%- endmacro -%}
 
 {% macro single(count, label, color, icon='', variant='tint', title='', secondary=[], download=None, download_label='Download', href=None, title_attr='', extra='', cls='', count_attrs='', label_attrs='') -%}

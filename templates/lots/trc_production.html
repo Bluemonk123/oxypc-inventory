@@ -79,7 +79,7 @@
         <button {% if not can(current_user, 'production_manager', 'add') %}hidden {% endif %}type="button" id="trcBulkAssignBtn"
                 class="btn btn-sm btn-outline-primary bg-white text-nowrap" disabled><i class="bi bi-person-check me-1"></i>Bulk Assign</button>
         {% if can(current_user, 'production_manager', 'edit') %}
-        <button type="button" class="btn btn-sm btn-primary text-nowrap" onclick="openChangeEngineerModal()">
+        <button type="button" class="btn btn-sm btn-primary text-nowrap" data-on-click="openChangeEngineerModal">
           <i class="bi bi-signpost-split me-1"></i>Change Stage</button>
         {% endif %}
       </div>
@@ -424,10 +424,10 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // "Failed from Final QC" checkbox filter — works alongside DataTables' own
 // search box (both apply together) rather than replacing it.
 $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {

@@ -293,7 +293,7 @@
 
 {% block scripts %}
 <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Cards on the Global Table (2026-12-04, Pankaj): search + count beside the
 // title, floating pager, empty picture.
 $(function () {
@@ -306,7 +306,7 @@ $(function () {
   });
 });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var csrf = {{ request.cookies.get('csrf_token', '')|tojson }};
   function esc(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }

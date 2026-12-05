@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="/static/css/theme-a2.css?v={{ ASSET_VERSION }}">
   {# Option C dashboards (2026-11-14): open in the view this page was last left
      in (dashboard or data) before first paint — static/js/dash.js #}
-  <script>try{var _dv=new URLSearchParams(location.search).get('view')||localStorage.getItem('oxyDashView:'+location.pathname);if(_dv==='data')document.documentElement.classList.add('dash-show-data');}catch(e){}</script>
+  <script nonce="{{ csp_nonce() }}">try{var _dv=new URLSearchParams(location.search).get('view')||localStorage.getItem('oxyDashView:'+location.pathname);if(_dv==='data')document.documentElement.classList.add('dash-show-data');}catch(e){}</script>
   {# System Colors (2026-11-08): Admin → Master Data → System Colors tokens, Light and Dark. #}
   <style id="systemColors">{{ system_colors_css() | safe }}</style>
   <style>
@@ -95,6 +95,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">
   {% block head %}{% endblock %}
+  <script src="/static/js/csp-actions.js?v={{ ASSET_VERSION }}"></script>
 </head>
 <body data-username="{{ current_user.username|default('anon', true) }}">
 {% include "_staging_banner.html" %}
@@ -1046,7 +1047,7 @@
       <small class="text-muted">{{ app_version() }} &bull; BlueMonk</small>
     </div>
   </nav>
-  <script>
+  <script nonce="{{ csp_nonce() }}">
   /* Restore the sidebar's exact scroll position immediately (before the rest
      of the page loads/paints) so clicking a nav item never visibly scrolls
      the sidebar — it lands on the new page already at the same spot. Saved
@@ -1117,7 +1118,7 @@
         </div>
         <!-- Notification Bell -->
         <div class="position-relative d-inline-block">
-          <button type="button" class="btn btn-link text-dark p-1 text-decoration-none" title="Alerts" onclick="openNotifPanel()">
+          <button type="button" class="btn btn-link text-dark p-1 text-decoration-none" title="Alerts" data-on-click="openNotifPanel">
             {# Count anchored to the bell glyph itself (2026-10-19), not the
                padded button's corner, so it sits on the bell's shoulder. #}
             <span class="position-relative d-inline-block lh-1">
@@ -1172,7 +1173,7 @@
            shared modal (_change_stage_modal.html, included near </body>). #}
         {% if can_change_stage(current_user) %}
         <button type="button" class="btn btn-primary btn-sm fw-semibold text-nowrap" id="tbChangeStageBtn"
-                onclick="openChangeEngineerModal()" title="Change the stage of one or more tags"><i class="bi bi-arrow-left-right tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Change Stage</span></button>
+                data-on-click="openChangeEngineerModal" title="Change the stage of one or more tags"><i class="bi bi-arrow-left-right tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Change Stage</span></button>
         {% endif %}
         <!-- Username + role, stacked (role badge below the name). Since
              2026-10-19 the name opens a menu with My Profile and Logout —
@@ -1294,7 +1295,7 @@
 
 <script src="/static/vendor/jquery/jquery-3.7.1.min.js"></script>
 <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Dropdowns inside tables (2026-12-01): a table's scroll box clipped them
    (e.g. Rentals / Returnables "Download" menu on the last rows). Before
    Bootstrap opens one for the first time, it is told to position the menu
@@ -1328,7 +1329,7 @@ document.addEventListener('hidden.bs.dropdown', function (e) {
 </script>
 <script src="/static/vendor/datatables/js/jquery.dataTables.min.js"></script>
 <script src="/static/vendor/datatables/js/dataTables.bootstrap5.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* App-wide DataTables default: 12 rows/page, pagination centered at the
    bottom of every table. Individual page scripts can still override
    pageLength/dom for special cases (accordion sub-tables, fixed-height
@@ -1370,7 +1371,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 <script src="/static/js/ms-card.js?v={{ ASSET_VERSION }}"></script>{# Model Summary card: grade tabs + header search (2026-11-17) #}
 <script src="/static/js/quick-add.js?v={{ ASSET_VERSION }}"></script>{# top-bar "+" menu (2026-11-08) #}
 {% block scripts %}{% endblock %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Save the sidebar's scroll position continuously (and right before a
    nav-link click triggers the page navigation) so the inline restore
    script near the top of <body> can put it back instantly on the next
@@ -1462,14 +1463,14 @@ $.extend(true, $.fn.dataTable.defaults, {
       </div>
       <div class="modal-footer">
         <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-sm btn-warning fw-semibold" onclick="submitRaiseTicket()">
+        <button class="btn btn-sm btn-warning fw-semibold" data-on-click="submitRaiseTicket">
           <i class="bi bi-send me-1"></i>Submit Ticket
         </button>
       </div>
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   function csrfToken() {
     return document.cookie.split('; ').find(function(c){ return c.startsWith('csrf_token='); })?.split('=')[1] || '';
@@ -1560,7 +1561,7 @@ $.extend(true, $.fn.dataTable.defaults, {
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   // Session/inactivity auto-logout DISABLED — a logged-in user stays logged in
   // until they click Logout. No countdown, no "session expiring" modal, no
@@ -1708,7 +1709,7 @@ $.extend(true, $.fn.dataTable.defaults, {
   window.addEventListener('focus', recheckExpiry);
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Notification bell — poll for unread count every 30 seconds
 (function pollNotifications() {
   function update() {
@@ -1739,12 +1740,12 @@ $.extend(true, $.fn.dataTable.defaults, {
 <!-- Live notification toast popup — top-right, auto-appears on new
      notifications, closable, app-wide (this block lives in base.html). -->
 <div id="notifToastContainer" class="position-fixed top-0 end-0 p-3" style="z-index:2080; max-width:360px;"></div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* window.showTopToast / window.flashAsToast live in static/js/toast.js
    (2026-10-31), loaded on every page; every page's ?success= message now
    shows as a top-right toast. */
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function pollNotificationToasts() {
   var lastSeenId = null;   // null = baseline not established yet
   var typeColor = { info: 'primary', success: 'success', warning: 'warning', alert: 'danger' };
@@ -1794,7 +1795,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 })();
 </script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* CSRF Auto-Inject — reads csrf_token cookie, injects hidden input into every POST form */
 (function () {
   function getCsrfToken() {
@@ -1849,7 +1850,7 @@ $.extend(true, $.fn.dataTable.defaults, {
   }
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Connection watchdog — polls GET /health in the background and reflects
    the real state in the topbar's Server Status badge (Connecting on first
    load, Connected once /health answers ok, Disconnected if it fails or
@@ -1895,7 +1896,7 @@ $.extend(true, $.fn.dataTable.defaults, {
   setInterval(checkHealth, 4000);
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* window.showFlash(type, message): the same alert the ?success= / ?error= /
    ?warning= query params render, for pages that save without reloading.
    type = 'success' | 'danger' | 'warning'. Text only (no HTML). */
@@ -1919,7 +1920,7 @@ window.showFlash = function (type, message) {
   setTimeout(function () { if (el.parentNode) el.remove(); }, 6000);
 };
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Global processing bar — a 60%-wide segment sliding continuously across the
    4px bar placed right under the topbar. Shown for as long as any of these
    real in-flight operations are running (not a fixed-duration animation):
@@ -1995,7 +1996,7 @@ window.showFlash = function (type, message) {
   }
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Topbar back/forward pill. This is a full page-reload MPA, so the plain
    History API can't tell us whether forward history exists — only whether
    *this* navigation was a back/forward one. We keep our own per-tab stack
@@ -2065,11 +2066,11 @@ window.showFlash = function (type, message) {
 </script>
 
 <!-- Notification bell slide-in panel -->
-<div id="notifPanelBackdrop" class="d-none" style="position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:2050" onclick="closeNotifPanel()"></div>
+<div id="notifPanelBackdrop" class="d-none" style="position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:2050" data-on-click="closeNotifPanel"></div>
 <div id="notifPanel" style="position:fixed;top:0;right:-320px;height:var(--full-vh);width:300px;max-width:300px;background:#fff;box-shadow:-2px 0 12px rgba(0,0,0,.15);z-index:2060;transition:right .25s ease;display:flex;flex-direction:column">
   <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
     <span class="fw-semibold"><i class="bi bi-bell me-2"></i>Alerts</span>
-    <button type="button" class="btn-close" onclick="closeNotifPanel()"></button>
+    <button type="button" class="btn-close" data-on-click="closeNotifPanel"></button>
   </div>
   <div id="notifPanelBody" class="flex-grow-1 overflow-auto p-2">
     <div class="text-center text-muted py-4 small">
@@ -2077,7 +2078,7 @@ window.showFlash = function (type, message) {
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 function esc_notif(s) {
   return (s ?? '').toString().replace(/[&<>"']/g, function(m) {
     return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m];
@@ -2125,7 +2126,7 @@ function closeNotifPanel() {
      taking space. Shown while scrolling or when the pointer is near the right
      edge; fades after 1.2s; draggable. Attached to <html>, not <body>, so the
      body's zoom does not shrink or offset it. -->
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var root = document.documentElement, thumb = document.createElement('div'), hideT = null, drag = null;
   thumb.id = 'pageScrollThumb';
@@ -2167,7 +2168,7 @@ function closeNotifPanel() {
   place();
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Light / Dark switch (2026-11-08): flips <html data-bs-theme> at once and
    remembers it for this user in the oxy_theme cookie (1 year). */
 (function () {
@@ -2192,7 +2193,7 @@ function closeNotifPanel() {
    switch moves from the page header into the top bar, next to the page title.
    Same element, so static/js/dash.js (delegated click) keeps working and the
    switch shows on exactly the pages that had it. #}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var t = document.querySelector('.dash-hero [data-dash-toggle]');
   var brand = document.querySelector('.topbar .navbar-brand');
@@ -2241,7 +2242,7 @@ function closeNotifPanel() {
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   // Mandatory: the flag stays until logout; the server says when to stop
   // (checked in today, or outside 6:00 AM - 6:00 PM).

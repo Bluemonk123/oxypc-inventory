@@ -30,7 +30,7 @@
            everywhere else in this app. Check this to find and re-enable one. #}
         <input class="form-check-input" type="checkbox" name="show_inactive" id="showInactiveChk"
                {% if show_inactive_filter %}checked{% endif %}
-               onchange="this.form.submit()">
+               data-on-change="@submit">
         <label class="form-check-label small" for="showInactiveChk">Show Inactive</label>
       </div>
       <button class="btn btn-sm btn-outline-primary">Filter</button>
@@ -153,7 +153,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
   function _esc(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
@@ -176,7 +176,7 @@
               <td class="small">${_esc(b.taken_at)}</td>
               <td class="small ${ageClass}">${_esc(String(b.age_hours))}h ago</td>
               <td class="small">${_esc(String(b.size_mb))} MB</td>
-              <td class="small text-truncate" style="max-width:260px" title="${fn}">${fn}</td>
+              <td class="small text-truncate" style="max-width:260px" title="${fn}">${b.encrypted ? '<i class="bi bi-lock-fill text-success me-1" title="Encrypted — needs the backup key to open"></i>' : ''}${fn}</td>
               <td class="text-end">
                 <a href="/admin/backup-download/${encodeURIComponent(b.filename)}"
                    class="btn btn-sm btn-outline-primary me-1" title="Download">
@@ -225,7 +225,7 @@
 </script>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   var hasSel = $('#usersTable thead th.sel-col').length > 0;
   var dtUsers = initGlobalTable('#usersTable', { order: [], columnDefs: [{ orderable: false, targets: hasSel ? [0, -1] : -1 }] });

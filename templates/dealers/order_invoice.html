@@ -4,7 +4,7 @@
 <div class="container py-4" style="max-width:800px">
 
   <div class="d-print-none mb-3 d-flex gap-2">
-    <button onclick="window.print()" class="btn btn-primary">
+    <button data-on-click="@print" class="btn btn-primary">
       <i class="bi bi-printer me-1"></i> Print / Save PDF
     </button>
     <a href="/dealers/{{ dealer.id }}" class="btn btn-outline-secondary">

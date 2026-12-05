@@ -76,7 +76,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.querySelector('select[name="dealer_id"]').addEventListener('change', function() {
   const opt = this.options[this.selectedIndex];
   const phone = opt.dataset.phone || '';

@@ -64,7 +64,7 @@
               </form>
               {% if whatsapp_enabled and o.channel in ('whatsapp','both') %}
               <form method="post" action="/care-support/offers/{{ o.id }}/send"
-                    onsubmit="return confirm('Send this offer via WhatsApp to matching, consented customers now?');">
+                    data-on-submit="@confirm" data-args-submit='["Send this offer via WhatsApp to matching, consented customers now?"]'>
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                 <button class="btn btn-sm btn-outline-primary">Send via WhatsApp</button>
               </form>

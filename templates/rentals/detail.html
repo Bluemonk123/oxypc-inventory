@@ -26,7 +26,7 @@
     {#- Convert to Returnable (2026-12-01, admin only): one-time, only RNT-2026-0002/0003/0004 (made as Rentals before Returnables existed). -#}
     {% if can_convert and role_allowed(current_user.role, 'admin') %}
     <form method="post" action="/rentals/{{ r.id }}/convert-to-returnable" class="d-inline"
-          onsubmit="return confirm('Convert {{ r.rental_number }} to a Returnable? It gets a new RTB- number and moves to the Returnables tab; its tags still out move to Location RETURNABLE. Duration, dates and price stay as they are.')">
+          data-on-submit="@confirm" data-args-submit='[{{ ("Convert " ~ (r.rental_number)|string ~ " to a Returnable? It gets a new RTB- number and moves to the Returnables tab; its tags still out move to Location RETURNABLE. Duration, dates and price stay as they are.")|tojson }}]'>
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-left-right me-1"></i>Convert to Returnable</button>
     </form>
@@ -34,7 +34,7 @@
     {% if r.status == 'active' %}
     {% if can(current_user, 'rentals', 'edit') %}
     <form method="post" action="/rentals/{{ r.id }}/cancel" class="d-inline"
-          onsubmit="return confirm('Cancel {{ r.rental_number }}? Its tags go back to Ready to Sale.')">
+          data-on-submit="@confirm" data-args-submit='[{{ ("Cancel " ~ (r.rental_number)|string ~ "? Its tags go back to Ready to Sale.")|tojson }}]'>
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg me-1"></i>Cancel Rental</button>
     </form>
@@ -130,7 +130,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function () { initGlobalTable('#rentalItemsTable', { order: [], pageLength: 25 }); });
 </script>
 {% endblock %}

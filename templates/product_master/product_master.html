@@ -261,7 +261,7 @@
 
 {% block scripts %}
 {% include "product_master/_common.html" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var DD = {{ dropdown_json|tojson }};
   var LABELS = { {% for c, l in categories %}'{{ c }}': '{{ l }}',{% endfor %} };

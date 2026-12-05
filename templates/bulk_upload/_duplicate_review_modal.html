@@ -100,7 +100,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 {# Runs after DOMContentLoaded: this include sits in the content block, above
    base.html's bootstrap.bundle script, so `bootstrap` isn't defined yet when
    the page is parsed (the modal never opened). data-row above is in single

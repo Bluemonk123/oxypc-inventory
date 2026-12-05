@@ -76,12 +76,17 @@ async def _save_upload(upload: UploadFile) -> str:
     no file was actually selected."""
     if not upload or not upload.filename:
         return None
+    # PDF / image only, 10 MB (Data Security Checklist A6, 2026-12-05).
+    from utils.uploads import read_upload, UploadRejected, DOC_EXTS, MB
+    try:
+        content = await read_upload(upload, max_bytes=10 * MB, allowed_exts=DOC_EXTS, label="Document")
+    except UploadRejected as e:
+        raise HTTPException(status_code=400, detail=str(e))
     ext = os.path.splitext(upload.filename)[1].lower()
     uploads_dir = os.path.join(UPLOADS_DIR, "accounts")
     os.makedirs(uploads_dir, exist_ok=True)
     safe_name = f"{_uuid.uuid4().hex}{ext}"
     dest = os.path.join(uploads_dir, safe_name)
-    content = await upload.read()
     with open(dest, "wb") as f:
         f.write(content)
     return safe_name

@@ -15,6 +15,7 @@
       color:#fff;border-radius:14px 14px 0 0;
     }
   </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
   <div class="card err-card">
@@ -47,7 +48,7 @@
       <button type="button" id="errClose" class="btn btn-primary px-4"><i class="bi bi-arrow-left me-1"></i>Close</button>
     </div>
   </div>
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     // Close = go one step back to where the error occurred; fall back to Dashboard.
     document.getElementById('errClose').addEventListener('click', function () {
       if (window.history.length > 1) { window.history.back(); }

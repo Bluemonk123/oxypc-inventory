@@ -95,12 +95,12 @@
     <strong class="small text-nowrap"><i class="bi bi-upc-scan me-1"></i>Tag Number
       <span class="badge bg-secondary ms-1" title="Devices matching the filters">{{ devices|length }}</span></strong>
     <div class="d-flex gap-2 flex-wrap">
-      <button {% if not can(current_user, 'iqc', 'add') %}hidden {% endif %}type="button" id="createLotBtn" class="btn btn-success btn-sm text-nowrap d-none" onclick="openCreateLotModal()">
+      <button {% if not can(current_user, 'iqc', 'add') %}hidden {% endif %}type="button" id="createLotBtn" class="btn btn-success btn-sm text-nowrap d-none" data-on-click="openCreateLotModal">
         <i class="bi bi-box-seam me-1"></i>Create/Add Lot (<span id="createLotCount">0</span>)
       </button>
       {# Exports the ticked Tag Numbers only (selection persists across pages). #}
       <button {% if not can(current_user, 'iqc', 'export') %}hidden {% endif %}type="button" id="exportSelectedBtn" class="btn btn-outline-info btn-sm text-nowrap" disabled
-              onclick="exportSelectedIqc()" title="Tick Tag Numbers to export them">
+              data-on-click="exportSelectedIqc" title="Tick Tag Numbers to export them">
         <i class="bi bi-file-earmark-arrow-down me-1"></i>Export (<span id="exportSelectedCount">0</span>)
       </button>
       {% if can(current_user, 'iqc', 'upload') %}
@@ -323,7 +323,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Selection persists across pages/redraws as a Set of barcodes rather than DOM
 // checkbox state. With serverSide:true only the current page's rows exist in
 // the DOM, so counting `:checked` meant a scan that redrew the table to one

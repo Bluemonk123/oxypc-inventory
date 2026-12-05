@@ -139,7 +139,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Export links are built fresh at click time, not kept live on the href —
 // the Entity dropdown's menu gets reparented to <body> while open
 // (multiselect-filter.js), so a change event on its checkboxes no longer

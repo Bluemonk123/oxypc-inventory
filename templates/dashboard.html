@@ -92,7 +92,7 @@
     The dashboard took too long to load. <a href="" class="alert-link">Try again</a>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var url = new URL(location.href); url.searchParams.set('_part', '1');
   function fail() { document.getElementById('dashLoadErr').classList.remove('d-none'); }
@@ -393,7 +393,7 @@
   </div>
   <i class="bi bi-diagram-3 dash-wm" aria-hidden="true"></i>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var row = document.querySelector('.pipeline-row');
   function updateRowWidth() {
@@ -450,7 +450,7 @@
       <input type="hidden" name="{{ k }}" value="{{ v }}">
       {% endfor %}
       <select name="fy" title="Financial Year (Apr–Mar)" class="form-select form-select-sm d-inline-block w-auto py-0"
-              onchange="this.form.submit()">
+              data-on-change="@submit">
         {% for v, label in fy_choices %}
         <option value="{{ v }}" {% if fy == v %}selected{% endif %}>FY {{ label }}</option>
         {% endfor %}
@@ -739,7 +739,7 @@
 
 <script src="/static/vendor/chartjs/chart.umd.min.js"></script>
 <script src="/static/js/chart-zoom-fix.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function(){
   const labels = {{ chart_labels | tojson }};
   if (document.getElementById('categoryChart')) new Chart(document.getElementById('categoryChart'), {
@@ -768,7 +768,7 @@
 {% endblock %}
 {% block scripts %}
 {% if not skeleton_mode %}
-<script data-dash-script>
+<script nonce="{{ csp_nonce() }}" data-dash-script>
 // Lot P&L table (Global Table module) — plain client-side table, all rows
 // already rendered server-side.
 if (document.getElementById('lotPlTable')) {

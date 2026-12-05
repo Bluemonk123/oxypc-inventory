@@ -504,7 +504,7 @@
             </button>
           </div>
           <input type="hidden" name="all_ok" id="allOkField" value="">
-          <script>
+          <script nonce="{{ csp_nonce() }}">
           /* "All OK" — mark every cosmetic defect field as No (good condition).
              Only defect-style fields are touched; functional tests (screen_functional,
              keyboard_working, hinge_condition, touchpad_logicboard) are left alone. */
@@ -815,7 +815,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Autosave: if the user is bumped to /auth/login (session expiry, accidental
 // tab close) mid-entry, restore whatever they'd typed so far next time they
 // open this form — this is a long, manual-entry form and losing it is costly.
@@ -871,7 +871,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/vendor/tom-select/js/tom-select.complete.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // ── Lot searchable dropdown (Tom Select) ────────────────────────────────────
 let lotSelect;
 document.addEventListener('DOMContentLoaded', () => {
@@ -973,7 +973,7 @@ document.querySelector('[name="barcode"]').addEventListener('change', function()
 });
 </script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── Item 12: live duplicate Tag Number detection ── */
 (function(){
   var bc = document.getElementById('iqcBarcode');
@@ -999,7 +999,7 @@ document.querySelector('[name="barcode"]').addEventListener('change', function()
 })();
 </script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── Tag Number → Lot, and Lot → GRN + Invoice ──
    The first four characters of a Tag Number encode its lot, so scanning a tag
    picks the Lot without the operator touching the dropdown. Selecting a Lot
@@ -1179,7 +1179,7 @@ document.getElementById('lot_line_item_id').addEventListener('change', async fun
 });
 </script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── OxyQC USB import: read latest_iqc.json from a connected USB and prefill ── */
 (function(){
   var ENUM_MAP = {
@@ -1244,7 +1244,7 @@ document.getElementById('lot_line_item_id').addEventListener('change', async fun
 })();
 </script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── Battery life calculation ── */
 function calcBatteryLife() {
   var wh = parseFloat(document.getElementById('battery_capacity_wh').value) || 0;
@@ -1608,7 +1608,7 @@ async function applyPortProfile(brand, model) {
   });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── No Power / No Display gating ──
    When the unit doesn't switch on (power_on = No) or Power Status is
    "No Display" / "No Power/Power Cut(Motherboard)", the functional tests
@@ -1643,7 +1643,7 @@ async function applyPortProfile(brand, model) {
   applyGate();
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Append "Not Available" then "Not Checked" (last) to the hardware dropdowns. */
 (function(){
   var NC = ['storage_type','hdd_capacity_gb','screen_size','battery_present','battery_cable','power_on','status','keyboard_working','touchpad_working','port_hdmi','port_usb_working','port_audio_jack','speaker_status','wifi_status','webcam_status','hdd_connector','hdd_casing','dvd_drive'];

@@ -133,7 +133,7 @@
    shows a warning instead, and this script then hit missing fields
    ("Cannot set properties of null"). #}
 {% if options %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Part dropdowns are driven from Part Master (only parts with an approved,
    unconsumed sale request and stock on hand reach this list). Name -> Make ->
    Model narrows to exactly one part, whose id and available qty are then set. */

@@ -303,7 +303,7 @@
         </form>
       </div>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
     (function () {
       var base = '/crm/sales/{{ opp.id }}/steps/';
       document.addEventListener('click', function (e) {

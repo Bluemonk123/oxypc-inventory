@@ -15,7 +15,7 @@
         <span class="fw-semibold"><i class="bi bi-upc-scan me-2"></i>Tags <span class="text-muted small fw-normal">(any stage except On Rent / Sold)</span></span>
         <div class="d-flex gap-2">
           <input type="file" id="tagFile" accept=".csv,.txt" class="d-none">
-          <button type="button" class="btn btn-sm btn-outline-primary" onclick="document.getElementById('tagFile').click()">
+          <button type="button" class="btn btn-sm btn-outline-primary" data-on-click="@click-id" data-args-click='["tagFile"]'>
             <i class="bi bi-upload me-1"></i>Upload Tags
           </button>
         </div>
@@ -206,7 +206,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var COMPANIES = {{ company_json | tojson }};
   var GRADE_ORDER = ['A', 'B', 'C', 'D', 'E', 'NG'];

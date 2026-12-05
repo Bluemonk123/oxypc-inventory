@@ -353,8 +353,8 @@ table.dataTable {
   width: 100% !important;
 }
 
-/* Responsive — phones, also in landscape (short screen, touch) */
-@media (max-width: 768px), (pointer: coarse) and (max-height: 500px) {
+/* Responsive — phones and tablets in portrait (< 992px), phones in landscape (short touch screen) */
+@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {
   #sidebar {
     position: fixed;
     top: 0;
@@ -1991,7 +1991,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
             row (X closes it).
    Both groups use display:contents so their items line up in these rows. */
 .topbar .tb-mob-ico, #tbSearchOpen, #tbSearchClose { display: none; }
-@media (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {   /* phones, portrait or landscape */
+@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {   /* phones, portrait or landscape */
   .topbar { display: flex !important; flex-wrap: wrap; align-items: center; height: auto !important; min-height: 0 !important;
     padding: 6px 10px !important; row-gap: 8px; column-gap: 8px; position: sticky; }
   .topbar > .tb-left, .topbar > .tb-right { display: contents !important; }
@@ -2074,14 +2074,14 @@ html.dash-show-data .topbar .dash-seg .seg-data { background: var(--bs-primary);
    sets #sidebar z-index 1021 for the desktop layout, which put the overlay
    (1039) on top of the menu on phones — the menu showed dimmed and a tap on it
    only closed it. */
-@media (max-width: 768px), (pointer: coarse) and (max-height: 500px) { #sidebar { z-index: 1045 !important; } }
+@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) { #sidebar { z-index: 1045 !important; } }
 
 /* Phones (2026-12-04, Pankaj): nothing may make the page wider than the
    screen. A wide filter bar or table made the phone zoom the whole page out
    (and modals like Change Stage / Raise Ticket opened at that wider size).
    Filter bars wrap, tables scroll inside their own card, and the page itself
    never scrolls sideways. */
-@media (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {
   html, body { overflow-x: clip; max-width: 100%; }
   #page-content-wrapper, #page-content-wrapper > main, .container-fluid { min-width: 0; max-width: 100%; }
   .filter-bar, .filter-bar > .row, .filter-bar-row, .dash-hero-filters, .dash-hero .filter-bar { flex-wrap: wrap !important; }
@@ -2095,4 +2095,17 @@ html.dash-show-data .topbar .dash-seg .seg-data { background: var(--bs-primary);
   .card-body > div:has(> table.table) { overflow-x: auto; }
   .nav-tabs, .nav.pill-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .modal-dialog { max-width: calc(100vw - 16px); margin-left: auto; margin-right: auto; }
+}
+
+/* Card headers on phones / tablets (2026-12-05): title, search and buttons
+   wrap onto new lines inside the header. A header that pushed its items to
+   the right (justify-content: end) made the title run off the left edge. */
+@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {
+  .card-header.d-flex { justify-content: flex-start !important; }
+  .card-header > * { min-width: 0; max-width: 100%; }
+  .card-header > :last-child:not(:first-child) { margin-left: auto; }
+  .card-header .gt-hdr-left, .card-header .gt-hdr-tools, .card-header .gt-hdr-right,
+  .card-header > .d-flex { flex-wrap: wrap !important; row-gap: 8px; min-width: 0; max-width: 100%; }
+  .card-header .gtable-search-input, .card-header input[type=search], .card-header input.form-control-sm { max-width: 100%; }
+  .card-header .gt-hdr-title { white-space: normal; }
 }

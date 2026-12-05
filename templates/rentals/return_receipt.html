@@ -39,9 +39,10 @@
     .no-print button { padding: 6px 14px; background: #0377c2; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
     @media print { .no-print { display: none; } body { padding: 0 6mm; } @page { margin: 12mm; } }
   </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
-  <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
+  <div class="no-print"><button data-on-click="@print">Print / Save as PDF</button></div>
 
   <div class="header">
     <div>
@@ -121,6 +122,6 @@
     <div><div class="sign">For {{ ent.name or 'OxyPC Computers' }}</div></div>
   </div>
 
-  <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+  <script nonce="{{ csp_nonce() }}">window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
 </body>
 </html>

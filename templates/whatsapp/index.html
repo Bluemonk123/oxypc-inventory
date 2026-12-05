@@ -91,7 +91,7 @@
                 &bull; {{ msg.sent_at | ist if msg.sent_at else 'Pending' }} IST
               </span>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted" style="font-size:0.7rem"
-                      onclick="toggleMsgBody(this)" title="Show message">
+                      data-on-click="toggleMsgBody" data-args-click='[{"$": "this"}]' title="Show message">
                 <i class="bi bi-eye"></i>
               </button>
             </div>
@@ -146,7 +146,7 @@
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label">Dealer</label>
-                  <select name="dealer_id" class="form-select" onchange="fillPhone(this)">
+                  <select name="dealer_id" class="form-select" data-on-change="fillPhone" data-args-change='[{"$": "this"}]'>
                     <option value="">— Select Dealer (optional) —</option>
                     {% for d in dealers %}
                     <option value="{{ d.id }}"
@@ -163,7 +163,7 @@
                 </div>
                 <div class="col-md-4">
                   <label class="form-label">Message Type</label>
-                  <select name="message_type" class="form-select" onchange="applyTemplate(this)">
+                  <select name="message_type" class="form-select" data-on-change="applyTemplate" data-args-change='[{"$": "this"}]'>
                     <option value="text">Text</option>
                     <option value="catalog">Product Catalog</option>
                     <option value="invoice">Invoice</option>
@@ -194,9 +194,9 @@
               <span class="fw-semibold"><i class="bi bi-people me-2"></i>WhatsApp Groups</span>
               <div class="d-flex gap-2 flex-wrap align-items-center">
                 {# Search #}
-                <input type="text" id="groupSearch" class="form-control form-control-sm" style="width:180px" placeholder="Search groups…" oninput="filterGroups(this.value)">
+                <input type="text" id="groupSearch" class="form-control form-control-sm" style="width:180px" placeholder="Search groups…" data-on-input="filterGroups" data-args-input='[{"$": "this.value"}]'>
                 {# Tag filter #}
-                <select id="tagFilter" class="form-select form-select-sm" style="width:160px" onchange="filterGroups()">
+                <select id="tagFilter" class="form-select form-select-sm" style="width:160px" data-on-change="filterGroups">
                   <option value="">All tags</option>
                   {% set all_tags = [] %}
                   {% for g in wa_groups %}{% if g.tags %}{% for t in g.tags.split(',') %}{% if t.strip() not in all_tags %}{% set _ = all_tags.append(t.strip()) %}{% endif %}{% endfor %}{% endif %}{% endfor %}
@@ -216,7 +216,7 @@
                   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
                   <input type="hidden" name="limit" value="100">
                   <button class="btn btn-sm btn-success" {% if not session or session.status != 'connected' %}disabled{% endif %}
-                          onclick="return confirm('This will fetch recent messages from ALL synced groups. May take a few minutes. Continue?')">
+                          data-on-click="@confirm" data-args-click='["This will fetch recent messages from ALL synced groups. May take a few minutes. Continue?"]'>
                     <i class="bi bi-cloud-download me-1"></i>Sync Messages
                   </button>
                 </form>
@@ -229,7 +229,7 @@
               <table class="table table-hover mb-0 small" id="groupsTable">
                 <thead class="table-light">
                   <tr>
-                    <th style="width:36px"><input type="checkbox" id="selectAllGroups" onchange="toggleAllGroups(this)"></th>
+                    <th style="width:36px"><input type="checkbox" id="selectAllGroups" data-on-change="toggleAllGroups" data-args-change='[{"$": "this"}]'></th>
                     <th>Group Name</th>
                     <th class="text-center">Members</th>
                     <th>Category</th>
@@ -261,13 +261,13 @@
                         {% endif %}{% endfor %}
                       {% endif %}
                       {% if not g.tags and not g.linked_dealer_id %}<span class="text-muted small">—</span>{% endif %}
-                      <button class="btn btn-link btn-sm p-0 ms-1" onclick="openTagModal('{{ g.group_wa_id }}','{{ g.group_name }}','{{ g.tags or '' }}')" title="Edit tags"><i class="bi bi-tag" style="font-size:0.7rem"></i></button>
-                      <a href="/market" class="btn btn-link btn-sm p-0 ms-1 text-success" title="Link to Dealer / Category" onclick="return openGroupLinkModal(event,'{{ g.group_wa_id }}','{{ g.group_name }}','{{ g.group_category }}','{{ g.linked_dealer_id or '' }}')"><i class="bi bi-link-45deg" style="font-size:0.75rem"></i></a>
+                      <button class="btn btn-link btn-sm p-0 ms-1" data-on-click="openTagModal" data-args-click='[{{ ((g.group_wa_id)|string)|tojson }}, {{ ((g.group_name)|string)|tojson }}, {{ ((g.tags or '')|string)|tojson }}]' title="Edit tags"><i class="bi bi-tag" style="font-size:0.7rem"></i></button>
+                      <a href="/market" class="btn btn-link btn-sm p-0 ms-1 text-success" title="Link to Dealer / Category" data-on-click="openGroupLinkModal" data-args-click='[{"$": "event"}, {{ ((g.group_wa_id)|string)|tojson }}, {{ ((g.group_name)|string)|tojson }}, {{ ((g.group_category)|string)|tojson }}, {{ ((g.linked_dealer_id or '')|string)|tojson }}]' data-ret-click="1"><i class="bi bi-link-45deg" style="font-size:0.75rem"></i></a>
                     </td>
                     <td class="text-muted">{{ g.last_synced | ist }}</td>
                     <td>
                       <button class="btn btn-sm btn-outline-success"
-                              onclick="openSingleGroupModal('{{ g.group_wa_id }}','{{ g.group_name }}')"
+                              data-on-click="openSingleGroupModal" data-args-click='[{{ ((g.group_wa_id)|string)|tojson }}, {{ ((g.group_name)|string)|tojson }}]'
                               {% if not session or session.status != 'connected' %}disabled{% endif %}>
                         <i class="bi bi-send me-1"></i>Send
                       </button>
@@ -285,7 +285,7 @@
                 <div class="row g-2 align-items-end">
                   <div class="col-md-3">
                     <label class="form-label small fw-semibold mb-1">Message Type</label>
-                    <select name="message_type" class="form-select form-select-sm" onchange="applyGroupTemplate(this)">
+                    <select name="message_type" class="form-select form-select-sm" data-on-change="applyGroupTemplate" data-args-change='[{"$": "this"}]'>
                       <option value="text">Text</option>
                       <option value="catalog">Product Catalog</option>
                       <option value="announcement">Announcement</option>
@@ -326,16 +326,16 @@
               <div class="d-flex gap-2 flex-wrap align-items-center">
                 <div class="input-group input-group-sm" style="width:260px">
                   <input type="text" id="gmSearch" class="form-control" placeholder="Search T14, HP 840, requirement…"
-                         oninput="debounceGMSearch()" onkeydown="if(event.key==='Enter'){loadGroupMessages();}">
-                  <button class="btn btn-primary" onclick="loadGroupMessages()" title="Search"><i class="bi bi-search"></i></button>
+                         data-on-input="debounceGMSearch" data-on-keydown="@enter-call" data-args-keydown='["loadGroupMessages"]'>
+                  <button class="btn btn-primary" data-on-click="loadGroupMessages" title="Search"><i class="bi bi-search"></i></button>
                 </div>
-                <select id="gmGroupFilter" class="form-select form-select-sm" style="width:200px" onchange="loadGroupMessages()">
+                <select id="gmGroupFilter" class="form-select form-select-sm" style="width:200px" data-on-change="loadGroupMessages">
                   <option value="">All groups</option>
                   {% for g in wa_groups %}
                   <option value="{{ g.group_wa_id }}">{{ g.group_name }}</option>
                   {% endfor %}
                 </select>
-                <button id="gmExportBtn" class="btn btn-sm btn-success" onclick="exportGroupMsgs()" disabled>
+                <button id="gmExportBtn" class="btn btn-sm btn-success" data-on-click="exportGroupMsgs" disabled>
                   <i class="bi bi-file-earmark-excel me-1"></i>Export Selected
                 </button>
                 <a id="gmExportAllBtn" href="/whatsapp/groups/export-xlsx" class="btn btn-sm btn-outline-secondary">
@@ -359,7 +359,7 @@
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
                 <input type="hidden" name="limit" value="100">
                 <button class="btn btn-success btn-sm" {% if not session or session.status != 'connected' %}disabled{% endif %}
-                        onclick="return confirm('Fetch last 100 messages from all groups? May take a few minutes.')">
+                        data-on-click="@confirm" data-args-click='["Fetch last 100 messages from all groups? May take a few minutes."]'>
                   <i class="bi bi-cloud-download me-1"></i>Sync Messages Now
                 </button>
               </form>
@@ -368,7 +368,7 @@
               <table class="table table-hover mb-0 small" id="gmTable">
                 <thead class="table-light">
                   <tr>
-                    <th style="width:36px"><input type="checkbox" id="gmSelectAll" onchange="gmToggleAll(this)"></th>
+                    <th style="width:36px"><input type="checkbox" id="gmSelectAll" data-on-change="gmToggleAll" data-args-change='[{"$": "this"}]'></th>
                     <th>Group</th>
                     <th>Message</th>
                     <th>Dir</th>
@@ -385,8 +385,8 @@
             <div id="gmPager" class="d-flex justify-content-between align-items-center px-3 py-2 border-top small text-muted d-none">
               <span id="gmInfo">—</span>
               <div class="d-flex gap-1">
-                <button class="btn btn-sm btn-outline-secondary" id="gmPrevBtn" onclick="gmChangePage(-1)">‹ Prev</button>
-                <button class="btn btn-sm btn-outline-secondary" id="gmNextBtn" onclick="gmChangePage(1)">Next ›</button>
+                <button class="btn btn-sm btn-outline-secondary" id="gmPrevBtn" data-on-click="gmChangePage" data-args-click='[-1]'>‹ Prev</button>
+                <button class="btn btn-sm btn-outline-secondary" id="gmNextBtn" data-on-click="gmChangePage" data-args-click='[1]'>Next ›</button>
               </div>
             </div>
           </div>
@@ -408,7 +408,7 @@
                 </div>
                 <div class="col-md-3">
                   <label class="form-label">Message Type</label>
-                  <select name="message_type" class="form-select" onchange="applyBcTemplate(this)">
+                  <select name="message_type" class="form-select" data-on-change="applyBcTemplate" data-args-change='[{"$": "this"}]'>
                     <option value="text">Text</option>
                     <option value="catalog">Product Catalog</option>
                     <option value="reminder">Payment Reminder</option>
@@ -417,7 +417,7 @@
                 </div>
                 <div class="col-md-3 d-flex align-items-end">
                   <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="selectAll" onchange="toggleAll(this)">
+                    <input class="form-check-input" type="checkbox" id="selectAll" data-on-change="toggleAll" data-args-change='[{"$": "this"}]'>
                     <label class="form-check-label fw-semibold" for="selectAll">Select All</label>
                   </div>
                 </div>
@@ -483,7 +483,7 @@
                     </td>
                     <td style="max-width:200px">
                       <div class="text-truncate" style="max-width:180px" title="{{ bc.message_text }}">{{ bc.message_text | truncate(50) }}</div>
-                      <button type="button" class="btn btn-link btn-sm p-0 text-muted" onclick="toggleMsgExpand(this)" style="font-size:0.7rem"><i class="bi bi-eye"></i> full</button>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-on-click="toggleMsgExpand" data-args-click='[{"$": "this"}]' style="font-size:0.7rem"><i class="bi bi-eye"></i> full</button>
                       <div class="expanded-msg d-none small bg-light p-2 rounded mt-1" style="white-space:pre-wrap;max-height:100px;overflow-y:auto">{{ bc.message_text }}</div>
                     </td>
                     <td class="text-muted">{{ bc.created_at | ist }}</td>
@@ -562,7 +562,7 @@
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label">Message Type</label>
-            <select name="message_type" class="form-select" onchange="applyGroupTemplateSingle(this)">
+            <select name="message_type" class="form-select" data-on-change="applyGroupTemplateSingle" data-args-change='[{"$": "this"}]'>
               <option value="text">Text</option>
               <option value="catalog">Product Catalog</option>
               <option value="announcement">Announcement</option>
@@ -612,7 +612,7 @@
         <div class="card border-0 shadow-sm mt-3" id="analyticsCard">
           <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
             <span class="fw-semibold small"><i class="bi bi-bar-chart-fill me-2 text-warning"></i>Top Senders — Potential Dealers</span>
-            <button class="btn btn-sm btn-outline-secondary" onclick="loadAnalytics()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+            <button class="btn btn-sm btn-outline-secondary" data-on-click="loadAnalytics"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
           </div>
           <div class="card-body p-0">
             <div id="analyticsBody" class="text-center py-3 text-muted small">Click Refresh to load sender analytics</div>
@@ -645,7 +645,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" id="adSubmitBtn" class="btn btn-success btn-sm" onclick="submitAddDealer()">
+            <button type="button" id="adSubmitBtn" class="btn btn-success btn-sm" data-on-click="submitAddDealer">
               <i class="bi bi-person-plus me-1"></i>Add as Dealer
             </button>
           </div>
@@ -695,7 +695,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // ── Active tab persistence via URL param ─────────────────────────
 const urlTab = new URLSearchParams(location.search).get('tab');
 if (urlTab) {
@@ -892,17 +892,17 @@ function renderGMTable(msgs, q) {
       : `<span class="text-muted small">${escHtml(m.sent_by || '')}</span>`;
     const addBtn   = m.direction === 'incoming' && m.sender_phone
       ? `<button class="btn btn-link btn-sm p-0 text-success" style="font-size:0.7rem" title="Add to Dealers"
-           onclick="openAddDealerModal('${escHtml(m.sender_phone)}','${escHtml(m.sender_name||'')}','${escHtml(m.group_name||'')}')">
+           data-on-click="openAddDealerModal" data-args-click='${oxyArgs(m.sender_phone || '', m.sender_name || '', m.group_name || '')}'>
            <i class="bi bi-person-plus"></i>
          </button>`
       : '';
     return `<tr>
-      <td><input type="checkbox" class="gm-chk" value="${m.id}" ${checked} onchange="gmCheckChange(this)"></td>
+      <td><input type="checkbox" class="gm-chk" value="${m.id}" ${checked} data-on-change="gmCheckChange" data-args-change='${oxyArgs(oxyArgs.THIS)}'></td>
       <td class="fw-semibold small text-truncate" style="max-width:120px" title="${escHtml(m.group_name)}">${escHtml(m.group_name)}</td>
       <td style="max-width:300px">
         <div class="small" style="white-space:pre-wrap;max-height:60px;overflow:hidden">${hilite}</div>
         <button type="button" class="btn btn-link btn-sm p-0 text-muted" style="font-size:0.7rem"
-                onclick="this.nextElementSibling.classList.toggle('d-none');this.innerHTML=this.nextElementSibling.classList.contains('d-none')?'<i class=\'bi bi-eye\'></i> show full':'<i class=\'bi bi-eye-slash\'></i> hide'">
+                data-on-click="gmToggleFull" data-args-click='${oxyArgs(oxyArgs.THIS)}'>
           <i class="bi bi-eye"></i> show full</button>
         <div class="d-none bg-light rounded p-2 mt-1 small" style="white-space:pre-wrap;max-height:200px;overflow-y:auto">${hilite}</div>
       </td>
@@ -911,7 +911,7 @@ function renderGMTable(msgs, q) {
       <td class="text-muted text-nowrap small">${m.sent_at || m.created_at || '\u2014'}</td>
       <td>${addBtn}
         <a href="#" class="btn btn-link btn-sm p-0 text-secondary ms-1" style="font-size:0.7rem" title="Save to Market Intel"
-           onclick="saveToMarket('${m.id}',event)"><i class="bi bi-graph-up-arrow"></i></a>
+           data-on-click="saveToMarket" data-args-click='${oxyArgs(m.id, oxyArgs.EVENT)}'><i class="bi bi-graph-up-arrow"></i></a>
       </td>
     </tr>`;
   }).join('');
@@ -969,7 +969,7 @@ async function loadAnalytics() {
         <td class="text-center"><span class="badge bg-info text-dark">${r.group_count}</span></td>
         <td>
           <button class="btn btn-sm btn-outline-success"
-            onclick="openAddDealerModal('${escHtml(r.phone)}','${escHtml(r.name||'')}','')">
+            data-on-click="openAddDealerModal" data-args-click='${oxyArgs(r.phone || '', r.name || '', '')}'>
             <i class="bi bi-person-plus me-1"></i>Add Dealer
           </button>
         </td>
@@ -983,6 +983,11 @@ function escHtml(s) {
 }
 function toggleGMExpand(btn) {
   btn.nextElementSibling?.classList.toggle('d-none');
+}
+function gmToggleFull(btn) {
+  var box = btn.nextElementSibling;
+  box.classList.toggle('d-none');
+  btn.innerHTML = box.classList.contains('d-none') ? '<i class="bi bi-eye"></i> show full' : '<i class="bi bi-eye-slash"></i> hide';
 }
 function gmCheckChange(cb) {
   if (cb.checked) gmSelectedIds.add(cb.value);

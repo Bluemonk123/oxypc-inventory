@@ -5,7 +5,7 @@
 
 {# Global filter bar (app.css .filter-bar) — filters apply as you type /
    pick; Search re-runs the table, Reset clears every filter. #}
-<form class="filter-bar" id="rtsFilterBar" onsubmit="return false">
+<form class="filter-bar" id="rtsFilterBar" data-on-submit="@prevent">
   <div class="filter-bar-row">
     <div>
       <input type="text" id="fCode" class="form-control form-control-sm font-monospace" title="Search Code" placeholder="Search Code (PART-0001)…">
@@ -82,7 +82,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Global Table module (static/js/global-table.js).
   var dt = initGlobalTable('#rtsTable', {

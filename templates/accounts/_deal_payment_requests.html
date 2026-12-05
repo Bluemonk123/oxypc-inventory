@@ -109,7 +109,7 @@
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   document.addEventListener('click', function (e) {
     var v = e.target.closest('.dpr-verify'), r = e.target.closest('.dpr-reject');

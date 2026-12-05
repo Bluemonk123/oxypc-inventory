@@ -45,7 +45,7 @@
             <span class="text-muted fw-normal ms-1">Select tag numbers below, or upload a list, then bulk-move them into TRC Production.</span></span>
           <div class="d-flex align-items-center gap-2">
             <input type="file" id="pendingTrcCsvFile" accept=".csv,.txt" class="form-control form-control-sm" style="max-width:220px">
-            {% if can(current_user, 'grn_records', 'export') %}<button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportGrnTable('pendingTrcTable')">
+            {% if can(current_user, 'grn_records', 'export') %}<button type="button" class="btn btn-outline-secondary btn-sm" data-on-click="exportGrnTable" data-args-click='["pendingTrcTable"]'>
               <i class="bi bi-file-earmark-arrow-down me-1"></i>Export page
             </button>{% endif %}
             <button {% if not can(current_user, 'grn_records', 'edit') %}hidden {% endif %}type="button" id="bulkMoveToTrcBtn" class="btn btn-primary btn-sm" disabled data-bs-toggle="modal" data-bs-target="#trcDestModal">
@@ -71,7 +71,7 @@
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
         <span class="fw-semibold small"><i class="bi bi-check2-circle me-2"></i>GRN Assigned</span>
-        {% if can(current_user, 'grn_records', 'export') %}<button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportGrnTable('assignedTable')">
+        {% if can(current_user, 'grn_records', 'export') %}<button type="button" class="btn btn-outline-secondary btn-sm" data-on-click="exportGrnTable" data-args-click='["assignedTable"]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export page
         </button>{% endif %}
       </div>
@@ -91,7 +91,7 @@
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
         <span class="fw-semibold small"><i class="bi bi-exclamation-octagon me-2"></i>GRN Not Mapped</span>
-        {% if can(current_user, 'grn_records', 'export') %}<button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportGrnTable('notMappedTable')">
+        {% if can(current_user, 'grn_records', 'export') %}<button type="button" class="btn btn-outline-secondary btn-sm" data-on-click="exportGrnTable" data-args-click='["notMappedTable"]'>
           <i class="bi bi-file-earmark-arrow-down me-1"></i>Export page
         </button>{% endif %}
       </div>
@@ -143,7 +143,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Read the date range straight off the URL so the ajax feeds stay in sync
 // with the filter form above (a normal GET reload, not ajax).
 var _grnParams = new URLSearchParams(window.location.search);

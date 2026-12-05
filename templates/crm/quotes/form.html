@@ -88,7 +88,7 @@
       </span>
       {% endif %}
     </span>
-    <button type="button" class="btn btn-sm btn-outline-primary" onclick="addRow()"><i class="bi bi-plus-circle me-1"></i>Add Line</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-on-click="addRow"><i class="bi bi-plus-circle me-1"></i>Add Line</button>
   </div>
   {% if from_opp and not prefill_items %}
   {# No lot on the deal (or the lot holds no stock) — deliberately no rows.
@@ -140,10 +140,10 @@
                 {% endfor %}
               </select>
             </td>
-            <td><input type="number" name="quantity[]" class="form-control form-control-sm line-qty" min="1" value="{{ item.quantity or 1 }}" oninput="calcRow(this)"></td>
-            <td><input type="number" name="unit_price[]" class="form-control form-control-sm line-price" step="0.01" min="0" value="{{ item.unit_price or '' }}" oninput="calcRow(this)"></td>
+            <td><input type="number" name="quantity[]" class="form-control form-control-sm line-qty" min="1" value="{{ item.quantity or 1 }}" data-on-input="calcRow" data-args-input='[{"$": "this"}]'></td>
+            <td><input type="number" name="unit_price[]" class="form-control form-control-sm line-price" step="0.01" min="0" value="{{ item.unit_price or '' }}" data-on-input="calcRow" data-args-input='[{"$": "this"}]'></td>
             <td><input type="number" name="total_price[]" class="form-control form-control-sm line-total bg-light" step="0.01" readonly value="{{ item.total_price or '' }}"></td>
-            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" data-on-click="removeRow" data-args-click='[{"$": "this"}]'><i class="bi bi-trash"></i></button></td>
           </tr>
           {% endfor %}
           {% else %}
@@ -173,11 +173,11 @@
               </select>
             </td>
             <td><input type="number" name="quantity[]" class="form-control form-control-sm line-qty" min="1"
-                       value="{{ p.get('quantity') or 1 }}" oninput="calcRow(this)"></td>
+                       value="{{ p.get('quantity') or 1 }}" data-on-input="calcRow" data-args-input='[{"$": "this"}]'></td>
             <td><input type="number" name="unit_price[]" class="form-control form-control-sm line-price" step="0.01" min="0"
-                       value="{{ p.get('unit_price') or '' }}" placeholder="0.00" oninput="calcRow(this)"></td>
+                       value="{{ p.get('unit_price') or '' }}" placeholder="0.00" data-on-input="calcRow" data-args-input='[{"$": "this"}]'></td>
             <td><input type="number" name="total_price[]" class="form-control form-control-sm line-total bg-light" step="0.01" readonly placeholder="0.00"></td>
-            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" data-on-click="removeRow" data-args-click='[{"$": "this"}]'><i class="bi bi-trash"></i></button></td>
           </tr>
           {% endfor %}
           {% endif %}
@@ -222,10 +222,10 @@
         {% endfor %}
       </select>
     </td>
-    <td><input type="number" name="quantity[]" class="form-control form-control-sm line-qty" min="1" value="1" oninput="calcRow(this)"></td>
-    <td><input type="number" name="unit_price[]" class="form-control form-control-sm line-price" step="0.01" min="0" placeholder="0.00" oninput="calcRow(this)"></td>
+    <td><input type="number" name="quantity[]" class="form-control form-control-sm line-qty" min="1" value="1" data-on-input="calcRow" data-args-input='[{"$": "this"}]'></td>
+    <td><input type="number" name="unit_price[]" class="form-control form-control-sm line-price" step="0.01" min="0" placeholder="0.00" data-on-input="calcRow" data-args-input='[{"$": "this"}]'></td>
     <td><input type="number" name="total_price[]" class="form-control form-control-sm line-total bg-light" step="0.01" readonly placeholder="0.00"></td>
-    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></td>
+    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" data-on-click="removeRow" data-args-click='[{"$": "this"}]'><i class="bi bi-trash"></i></button></td>
   </tr>
 </template>
 {% endblock %}
@@ -240,7 +240,7 @@
     <button type="button" class="btn btn-primary btn-sm" data-choice="now"><i class="bi bi-plus-lg me-1"></i>Create Deal Now</button>
   </div>
 </div></div></div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var cd = document.getElementById('qCreateDeal');
   var form = cd.form, m = document.getElementById('askDealModal');
@@ -262,7 +262,7 @@
 })();
 </script>
 {% endif %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Contact Type filters Account Name; "both" accounts appear under either (2026-11-01)
 (function () {
   var t = document.getElementById('qContactType'), a = document.getElementById('qAccount');
@@ -285,7 +285,7 @@
   apply();
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 function calcRow(input) {
   var row   = input.closest('tr');
   var qty   = parseFloat(row.querySelector('.line-qty').value)   || 0;

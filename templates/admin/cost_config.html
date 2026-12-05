@@ -143,7 +143,7 @@
 </form>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Placeholder follows the selected mode so it's obvious which unit the value is in.
 document.querySelectorAll('.margin-type').forEach(function (sel) {
   function sync() {

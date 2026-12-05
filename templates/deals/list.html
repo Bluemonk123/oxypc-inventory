@@ -51,7 +51,7 @@
             {% if d.status == 'pending' %}
             {% if can(current_user, 'trade_partner_all_deals', 'edit') %}
             <form method="post" action="/deals/{{ d.id }}/approve" class="d-inline"
-                  onsubmit="return confirm('Approve {{ d.deal_number }}?')">
+                  data-on-submit="@confirm" data-args-submit='[{{ ("Approve " ~ (d.deal_number)|string ~ "?")|tojson }}]'>
               <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
               <button type="submit" class="btn btn-sm btn-success" title="Approve"><i class="bi bi-check-circle"></i></button>
             </form>
@@ -60,7 +60,7 @@
             {% if d.payment_status != 'paid' %}
             {% if can(current_user, 'trade_partner_all_deals', 'edit') %}
             <form method="post" action="/deals/{{ d.id }}/payment" class="d-inline"
-                  onsubmit="return confirm('Mark {{ d.deal_number }} as paid?')">
+                  data-on-submit="@confirm" data-args-submit='[{{ ("Mark " ~ (d.deal_number)|string ~ " as paid?")|tojson }}]'>
               <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
               <button type="submit" class="btn btn-sm btn-primary" title="Payment"><i class="bi bi-cash-coin"></i></button>
             </form>
@@ -68,7 +68,7 @@
             {% endif %}
             {% if can(current_user, 'trade_partner_all_deals', 'delete') %}
             <form method="post" action="/deals/{{ d.id }}/delete" class="d-inline"
-                  onsubmit="return confirm('Permanently delete {{ d.deal_number }}? This cannot be undone.')">
+                  data-on-submit="@confirm" data-args-submit='[{{ ("Permanently delete " ~ (d.deal_number)|string ~ "? This cannot be undone.")|tojson }}]'>
               <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
               <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash3"></i></button>
             </form>
@@ -111,7 +111,7 @@
 
         <div class="d-flex justify-content-between align-items-center mb-2">
           <span class="fw-semibold small"><i class="bi bi-list-ul me-1"></i>Items</span>
-          <button type="button" class="btn btn-sm btn-outline-primary" onclick="addItemRow()">
+          <button type="button" class="btn btn-sm btn-outline-primary" data-on-click="addItemRow">
             <i class="bi bi-plus-lg me-1"></i>Add Item
           </button>
         </div>
@@ -122,10 +122,10 @@
           <tbody id="dealItemsBody">
             <tr>
               <td><input type="text" name="item_name[]" class="form-control form-control-sm" placeholder="Item name"></td>
-              <td><input type="number" name="item_qty[]" class="form-control form-control-sm item-qty" value="1" min="0" oninput="calcDealRow(this)"></td>
-              <td><input type="number" name="item_price[]" class="form-control form-control-sm item-price" value="0" min="0" step="0.01" oninput="calcDealRow(this)"></td>
+              <td><input type="number" name="item_qty[]" class="form-control form-control-sm item-qty" value="1" min="0" data-on-input="calcDealRow" data-args-input='[{"$": "this"}]'></td>
+              <td><input type="number" name="item_price[]" class="form-control form-control-sm item-price" value="0" min="0" step="0.01" data-on-input="calcDealRow" data-args-input='[{"$": "this"}]'></td>
               <td><input type="text" class="form-control form-control-sm item-total bg-light" value="0.00" readonly></td>
-              <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItemRow(this)"><i class="bi bi-trash"></i></button></td>
+              <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" data-on-click="removeItemRow" data-args-click='[{"$": "this"}]'><i class="bi bi-trash"></i></button></td>
             </tr>
           </tbody>
         </table>
@@ -143,10 +143,10 @@
 <template id="dealItemRowTemplate">
   <tr>
     <td><input type="text" name="item_name[]" class="form-control form-control-sm" placeholder="Item name"></td>
-    <td><input type="number" name="item_qty[]" class="form-control form-control-sm item-qty" value="1" min="0" oninput="calcDealRow(this)"></td>
-    <td><input type="number" name="item_price[]" class="form-control form-control-sm item-price" value="0" min="0" step="0.01" oninput="calcDealRow(this)"></td>
+    <td><input type="number" name="item_qty[]" class="form-control form-control-sm item-qty" value="1" min="0" data-on-input="calcDealRow" data-args-input='[{"$": "this"}]'></td>
+    <td><input type="number" name="item_price[]" class="form-control form-control-sm item-price" value="0" min="0" step="0.01" data-on-input="calcDealRow" data-args-input='[{"$": "this"}]'></td>
     <td><input type="text" class="form-control form-control-sm item-total bg-light" value="0.00" readonly></td>
-    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItemRow(this)"><i class="bi bi-trash"></i></button></td>
+    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" data-on-click="removeItemRow" data-args-click='[{"$": "this"}]'><i class="bi bi-trash"></i></button></td>
   </tr>
 </template>
 
@@ -170,7 +170,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 var locationsByContact = {{ locations_by_contact | tojson }};
 
 document.getElementById('dealAccountSelect').addEventListener('change', function () {

@@ -191,7 +191,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Delegated so the Contact button works on every DataTables page.
 $(document).on('click', '.sender-badge-btn', function(){
   (function(){

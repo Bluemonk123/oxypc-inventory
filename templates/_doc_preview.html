@@ -25,7 +25,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   if (window._docPreviewBound) return; window._docPreviewBound = true;
   var kind = function (url) {
@@ -60,8 +60,12 @@
       var w2 = window.open('', '_blank');
       if (!w2) return;
       w2.document.write('<html><head><title>Print</title><style>body{margin:0;display:flex;justify-content:center}img{max-width:100%}</style></head>'
-        + '<body><img src="' + cur.url.replace(/"/g, '&quot;') + '" onload="window.focus();window.print();"></body></html>');
+        + '<body><img src="' + cur.url.replace(/"/g, '&quot;') + '"></body></html>');
       w2.document.close();
+      // a listener, not an inline load handler — the security policy blocks inline handlers (C9)
+      var im = w2.document.querySelector('img');
+      var go = function () { w2.focus(); w2.print(); };
+      if (im.complete) go(); else im.addEventListener('load', go);
     }
   });
   document.getElementById('docPreviewModal').addEventListener('hidden.bs.modal', function () {

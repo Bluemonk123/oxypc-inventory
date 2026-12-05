@@ -57,13 +57,13 @@ async def main():
             r = await c.get("/dashboard")
             out["fresh_no_stamp"] = (r.status_code, idl.COOKIE in r.cookies)
         async with AsyncClient(transport=T, base_url="http://t") as c:
-            c.cookies.set("access_token", t); c.cookies.set(idl.COOKIE, idl.stamp(j, time.time() - 3 * 3600 - 30))
+            c.cookies.set("access_token", t); c.cookies.set(idl.COOKIE, idl.stamp(j, time.time() - idl.IDLE_MINUTES * 60 - 30))
             r = await c.get("/dashboard")
             out["idle_page"] = (r.status_code, r.headers.get("location", "")[:40])
             r = await c.get("/devices/api/brief?barcode=x", headers={{"accept": "application/json"}})
             out["idle_json"] = r.status_code
         async with AsyncClient(transport=T, base_url="http://t") as c:
-            c.cookies.set("access_token", t); c.cookies.set(idl.COOKIE, idl.stamp(j, time.time() - 2 * 3600))
+            c.cookies.set("access_token", t); c.cookies.set(idl.COOKIE, idl.stamp(j, time.time() - idl.IDLE_MINUTES * 30))
             r = await c.get("/dashboard")
             out["active_page"] = (r.status_code, idl.COOKIE in r.cookies)
             r = await c.get("/notifications/unread-count")

@@ -90,7 +90,7 @@
 </div>{# /dash #}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Global Table module (static/js/global-table.js); its built-in empty
   // state replaces the old hand-authored "no rows" placeholder row.

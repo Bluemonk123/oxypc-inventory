@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/app.css?v={{ ASSET_VERSION }}">
   {% block head %}{% endblock %}
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body data-username="{{ current_user.username|default('anon', true) }}" style="background:#f8f9fa">
   <main class="px-3 py-3">

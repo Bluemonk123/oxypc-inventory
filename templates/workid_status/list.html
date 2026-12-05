@@ -245,7 +245,7 @@
 </div>{# .dash #}
 {% endblock %}
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', function () {
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () {
   if (window.flashAsToast) window.flashAsToast();  /* success message as a top-right toast (2026-10-19) */
   var cap = document.getElementById('widCapNote');  /* row-cap note as a toast too (2026-10-29) */
   if (cap && window.showTopToast) { try { window.showTopToast('primary', JSON.parse(cap.textContent)); } catch (e) {} }
@@ -255,7 +255,7 @@
 {# Filters apply only when Apply is pressed (2026-11-08, Pankaj — global
    filter bar rule; the 2026-10-29 apply-on-change script is removed). #}
 <script type="application/json" id="workidRows">{{ rows_json | safe }}</script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   var rows = JSON.parse(document.getElementById('workidRows').textContent || '[]');
   var HL = {{ highlight | tojson }};

@@ -317,7 +317,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-success" onclick="addLineItem()">
+        <button type="button" class="btn btn-success" data-on-click="addLineItem">
           <i class="bi bi-plus me-1"></i>Add to List
         </button>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -327,7 +327,7 @@
 </div>
 
 <script src="/static/js/crate_match.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Section 1 Tax / Taxable (2026-10-31) — live preview; the server recomputes
 // on save. Invoice Price includes GST: Taxable = Price / (1 + GST%).
 var PG_GST = {{ (gst_cfg if gst_cfg is defined else {"intra": 18, "inter": 18, "states": {}}) | tojson }};
@@ -361,7 +361,7 @@ function pgEwayReq() {
 (function () { var a = document.getElementById('hdrInvValue');
   if (a) { a.addEventListener('input', pgEwayReq); a.addEventListener('change', pgEwayReq); pgEwayReq(); } })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 var lineItems = [];
 var lineItemCounter = 0;
 
@@ -460,7 +460,7 @@ function renderLineItems() {
       '<td>' + (item.price ? '₹' + parseFloat(item.price).toLocaleString('en-IN', {minimumFractionDigits:2}) : '—') + '</td>' +
       '<td>' + (item.vehicle_number || '—') + '</td>' +
       '<td>' + (item.remarks || '—') + '</td>' +
-      '<td><button type="button" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2" onclick="removeLineItem(' + item._idx + ')"><i class="bi bi-trash"></i></button></td>' +
+      '<td><button type="button" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2" data-on-click="removeLineItem" data-args-click=\'' + oxyArgs(item._idx) + '\'><i class="bi bi-trash"></i></button></td>' +
       '</tr>';
   }).join('');
 }

@@ -169,7 +169,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   initGlobalTable('#qaRtmTable', { columnDefs: [{ orderable: false, targets: [4, 6] }] });
 });

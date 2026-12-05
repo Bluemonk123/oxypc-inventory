@@ -88,7 +88,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Opened from the profile menu's Password item (/auth/profile#password):
    bring the Reset Password card into view and put the cursor in it. */
 (function () {

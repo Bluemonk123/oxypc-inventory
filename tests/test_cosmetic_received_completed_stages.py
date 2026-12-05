@@ -175,7 +175,7 @@ asyncio.run(main())
         assert "Cosmetic Engineer" in row
         assert "Assign to Cleaning" in row   # renamed 2026-12-04
         assert "Move to Final QC" in row
-        assert "openFailModal(" in row
+        assert 'data-on-click="openFailModal"' in row
 
         eng_id = _run(f"""
 import asyncio, sys
@@ -313,7 +313,7 @@ def test_water_sanding_advances_to_cosmetic_completed_then_final_qc(app_client, 
         # placeholder every other assignee-less move (e.g. Completed's own
         # "Move to Final QC" below) already renders.
         assert "Move to Final QC" in row
-        assert "openFailModal(" in row
+        assert 'data-on-click="openFailModal"' in row
 
         # Cosmetic Completed's "Move to Final QC" is the one Move that does
         # NOT require an assignee — Final QC has its own page-level

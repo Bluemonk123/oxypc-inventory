@@ -154,15 +154,15 @@
     <span class="fw-semibold"><i class="bi bi-hdd-stack me-2"></i>All Tags Inventory</span>
     <div class="d-flex gap-2">
       <button {% if not can(current_user, 'devices', 'delete') %}hidden {% endif %}type="button" id="bulkDeleteBtn" class="btn btn-sm btn-outline-danger" disabled
-              onclick="submitBulkTrash()" title="Move selected devices to Trash">
+              data-on-click="submitBulkTrash" title="Move selected devices to Trash">
         <i class="bi bi-trash3 me-1"></i>Delete Selected (<span id="selCount">0</span>)
       </button>
-      <button type="button" id="customiseBtn" class="btn btn-outline-primary btn-sm d-none" onclick="openCustomiseModal('devices')">
+      <button type="button" id="customiseBtn" class="btn btn-outline-primary btn-sm d-none" data-on-click="openCustomiseModal" data-args-click='["devices"]'>
         <i class="bi bi-sliders me-1"></i>Customise (<span id="customiseCount">0</span>)
       </button>
       <a {% if not can(current_user, 'devices', 'export') %}hidden {% endif %}id="exportCsvLink"
          href="/devices/export?q={{ q | urlencode }}&stage={{ stage | urlencode }}&lot={{ lot | urlencode }}&grade={{ grade | urlencode }}&category={{ category | urlencode }}&device_type={{ device_type | urlencode }}&entity={{ entity | urlencode }}&stock_type={{ stock_type | urlencode }}&pna={{ pna | urlencode }}&zone={{ zone | urlencode }}&date_from={{ date_from | urlencode }}&date_to={{ date_to | urlencode }}&exclude_sold={{ '1' if exclude_sold else '' }}&fs=1"
-         class="btn btn-sm btn-outline-success" onclick="return submitExport(event)"
+         class="btn btn-sm btn-outline-success" data-on-click="submitExport" data-args-click='[{"$": "event"}]' data-ret-click="1"
          title="Exports the selected Tag Numbers, or every filtered result if none are ticked">
         <i class="bi bi-download me-1"></i><span id="exportCsvLabel">Export Excel</span>
       </a>
@@ -366,7 +366,7 @@
      of scrollX. #}
   <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center gap-2">
     <strong class="small text-nowrap"><i class="bi bi-box-seam me-1"></i>Lot Based Summary</strong>
-    <button type="button" id="customiseLotBtn" class="btn btn-outline-primary btn-sm d-none text-nowrap" onclick="openCustomiseModal('lots')">
+    <button type="button" id="customiseLotBtn" class="btn btn-outline-primary btn-sm d-none text-nowrap" data-on-click="openCustomiseModal" data-args-click='["lots"]'>
       <i class="bi bi-sliders me-1"></i>Customise (<span id="customiseLotCount">0</span>)
     </button>
   </div>
@@ -424,7 +424,7 @@
             <td class="small">{{ l.notes or '' }}</td>
             <td class="text-nowrap">
               <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 small"
-                      title="View" onclick='showLotDetail({{ ld_data | tojson }})'>
+                      title="View" data-on-click="showLotDetail" data-args-click='[{{ ld_data | tojson }}]'>
                 <i class="bi bi-eye"></i>
               </button>
             </td>
@@ -525,7 +525,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('show.bs.modal', function (e) {
   if (e.target.id !== 'recentTagsModal' || !e.relatedTarget) return;
   var b = e.relatedTarget, model = b.getAttribute('data-model') || '', grade = b.getAttribute('data-grade') || '';
@@ -552,7 +552,7 @@ document.addEventListener('show.bs.modal', function (e) {
 {% block scripts %}
 <script src="/static/vendor/tom-select/js/tom-select.complete.min.js"></script>
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 
 // ── Multi-select filter dropdowns ─────────────────────────────────────────
 // Each dropdown writes a comma-separated value into its hidden input, so the
@@ -1242,7 +1242,7 @@ document.getElementById('bulkTagBtn').addEventListener('click', async function()
   }
 });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Inventory tabs (2026-10-26): reopen the last tab after a reload, and
    re-measure DataTables when a tab is shown — a table initialised inside a
    hidden tab has zero-width columns until it's adjusted. */

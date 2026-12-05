@@ -14,6 +14,7 @@
     .actions button { padding: 0.5rem 1.25rem; font-size: 0.95rem; cursor: pointer; }
     @media print { .actions { display: none; } }
   </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
   <h1>Product Return Receipt</h1>
@@ -38,7 +39,7 @@
     {% endif %}
   </table>
   <div class="actions">
-    <button onclick="window.print()">Print / Save as PDF</button>
+    <button data-on-click="@print">Print / Save as PDF</button>
   </div>
 </body>
 </html>

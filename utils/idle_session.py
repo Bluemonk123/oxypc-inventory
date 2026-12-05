@@ -1,8 +1,8 @@
 """Idle logout (2026-11-29, Data Security Checklist E3 / A11).
 
-A login ends after IDLE_MINUTES (default 180 = 3 hours, OXYPC_IDLE_MINUTES)
+A login ends after IDLE_MINUTES (default 30 minutes since 2026-12-05 (was 180), OXYPC_IDLE_MINUTES)
 with no activity. The next page or action after that goes to the login page
-("Signed out after 3 hours with no activity").
+("Signed out after 30 minutes with no activity").
 
 How it works — no database writes, works with several app workers:
   * cookie "last_active" = "<epoch>.<signature>", signed with SECRET_KEY and
@@ -21,7 +21,7 @@ from urllib.parse import quote_plus
 
 from fastapi.responses import JSONResponse, RedirectResponse
 
-IDLE_MINUTES = int(os.environ.get("OXYPC_IDLE_MINUTES") or 180)
+IDLE_MINUTES = int(os.environ.get("OXYPC_IDLE_MINUTES") or 30)   # 30 min: Data Security Checklist A11 target (2026-12-05)
 COOKIE = "last_active"
 _REFRESH_SECS = 60
 

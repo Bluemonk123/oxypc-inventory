@@ -158,10 +158,10 @@
 {# Search Tags modal is included once by base.html (2026-11-08). #}
 {% endblock %}
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 
 {% set flow_badges_html %}{% for b in flow_badges %}<span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle fw-semibold" title="Tags currently assigned to users mapped in {{ b.label }} (Flow Data)">Tags in {{ b.label }} - <b style="font-size:.75rem">{{ b.count|inr }}</b></span>{% endfor %}{% endset %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Column 8 is Assigned Date — default sort, most recent first. Global
   // Table module (static/js/global-table.js): the row-count badge now comes

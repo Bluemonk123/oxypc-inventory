@@ -43,7 +43,7 @@
   {% endfor %}
   </tbody>
 </table>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
   initGlobalTable('#{{ table_id }}', { order: [[4, 'desc']], language: { emptyTable: 'No tickets here.' } }, { dates: false });
   document.getElementById('{{ table_id }}').addEventListener('click', function (e) {
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', function () {
   <a href="/ticket-board/dashboard" class="tb-tab"><i class="bi bi-arrow-left"></i><span class="t">Dashboard</span></a>
 </div>
 {% endif %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 window.tbRememberTab = function () {};
 // Relative times: <time data-ts="ISO">.
 document.addEventListener('DOMContentLoaded', function () {

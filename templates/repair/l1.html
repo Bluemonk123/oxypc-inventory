@@ -118,7 +118,7 @@
                 {# Pick This on every tag that isn't already yours (2026-10-19):
                    closes the tag's open WorkID(s) and opens a new one for you —
                    lets anyone take over an absent colleague's tag. #}
-                <td>{# WorkID number hidden (2026-11-29, Pankaj) — engineer name only #}{% if wo %}<span class="d-none">{{ wo.work_id }}</span><small class="text-muted" title="WorkID {{ wo.work_id }}">{{ wo.assigned_name }}</small>{% endif %}{% if (not wo or not wo.mine) and has_perm(current_user.role.value, PM, 'add') and not (RMA and device.l1l2_status == 'Ready') %}{% if wo %}<br>{% endif %}<form method="post" action="{{ Q.url }}/pick" class="d-inline ajax-pick-form"{% if wo and not wo.unpicked %} onsubmit="return confirm('Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.')"{% endif %}>
+                <td>{# WorkID number hidden (2026-11-29, Pankaj) — engineer name only #}{% if wo %}<span class="d-none">{{ wo.work_id }}</span><small class="text-muted" title="WorkID {{ wo.work_id }}">{{ wo.assigned_name }}</small>{% endif %}{% if (not wo or not wo.mine) and has_perm(current_user.role.value, PM, 'add') and not (RMA and device.l1l2_status == 'Ready') %}{% if wo %}<br>{% endif %}<form method="post" action="{{ Q.url }}/pick" class="d-inline ajax-pick-form"{% if wo and not wo.unpicked %} data-on-submit="@confirm" data-args-submit='["Take over this tag? Its current WorkID will be closed and a new WorkID opened for you."]'{% endif %}>
                   <input type="hidden" name="device_id" value="{{ device.id }}">
                   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                   <button type="submit" class="btn btn-sm btn-primary py-0 px-2 text-nowrap{% if wo %} mt-1{% endif %}"><i class="bi bi-hand-index-thumb me-1"></i>Pick This</button>
@@ -185,7 +185,7 @@
                        Start Repair / Mark Ready / Send to L3/L4 / Send to Scrap /
                        Replace This — those show once you pick it. A new visit to
                        this stage opens a new, unpicked WorkID, so it starts here again. #}
-                    <form method="post" action="{{ Q.url }}/pick" class="d-inline ajax-pick-form"{% if wo and not wo.unpicked %} onsubmit="return confirm('Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.')"{% endif %}>
+                    <form method="post" action="{{ Q.url }}/pick" class="d-inline ajax-pick-form"{% if wo and not wo.unpicked %} data-on-submit="@confirm" data-args-submit='["Take over this tag? Its current WorkID will be closed and a new WorkID opened for you."]'{% endif %}>
                       <input type="hidden" name="device_id" value="{{ device.id }}">
                       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                       <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-hand-index-thumb me-1"></i>Pick This</button>
@@ -294,14 +294,14 @@
                   <div class="d-flex gap-1 flex-wrap">
                     {% if can(current_user, PM, 'add') %}
                     <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                            onclick="openBulkPartRequest('new', '{{ bp.label | e }}', '{{ bp.category | e }}', {{ bp.qty }}, {{ bp.requested }})">
+                            data-on-click="openBulkPartRequest" data-args-click='["new", {{ ((bp.label)|string)|tojson }}, {{ ((bp.category)|string)|tojson }}, {{ (bp.qty)|tojson }}, {{ (bp.requested)|tojson }}]'>
                       <i class="bi bi-plus-circle"></i> Add Request</button>
                     <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2"
-                            onclick="openBulkPartRequest('replace', '{{ bp.label | e }}', '{{ bp.category | e }}', {{ bp.qty }}, {{ bp.requested }})">
+                            data-on-click="openBulkPartRequest" data-args-click='["replace", {{ ((bp.label)|string)|tojson }}, {{ ((bp.category)|string)|tojson }}, {{ (bp.qty)|tojson }}, {{ (bp.requested)|tojson }}]'>
                       <i class="bi bi-arrow-repeat"></i> Replace Request</button>
                     {% if bp.can_downgrade %}
                     <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2"
-                            onclick="openBulkPartRequest('downgrade', '{{ bp.label | e }}', '{{ bp.category | e }}', {{ bp.qty }}, {{ bp.requested }})">
+                            data-on-click="openBulkPartRequest" data-args-click='["downgrade", {{ ((bp.label)|string)|tojson }}, {{ ((bp.category)|string)|tojson }}, {{ (bp.qty)|tojson }}, {{ (bp.requested)|tojson }}]'>
                       <i class="bi bi-arrow-down-circle"></i> Downgrade</button>
                     {% endif %}
                     {% endif %}
@@ -342,13 +342,13 @@
             <div class="col-md-6">
               <label class="form-label form-label-sm mb-1">Part Name</label>
               <select name="part_name" id="bp_part_name" class="form-select form-select-sm" required
-                      onchange="bpFillMakes()">
+                      data-on-change="bpFillMakes">
                 <option value="">— Select —</option>
               </select>
             </div>
             <div class="col-md-6">
               <label class="form-label form-label-sm mb-1">Part Make</label>
-              <select name="part_make" id="bp_part_make" class="form-select form-select-sm" onchange="bpFillModels()">
+              <select name="part_make" id="bp_part_make" class="form-select form-select-sm" data-on-change="bpFillModels">
                 <option value="">— Select a part name first —</option>
               </select>
             </div>
@@ -513,11 +513,11 @@
   .bulk-parts-chevron { display:inline-block; transition: transform .2s; }
   [aria-expanded="true"] .bulk-parts-chevron { transform: rotate(90deg); }
 </style>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Success messages show as a top-right toast, like live notifications (2026-10-17).
 document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Per-device required-parts breakdown (compute_required() output, plus each
 // part's requested/changed status) — lets the filter bar below recompute the
 // Bulk Part Request table client-side from just the currently-visible tags,
@@ -671,9 +671,9 @@ function rebuildBulkPartsTable(visibleIds) {
   function esc(s) { return String(s == null ? '' : s).replace(/'/g, "\\'"); }
   tbody.innerHTML = labels.map(function(label) {
     var bp = counts[label];
-    var args = "'" + esc(bp.label) + "', '" + esc(bp.category) + "', " + bp.qty + ", " + bp.requested;
+    var argsFor = function (kind) { return "data-on-click=\"openBulkPartRequest\" data-args-click='" + oxyArgs(kind, bp.label, bp.category, bp.qty, bp.requested) + "'"; };
     var dgBtn = bp.can_downgrade
-      ? '<button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" onclick="openBulkPartRequest(\'downgrade\', ' + args + ')">' +
+      ? '<button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" ' + argsFor('downgrade') + '>' +
         '<i class="bi bi-arrow-down-circle"></i> Downgrade</button>'
       : '';
     return '<tr>' +
@@ -682,9 +682,9 @@ function rebuildBulkPartsTable(visibleIds) {
       '<td class="text-center"><span class="badge bg-' + (bp.requested ? 'primary' : 'light text-muted border') + '">' + bp.requested + '</span></td>' +
       '<td class="text-center"><span class="badge bg-' + (bp.changed ? 'success' : 'light text-muted border') + '">' + bp.changed + '</span></td>' +
       '<td><div class="d-flex gap-1 flex-wrap">' +
-{% if can(current_user, PM, 'add') %}        '<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openBulkPartRequest(\'new\', ' + args + ')">' +
+{% if can(current_user, PM, 'add') %}        '<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" ' + argsFor('new') + '>' +
         '<i class="bi bi-bag-plus"></i> New Request</button>' +
-        '<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="openBulkPartRequest(\'replace\', ' + args + ')">' +
+        '<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" ' + argsFor('replace') + '>' +
         '<i class="bi bi-arrow-repeat"></i> Replace Request</button>' +
         dgBtn +{% endif %}
       '</div></td>' +
@@ -890,7 +890,7 @@ function _openBulkPartRequest(requestType, partLabel, category, qty, requested) 
 })();
 </script>
 {% if RMA %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // RMA Replace modal (2026-11-27). Delegated: DataTables redraws rows.
 (function(){
   var el = document.getElementById('rmaReplaceModal');

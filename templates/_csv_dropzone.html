@@ -54,7 +54,7 @@
 {# Generic behaviour for pages that just submit the file: shows
    "<file name>" in the status line, green when chosen, drag highlight. #}
 {% macro script(input_id, zone_id, icon_id, status_id) -%}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var inp = document.getElementById('{{ input_id }}'), zone = document.getElementById('{{ zone_id }}');
   var icon = document.getElementById('{{ icon_id }}'), status = document.getElementById('{{ status_id }}');

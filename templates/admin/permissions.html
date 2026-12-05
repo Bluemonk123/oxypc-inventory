@@ -22,10 +22,10 @@
       <div class="card-header bg-transparent d-flex align-items-center justify-content-between">
         <span class="fw-semibold"><i class="bi bi-shield-check me-2"></i>Granular Permissions</span>
         <div class="d-flex gap-2">
-          <button type="button" class="btn btn-outline-success btn-sm" onclick="toggleAll(true)">
+          <button type="button" class="btn btn-outline-success btn-sm" data-on-click="toggleAll" data-args-click='[true]'>
             <i class="bi bi-check2-all me-1"></i>Grant All
           </button>
-          <button type="button" class="btn btn-outline-danger btn-sm" onclick="toggleAll(false)">
+          <button type="button" class="btn btn-outline-danger btn-sm" data-on-click="toggleAll" data-args-click='[false]'>
             <i class="bi bi-x-circle me-1"></i>Revoke All
           </button>
         </div>
@@ -54,11 +54,11 @@
                 <div class="accordion-body pt-1 pb-3">
                   <div class="d-flex justify-content-end mb-2">
                     <button type="button" class="btn btn-link btn-sm p-0 text-success me-3"
-                            onclick="toggleGroup('pgroup{{ group_id }}', true)">
+                            data-on-click="toggleGroup" data-args-click='[{{ ("pgroup" ~ (group_id)|string)|tojson }}, true]'>
                       <i class="bi bi-check-all me-1"></i>Grant all in group
                     </button>
                     <button type="button" class="btn btn-link btn-sm p-0 text-danger"
-                            onclick="toggleGroup('pgroup{{ group_id }}', false)">
+                            data-on-click="toggleGroup" data-args-click='[{{ ("pgroup" ~ (group_id)|string)|tojson }}, false]'>
                       <i class="bi bi-x me-1"></i>Revoke all in group
                     </button>
                   </div>
@@ -92,7 +92,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function toggleAll(state) {
   document.querySelectorAll('.perm-checkbox').forEach(cb => cb.checked = state);
 }

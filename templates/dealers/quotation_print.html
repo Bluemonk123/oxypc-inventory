@@ -30,9 +30,10 @@
     .print-bar button { background: #0377c2; color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; cursor: pointer; }
     @media print { .print-bar { display: none; } body { padding: 0 10px; } }
   </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
-  <div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>
+  <div class="print-bar"><button data-on-click="@print">Print / Save as PDF</button></div>
   <div class="header">
     <div>
       <div class="company-name">{{ company.name or 'OxyPC' }}</div>

@@ -143,7 +143,7 @@ async def _force_https(request: Request, call_next):
 # — see auth/action_guard.py and auth/route_actions.py.
 from auth.action_guard import action_permission_middleware as _action_perm_mw
 app.middleware("http")(_action_perm_mw)
-# Idle logout after 3 hours without activity (Data Security Checklist E3, 2026-11-29).
+# Idle logout after 30 minutes without activity (Data Security Checklist E3, 2026-11-29).
 # Added after the guard so it runs first: an idle session is sent to login
 # before anything else looks at the request.
 from utils.idle_session import idle_middleware as _idle_mw
@@ -151,28 +151,17 @@ app.middleware("http")(_idle_mw)
 
 
 # ── Security headers (Data Security Checklist E1 / C9 / C1, 2026-11-29) ──────
-# Added to every response unless a route already set its own. The CSP is
-# REPORT-ONLY: browsers log what it would block (DevTools console) but block
-# nothing, so no page can break; switch to enforcing once the console is clean.
-# HSTS only on HTTPS requests and only with OXYPC_HSTS=1 — it tells browsers to
-# refuse plain HTTP for the site, so turn it on once HTTPS is final.
-_CSP_REPORT_ONLY = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
-                    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
-                    "connect-src 'self' http://127.0.0.1:8765; frame-src 'self' blob: https://www.google.com https://maps.google.com; "
-                    "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
-# ENFORCED part (2026-11-29, VAPT prep): rules no page relies on breaking, so
-# they are safe to enforce now — no plugins/objects, no <base> hijack, forms
-# only post to us, only our own pages may frame us. The script/style rules
-# stay report-only until the inline onclick="" handlers are moved into files.
-_CSP_ENFORCED = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+# Added to every response unless a route already set its own. The browser
+# security policy (CSP) is set by utils/csp.py with a per-request nonce, and
+# HSTS + Secure cookies on HTTPS by utils/https_hardening.py (both 2026-12-05).
 _HSTS = os.environ.get("OXYPC_HSTS", "0").strip().lower() in ("1", "true", "yes")
 _SECURITY_HEADERS = {
     "X-Frame-Options": "SAMEORIGIN",              # our own pages may frame each other (QC report, previews)
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self)",
-    "Content-Security-Policy-Report-Only": _CSP_REPORT_ONLY,
-    "Content-Security-Policy": _CSP_ENFORCED,
+    # Content-Security-Policy (+ -Report-Only) come from utils/csp.py (per-request
+    # nonce, script-src enforced; C9, 2026-12-05) — registered at the end of this block.
 }
 
 
@@ -227,6 +216,18 @@ async def _export_format(request: Request, call_next):
         logging.getLogger("oxypc.errors").error("export format skipped for %s: %s", request.url.path, exc)
         return Response(body, status_code=resp.status_code, headers=dict(resp.headers))
     return Response(new, status_code=resp.status_code, headers=headers)
+
+
+# ── Upload floor + HTTPS hardening (Data Security Checklist A6 / A11 / C1 / E1, 2026-12-05) ──
+# Registered last, so they wrap everything above: every upload is size/type
+# checked before any route sees it (utils/upload_guard.py), and on HTTPS every
+# cookie gets Secure and the response gets HSTS (utils/https_hardening.py).
+from utils.upload_guard import UploadGuard
+from utils.https_hardening import HttpsHardening
+from utils.csp import CspNonceMiddleware
+app.add_middleware(UploadGuard)
+app.add_middleware(CspNonceMiddleware)
+app.add_middleware(HttpsHardening)
 
 
 # ── Error logger (writes to errors.log next to main.py) ───────────────────────

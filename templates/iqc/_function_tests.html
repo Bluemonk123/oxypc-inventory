@@ -87,7 +87,7 @@
             </div>
           </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── Keyboard Test: real per-key detection.
       keyboard_working = "Yes" only if EVERY expected key registered (or was
       ticked by hand — F1–F12 that the laptop turns into brightness / volume).
@@ -226,7 +226,7 @@
   });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── Touchpad & Click Test (2026-11-24, Pankaj) ──
       touchpad_working       = "Yes" when the pointer crossed every square
       touchpad_click_working = "Yes" when both left and right click registered

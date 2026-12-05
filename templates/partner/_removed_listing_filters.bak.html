@@ -5,7 +5,7 @@
 <form method="get" class="mb-3">
   <div class="row g-2">
     <div class="col-6">
-      <select name="listing_type" class="form-select form-select-sm" onchange="this.form.submit()">
+      <select name="listing_type" class="form-select form-select-sm" data-on-change="@submit">
         <option value="">All Types</option>
         {% for t, label in [('finished_goods','Finished Goods'), ('bulk_lot','Bulk Lots'),
                             ('functional_ok','Functional OK'), ('as_is','As-Is')] %}
@@ -14,7 +14,7 @@
       </select>
     </div>
     <div class="col-6">
-      <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+      <select name="sort" class="form-select form-select-sm" data-on-change="@submit">
         <option value="newest" {% if f_sort=='newest' %}selected{% endif %}>Newest first</option>
         <option value="fresh" {% if f_sort=='fresh' %}selected{% endif %}>Fresh arrivals</option>
         <option value="deals" {% if f_sort=='deals' %}selected{% endif %}>Deals (aged stock)</option>

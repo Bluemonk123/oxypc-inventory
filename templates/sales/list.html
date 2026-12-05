@@ -43,7 +43,7 @@
       <span class="badge bg-primary-subtle text-primary-emphasis border d-inline-flex align-items-center gap-1" style="font-size:.8rem">
         Invoice: {{ invoice }}
         <a href="#" class="text-reset text-decoration-none" title="Clear invoice filter"
-           onclick="var f=this.closest('form'); f.querySelector('[name=invoice]').remove(); f.submit(); return false;"><i class="bi bi-x-lg"></i></a>
+           data-on-click="salesClearInvoice" data-args-click='[{"$": "event"}, {"$": "this"}]'><i class="bi bi-x-lg"></i></a>
       </span>
     </div>
     {% endif %}
@@ -160,7 +160,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var modal = document.getElementById('spLinkModal'), body = document.getElementById('spLinkBody');
   var saveBtn = document.getElementById('spLinkSave'), msg = document.getElementById('spLinkMsg');
@@ -250,7 +250,7 @@
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-receipt me-2"></i>Sold Tags</span>
     <div class="d-flex justify-content-end align-items-center flex-wrap gap-2">
-      <button {% if not can(current_user, 'sales_list', 'export') %}hidden {% endif %}type="button" id="exportSelectedBtn" class="btn btn-sm btn-outline-warning text-nowrap" onclick="exportSelected()" disabled>
+      <button {% if not can(current_user, 'sales_list', 'export') %}hidden {% endif %}type="button" id="exportSelectedBtn" class="btn btn-sm btn-outline-warning text-nowrap" data-on-click="exportSelected" disabled>
         <i class="bi bi-download me-1"></i>Export Selected
       </button>
       {% if can(current_user, 'sales_list', 'edit') %}
@@ -264,7 +264,7 @@
         <i class="bi bi-calendar-event me-1"></i>Change Sale Date
       </button>
       {% endif %}
-      <button {% if not can(current_user, 'sales_list', 'delete') %}hidden {% endif %}type="button" id="deleteSelectedBtn" class="btn btn-sm btn-outline-danger text-nowrap" onclick="deleteSelected()" disabled>
+      <button {% if not can(current_user, 'sales_list', 'delete') %}hidden {% endif %}type="button" id="deleteSelectedBtn" class="btn btn-sm btn-outline-danger text-nowrap" data-on-click="deleteSelected" disabled>
         <i class="bi bi-trash me-1"></i>Delete Selected
       </button>
       {% endif %}
@@ -336,8 +336,14 @@
 </div>{# /dash #}
 {% endblock %}
 {% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+function salesClearInvoice(ev, a) {
+  ev.preventDefault();
+  var f = a.closest('form'); f.querySelector('[name=invoice]').remove(); f.submit();
+}
+</script>
 {% if can_delete_sales %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Change Sale Date (2026-10-21): pick up the ticked sales when the window opens.
 document.addEventListener('DOMContentLoaded', function () {
   var m = document.getElementById('changeSaleDateModal');
@@ -370,7 +376,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 {% endif %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // ── Select All / individual checkboxes ──────────────────────────────────────
 // With server-side paging only the current page's checkboxes exist in the
 // DOM — a plain querySelectorAll-based Select All only ever reached the page

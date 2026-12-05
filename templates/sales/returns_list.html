@@ -217,7 +217,7 @@
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.getElementById('returnPaidModal').addEventListener('show.bs.modal', function (e) {
   var b = e.relatedTarget;
   document.getElementById('returnPaidForm').action = '/returns/' + b.getAttribute('data-id') + '/mark-paid';
@@ -229,7 +229,7 @@ document.getElementById('returnPaidModal').addEventListener('show.bs.modal', fun
 </div>{# /dash #}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   var dt = initGlobalTable('#returnsTable', { order: [[0, 'desc']] });
 

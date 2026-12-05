@@ -130,7 +130,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
   <div class="foot">Access is issued by your administrator.<br>
     Reliance Asset Recovery · 3,957 units · 622 locations</div>
 </div>
-<script>
+<script nonce="__CSP_NONCE__">
 var f=document.getElementById('f'),e=document.getElementById('e'),b=document.getElementById('b');
 f.addEventListener('submit',function(ev){
   ev.preventDefault(); e.style.display='none'; b.disabled=true; b.textContent='Signing in…';
@@ -159,7 +159,8 @@ async def fieldops_login_page(user=Depends(current_user_optional)):
             "Set <code>FIELDOPS_DATABASE_URL</code> and restart.</p>", status_code=503)
     if user is not None:
         return RedirectResponse(url="/fieldops/", status_code=302)
-    return HTMLResponse(LOGIN_PAGE, headers={"Cache-Control": "no-cache"})
+    from utils.csp import csp_nonce   # inline script needs this request's nonce (C9)
+    return HTMLResponse(LOGIN_PAGE.replace("__CSP_NONCE__", csp_nonce()), headers={"Cache-Control": "no-cache"})
 
 
 # ============================================================ first-run setup

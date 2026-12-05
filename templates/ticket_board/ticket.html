@@ -4,7 +4,7 @@
 {% block head %}
 {# Shown inside the Dashboard's side panel (an iframe) → hide the app's
    sidebar / top bar / breadcrumb so only the ticket shows (2026-11-13). #}
-<script>if (window.self !== window.top) document.documentElement.classList.add('tb-embed');</script>
+<script nonce="{{ csp_nonce() }}">if (window.self !== window.top) document.documentElement.classList.add('tb-embed');</script>
 <style>
   html.tb-embed #sidebar, html.tb-embed .topbar, html.tb-embed nav[aria-label="breadcrumb"],
   html.tb-embed #tbTabs, html.tb-embed #notifPanel, html.tb-embed #notifPanelBackdrop { display:none !important; }
@@ -209,7 +209,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Fit the ticket row to the window (wide screens only). body has a CSS zoom,
 // so screen pixels are divided by it to get CSS pixels.
 (function () {

@@ -67,7 +67,7 @@
               <td>
                 {% if can(current_user, ('cosmetic_' ~ stage.value), 'edit') %}
                 <button type="button" class="btn btn-sm btn-success py-0 px-2"
-                        onclick="directMoveOrManual('{{ device.barcode }}', '{{ next_stage_label }}', this)">
+                        data-on-click="directMoveOrManual" data-args-click='[{{ ((device.barcode)|string)|tojson }}, {{ ((next_stage_label)|string)|tojson }}, {"$": "this"}]'>
                   <i class="bi bi-check2 me-1"></i>Move to {{ next_stage_label }}
                 </button>
                 {% endif %}
@@ -75,7 +75,7 @@
                 {# Cosmetic Complete (2026-11-27, Pankaj): straight to Cosmetic
                    Completed; everyone with this page sees it. #}
                 <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 ms-1 text-nowrap"
-                        onclick="cosmeticComplete('{{ device.barcode }}', this)">
+                        data-on-click="cosmeticComplete" data-args-click='[{{ ((device.barcode)|string)|tojson }}, {"$": "this"}]'>
                   <i class="bi bi-check2-all me-1"></i>Cosmetic Complete
                 </button>
                 {% endif %}
@@ -84,7 +84,7 @@
                    Cosmetic Flow gives. Click twice to confirm. #}
                 {% if can(current_user, ('cosmetic_' ~ stage.value), 'edit') %}
                 <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-1 text-nowrap"
-                        onclick="paintFail('{{ device.barcode }}', this)">
+                        data-on-click="paintFail" data-args-click='[{{ ((device.barcode)|string)|tojson }}, {"$": "this"}]'>
                   <i class="bi bi-arrow-counterclockwise me-1"></i>Paint Fail
                 </button>
                 {% endif %}
@@ -129,7 +129,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="cosmeticMoveBtn" class="btn btn-success btn-sm" onclick="submitCosmeticMove()">Move</button>
+        <button type="button" id="cosmeticMoveBtn" class="btn btn-success btn-sm" data-on-click="submitCosmeticMove">Move</button>
       </div>
     </div>
   </div>
@@ -164,7 +164,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="cosmeticAssignSubmitBtn" class="btn btn-primary btn-sm" onclick="submitCosmeticBulkAssign()">Assign</button>
+        <button type="button" id="cosmeticAssignSubmitBtn" class="btn btn-primary btn-sm" data-on-click="submitCosmeticBulkAssign">Assign</button>
       </div>
     </div>
   </div>
@@ -173,9 +173,9 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 let _moveBarcode = null;
 const CSRF = (document.cookie.split(';').find(c => c.trim().startsWith('csrf_token=')) || '').split('=').slice(1).join('=').trim();
 

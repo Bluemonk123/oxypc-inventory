@@ -869,7 +869,7 @@
         <span class="fw-semibold"><i class="bi bi-recycle me-2"></i>Harvest parts whose Make / Model match no New part
           <span class="badge bg-warning text-dark ms-1">{{ hvmatch | length }}</span></span>
         <button type="submit" form="hvRenameForm" class="btn btn-sm btn-warning"
-                onclick="if(!this.dataset.ok){this.dataset.ok=1;this.innerHTML='Click again to rename';return false;}"><i class="bi bi-magic me-1"></i>Rename picked</button>
+                data-on-click="@twice" data-args-click='["Click again to rename"]'><i class="bi bi-magic me-1"></i>Rename picked</button>
       </div>
       <div class="card-body small">
         <p class="text-muted mb-2">These Harvest rows were added with a Make / Model typed differently from the New part (e.g. "E3420" vs "Latitude E3420"),
@@ -910,7 +910,7 @@
         <span class="fw-semibold"><i class="bi bi-box-seam me-2"></i>Spare Parts — one price per part, blank crates
           <span class="badge bg-warning text-dark ms-1">{{ pclean.prices | length }} prices · {{ pclean.merges | length }} merges</span></span>
         {% if pclean.prices or pclean.merges or pclean.typos %}
-        <button type="submit" form="pcleanForm" class="btn btn-sm btn-warning" onclick="if(!this.dataset.ok){this.dataset.ok=1;this.innerHTML='Click again to apply';return false;}"><i class="bi bi-magic me-1"></i>Apply</button>
+        <button type="submit" form="pcleanForm" class="btn btn-sm btn-warning" data-on-click="@twice" data-args-click='["Click again to apply"]'><i class="bi bi-magic me-1"></i>Apply</button>
         {% endif %}
       </div>
       <div class="card-body small">
@@ -976,7 +976,7 @@
             <option value="">Set all to…</option>
             {% for st in state_options %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
           </select>
-          <button type="submit" form="grnTaxForm" class="btn btn-sm btn-warning" onclick="var c=document.getElementById('gtCount'); if(c&&c.textContent==='0'){return false;} if(!this.dataset.ok){this.dataset.ok=1;this.innerHTML='Click again to apply';return false;}"><i class="bi bi-play-fill me-1"></i>Apply to <span id="gtCount">0</span> GRN(s)</button>
+          <button type="submit" form="grnTaxForm" class="btn btn-sm btn-warning" data-on-click="gtApplyClick" data-args-click='[{"$": "event"}, {"$": "this"}]'><i class="bi bi-play-fill me-1"></i>Apply to <span id="gtCount">0</span> GRN(s)</button>
         </div>
       </div>
       <div class="card-body small">
@@ -1436,7 +1436,14 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
+function gtApplyClick(ev, btn) {
+  var c = document.getElementById('gtCount');
+  if (c && c.textContent === '0') { ev.preventDefault(); return; }
+  if (!btn.dataset.ok) { btn.dataset.ok = '1'; btn.textContent = 'Click again to apply'; ev.preventDefault(); }
+}
+</script>
+<script nonce="{{ csp_nonce() }}">
 // Sortable columns (2026-11-18, Pankaj): click a header to sort, again to reverse.
 // Spellings = total tags of the row; Save as = the box's text; numbers sort as numbers.
 (function () {

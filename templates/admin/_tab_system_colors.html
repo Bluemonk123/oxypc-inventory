@@ -72,7 +72,7 @@
       </div>
     </form>
     <form method="post" action="/admin/master/system-colors/reset" class="mt-2 text-end"
-          onsubmit="return confirm('Reset every colour to the Design System values for all users?');">
+          data-on-submit="@confirm" data-args-submit='["Reset every colour to the Design System values for all users?"]'>
       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
       <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset all to Design System</button>
     </form>
@@ -114,7 +114,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var form = document.getElementById('scForm');
   if (!form) return;

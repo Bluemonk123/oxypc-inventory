@@ -104,7 +104,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   if (!$('#plTable').length) return;
   var total = {{ lot_pl | length }};

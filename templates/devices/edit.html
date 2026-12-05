@@ -498,7 +498,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/vendor/tom-select/js/tom-select.complete.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Identity rows (2026-11-24): GRN + Location dropdowns, Lot from the tag's
    first 4–6 characters, Lot -> GRN + Invoice, GRN -> Invoice + Location ID. */
 (function () {
@@ -556,7 +556,7 @@
   }).catch(function () { /* offline: the saved location option is already selected */ });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 async function loadMasterOptions(category, selectId, currentVal) {
   try {
     const res = await fetch(`/admin/master/api/${category}`);
@@ -624,7 +624,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── Live duplicate Tag Number check on Edit (excludes the device's own tag) ── */
 (function(){
   var inp = document.getElementById('editBarcode');
@@ -650,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
   inp.addEventListener('change', check);
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Append "Not Available" then "Not Checked" (last) to the hardware dropdowns. */
 (function(){
   var NC = ['storage_type','hdd_capacity_gb','screen_size','battery_present','battery_cable','power_on','status','keyboard_working','touchpad_working','port_hdmi','port_usb_working','port_audio_jack','speaker_status','wifi_status','webcam_status','hdd_connector','hdd_casing','dvd_drive','fan_working'];

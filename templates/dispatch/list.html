@@ -177,7 +177,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // ── Grade tables: Global Table, keep the server's order ──
   ['A','B','C'].forEach(function(g){

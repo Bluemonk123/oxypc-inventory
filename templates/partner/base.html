@@ -60,6 +60,7 @@
     .tp-nav-bubble.light a.active { color: #0e2a52; }
     .listing-card { border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-radius: 10px; }
   </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
 {% include "_staging_banner.html" %}
@@ -139,7 +140,7 @@
 <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 {# Success messages (?success=) show as a toast top centre, not a green banner (2026-11-16) #}
 <script src="/static/js/toast.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // ── PWA: register service worker + custom install prompt ──
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/partner/sw.js').catch(function () {});
@@ -166,7 +167,7 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 {% if dealer %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Partner bell + live toasts (2026-11-15): polls every 30 s; each unread note
    is toasted once per browser (ids remembered), opening the bell marks all read. */
 (function () {

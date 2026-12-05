@@ -145,8 +145,8 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-21) */</script>
-<script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-21) */</script>
+<script nonce="{{ csp_nonce() }}">
 // ReGRN GRN picker filter (2026-10-21)
 (function () {
   var f = document.getElementById('ce_grn_filter'), sel = document.getElementById('ce_grn');
@@ -170,7 +170,7 @@
   sel.addEventListener('change', function () { if (!touched) loc.value = grnLoc(); });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 var tagsInput = document.getElementById('tagsInput');
 var tagsCount = document.getElementById('tagsCount');
 

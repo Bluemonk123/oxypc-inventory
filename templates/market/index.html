@@ -159,7 +159,7 @@
                 {% endif %}
               </div>
               {% if e.source_message_text %}
-              <button type="button" class="btn btn-link p-0 text-muted mt-1" style="font-size:0.7rem" onclick="toggleSource(this)"><i class="bi bi-chat-left-text"></i> src</button>
+              <button type="button" class="btn btn-link p-0 text-muted mt-1" style="font-size:0.7rem" data-on-click="toggleSource" data-args-click='[{"$": "this"}]'><i class="bi bi-chat-left-text"></i> src</button>
               <div class="src-msg d-none bg-light rounded p-1 mt-1 small" style="white-space:pre-wrap;max-height:80px;overflow-y:auto;max-width:200px">{{ e.source_message_text }}</div>
               {% endif %}
             </td>
@@ -209,7 +209,7 @@
             <td>
               {% if can(current_user, 'market', 'edit') %}
               <button class="btn btn-sm btn-outline-primary"
-                      onclick="openLinkModal('{{ g.group_wa_id }}','{{ g.group_name }}','{{ g.group_category }}','{{ g.linked_dealer_id or '' }}')">
+                      data-on-click="openLinkModal" data-args-click='[{{ ((g.group_wa_id)|string)|tojson }}, {{ ((g.group_name)|string)|tojson }}, {{ ((g.group_category)|string)|tojson }}, {{ ((g.linked_dealer_id or '')|string)|tojson }}]'>
                 <i class="bi bi-pencil me-1"></i>Edit
               </button>
               {% endif %}
@@ -323,7 +323,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold">WhatsApp Group</label>
-              <select name="group_wa_id" class="form-select form-select-sm" onchange="setGrpName(this)">
+              <select name="group_wa_id" class="form-select form-select-sm" data-on-change="setGrpName" data-args-change='[{"$": "this"}]'>
                 <option value="">— Select Group (optional) —</option>
                 {% for g in wa_groups %}
                 <option value="{{ g.group_wa_id }}" data-gname="{{ g.group_name }}">{{ g.group_name }}</option>
@@ -392,7 +392,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   if ($('#marketEntriesTable tbody tr td').length > 1) {
     initGlobalTable('#marketEntriesTable', { order: [], columnDefs: [{ orderable: false, targets: [9] }] });

@@ -8,7 +8,7 @@
     reloads, as before.
 
     Include once per page:  {% include "_ajax_row_refresh.html" %} -#}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   if (window.__oxAjaxPick) return;
   window.__oxAjaxPick = true;

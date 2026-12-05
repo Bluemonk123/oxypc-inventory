@@ -247,7 +247,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 var _cd = document.getElementById('closeDealModal');
 if (_cd) {
   _cd.addEventListener('show.bs.modal', function (e) {

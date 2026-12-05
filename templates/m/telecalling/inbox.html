@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block page_script %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 const ICONS = {
   followup_due:    'bi-alarm',
   new_assignment:  'bi-person-plus',

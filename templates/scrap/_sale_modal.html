@@ -147,7 +147,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // ── Scrap sale modal ─────────────────────────────────────────────────────────
 (function () {
   function escHtml(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }

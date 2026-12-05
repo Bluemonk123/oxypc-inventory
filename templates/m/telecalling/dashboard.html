@@ -31,7 +31,7 @@
 {% endblock %}
 
 {% block page_script %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (async function(){
   document.getElementById('tc-date').textContent =
     new Date().toLocaleDateString('en-IN', { weekday:'short', day:'2-digit', month:'short' });

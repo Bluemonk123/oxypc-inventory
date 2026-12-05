@@ -171,7 +171,7 @@
         <i class="bi bi-tools me-1"></i>Bulk Move to L1/L2 (<span id="bulkMoveL1L2Count">0</span>)
       </button>
       <button type="button" id="customiseBtn" class="btn btn-outline-primary btn-sm d-none text-nowrap"
-              onclick="openCustomiseModal('stock')">
+              data-on-click="openCustomiseModal" data-args-click='["stock"]'>
         <i class="bi bi-sliders me-1"></i>Customise (<span id="customiseCount">0</span>)
       </button>
       {# Moved into the table's own DataTables toolbar (top right) by JS below —
@@ -648,10 +648,10 @@
 </div>{# .dash #}
 {% endblock %}
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
   var b = document.getElementById('rsWaiveSubmit'); if (!b) return;
   b.addEventListener('click', function () {
@@ -1350,7 +1350,7 @@ document.getElementById('rsVerifySubmit').addEventListener('click', function(){
   });
 });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* Inventory Manager tabs (2026-11-09): reopen the last tab after a reload, and
    re-measure DataTables when a tab is shown (a table set up in a hidden tab
    has zero-width columns until adjusted). */

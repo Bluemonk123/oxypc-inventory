@@ -72,7 +72,7 @@
 
 {% block scripts %}
 {% include "product_master/_common.html" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   // Every column sorts (2026-10-18); DataTables detects text/number per column.
   var cols = [];

@@ -21,8 +21,14 @@ def test_ticket_accepts_pdf_office_zip_and_refuses_fakes(app_client, make_user):
                         files=files, headers={"X-CSRF-Token": csrf})
     assert r.status_code == 200 and r.json().get("ok"), r.text
     tid = r.json()["ticket_id"]
-    fake = [("photos", ("evil.pdf", io.BytesIO(b"<html><script>alert(1)</script>"), "application/pdf")),
-            ("photos", ("page.html", io.BytesIO(b"<html></html>"), "text/html"))]
+    # An .html file is refused by the upload guard before the route runs
+    # (utils/upload_guard.py, Data Security Checklist A6, 2026-12-05).
+    r3 = app_client.post("/tickets/raise", data={"feedback": "itest attachments html", "csrf_token": csrf},
+                         files=[("photos", ("page.html", io.BytesIO(b"<html></html>"), "text/html"))],
+                         headers={"X-CSRF-Token": csrf})
+    assert r3.status_code == 400 and "page.html" in r3.json()["error"], r3.text
+    # A file whose contents don't match its name is still dropped by the route.
+    fake = [("photos", ("evil.pdf", io.BytesIO(b"<html><script>alert(1)</script>"), "application/pdf"))]
     r2 = app_client.post("/tickets/raise", data={"feedback": "itest attachments fake", "csrf_token": csrf},
                          files=fake, headers={"X-CSRF-Token": csrf})
     tid2 = r2.json()["ticket_id"]

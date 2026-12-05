@@ -51,7 +51,7 @@
                 <td>{% if it.unassigned %}<span class="badge bg-warning text-dark" title="Moved to L3/L4 without a WorkID — Pick This to take it">Unassigned</span>{% else %}{# WorkID number hidden (2026-12-04, Pankaj) — the name shows #}<span class="d-none">{{ it.work_id }}</span><span>{{ it.assigned_name }}</span>{% endif %}
                   {% if not it.mine and has_perm(current_user.role.value, 'repair_l3', 'enable') %}
                   <br><form method="post" action="/repair/l3l4-pick" class="d-inline ajax-pick-form"
-                        onsubmit="return confirm({% if it.unassigned or it.unpicked %}'Take this tag? A new L3/L4 WorkID will be opened for you.'{% else %}'Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.'{% endif %})">
+                        data-on-submit="@confirm" data-confirm="{% if it.unassigned or it.unpicked %}Take this tag? A new L3/L4 WorkID will be opened for you.{% else %}Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.{% endif %}">
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                     <input type="hidden" name="device_id" value="{{ it.device_id }}">
                     <button type="submit" class="btn btn-sm btn-primary py-0 px-2 mt-1 text-nowrap"><i class="bi bi-hand-index-thumb me-1"></i>Pick This</button>
@@ -95,7 +95,7 @@
                        Start Repair / Mark Ready / Scrap — they show once you pick it.
                        A new visit to L3/L4 opens a new, unpicked WorkID. #}
                     <form method="post" action="/repair/l3l4-pick" class="d-inline ajax-pick-form"
-                          onsubmit="return confirm({% if it.unassigned or it.unpicked %}'Take this tag? A new L3/L4 WorkID will be opened for you.'{% else %}'Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.'{% endif %})">
+                          data-on-submit="@confirm" data-confirm="{% if it.unassigned or it.unpicked %}Take this tag? A new L3/L4 WorkID will be opened for you.{% else %}Take over this tag? Its current WorkID will be closed and a new WorkID opened for you.{% endif %}">
                       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                       <input type="hidden" name="device_id" value="{{ it.device_id }}">
                       <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-hand-index-thumb me-1"></i>Pick This</button>
@@ -218,11 +218,11 @@
 {# Search Tags modal is included once by base.html (2026-11-08). #}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Success messages show as a top-right toast, like live notifications (2026-10-17).
 document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Global Table module (static/js/global-table.js): frozen Tag Number
   // column (moved before WorkID in this same batch), 32-char clamp+

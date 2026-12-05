@@ -305,7 +305,7 @@
                       {% endfor %}
                     </select>
                     <button type="submit" class="btn btn-sm btn-outline-success"
-                            onclick="return confirm('Apply {% if can(current_user, 'dealers', 'pricing') %}₹{{ ((cn.amount) | inr) }}{% else %}—{% endif %} from {{ cn.credit_number }} to selected order?')">
+                            data-on-click="@confirm" data-confirm="Apply {% if can(current_user, 'dealers', 'pricing') %}₹{{ ((cn.amount) | inr) }}{% else %}—{% endif %} from {{ cn.credit_number }} to selected order?">
                       Apply
                     </button>
                   </form>
@@ -333,7 +333,7 @@
 {% include "_notes_history_modal.html" %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // WhatsApp integration removed — WA history fetch disabled
 /*
 // Load WA message history for this dealer

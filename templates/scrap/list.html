@@ -65,7 +65,7 @@
               {% if it.l34_status == 'Replacement Scrap' %}
               {% if can(current_user, 'scrap_products', 'edit') %}
               <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2"
-                      onclick="openReplaceModal('{{ it.barcode }}', '{{ it.brand }} {{ it.model }}')"
+                      data-on-click="openReplaceModal" data-args-click='[{{ ((it.barcode)|string)|tojson }}, {{ ((it.brand)|string ~ " " ~ (it.model)|string)|tojson }}]'
                       title="Search and select the replacement tag">
                 <i class="bi bi-arrow-repeat"></i> Replace
               </button>
@@ -74,7 +74,7 @@
               {% if it.l34_status != 'Replacement Scrap' or it.replace_with_barcode %}
               {% if can(current_user, 'scrap_products', 'edit') %}
               <button type="button" class="btn btn-sm btn-warning py-0 px-2"
-                      onclick="openVerifyModal('{{ it.barcode }}', '{{ it.brand }} {{ it.model }}')"
+                      data-on-click="openVerifyModal" data-args-click='[{{ ((it.barcode)|string)|tojson }}, {{ ((it.brand)|string ~ " " ~ (it.model)|string)|tojson }}]'
                       title="Verify received, and send to Scrap for Sale with a new Scrap ID">
                 <i class="bi bi-clipboard-check"></i> Verify
               </button>
@@ -228,7 +228,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Selected tags live in this Set (not just the checkboxes) so a selection on
 // one page survives paging and the scan box narrowing the table.
 var scrapSelected = new Set();

@@ -52,7 +52,7 @@
             <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
             <input type="hidden" name="return_to" value="{{ _back }}">
             <input type="hidden" name="decision" value="{{ dec }}">
-            <button type="submit" class="btn btn-sm btn-{{ cls }}"{% if dec == 'reject' %} onclick="return confirm('Reject {{ q.quote_number }}?')"{% endif %}><i class="bi {{ ic }} me-1"></i>{{ lbl }}</button>
+            <button type="submit" class="btn btn-sm btn-{{ cls }}"{% if dec == 'reject' %} data-on-click="@confirm" data-args-click='[{{ ("Reject " ~ (q.quote_number)|string ~ "?")|tojson }}]'{% endif %}><i class="bi {{ ic }} me-1"></i>{{ lbl }}</button>
           </form>
           {% endfor %}
           {% endif %}

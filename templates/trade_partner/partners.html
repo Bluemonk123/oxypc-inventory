@@ -452,7 +452,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/vendor/tom-select/js/tom-select.complete.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 initGlobalTable('#externalPartnerAccountsTable', {
   order: [],
   columnDefs: [{ orderable: false, targets: [-1] }],

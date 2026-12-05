@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block page_script %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (async function(){
   try {
     const fu = await OxyTC.api('/followups/today');

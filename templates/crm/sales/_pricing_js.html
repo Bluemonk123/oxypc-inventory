@@ -1,4 +1,4 @@
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Customer Deal Pricing (2026-11-10): Estimated Value = Required Qty x Budget Per Unit.
 document.addEventListener('input', function (e) {
   var box = e.target.closest && e.target.closest('.cs-pricing');

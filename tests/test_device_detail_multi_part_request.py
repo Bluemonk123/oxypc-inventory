@@ -83,7 +83,7 @@ def test_detail_page_has_checkboxes_and_multi_request_button(app_client, make_us
         html = app_client.get(f"/devices/{barcode}", follow_redirects=True).text
 
         assert 'id="pcMultiRequestBtn"' in html
-        assert 'onclick="openMultiRequestModal()"' in html
+        assert 'data-on-click="openMultiRequestModal"' in html   # C9: no inline onclick (2026-12-05)
         assert 'id="pcSelectAll"' in html
         assert 'class="pc-select-cb"' in html
         assert 'id="multiPartRequestForm"' in html

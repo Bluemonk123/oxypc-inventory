@@ -168,7 +168,7 @@
 </form>
 {% endif %}
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var newBtn = document.getElementById('newQuoteBtn');
   if (newBtn) {

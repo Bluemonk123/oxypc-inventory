@@ -12,6 +12,12 @@ class Jinja2Templates(_StarletteJinja2Templates):
     old style; this keeps every existing call working on old and new
     Starlette, so the framework can be upgraded for its security fixes."""
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # <script nonce="{{ csp_nonce() }}"> — see utils/csp.py (C9, 2026-12-05)
+        from utils.csp import csp_nonce
+        self.env.globals["csp_nonce"] = csp_nonce
+
     def TemplateResponse(self, *args, **kwargs):   # noqa: N802 — Starlette's name
         if args and isinstance(args[0], str):
             name = args[0]
@@ -33,6 +39,7 @@ templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 # Version off the newest mtime across the app-wide assets we cache-bust, so
 # editing any one of them (not just app.css) forces browsers to refetch.
 _VERSIONED_ASSETS = [
+    os.path.join(BASE_DIR, "static", "js", "csp-actions.js"),   # inline-handler replacement (C9, 2026-12-05)
     os.path.join(BASE_DIR, "static", "css", "app.css"),
     os.path.join(BASE_DIR, "static", "js", "form-autosave.js"),
     # global-table.js is tagged with this same ?v= stamp in base.html but was

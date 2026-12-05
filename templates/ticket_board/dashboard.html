@@ -97,7 +97,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Views card and table card: same height (h-100 in one row), at least down
 // to the bottom of the window (2026-11-14). body has a CSS zoom.
 (function () {
@@ -129,6 +129,7 @@
 </div>
 <style>
   .tb-panel { --bs-offcanvas-width: min(1060px, 80vw); }
+  @media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) { .tb-panel { --bs-offcanvas-width: 100vw; } }
   .tb-panel iframe { width:100%; height:100%; border:0; display:block; }
   /* Above the app sidebar, with its backdrop dimming the whole page. */
   #tbPanel { z-index:2045; }
@@ -138,7 +139,7 @@
      clicks pass through it, toasts themselves stay clickable. */
   #notifToastContainer { pointer-events:none; } #notifToastContainer > * { pointer-events:auto; }
 </style>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var el = document.getElementById('tbPanel'), frame = document.getElementById('tbPanelFrame'),
       title = document.getElementById('tbPanelTitle'), full = document.getElementById('tbPanelFull'), loads = 0;
@@ -162,7 +163,7 @@
 
 {% block scripts %}
 <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
   // Group / Priority / Status filters: keep rows whose data-* value is one of
   // the ticked options (nothing ticked = all).

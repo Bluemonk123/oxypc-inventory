@@ -43,7 +43,7 @@
 {% include "sales/_billing_from.html" %}
 </div>
 </div>{# /billingToBox #}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var row = document.currentScript.previousElementSibling;
   if (row && !row.classList.contains('cust-row')) row = row.querySelector('.cust-row');   // inside Billing To

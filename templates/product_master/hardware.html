@@ -74,7 +74,7 @@
 
 {% block scripts %}
 {% include "product_master/_common.html" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   // Checked here: variables set in the content block are not visible in this block.
   var CAN_PRICE = {{ 'true' if can(current_user, 'pm_hardware', 'pricing_add') else 'false' }},

@@ -48,7 +48,7 @@
 {%- endmacro %}
 
 {% macro script() %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Fill the tiles: types = {laptop: n, ...} (lower-case device type), vals = {key: n}.
 function rfsFill(types, vals) {
   var fmt = function (n) { return (n || 0).toLocaleString('en-IN'); };

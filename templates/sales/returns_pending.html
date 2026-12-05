@@ -84,7 +84,7 @@
               <form action="/returns/{{ ret.id }}/approve" method="post" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
                 <button type="submit" class="btn btn-success btn-sm w-100"
-                        onclick="return confirm('Approve this return? Device will move to {{ ret.reentered_stage }} stage.')">
+                        data-on-click="@confirm" data-args-click='[{{ ("Approve this return? Device will move to " ~ (ret.reentered_stage)|string ~ " stage.")|tojson }}]'>
                   <i class="bi bi-check-circle me-1"></i>Approve
                 </button>
               </form>

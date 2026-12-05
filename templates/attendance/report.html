@@ -74,7 +74,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Global Table (skipped on the colspan "No records found" row).
 $(document).ready(function(){ if ($('#reportTable tbody tr td').length > 1) initGlobalTable('#reportTable', { order: [[0,'desc']] }); });
 </script>

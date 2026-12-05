@@ -321,7 +321,7 @@
                 {% endif %}
                 {% if can(current_user, 'crm_contacts', 'delete') %}
                 <form method="post" action="/crm/contacts/{{ c.id }}/trash" class="d-inline"
-                      onsubmit="return confirm('Move {{ c.company_name }} to trash?')">
+                      data-on-submit="@confirm" data-args-submit='[{{ ("Move " ~ (c.company_name)|string ~ " to trash?")|tojson }}]'>
                   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
                   <button type="submit" class="btn btn-sm btn-outline-danger" title="Move to Trash">
                     <i class="bi bi-trash3"></i>
@@ -554,7 +554,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // _multiselect_filter.html's checkboxes need JS to actually sync into their
 // hidden input — it's not a global include, each page using the macro wires
 // it itself. This page's filter bar wraps (flex-wrap, no overflow-auto), so
@@ -606,7 +606,7 @@
   });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Source Type only for Supplier/Both, Buyer Type only for Buyer/Both (2026-11-01)
 (function () {
   var ct = document.querySelector('select[name="contact_type"]');
@@ -625,7 +625,7 @@
   apply();
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // col index (edit perm): 0=Checkbox,1=Account Name (+GST),2=Account Type,3=KYC,4=Credit,5=Place,6=Person,7=Team,8=Last Activity,9=Notes(hidden),10=Account Manager,11=Created By,12=Status,13=Actions
 // col index (no edit perm, no checkbox column): 0=Account Name (+GST),1=Account Type,2=KYC,3=Credit,4=Place,5=Person,6=Team,7=Last Activity,8=Notes(hidden),9=Account Manager,10=Created By,11=Status,12=Actions
 $(document).ready(function(){

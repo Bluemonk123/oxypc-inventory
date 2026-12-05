@@ -41,7 +41,7 @@
           </div>
           <div class="d-flex align-items-center gap-2 flex-wrap">
             <input type="file" id="pdfImportFile" accept="application/pdf,.pdf" class="form-control form-control-sm" style="max-width:280px">
-            <button type="button" id="pdfImportBtn" class="btn btn-sm btn-outline-danger text-nowrap" onclick="importPDF()">
+            <button type="button" id="pdfImportBtn" class="btn btn-sm btn-outline-danger text-nowrap" data-on-click="importPDF">
               <i class="bi bi-cloud-upload me-1"></i>Parse &amp; Autofill
             </button>
             <span id="pdfImportStatus" class="small text-muted"></span>
@@ -251,7 +251,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Sale Price <-> Total Sale Price, both driven by Quantity. Filling either one
 // fills the other (previously only Total -> Sale Price worked).
 function _saleQty(){

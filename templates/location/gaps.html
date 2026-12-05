@@ -140,7 +140,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   initGlobalTable('#neverTable', {
     order: [[4, 'asc']],

@@ -186,7 +186,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){
   // Global Table module (static/js/global-table.js): frozen Tag Number
   // column (moved before WorkID in this same batch), 32-char clamp+
@@ -195,7 +195,7 @@ $(document).ready(function(){
   initGlobalTable('#l3Table', { columnDefs: [{ orderable: false, targets: [-1] }] });
 });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function(){
   var sel = document.getElementById('l3JobSelect');
   var wrap = document.getElementById('replaceWrap');

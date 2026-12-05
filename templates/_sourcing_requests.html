@@ -191,7 +191,7 @@
     </form>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.getElementById('srRejectModal').addEventListener('show.bs.modal', function (e) {
   if (!e.relatedTarget) return;
   document.getElementById('srRejectForm').action = e.relatedTarget.getAttribute('data-action');

@@ -140,16 +140,16 @@
       {% endfor %}
     </select>
     {% if can(current_user, 'crm_assign_leads', 'export') %}<a href="/crm/assign-social-leads/sample" class="btn btn-outline-teal btn-sm">Sample</a>{% endif %}
-    {% if can(current_user, 'crm_assign_leads', 'upload') %}<button type="button" class="btn btn-outline-primary btn-sm" onclick="showImportModal(document.getElementById('aslGroupSelect').value)">Import</button>{% endif %}
+    {% if can(current_user, 'crm_assign_leads', 'upload') %}<button type="button" class="btn btn-outline-primary btn-sm" data-on-click="aslGroupAction" data-args-click='["showImportModal"]'>Import</button>{% endif %}
     {% if can(current_user, 'crm_assign_leads', 'add') %}
     <button type="button" class="btn btn-outline-success btn-sm"
-            onclick="var s=document.getElementById('aslGroupSelect'); showAddLeadModal(s.value, s.selectedOptions[0].dataset.name)">
+            data-on-click="aslGroupAction" data-args-click='["showAddLeadModal", true]'>
       <i class="bi bi-plus-circle me-1"></i>Add Lead
     </button>
     {% endif %}
     {% if can(current_user, 'crm_assign_leads', 'edit') %}
     <button type="button" class="btn btn-outline-secondary btn-sm"
-            onclick="var s=document.getElementById('aslGroupSelect'); showEditGroupModal(s.value, s.selectedOptions[0].dataset.name)">
+            data-on-click="aslGroupAction" data-args-click='["showEditGroupModal", true]'>
       <i class="bi bi-pencil me-1"></i>Edit Group Name
     </button>
     {% endif %}
@@ -165,7 +165,7 @@
     {% if can(current_user, 'crm_assign_leads', 'add') %}
     <div class="d-flex gap-2 align-items-center ms-auto fw-normal">
       <button type="button" class="btn btn-sm btn-success text-nowrap"
-              onclick="showAddGroupModal()">
+              data-on-click="showAddGroupModal">
         <i class="bi bi-plus-circle me-1"></i>Add Lead Group
       </button>
     </div>
@@ -219,16 +219,16 @@
           <td>
             <div class="btn-group btn-group-sm">
               {% if can(current_user, 'crm_assign_leads', 'edit') %}
-              <button class="btn btn-outline-primary py-0 px-1" data-lead='{{ ld | tojson }}' onclick="showEditLeadModal(this)" title="Edit">
+              <button class="btn btn-outline-primary py-0 px-1" data-lead='{{ ld | tojson }}' data-on-click="showEditLeadModal" data-args-click='[{"$": "this"}]' title="Edit">
                 <i class="bi bi-pencil"></i>
               </button>
               {% endif %}
               {% if can(current_user, 'crm_assign_leads', 'add') %}
-              <button class="btn btn-outline-success py-0 px-1" data-lead='{{ ld | tojson }}' onclick="showCallModal(this)" title="Log Call">
+              <button class="btn btn-outline-success py-0 px-1" data-lead='{{ ld | tojson }}' data-on-click="showCallModal" data-args-click='[{"$": "this"}]' title="Log Call">
                 <i class="bi bi-telephone"></i>
               </button>
               {% endif %}
-              <button class="btn btn-outline-info py-0 px-1" onclick="showHistoryModal('{{ ld.id }}', '{{ ld.name | e }}')" title="Call History">
+              <button class="btn btn-outline-info py-0 px-1" data-on-click="showHistoryModal" data-args-click='[{{ ((ld.id)|string)|tojson }}, {{ ((ld.name)|string)|tojson }}]' title="Call History">
                 <i class="bi bi-clock-history"></i>
               </button>
             </div>
@@ -260,7 +260,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-sm btn-success" onclick="submitAddGroup()">
+        <button class="btn btn-sm btn-success" data-on-click="submitAddGroup">
           <i class="bi bi-check-lg me-1"></i>Create Group
         </button>
       </div>
@@ -283,7 +283,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-sm btn-primary" onclick="submitEditGroup()">Save</button>
+        <button class="btn btn-sm btn-primary" data-on-click="submitEditGroup">Save</button>
       </div>
     </div>
   </div>
@@ -308,7 +308,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-sm btn-primary" onclick="submitImport()">
+        <button class="btn btn-sm btn-primary" data-on-click="submitImport">
           <i class="bi bi-upload me-1"></i>Import
         </button>
       </div>
@@ -438,7 +438,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-sm btn-success" onclick="submitAddLead()">
+        <button class="btn btn-sm btn-success" data-on-click="submitAddLead">
           <i class="bi bi-plus-lg me-1"></i>Add Lead
         </button>
       </div>
@@ -564,7 +564,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-sm btn-primary" onclick="submitEditLead()">
+        <button class="btn btn-sm btn-primary" data-on-click="submitEditLead">
           <i class="bi bi-check-lg me-1"></i>Save Changes
         </button>
       </div>
@@ -663,7 +663,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-sm btn-success" onclick="submitCall()">
+        <button class="btn btn-sm btn-success" data-on-click="submitCall">
           <i class="bi bi-check-lg me-1"></i>Submit
         </button>
       </div>
@@ -693,7 +693,7 @@
 
 
 {# ══════════════════════════════ JAVASCRIPT ═══════════════════════════════ #}
-<script>
+<script nonce="{{ csp_nonce() }}">
 /* ── helpers ── */
 function csrfToken() {
   return document.cookie.split('; ').find(c => c.startsWith('csrf_token='))?.split('=')[1] || '';
@@ -765,19 +765,19 @@ function leadRowHtml(ld) {
         {% if can(current_user, 'crm_assign_leads', 'edit') %}
         <button class="btn btn-outline-primary py-0 px-1"
                 data-lead='${JSON.stringify(ld).replace(/'/g, "&#39;")}'
-                onclick="showEditLeadModal(this)" title="Edit">
+                data-on-click="showEditLeadModal" data-args-click='[{"$":"this"}]' title="Edit">
           <i class="bi bi-pencil"></i>
         </button>
         {% endif %}
         {% if can(current_user, 'crm_assign_leads', 'add') %}
         <button class="btn btn-outline-success py-0 px-1"
                 data-lead='${JSON.stringify(ld).replace(/'/g, "&#39;")}'
-                onclick="showCallModal(this)" title="Log Call">
+                data-on-click="showCallModal" data-args-click='[{"$":"this"}]' title="Log Call">
           <i class="bi bi-telephone"></i>
         </button>
         {% endif %}
         <button class="btn btn-outline-info py-0 px-1"
-                onclick="showHistoryModal('${ld.id}', '${esc(ld.name)}')"
+                data-on-click="showHistoryModal" data-args-click='${oxyArgs(String(ld.id), ld.name)}'
                 title="Call History">
           <i class="bi bi-clock-history"></i>
         </button>
@@ -854,9 +854,9 @@ function newGroupItemHtml(gid, name) {
       </button>
       <div class="d-flex align-items-center gap-1 pe-2 flex-shrink-0">
         {% if can(current_user, 'crm_assign_leads', 'export') %}<a href="/crm/assign-social-leads/sample" class="btn btn-outline-teal">Sample</a>{% endif %}
-        {% if can(current_user, 'crm_assign_leads', 'upload') %}<button type="button" class="btn btn-outline-primary" onclick="showImportModal('${gid}')">Import</button>{% endif %}
-        {% if can(current_user, 'crm_assign_leads', 'add') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-1" onclick="showAddLeadModal('${gid}', '${esc(name)}')" title="Add Lead"><i class="bi bi-plus-lg"></i></button>{% endif %}
-        {% if can(current_user, 'crm_assign_leads', 'edit') %}<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="showEditGroupModal('${gid}', '${esc(name)}')" title="Edit Group Name"><i class="bi bi-pencil"></i></button>{% endif %}
+        {% if can(current_user, 'crm_assign_leads', 'upload') %}<button type="button" class="btn btn-outline-primary" data-on-click="showImportModal" data-args-click='${oxyArgs(String(gid))}'>Import</button>{% endif %}
+        {% if can(current_user, 'crm_assign_leads', 'add') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-1" data-on-click="showAddLeadModal" data-args-click='${oxyArgs(String(gid), name)}' title="Add Lead"><i class="bi bi-plus-lg"></i></button>{% endif %}
+        {% if can(current_user, 'crm_assign_leads', 'edit') %}<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" data-on-click="showEditGroupModal" data-args-click='${oxyArgs(String(gid), name)}' title="Edit Group Name"><i class="bi bi-pencil"></i></button>{% endif %}
       </div>
     </h2>
     <div id="gc-${gid}" class="accordion-collapse collapse" data-bs-parent="">
@@ -1215,4 +1215,11 @@ document.addEventListener('click', function(e) {
 .asl-sort-th.asl-sort-desc::after { content: ' \25BC'; font-size: .7em; }
 </style>
 
+<script nonce="{{ csp_nonce() }}">
+function aslGroupAction(fnName, withName) {
+  var s = document.getElementById('aslGroupSelect');
+  if (withName) window[fnName](s.value, s.selectedOptions[0].dataset.name);
+  else window[fnName](s.value);
+}
+</script>
 {% endblock %}

@@ -162,7 +162,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function () { if (window.initGlobalTable) initGlobalTable('#rolesTable', { order: [[0, 'asc']], pageLength: 50, language: { emptyTable: 'No roles found.' } }); });
 // Additional Entities: the Primary Entity isn't offered again (2026-11-17).
 (function () {

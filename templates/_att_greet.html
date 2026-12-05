@@ -7,7 +7,7 @@
   <div class="att-greet-hi fw-semibold fs-5"><span data-att-hello>Hello</span>{% if _att_name %}, {{ _att_name }}{% endif %}! 👋</div>
   <div class="att-greet-line text-muted" data-att-line>Every device you fix and deliver makes a happy customer,<br>Let's make today count!</div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var h = new Date().getHours();
   var hello = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');

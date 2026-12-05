@@ -59,7 +59,7 @@
                   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
                   <input type="hidden" name="transition_id" value="{{ t.id }}">
                   <button type="submit" class="btn btn-outline-danger btn-sm"
-                          onclick="return confirm('Remove this transition?')">
+                          data-on-click="@confirm" data-args-click='["Remove this transition?"]'>
                     <i class="bi bi-trash"></i>
                   </button>
                 </form>

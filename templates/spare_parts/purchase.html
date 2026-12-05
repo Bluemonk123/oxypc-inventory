@@ -73,7 +73,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>$(document).ready(function(){
+<script nonce="{{ csp_nonce() }}">$(document).ready(function(){
   initGlobalTable('#purchTable', {
     order: [[0, 'desc']],
     language: { emptyTable: 'No purchases recorded yet.' },

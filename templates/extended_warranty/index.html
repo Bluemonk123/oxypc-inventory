@@ -152,7 +152,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(document).ready(function(){ initGlobalTable('#warrantyTable', {language: {emptyTable: 'No sold devices with warranty found.'}}); });
 
 var EW_CSRF = "{{ request.cookies.get('csrf_token','') }}";

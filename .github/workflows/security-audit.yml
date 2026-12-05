@@ -34,6 +34,12 @@ jobs:
           pip-audit -r requirements.txt --progress-spinner off \
             --ignore-vuln PYSEC-2026-4298 --ignore-vuln PYSEC-2026-1325 --ignore-vuln PYSEC-2026-1845
 
+      - name: Front-end library scan (retire.js)
+        run: |
+          # jQuery, Bootstrap, DataTables, Chart.js, flatpickr, Tom Select in static/vendor
+          # (Data Security Checklist B8, 2026-12-05). Fails on any known medium+ hole.
+          npx --yes retire@5 --path static --severity medium
+
       - name: Permission coverage (route scan)
         run: |
           python -m pip install --quiet -r requirements.txt

@@ -22,7 +22,7 @@
 </div>
 <input type="text" class="form-control sp-internal-box d-none" value="Internal Only" readonly tabindex="-1" aria-label="Sales person: Internal Only">
 <div class="form-text small text-muted sp-internal-help d-none">Internal sale, don't mark Sold</div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var cb = document.getElementById('spInternal'); if (!cb) return;
   var pick = cb.closest('div').parentNode.parentNode.querySelector('.sp-pick');

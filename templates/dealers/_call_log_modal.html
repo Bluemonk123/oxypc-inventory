@@ -17,7 +17,7 @@
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var CALL_RE = /^\/dealers\/[0-9a-f-]{36}\/call$/i;
   function csrf() { return (document.cookie.split('; ').find(function (c) { return c.indexOf('csrf_token=') === 0; }) || '').split('=')[1] || ''; }

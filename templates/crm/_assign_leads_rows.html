@@ -36,19 +36,19 @@
       {% if can(current_user, 'crm_assign_leads', 'edit') %}
       <button class="btn btn-outline-primary py-0 px-1"
               data-lead='{{ ld | tojson }}'
-              onclick="showEditLeadModal(this)" title="Edit">
+              data-on-click="showEditLeadModal" data-args-click='[{"$": "this"}]' title="Edit">
         <i class="bi bi-pencil"></i>
       </button>
       {% endif %}
       {% if can(current_user, 'crm_assign_leads', 'add') %}
       <button class="btn btn-outline-success py-0 px-1"
               data-lead='{{ ld | tojson }}'
-              onclick="showCallModal(this)" title="Log Call">
+              data-on-click="showCallModal" data-args-click='[{"$": "this"}]' title="Log Call">
         <i class="bi bi-telephone"></i>
       </button>
       {% endif %}
       <button class="btn btn-outline-info py-0 px-1"
-              onclick="showHistoryModal('{{ ld.id }}', '{{ ld.name | e }}')"
+              data-on-click="showHistoryModal" data-args-click='[{{ ((ld.id)|string)|tojson }}, {{ ((ld.name)|string)|tojson }}]'
               title="Call History">
         <i class="bi bi-clock-history"></i>
       </button>

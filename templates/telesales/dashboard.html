@@ -178,7 +178,7 @@
 </div>
 
 <script type="application/json" id="tsdData">{{ sales_data | tojson }}</script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var D = JSON.parse(document.getElementById('tsdData').textContent);
   var P = !!D.price;                       // amounts allowed (Pricing tick)
@@ -567,7 +567,7 @@
                 <td class="text-end pe-3 text-nowrap">
                   {% for d, cls, ic, lbl in [('approve', 'success', 'bi-check-lg', 'Approve'), ('reject', 'danger', 'bi-x-lg', 'Reject')] %}
                   <form method="post" action="/dealer-quotations/{{ q.id }}/decision" class="d-inline"
-                        {% if d == 'reject' %}onsubmit="return confirm('Reject {{ q.quote_number }}?');"{% endif %}>
+                        {% if d == 'reject' %}data-on-submit="@confirm" data-confirm="Reject {{ q.quote_number }}?"{% endif %}>
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
                     <input type="hidden" name="return_to" value="/telesales-dashboard">
                     <input type="hidden" name="decision" value="{{ d }}">

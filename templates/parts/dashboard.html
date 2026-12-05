@@ -104,7 +104,7 @@
 {% if not dash_kpis %}{# old charts only when the dashboard could not be built #}
 <script src="/static/vendor/chartjs/chart.umd.min.js"></script>
 <script src="/static/js/chart-zoom-fix.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function(){
   const labels = {{ week_labels | tojson }};
   const opts = {

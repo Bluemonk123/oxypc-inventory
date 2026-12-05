@@ -256,10 +256,10 @@
 {% endblock %}
 
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
+<script nonce="{{ csp_nonce() }}">document.addEventListener('DOMContentLoaded', function () { if (window.flashAsToast) window.flashAsToast(); });  /* success message as a top-right toast (2026-10-19) */</script>
 
 <script src="/static/vendor/tom-select/js/tom-select.complete.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function(){
   // ── Assign To Employee: searchable dropdown (Tom Select) per tab ───────────
   ['device','bucket','lot','parts'].forEach(function(prefix){

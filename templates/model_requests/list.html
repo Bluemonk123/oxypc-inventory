@@ -124,14 +124,14 @@
               {% if is_fulfiller and r.status in ('open', 'partially_fulfilled') %}
               {% if can(current_user, 'model_requests', 'edit') %}
               <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#fulfilModal"
-                      onclick="openFulfil('{{ r.id }}', {{ r.qty_requested }}, {{ r.qty_fulfilled }})">
+                      data-on-click="openFulfil" data-args-click='[{{ ((r.id)|string)|tojson }}, {{ (r.qty_requested)|tojson }}, {{ (r.qty_fulfilled)|tojson }}]'>
                 <i class="bi bi-check2-circle"></i> Update
               </button>
               {% endif %}
               {% endif %}
               {% if r.status in ('open', 'partially_fulfilled') and (r.requested_by == current_user.username or is_fulfiller) %}
               {% if can(current_user, 'model_requests', 'edit') %}
-              <form method="post" action="/model-requests/{{ r.id }}/cancel" class="d-inline" onsubmit="return confirm('Cancel this request?')">
+              <form method="post" action="/model-requests/{{ r.id }}/cancel" class="d-inline" data-on-submit="@confirm" data-args-submit='["Cancel this request?"]'>
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                 <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i></button>
               </form>
@@ -183,7 +183,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function openFulfil(reqId, qtyRequested, qtyFulfilled) {
   document.getElementById('fulfilForm').action = '/model-requests/' + reqId + '/fulfil';
   document.getElementById('fulfilTotal').textContent = qtyRequested;

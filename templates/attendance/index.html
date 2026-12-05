@@ -175,7 +175,7 @@
 </div>
 {% endif %}
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Check In / Check Out are once-per-day actions, but the buttons stayed live
 // while the POST was in flight — an impatient second click sent a second
 // request and produced two attendance rows for the same day. Disable on first

@@ -76,7 +76,7 @@
                     </div>
                     <div class="d-flex gap-1 ms-2 flex-shrink-0">
                       <button class="btn btn-xs py-0 px-1 btn-outline-secondary"
-                              onclick='openEdit({{ item.id|string|tojson }}, {{ item.value|tojson }}, {{ (item.description or "")|tojson }}, {{ (item.parent or "")|tojson }}, {{ item.category|tojson }})'
+                              data-on-click="openEdit" data-args-click='[{{ item.id|string|tojson }}, {{ item.value|tojson }}, {{ (item.description or "")|tojson }}, {{ (item.parent or "")|tojson }}, {{ item.category|tojson }}]'
                               title="Edit">
                         <i class="bi bi-pencil" style="font-size:.7rem"></i>
                       </button>
@@ -89,7 +89,7 @@
                         </button>
                       </form>
                       <form action="/admin/master/{{ item.id }}/delete" method="post" class="d-inline"
-                            onsubmit="return confirm('Delete {{ item.value }}?')">
+                            data-on-submit="@confirm" data-args-submit='[{{ ("Delete " ~ (item.value)|string ~ "?")|tojson }}]'>
                         <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                         <button type="submit" class="btn btn-xs py-0 px-1 btn-outline-danger" title="Delete">
                           <i class="bi bi-trash" style="font-size:.7rem"></i>
@@ -104,7 +104,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <input type="text" id="globalSearch" class="form-control form-control-sm"
          placeholder="Search across all dropdowns…" style="max-width:300px"
-         oninput="globalFilter(this.value)">
+         data-on-input="globalFilter" data-args-input='[{"$": "this.value"}]'>
   <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
     <i class="bi bi-plus-circle me-1"></i>Add Value
   </button>
@@ -141,17 +141,17 @@
                     <i class="bi bi-download"></i>
                   </a>
                   <button class="btn btn-xs btn-sm py-0 px-1 btn-outline-primary"
-                          onclick="openBulkUpload('{{ cat.key }}','{{ cat.label }}')" title="Bulk Import">
+                          data-on-click="openBulkUpload" data-args-click='[{{ ((cat.key)|string)|tojson }}, {{ ((cat.label)|string)|tojson }}]' title="Bulk Import">
                     <i class="bi bi-upload"></i>
                   </button>
                   {# "+ Add" primary button (2026-11-23, Pankaj) #}
                   <button class="btn btn-xs btn-sm py-0 px-2 btn-primary"
-                          onclick="openAddInline('{{ cat.key }}','{{ cat.label }}')" title="Add Value">
+                          data-on-click="openAddInline" data-args-click='[{{ ((cat.key)|string)|tojson }}, {{ ((cat.label)|string)|tojson }}]' title="Add Value">
                     <i class="bi bi-plus-lg me-1"></i>Add
                   </button>
                   {% if cat.key == 'brand' %}{# Reload from All Inventories (2026-11-16, Pankaj) #}
                   <form action="/admin/master/brands/reload" method="post" class="d-inline"
-                        onsubmit="var b=this.querySelector('button'); b.disabled=true; b.innerHTML='<span class=&quot;spinner-border spinner-border-sm&quot;></span>';">
+                        data-on-submit="@busy">
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                     <button type="submit" class="btn btn-xs btn-sm py-0 px-1 btn-outline-primary"
                             title="Reload: add every brand used in All Inventories that isn't in this list yet">
@@ -161,7 +161,7 @@
                   {% endif %}
                   {% if cat.key == 'product_model_name' %}
                   <form action="/admin/master/product-model-names/reload" method="post" class="d-inline"
-                        onsubmit="var b=this.querySelector('button'); b.disabled=true; b.innerHTML='<span class=&quot;spinner-border spinner-border-sm&quot;></span> Loading…';">
+                        data-on-submit="@busy" data-args-submit='["Loading…"]'>
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                     <button type="submit" class="btn btn-xs btn-sm py-0 px-2 btn-primary"
                             title="Add every model name found on the tags that isn't in this list yet">
@@ -189,7 +189,7 @@
                   {% else %}
                   <div class="list-group-item text-muted small py-2 px-3">
                     No values yet.
-                    <a href="#" onclick="openAddInline('{{ cat.key }}','{{ cat.label }}');return false;">Add one</a>
+                    <a href="#" data-on-click="openAddInline" data-args-click='[{{ ((cat.key)|string)|tojson }}, {{ ((cat.label)|string)|tojson }}]' data-ret-click="0">Add one</a>
                   </div>
                   {% endif %}
                 </div>
@@ -232,7 +232,7 @@
             <label class="form-label form-label-sm fw-semibold">Role Name <small class="text-muted">(slug)</small></label>
             <input type="text" name="role_name" id="newRoleName" class="form-control form-control-sm"
                    placeholder="e.g. warehouse_manager" pattern="[a-zA-Z0-9_]+" required
-                   oninput="checkRoleNameExists(this)">
+                   data-on-input="checkRoleNameExists" data-args-input='[{"$": "this"}]'>
             <div class="form-text">Lowercase, underscores only</div>
             <div class="invalid-feedback d-block small" id="newRoleNameError" style="display:none !important"></div>
           </div>
@@ -263,7 +263,7 @@
           </div>
           <button type="button" class="btn btn-xs btn-sm py-0 px-2 btn-outline-secondary"
                   data-bs-toggle="modal" data-bs-target="#editRoleModal"
-                  onclick="openEditRole('{{ cr.id }}','{{ cr.role_name }}','{{ cr.display_name }}')"
+                  data-on-click="openEditRole" data-args-click='[{{ ((cr.id)|string)|tojson }}, {{ ((cr.role_name)|string)|tojson }}, {{ ((cr.display_name)|string)|tojson }}]'
                   title="Edit role name / display name">
             <i class="bi bi-pencil" style="font-size:.7rem"></i>
           </button>
@@ -288,7 +288,7 @@
             <div class="mb-2">
               <label class="form-label form-label-sm fw-semibold">Role Name <small class="text-muted">(slug)</small></label>
               <input type="text" name="role_name" id="editRoleName" class="form-control form-control-sm"
-                     pattern="[a-zA-Z0-9_]+" required oninput="checkEditRoleNameExists(this)">
+                     pattern="[a-zA-Z0-9_]+" required data-on-input="checkEditRoleNameExists" data-args-input='[{"$": "this"}]'>
               <div class="form-text">Lowercase, underscores only. Renaming updates all users and permissions on this role.</div>
               <div class="invalid-feedback d-block small" id="editRoleNameError" style="display:none !important"></div>
             </div>
@@ -318,10 +318,10 @@
         </span>
         {% if sel_role and sel_role != 'admin' %}
         <div class="d-flex gap-2">
-          <button type="button" class="btn btn-sm btn-outline-success" onclick="toggleAll(true)">
+          <button type="button" class="btn btn-sm btn-outline-success" data-on-click="toggleAll" data-args-click='[true]'>
             <i class="bi bi-check2-all me-1"></i>Grant All
           </button>
-          <button type="button" class="btn btn-sm btn-outline-danger" onclick="toggleAll(false)">
+          <button type="button" class="btn btn-sm btn-outline-danger" data-on-click="toggleAll" data-args-click='[false]'>
             <i class="bi bi-x-circle me-1"></i>Revoke All
           </button>
         </div>
@@ -332,7 +332,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
           <label for="roleSelector" class="fw-semibold small mb-0"><i class="bi bi-person-badge me-1"></i>Select Role</label>
           <select id="roleSelector" class="form-select form-select-sm" style="max-width:280px"
-                  onchange="location.href='/admin/master?main_tab=permissions&role='+this.value">
+                  data-on-change="@goto" data-args-change='["/admin/master?main_tab=permissions\u0026role="]'>
             {# A–Z by display name (2026-11-17, Pankaj) #}
             {% for rval, rlabel in all_roles|sort(attribute='1') %}
             <option value="{{ rval }}" {{ 'selected' if rval == sel_role else '' }}>{{ rlabel }}</option>
@@ -460,7 +460,7 @@
       </div>
       <div class="card-body">
         <select id="addPermRoleSelector" class="form-select form-select-sm mb-2"
-                onchange="location.href='/admin/master?main_tab=additional_permissions&role='+this.value">
+                data-on-change="@goto" data-args-change='["/admin/master?main_tab=additional_permissions\u0026role="]'>
           {% for rval, rlabel in all_roles %}
           <option value="{{ rval }}" {{ 'selected' if rval == sel_role else '' }}>{{ rlabel }}</option>
           {% endfor %}
@@ -561,7 +561,7 @@
                     <span class="fw-normal small ms-1 opacity-75">— card visibility</span></th>
                   <th class="text-center" style="width:120px">
                     <input class="form-check-input" type="checkbox" id="abCardsAll" title="Tick all"
-                           onchange="document.querySelectorAll('.ab-card-cb').forEach(function (c) { c.checked = this.checked; }, this)">
+                           data-on-change="abCardsTickAll" data-args-change='[{"$": "this.checked"}]'>
                   </th>
                 </tr>
               </thead>
@@ -645,10 +645,10 @@
       <span class="text-primary">{{ sub_admin_role|default('sub_admin') }}</span>
     </span>
     <div class="d-flex gap-2">
-      <button type="button" class="btn btn-sm btn-outline-success" onclick="toggleAllSubAdmin(true)">
+      <button type="button" class="btn btn-sm btn-outline-success" data-on-click="toggleAllSubAdmin" data-args-click='[true]'>
         <i class="bi bi-check2-all me-1"></i>Grant All
       </button>
-      <button type="button" class="btn btn-sm btn-outline-danger" onclick="toggleAllSubAdmin(false)">
+      <button type="button" class="btn btn-sm btn-outline-danger" data-on-click="toggleAllSubAdmin" data-args-click='[false]'>
         <i class="bi bi-x-circle me-1"></i>Revoke All
       </button>
     </div>
@@ -704,7 +704,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 function toggleAllSubAdmin(state) {
   document.querySelectorAll('.sub-admin-cb').forEach(function(cb){ cb.checked = state; });
 }
@@ -765,7 +765,7 @@ function toggleAllSubAdmin(state) {
           <td>{% if u.done %}<span class="badge bg-success">Set up</span>{% else %}<span class="badge bg-warning text-dark">Setup not finished</span>{% endif %}</td>
           <td class="text-end">{{ u.codes_left if u.done else '—' }}</td>
           <td>
-            <form method="post" action="/admin/master/mfa/reset/{{ u.id }}" onsubmit="return confirm('Reset 2-Step Login for {{ u.name|e }}? They will scan a new QR code at next login.');">
+            <form method="post" action="/admin/master/mfa/reset/{{ u.id }}" data-on-submit="@confirm" data-args-submit='[{{ ("Reset 2-Step Login for " ~ (u.name)|string ~ "? They will scan a new QR code at next login.")|tojson }}]'>
               <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
               <button class="btn btn-sm btn-outline-danger">Reset</button>
             </form>
@@ -778,7 +778,7 @@ function toggleAllSubAdmin(state) {
     </table>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.querySelectorAll('.mfa-role-toggle').forEach(function (cb) {
   cb.addEventListener('change', function () {
     var role = cb.dataset.role, on = cb.checked, lbl = document.getElementById('mfa-label-' + role);
@@ -832,7 +832,7 @@ document.querySelectorAll('.mfa-role-toggle').forEach(function (cb) {
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.querySelectorAll('.global-visibility-toggle').forEach(function (sw) {
   sw.addEventListener('change', function () {
     var key = this.dataset.moduleKey;
@@ -990,8 +990,13 @@ document.querySelectorAll('.global-visibility-toggle').forEach(function (sw) {
 
 {% endblock %}
 {% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+function abCardsTickAll(on) {
+  document.querySelectorAll('.ab-card-cb').forEach(function (c) { c.checked = on; });
+}
+</script>
 {% set main_tab = request.query_params.get('main_tab', 'dropdowns') %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 {% if main_tab == 'dropdowns' %}
 // ── Dropdown Config Tab ────────────────────────────────────────────────────
 

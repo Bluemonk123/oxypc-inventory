@@ -46,6 +46,7 @@
   .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
   .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
 </style>
+  <script src="/static/js/csp-actions.js"></script>
 </head>
 <body>
 {% set _items = items if items is defined and items else [{'sale': sale, 'device': device}] %}
@@ -134,7 +135,7 @@
   <div class="declare">Goods sent as per Tax Invoice {{ invoice_no }}. Not for sale — delivery note only.</div>
 </div>
 <div class="actions no-print">
-  <button onclick="window.print()">Print Challan</button>
+  <button data-on-click="@print">Print Challan</button>
   <a href="/invoices/print/{{ sale.id }}">Print Invoice</a>
   <a href="/sales">Back to Sales</a>
 </div>

@@ -289,7 +289,7 @@
   // leaving it empty) shrinks it back.
   var bar = wrap.closest('.topbar');
   var openBtn = document.getElementById('tbSearchOpen'), closeBtn = document.getElementById('tbSearchClose');
-  var phone = window.matchMedia('(max-width: 767.98px), (pointer: coarse) and (max-height: 500px)');
+  var phone = window.matchMedia('(max-width: 991.98px), (pointer: coarse) and (max-height: 500px)');
   function showFloat() { if (bar) { bar.classList.add('tb-search-open'); input.focus(); } }
   function hideFloat() { if (bar) { bar.classList.remove('tb-search-open'); close(); input.blur(); } }
   if (openBtn) openBtn.addEventListener('click', showFloat);

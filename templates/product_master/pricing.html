@@ -146,7 +146,7 @@
 
 {% block scripts %}
 {% include "product_master/_common.html" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 // Fetch website prices (2026-11-04): start, then poll progress until done, then reload.
 (function () {
   var btn = document.getElementById('ppFetchBtn'), prog = document.getElementById('ppFetchProg');

@@ -69,7 +69,7 @@
               {% endif %}
               {% if can(current_user, 'attendance_config', 'delete') %}
               <form method="post" action="/admin/attendance-config/{{ g.id }}/delete" class="d-inline"
-                    onsubmit="return confirm('Delete group {{ g.name }}?');">
+                    data-on-submit="@confirm" data-args-submit='[{{ ("Delete group " ~ (g.name)|string ~ "?")|tojson }}]'>
                 <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                 <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash3"></i></button>
               </form>
@@ -173,7 +173,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 var egModal = document.getElementById('editGroupModal');
 egModal.addEventListener('show.bs.modal', function (e) {
   var b = e.relatedTarget;

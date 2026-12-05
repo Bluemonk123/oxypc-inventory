@@ -221,7 +221,7 @@
 <input type="file" id="wfUpFile" accept=".png,.jpg,.jpeg,.svg,.pdf" class="d-none">
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   // keep ?tab= in the address bar so a refresh / shared link opens the same tab
   document.querySelectorAll('#wfTabs [data-bs-toggle="tab"]').forEach(function (b) {

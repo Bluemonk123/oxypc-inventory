@@ -74,7 +74,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>$(document).ready(function(){
+<script nonce="{{ csp_nonce() }}">$(document).ready(function(){
   initGlobalTable('#consumeTable', {
     order: [[0, 'desc']],
     language: { emptyTable: 'No consumption recorded yet.' },

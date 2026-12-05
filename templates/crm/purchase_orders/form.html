@@ -137,11 +137,11 @@
         </div>
         <div id="liError" class="text-danger small mt-2 d-none">Item Name is required.</div>
       </div>
-      <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary btn-sm" onclick="addLineItem()">Add to List</button></div>
+      <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary btn-sm" data-on-click="addLineItem">Add to List</button></div>
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
 let lineItems = [];
 {% if po and po.line_items %}
 lineItems = [{% for li in po.line_items %}{item_name: {{ li.item_name|tojson }}, description: {{ (li.description or '')|tojson }}, po_category: {{ (li.po_category or '')|tojson }}, lot_number: {{ (li.lot_number or '')|tojson }}, qty: {{ li.quantity or 1 }}, unit_price: {{ li.unit_price or 0 }}}{% if not loop.last %}, {% endif %}{% endfor %}];
@@ -154,7 +154,7 @@ function renderLineItems(){
   } else {
     body.innerHTML=lineItems.map(function(it,i){
       const tot=((parseFloat(it.qty)||0)*(parseFloat(it.unit_price)||0)).toFixed(2);
-      return '<tr><td>'+esc(it.item_name)+'</td><td>'+esc(it.description)+'</td><td>'+esc(it.po_category)+'</td><td>'+esc(it.lot_number)+'</td><td>'+esc(it.qty)+'</td><td>'+(parseFloat(it.unit_price)||0).toFixed(2)+'</td><td>'+tot+'</td><td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeLineItem('+i+')"><i class="bi bi-trash"></i></button></td></tr>';
+      return '<tr><td>'+esc(it.item_name)+'</td><td>'+esc(it.description)+'</td><td>'+esc(it.po_category)+'</td><td>'+esc(it.lot_number)+'</td><td>'+esc(it.qty)+'</td><td>'+(parseFloat(it.unit_price)||0).toFixed(2)+'</td><td>'+tot+'</td><td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" data-on-click="removeLineItem" data-args-click=\''+oxyArgs(i)+'\'><i class="bi bi-trash"></i></button></td></tr>';
     }).join('');
   }
   let grand=0; lineItems.forEach(function(it){grand+=(parseFloat(it.qty)||0)*(parseFloat(it.unit_price)||0);});

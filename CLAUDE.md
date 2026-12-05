@@ -39,6 +39,7 @@ Lot Management cleanup: cascade delete just shipped. Next: verify in app, then m
 - Never delete files without explicit per-file user permission
 - No schema changes without dbdiagram.io approval
 - `is_trashed.isnot(True)` — always, not `== False`
+- Browser security policy (2026-12-05, C9): no inline `onclick=""` / `onchange=""` / `javascript:` — write `data-on-click="fnName" data-args-click='[...]'` (static/js/csp-actions.js; in JS-built HTML use `oxyArgs(...)`), and every inline `<script>` needs `nonce="{{ csp_nonce() }}"`. Uploads: allowed types only (utils/upload_guard.py); use `utils/uploads.read_upload` for route limits.
 - All outputs to `C:\Users\Pankaj.sehgal\Claude\output\`
 - Audit log before `db.delete()` — record is gone after commit
 

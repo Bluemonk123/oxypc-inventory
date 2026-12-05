@@ -58,7 +58,7 @@
             </td>
             <td class="text-nowrap">
               <div id="btns-view-{{ m.key }}" class="d-flex gap-1">
-                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="startEdit('label', '{{ m.key }}')"><i class="bi bi-pencil me-1"></i>Edit</button>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-on-click="startEdit" data-args-click='["label", {{ ((m.key)|string)|tojson }}]'><i class="bi bi-pencil me-1"></i>Edit</button>
                 {% if m.is_custom %}
                 <form method="post" action="/admin/sidebar-config/reset" class="d-inline">
                   <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
@@ -74,7 +74,7 @@
                   <input type="hidden" name="label" id="hidden-{{ m.key }}" value="{{ m.current_label }}">
                   <button type="submit" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check me-1"></i>Save</button>
                 </form>
-                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="cancelEdit('label', '{{ m.key }}', '{{ m.current_label|e }}')">Cancel</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-on-click="cancelEdit" data-args-click='["label", {{ ((m.key)|string)|tojson }}, {{ ((m.current_label)|string)|tojson }}]'>Cancel</button>
               </div>
             </td>
           </tr>
@@ -113,7 +113,7 @@
               </td>
               <td class="align-middle">
                 <div id="btns-view-{{ m.key }}" class="d-flex gap-1">
-                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="startEdit('title', '{{ m.key }}')"><i class="bi bi-pencil me-1"></i>Edit</button>
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-on-click="startEdit" data-args-click='["title", {{ ((m.key)|string)|tojson }}]'><i class="bi bi-pencil me-1"></i>Edit</button>
                   {% if m.is_custom %}
                   <form method="post" action="/admin/landing-pages/reset" class="d-inline">
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
@@ -129,7 +129,7 @@
                     <input type="hidden" name="page_title" id="hidden-{{ m.key }}" value="{{ m.current_title }}">
                     <button type="submit" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check me-1"></i>Save</button>
                   </form>
-                  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="cancelEdit('title', '{{ m.key }}', '{{ m.current_title|e }}')">Cancel</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-on-click="cancelEdit" data-args-click='["title", {{ ((m.key)|string)|tojson }}, {{ ((m.current_title)|string)|tojson }}]'>Cancel</button>
                 </div>
               </td>
             </tr>
@@ -182,7 +182,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function startEdit(f, key) {
   document.getElementById(f + '-view-' + key).classList.add('d-none');
   document.getElementById('btns-view-' + key).classList.add('d-none');

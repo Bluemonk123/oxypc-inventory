@@ -132,7 +132,7 @@
   {% endif %}
   {% if booking.status in ('pending_payment', 'proof_uploaded') %}
   <form method="post" action="/partner/bookings/{{ booking.id }}/cancel" class="flex-fill"
-        onsubmit="return confirm('Cancel this booking? The stock hold will be released.');">
+        data-on-submit="@confirm" data-args-submit='["Cancel this booking? The stock hold will be released."]'>
     <input type="hidden" name="csrf_token" value="{{ partner_csrf }}">
     <button class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-x-circle me-1"></i>Cancel Booking</button>
   </form>
@@ -141,7 +141,7 @@
 
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function () {
   var el = document.getElementById('countdown');
   if (!el) return;

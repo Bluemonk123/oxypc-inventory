@@ -805,18 +805,18 @@ async def dealers_data(
         actions = (
             f'<div class="btn-group btn-group-sm">'
             f'<button type="button" class="btn btn-outline-primary" title="View" '
-            f'onclick=\'openDealerViewModal({row_json})\'><i class="bi bi-eye"></i></button>'
+            f'data-on-click="openDealerViewModal" data-args-click=\'[{row_json}]\'><i class="bi bi-eye"></i></button>'
             f'<a href="/dealers/{d.id}/call" class="btn btn-outline-success" title="Log Call">'
             f'<i class="bi bi-telephone-plus"></i></a>'
             f'<button type="button" class="btn btn-outline-secondary" title="Edit" '
-            f'onclick=\'openDealerEditModal({row_json})\'><i class="bi bi-pencil"></i></button>'
+            f'data-on-click="openDealerEditModal" data-args-click=\'[{row_json}]\'><i class="bi bi-pencil"></i></button>'
             f'<button type="button" class="btn btn-outline-info" title="Quotation" '
-            f'onclick=\'openQuotationModal({row_json})\'><i class="bi bi-file-earmark-text"></i></button>'
+            f'data-on-click="openQuotationModal" data-args-click=\'[{row_json}]\'><i class="bi bi-file-earmark-text"></i></button>'
         )
         if can_manage_dealers:
             actions += (
                 f'<form action="/dealers/{d.id}/delete" method="post" class="d-inline" '
-                f'data-dealer-name="{esc(d.business_name or "")}" onsubmit="return confirmDealerDelete(this)">'
+                f'data-dealer-name="{esc(d.business_name or "")}" data-on-submit="confirmDealerDelete" data-args-submit=\'[{{"$": "this"}}]\' data-ret-submit="1">'
                 f'<input type="hidden" name="csrf_token" value="{esc(request.cookies.get("csrf_token", ""))}">'
                 f'<button type="submit" class="btn btn-outline-danger" title="Delete">'
                 f'<i class="bi bi-trash"></i></button></form>'

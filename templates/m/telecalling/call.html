@@ -2,7 +2,7 @@
 {% block title %}OxyTC · Active Call{% endblock %}
 {% block heading %}Active Call{% endblock %}
 {% block topbar %}
-  <a href="javascript:history.back()" class="ic" style="color:#fff"><i class="bi bi-arrow-left"></i></a>
+  <a href="#" data-on-click="@back" data-ret-click="0" class="ic" style="color:#fff"><i class="bi bi-arrow-left"></i></a>
   <h1>Active Call</h1>
   <a href="#" id="save-top" class="ic" style="color:#fff"><i class="bi bi-floppy"></i></a>
 {% endblock %}
@@ -51,7 +51,7 @@
 {% endblock %}
 
 {% block page_script %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 const PHONE = {{ phone | tojson }};
 const START = Date.now();
 let OUTCOME = null;

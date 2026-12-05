@@ -486,7 +486,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 (function(){
   var identity = document.getElementById('returnIdentity');
   var barcodeHidden = document.getElementById('returnBarcode');
@@ -711,7 +711,7 @@
   render();
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 // ── Rental Return (2026-10-24) ──────────────────────────────────────────────
 (function () {
   var scan = document.getElementById('rrScan');
