@@ -88,7 +88,7 @@ body {
   font-size: 0.875rem;
   padding: 0.45rem 0.75rem;
   border-radius: 6px;
-  margin-bottom: 2px;
+  margin-bottom: 0;
   transition: background 0.15s, color 0.15s;
   white-space: nowrap;
 }

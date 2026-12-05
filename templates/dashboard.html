@@ -94,12 +94,16 @@
 </div>
 <script nonce="{{ csp_nonce() }}">
 (function () {
+  // Scripts in the fetched part carry THAT response's nonce; re-run them with
+  // this page's nonce or the browser security policy blocks them (C9).
+  var PAGE_NONCE = (document.currentScript && document.currentScript.nonce) || '';
   var url = new URL(location.href); url.searchParams.set('_part', '1');
   function fail() { document.getElementById('dashLoadErr').classList.remove('d-none'); }
   function runScripts(list, i) {
     if (i >= list.length) { if (window.reinitFilterFields) window.reinitFilterFields(); window.dispatchEvent(new Event('resize')); return; }
     var old = list[i], s = document.createElement('script');
     for (var a = 0; a < old.attributes.length; a++) s.setAttribute(old.attributes[a].name, old.attributes[a].value);
+    if (PAGE_NONCE) { s.setAttribute('nonce', PAGE_NONCE); s.nonce = PAGE_NONCE; }
     if (old.src) { s.onload = s.onerror = function () { runScripts(list, i + 1); }; document.body.appendChild(s); }
     else { s.textContent = old.textContent; document.body.appendChild(s); runScripts(list, i + 1); }
   }

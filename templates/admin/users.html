@@ -1,29 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Users — OxyPC Admin{% endblock %}
 {% block page_title %}User Management{% endblock %}
-{% block page_title_extra %}
-<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-3 py-2 ms-2"
-      title="Users who logged in today">
-  <i class="bi bi-box-arrow-in-right me-1"></i>Today Login <span class="fw-bold">{{ today_login_count }}</span>
-</span>
-{% endblock %}
 {% block content %}
-{# Today Login sits next to the page title in the top bar (base.html
-   page_title_extra block); filters + Login Log / Add User live in the
-   card header, right side (2026-10-17). #}
+{# Today Login sits in the card header after the yellow count badge (moved
+   there by the script below once the table is set up, 2026-12-05); filters +
+   Login Log / Add User live in the card header, right side. #}
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <strong class="small text-nowrap"><i class="bi bi-people me-1"></i>Users
-      <span class="badge bg-secondary ms-1">{{ users|length }}</span></strong>
+    <strong class="small text-nowrap"><i class="bi bi-people me-1"></i>Users</strong>
+    <span id="todayLoginBadge" class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1 text-nowrap"
+          title="Users who logged in today">
+      <i class="bi bi-box-arrow-in-right me-1"></i>Today Login <span class="fw-bold ms-1">{{ today_login_count }}</span>
+    </span>
     <form method="get" class="d-flex flex-wrap align-items-center gap-2">
-      <select name="role" class="form-select form-select-sm" style="width:170px" title="Role">
-        <option value="">All Roles</option>
-        {% for value, label in role_choices %}
-        <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-      <input type="date" name="last_login_date" value="{{ last_login_date_filter }}"
-             class="form-control form-control-sm" style="width:150px" title="Last Login date">
       <div class="form-check mb-0 text-nowrap">
         {# Deleted users (status=False) are excluded by default — same
            soft-delete-hides-by-default convention as is_trashed/is_active
@@ -33,6 +22,14 @@
                data-on-change="@submit">
         <label class="form-check-label small" for="showInactiveChk">Show Inactive</label>
       </div>
+      <select name="role" class="form-select form-select-sm" style="width:170px" title="Role">
+        <option value="">All Roles</option>
+        {% for value, label in role_choices %}
+        <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <input type="date" name="last_login_date" value="{{ last_login_date_filter }}"
+             class="form-control form-control-sm" style="width:150px" title="Last Login date">
       <button class="btn btn-sm btn-outline-primary">Filter</button>
       <a href="/admin/users" class="btn btn-sm btn-outline-secondary">Clear</a>
       <a href="/admin/login-log" class="btn btn-sm btn-outline-secondary text-nowrap">
@@ -229,6 +226,11 @@
 $(document).ready(function(){
   var hasSel = $('#usersTable thead th.sel-col').length > 0;
   var dtUsers = initGlobalTable('#usersTable', { order: [], columnDefs: [{ orderable: false, targets: hasSel ? [0, -1] : -1 }] });
+  (function () {  // Today Login goes right after the yellow count badge
+    var b = document.getElementById('todayLoginBadge');
+    var tools = b && b.closest('.card').querySelector('.card-header .gt-hdr-tools');
+    if (tools) tools.after(b);
+  })();
   // Bulk Deactivate (2026-12-01): ticks are kept across pages and searches.
   function selCount() {
     var n = $(dtUsers.rows().nodes()).find('.user-sel:checked').length;
