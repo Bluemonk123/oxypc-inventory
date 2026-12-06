@@ -119,8 +119,8 @@
             <option value="{{ l.id }}">{{ l.unit_id }} · {{ l.zone_label }}</option>
             {% endfor %}
           </select>
-          <div class="form-text">Ticked: every tag moves to this Location ID (with its Zone). Not ticked: locations stay as they are.
-            Tags later entering L1/L2, L3/L4, Stress, Cosmetic, Final QC or RMA Devices move to TRC Floor on their own.</div>
+          <div class="form-text">Ticked: tags move to this Location ID (with its Zone). Not ticked: locations stay as they are.
+            Tags in the repair line (TRC Production, L1/L2, L3/L4, Stress, Cosmetic, Final QC, RMA Devices) always keep their TRC location.</div>
         </div>
         {# Correction (2026-12-02, Pankaj): tags put on the wrong GRN — they also
            leave the earlier GRNs' Stocked count (normally a GRN keeps counting a

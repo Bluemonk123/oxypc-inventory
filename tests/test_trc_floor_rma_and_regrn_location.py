@@ -91,16 +91,27 @@ def test_regrn_change_location_is_optional(app_client, make_user):  # noqa: F811
                             headers=H, follow_redirects=False)
         assert r.status_code == 302 and "success" in r.headers["location"], r.headers["location"]
         assert _loc(did) == "SHOWROOM-FLOOR"
+        assert _q(f"select current_stage from devices where id = '{did}'") == "ready_to_sale"   # Showroom rule
         # Ticked with a location picked: that one
         r = app_client.post("/entity-movement/change-entities",
                             data={"tags": bc, "grn_id": gid, "change_location": "1", "location_id": trc, "csrf_token": csrf},
                             headers=H, follow_redirects=False)
         assert r.status_code == 302 and "success" in r.headers["location"], r.headers["location"]
         assert _loc(did) == "TRC-FLOOR"
+        # Repair line (2026-12-06): ticked, an L1 tag still keeps its TRC location
+        _q(f"update devices set current_stage = 'l1' where id = '{did}'")
+        r = app_client.post("/entity-movement/change-entities",
+                            data={"tags": bc, "grn_id": gid, "change_location": "1", "location_id": show, "csrf_token": csrf},
+                            headers=H, follow_redirects=False)
+        assert r.status_code == 302 and "kept+their+TRC+location" in r.headers["location"].replace("%20", "+"), r.headers["location"]
+        assert _loc(did) == "TRC-FLOOR"
+        assert _q(f"select grn_number from devices where id = '{did}'") == gnum
         page = app_client.get("/entity-movement").text
         assert 'id="ce_chg_loc"' in page and 'id="ce_loc"' in page and f'data-loc="{show}"' in page
     finally:
         _q(f"delete from grn_stocked_tags where barcode_key = '{bc}'")
         _q(f"delete from device_location_logs where device_id = '{did}'")
+        _q(f"delete from stage_movements where device_id = '{did}'")   # Showroom rule (2026-12-06) logs a move to Ready to Sale
+        _q(f"delete from work_orders where device_id = '{did}'")
         _q(f"delete from devices where id = '{did}'")
         _q(f"delete from grn_imports where id = '{gid}'")

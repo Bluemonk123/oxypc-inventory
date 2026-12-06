@@ -212,13 +212,23 @@ async def change_entities(
     # leaving (Pankaj, 2026-10-21) — recorded before its grn_number changes.
     from services.grn_stocked import remember_safely
     await remember_safely(db, [d.id for d in devices])
+    # Repair line stays on TRC Floor (2026-12-06, Pankaj): even with Change
+    # location ticked, a tag in TRC Production, L1/L2, L3/L4, Stress, Cosmetic,
+    # Final QC or RMA keeps its location — a ReGRN on 2 Dec had put 54 L1 tags
+    # back in the Showroom. Every other tag takes the picked location.
+    from services.repair_location import REPAIR_STAGES
+    repair_kept = 0
     for d in devices:
         _cur_loc = last_loc.get(d.id, d.location_id)
+        _loc_for_tag = grn_loc
+        if grn_loc is not None and d.current_stage in REPAIR_STAGES:
+            _loc_for_tag = None
+            repair_kept += 1
         old = {"grn_number": d.grn_number, "invoice_number": d.invoice_number,
                "entity": d.entity, "stage": d.current_stage.value if d.current_stage else None}
-        if grn_loc is not None:
+        if _loc_for_tag is not None:
             old["location_id"] = loc_names.get(_cur_loc) if _cur_loc else None
-        if grn_loc is not None:
+        if _loc_for_tag is not None:
             if _cur_loc != grn_loc.id:
                 db.add(DeviceLocationLog(
                     device_id=d.id, location_id=grn_loc.id,
@@ -238,7 +248,7 @@ async def change_entities(
         d.updated_at = now
         new = {"grn_number": d.grn_number, "invoice_number": d.invoice_number,
                "entity": d.entity, "stage": d.current_stage.value if d.current_stage else None}
-        if grn_loc is not None:
+        if _loc_for_tag is not None:
             new["location_id"] = grn_loc.unit_id
         # One audit row per tag, written before the commit.
         await audit(db, user=current_user, action="REGRN_TAG",
@@ -291,7 +301,7 @@ async def change_entities(
                 new_value={"grn_number": g.grn_number, "entity": g.entity,
                            "invoice_number": g.invoice_number, "tags": len(devices),
                            "location_id": grn_loc.unit_id if grn_loc is not None else None,
-                           "sold_to_ready_to_sale": back_to_rts,
+                           "sold_to_ready_to_sale": back_to_rts, "repair_kept_location": repair_kept,
                            "missing": len(missing), "in_trash": len(in_trash),
                            "correction": bool(correction), "removed_from": removed_from},
                 request=request)
@@ -299,7 +309,8 @@ async def change_entities(
 
     msg = (f"{len(devices)} tag(s) moved to GRN {g.grn_number} ({g.entity}"
            + (f", Location {grn_loc.unit_id}" if grn_loc is not None else "") + ")"
-           + (f" — {back_to_rts} were Sold and are now Ready to Sale" if back_to_rts else ""))
+           + (f" — {back_to_rts} were Sold and are now Ready to Sale" if back_to_rts else "")
+           + (f" — {repair_kept} tag(s) in the repair line kept their TRC location" if repair_kept else ""))
     if removed_from:
         msg += " — removed from Stocked of " + ", ".join(f"GRN {k} ({v})" for k, v in removed_from.items())
     if missing:

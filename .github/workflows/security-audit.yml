@@ -41,6 +41,11 @@ jobs:
           npx --yes retire@5 --path static --severity medium
 
       - name: Permission coverage (route scan)
+        # The app refuses to load without a database address (no built-in
+        # secrets since 2026-12-05). The scan only reads the route list and
+        # never connects, so a placeholder address is enough (2026-12-06).
+        env:
+          OXYPC_DATABASE_URL: postgresql+asyncpg://ci:ci@127.0.0.1:1/ci
         run: |
           python -m pip install --quiet -r requirements.txt
           python _scan_action_coverage.py | tee scan.txt
