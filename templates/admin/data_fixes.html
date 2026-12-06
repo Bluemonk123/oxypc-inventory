@@ -240,7 +240,7 @@
   </div>
 
   {# ── Sub-Category fill ── #}
-  <div class="col-lg-6" data-df="sub-category-fill">
+  <div class="col-xl-4 col-lg-6" data-df="sub-category-fill">
     <div class="card border-0 shadow-sm h-100 df-card">
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-tags me-2"></i>Sub-Category fill from Device Type</span>
@@ -266,6 +266,78 @@
             {% endfor %}
           </tbody>
         </table>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Device Type: the 12 categories (2026-10-30) ── #}
+  {% set _dt12_m = dt12_master or {} %}
+  {% if dt12_total or _dt12_m.get('add') or _dt12_m.get('turn_on') or _dt12_m.get('turn_off') %}
+  <div class="col-xl-4 col-lg-6" data-df="device-type-the-12-categories">
+    <div class="card border-0 shadow-sm h-100 df-card border-start border-warning border-3">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-tags me-2"></i>Device Type — the 12 categories
+          <span class="badge bg-warning text-dark ms-1">{{ "{:,}".format(dt12_total) }}</span></span>
+        <form method="post" action="/admin/system/device-type-12-fix" class="df-confirm"
+              data-confirm="Click again to apply">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="back" value="1">
+          <button class="btn btn-sm btn-warning"><i class="bi bi-magic me-1"></i>Apply ({{ "{:,}".format(dt12_total) }} tags)</button>
+        </form>
+      </div>
+      <div class="card-body small">
+        <p class="text-muted mb-2">Device Type should be one of: <strong>{{ dt12_list | join(', ') }}</strong>.
+          Other spellings become the exact name, <strong>Tiny / Thinclient → Mini PC</strong>, <strong>Mobile Phone → Mobile</strong>.
+          Master Data → Device Form Factors gets the 12 switched on{% if _dt12_m.get('add') %}, <strong>{{ _dt12_m.add | join(', ') }}</strong> added{% endif %}{% if _dt12_m.get('turn_off') %}, <strong>{{ _dt12_m.turn_off | join(', ') }}</strong> switched off{% endif %}.</p>
+        {% if dt12_tags %}
+        <table class="table table-sm mb-0 w-auto"><thead><tr><th>Now</th><th>Becomes</th><th class="text-end">Tags</th></tr></thead><tbody>
+          {% for r in dt12_tags %}<tr><td>{{ r.old }}</td><td>{{ r.new }}</td><td class="text-end">{{ "{:,}".format(r.count) }}</td></tr>{% endfor %}
+        </tbody></table>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Stale open returns (2026-11-05) ── #}
+  <div class="col-xl-4 col-lg-6" data-df="stale-open-returns">
+    <div class="card border-0 shadow-sm h-100 df-card">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-arrow-return-left me-2"></i>Open returns with no activity
+          <span class="badge {% if stale_ret_total %}bg-warning text-dark{% else %}bg-success{% endif %} ms-1">{{ "{:,}".format(stale_ret_total) }}</span></span>
+        {% if stale_ret_total %}
+        <form method="post" action="/admin/system/stale-returns-fix" class="df-confirm"
+              data-confirm="Click again to close {{ "{:,}".format(stale_ret_total) }} return(s)">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="back" value="1">
+          <button class="btn btn-sm btn-primary"><i class="bi bi-play-fill me-1"></i>Close {{ "{:,}".format(stale_ret_total) }} return(s)</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="card-body small">
+        {% if not stale_ret_total %}
+        <div class="text-muted">Nothing to fix — no open return is sitting on a Sold tag without repair.</div>
+        {% else %}
+        <p class="text-muted mb-2">These tags still show an open return, but the tag is at <strong>Sold</strong> and was never moved to
+          L1/L2/L3 after the return. Close removes the open-return flag (the Return record and its history stay). Credit Note
+          returns are not listed. Review the list first; logged and reversible.</p>
+        <div class="table-responsive" style="max-height:320px">
+        <table class="table table-sm table-bordered mb-0" style="font-size:.78rem">
+          <thead class="table-light"><tr><th>Tag</th><th>Return Date</th><th>Return Reason</th><th>Why listed</th></tr></thead>
+          <tbody>
+            {% for r in stale_ret %}
+            <tr>
+              <td><a href="/devices/{{ r.tag }}" target="_blank">{{ r.tag }}</a></td>
+              <td class="text-nowrap">{{ r.return_date.strftime('%d-%m-%Y') if r.return_date else '—' }}</td>
+              <td>{{ r.reason or '—' }}</td>
+              <td>{{ r.kind }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% if stale_ret_total > stale_ret|length %}<div class="text-muted mt-1">Showing {{ stale_ret|length }} of {{ "{:,}".format(stale_ret_total) }}.</div>{% endif %}
         {% endif %}
       </div>
     </div>
@@ -803,6 +875,37 @@
     </div>
   </div>
 
+  {# ── Repair-stage tags not on TRC Floor (2026-10-31) ── #}
+  {% if trcfix_total %}
+  <div class="col-xxl-3 col-md-6" data-df="repair-stage-tags-not-on-trc-floor">
+    <div class="card border-0 shadow-sm h-100 df-card border-start border-warning border-3">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-geo-alt me-2"></i>Repair-stage tags not on TRC Floor
+          <span class="badge bg-warning text-dark ms-1">{{ "{:,}".format(trcfix_total) }}</span></span>
+        {% if trcfix_has_trc %}
+        <form method="post" action="/admin/system/repair-trc-floor-fix" class="df-confirm"
+              data-confirm="Click again to move {{ "{:,}".format(trcfix_total) }} tags to TRC Floor">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="back" value="1">
+          <button class="btn btn-sm btn-warning"><i class="bi bi-play-fill me-1"></i>Move {{ "{:,}".format(trcfix_total) }} tags to TRC Floor</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="card-body small">
+        <p class="text-muted mb-2">Tags in TRC Production, L1/L2, L3/L4, Stress, Cosmetic, Final QC or RMA Devices whose current location is not TRC Floor
+          (they entered repair before tags started moving to TRC Floor automatically). Apply logs each one <strong>Moved → TRC Floor</strong>;
+          the previous location stays in its location history and in the audit log.</p>
+        {% if not trcfix_has_trc %}<div class="text-danger mb-2">No TRC-FLOOR location exists — create it in Storage Locations first.</div>{% endif %}
+        <div class="mb-2">{% for st, n in trcfix_by %}<span class="badge bg-light text-dark border me-1">{{ st }}: {{ n }}</span>{% endfor %}</div>
+        <details><summary class="fw-semibold">Tags{% if trcfix_total > 300 %} (first 300){% endif %}</summary>
+        <table class="table table-sm mb-0 w-auto"><thead><tr><th>Tag</th><th>Stage</th><th>Current Location</th><th>Zone</th></tr></thead><tbody>
+          {% for r in trcfix_rows %}<tr><td class="font-monospace">{{ r.tag }}</td><td>{{ r.stage }}</td><td>{{ r.location }}</td><td>{{ r.zone }}</td></tr>{% endfor %}
+        </tbody></table></details>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   {# ── Spare parts: crate rows (2026-10-31) ── #}
   {% if pcrate and not pcrate.row_mode %}
   <div class="col-12" data-df="spare-parts-crate-rows">
@@ -1042,37 +1145,6 @@
   </div>
   {% endif %}
 
-  {# ── Repair-stage tags not on TRC Floor (2026-10-31) ── #}
-  {% if trcfix_total %}
-  <div class="col-12" data-df="repair-stage-tags-not-on-trc-floor">
-    <div class="card border-0 shadow-sm h-100 df-card border-start border-warning border-3">
-      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-        <span class="fw-semibold"><i class="bi bi-geo-alt me-2"></i>Repair-stage tags not on TRC Floor
-          <span class="badge bg-warning text-dark ms-1">{{ "{:,}".format(trcfix_total) }}</span></span>
-        {% if trcfix_has_trc %}
-        <form method="post" action="/admin/system/repair-trc-floor-fix" class="df-confirm"
-              data-confirm="Click again to move {{ "{:,}".format(trcfix_total) }} tags to TRC Floor">
-          <input type="hidden" name="csrf_token" value="{{ csrf }}">
-          <input type="hidden" name="back" value="1">
-          <button class="btn btn-sm btn-warning"><i class="bi bi-play-fill me-1"></i>Move {{ "{:,}".format(trcfix_total) }} tags to TRC Floor</button>
-        </form>
-        {% endif %}
-      </div>
-      <div class="card-body small">
-        <p class="text-muted mb-2">Tags in TRC Production, L1/L2, L3/L4, Stress, Cosmetic, Final QC or RMA Devices whose current location is not TRC Floor
-          (they entered repair before tags started moving to TRC Floor automatically). Apply logs each one <strong>Moved → TRC Floor</strong>;
-          the previous location stays in its location history and in the audit log.</p>
-        {% if not trcfix_has_trc %}<div class="text-danger mb-2">No TRC-FLOOR location exists — create it in Storage Locations first.</div>{% endif %}
-        <div class="mb-2">{% for st, n in trcfix_by %}<span class="badge bg-light text-dark border me-1">{{ st }}: {{ n }}</span>{% endfor %}</div>
-        <details><summary class="fw-semibold">Tags{% if trcfix_total > 300 %} (first 300){% endif %}</summary>
-        <table class="table table-sm mb-0 w-auto"><thead><tr><th>Tag</th><th>Stage</th><th>Current Location</th><th>Zone</th></tr></thead><tbody>
-          {% for r in trcfix_rows %}<tr><td class="font-monospace">{{ r.tag }}</td><td>{{ r.stage }}</td><td>{{ r.location }}</td><td>{{ r.zone }}</td></tr>{% endfor %}
-        </tbody></table></details>
-      </div>
-    </div>
-  </div>
-  {% endif %}
-
   {# ── One crate = one part (2026-10-31) ── #}
   {% if pmulti %}
   <div class="col-12" data-df="one-crate-one-part">
@@ -1121,81 +1193,9 @@
   </div>
   {% endif %}
 
-  {# ── Device Type: the 12 categories (2026-10-30) ── #}
-  {% set _dt12_m = dt12_master or {} %}
-  {% if dt12_total or _dt12_m.get('add') or _dt12_m.get('turn_on') or _dt12_m.get('turn_off') %}
-  <div class="col-12" data-df="device-type-the-12-categories">
-    <div class="card border-0 shadow-sm h-100 df-card border-start border-warning border-3">
-      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-        <span class="fw-semibold"><i class="bi bi-tags me-2"></i>Device Type — the 12 categories
-          <span class="badge bg-warning text-dark ms-1">{{ "{:,}".format(dt12_total) }}</span></span>
-        <form method="post" action="/admin/system/device-type-12-fix" class="df-confirm"
-              data-confirm="Click again to apply">
-          <input type="hidden" name="csrf_token" value="{{ csrf }}">
-          <input type="hidden" name="back" value="1">
-          <button class="btn btn-sm btn-warning"><i class="bi bi-magic me-1"></i>Apply ({{ "{:,}".format(dt12_total) }} tags)</button>
-        </form>
-      </div>
-      <div class="card-body small">
-        <p class="text-muted mb-2">Device Type should be one of: <strong>{{ dt12_list | join(', ') }}</strong>.
-          Other spellings become the exact name, <strong>Tiny / Thinclient → Mini PC</strong>, <strong>Mobile Phone → Mobile</strong>.
-          Master Data → Device Form Factors gets the 12 switched on{% if _dt12_m.get('add') %}, <strong>{{ _dt12_m.add | join(', ') }}</strong> added{% endif %}{% if _dt12_m.get('turn_off') %}, <strong>{{ _dt12_m.turn_off | join(', ') }}</strong> switched off{% endif %}.</p>
-        {% if dt12_tags %}
-        <table class="table table-sm mb-0 w-auto"><thead><tr><th>Now</th><th>Becomes</th><th class="text-end">Tags</th></tr></thead><tbody>
-          {% for r in dt12_tags %}<tr><td>{{ r.old }}</td><td>{{ r.new }}</td><td class="text-end">{{ "{:,}".format(r.count) }}</td></tr>{% endfor %}
-        </tbody></table>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  {% endif %}
-
   {# 2026-10-31: "Storage size typed into Storage Type" (done, 0 left) and
      "Reopen Inventory Request assignments closed by mistake" (not wanted —
      those 1,625 WorkIDs stay closed) cards removed at Pankaj's request. #}
-
-  {# ── Stale open returns (2026-11-05) ── #}
-  <div class="col-12" data-df="stale-open-returns">
-    <div class="card border-0 shadow-sm h-100 df-card">
-      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-        <span class="fw-semibold"><i class="bi bi-arrow-return-left me-2"></i>Open returns with no activity
-          <span class="badge {% if stale_ret_total %}bg-warning text-dark{% else %}bg-success{% endif %} ms-1">{{ "{:,}".format(stale_ret_total) }}</span></span>
-        {% if stale_ret_total %}
-        <form method="post" action="/admin/system/stale-returns-fix" class="df-confirm"
-              data-confirm="Click again to close {{ "{:,}".format(stale_ret_total) }} return(s)">
-          <input type="hidden" name="csrf_token" value="{{ csrf }}">
-          <input type="hidden" name="back" value="1">
-          <button class="btn btn-sm btn-primary"><i class="bi bi-play-fill me-1"></i>Close {{ "{:,}".format(stale_ret_total) }} return(s)</button>
-        </form>
-        {% endif %}
-      </div>
-      <div class="card-body small">
-        {% if not stale_ret_total %}
-        <div class="text-muted">Nothing to fix — no open return is sitting on a Sold tag without repair.</div>
-        {% else %}
-        <p class="text-muted mb-2">These tags still show an open return, but the tag is at <strong>Sold</strong> and was never moved to
-          L1/L2/L3 after the return. Close removes the open-return flag (the Return record and its history stay). Credit Note
-          returns are not listed. Review the list first; logged and reversible.</p>
-        <div class="table-responsive" style="max-height:320px">
-        <table class="table table-sm table-bordered mb-0" style="font-size:.78rem">
-          <thead class="table-light"><tr><th>Tag</th><th>Return Date</th><th>Return Reason</th><th>Why listed</th></tr></thead>
-          <tbody>
-            {% for r in stale_ret %}
-            <tr>
-              <td><a href="/devices/{{ r.tag }}" target="_blank">{{ r.tag }}</a></td>
-              <td class="text-nowrap">{{ r.return_date.strftime('%d-%m-%Y') if r.return_date else '—' }}</td>
-              <td>{{ r.reason or '—' }}</td>
-              <td>{{ r.kind }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-        {% if stale_ret_total > stale_ret|length %}<div class="text-muted mt-1">Showing {{ stale_ret|length }} of {{ "{:,}".format(stale_ret_total) }}.</div>{% endif %}
-        {% endif %}
-      </div>
-    </div>
-  </div>
 
   {# ── Physical Audit: split one-per-date rows (2026-10-24) ── #}
   <div class="col-md-4" data-df="physical-audit-split-one-per-date-rows">

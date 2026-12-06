@@ -851,7 +851,8 @@ async def startup_event():
         async with _ASL8() as _sess8:
             _wk = await auto_track_weekly_qa(_sess8)
         print(f"  [QA] Weekly tracking: {_wk['requirements']} requirement(s), "
-              f"{_wk['test_cases']} test case(s), {_wk['defects']} defect(s) added")
+              f"{_wk['test_cases']} test case(s), {_wk['defects']} defect(s), "
+              f"{_wk.get('uat', 0)} UAT scenario(s) added")
     except Exception as _qwe:
         print(f"  [QA] Could not update weekly QA tracking: {_qwe}")
 

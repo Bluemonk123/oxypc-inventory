@@ -141,14 +141,14 @@ async def auto_track_weekly_qa(db) -> dict:
     Returns {"requirements": n, "test_cases": n, "defects": n} created."""
     from sqlalchemy import select
     from models.qa_uat import (
-        QADefect, QARelease, QARequirement, QATestCase, DefectPriority, DefectSeverity, DefectStatus,
-        RequirementPriority, RequirementSource, RequirementStatus, TestCaseStatus, TestCaseType,
+        QADefect, QARelease, QARequirement, QATestCase, QAUATScenario, DefectPriority, DefectSeverity, DefectStatus,
+        RequirementPriority, RequirementSource, RequirementStatus, TestCaseStatus, TestCaseType, UATStatus,
     )
     from utils.timezone import app_now
 
     plan = weekly_plan(app_now().date())
     if not plan:
-        return {"requirements": 0, "test_cases": 0, "defects": 0}
+        return {"requirements": 0, "test_cases": 0, "defects": 0, "uat": 0}
     now = app_now()
     reqs = {r.req_code: r for r in (await db.execute(
         select(QARequirement).where(QARequirement.req_code.like("REQ-____-W%")))).scalars().all()}
@@ -156,6 +156,8 @@ async def auto_track_weekly_qa(db) -> dict:
         QATestCase.tc_code.like("TC-____-W%")))).scalars().all())
     bugs = set((await db.execute(select(QADefect.defect_code).where(
         QADefect.defect_code.like("BUG-____-W%")))).scalars().all())
+    uats = {u.uat_code: u for u in (await db.execute(select(QAUATScenario).where(
+        QAUATScenario.uat_code.like("UAT-____-W%")))).scalars().all()}
     releases = [(r.version, r.planned_date, r.release_date) for r in (await db.execute(
         select(QARelease).where(QARelease.release_date.isnot(None)))).scalars().all()]
 
@@ -165,7 +167,7 @@ async def auto_track_weekly_qa(db) -> dict:
                 return v
         return None
 
-    made = {"requirements": 0, "test_cases": 0, "defects": 0}
+    made = {"requirements": 0, "test_cases": 0, "defects": 0, "uat": 0}
     for w in plan:
         code = w["code"]
         texts = [s for _d, s in w["commits"]]
@@ -197,6 +199,25 @@ async def auto_track_weekly_qa(db) -> dict:
         elif req.created_by == CREATED_BY and (req.status != status or req.description != desc):
             # the week was still running last time — refresh it (never an edited one)
             req.title, req.description, req.module, req.status, req.updated_at = title, desc, top[0], status, now
+
+        # UAT Analysis (2026-12-07, Pankaj): one business UAT scenario per week,
+        # linked to the week's requirement, listing what users should check.
+        # Created as Pending Execution — only a person marks it Pass / Fail.
+        ucode = f"UAT-{code}"
+        uat_title = (f"Week {code[-2:]} ({label}) business check — {', '.join(top)}")[:200]
+        uat_scn = "\n".join([f"Check on production the changes delivered {label} {w['start'].year}"
+                             + (f" (release {rel})" if rel else "") + ":"]
+                            + [f"• {s}" for _d, s in w["commits"]])
+        uat_acc = ("Each change works for the roles that use it, on desktop and phone; nothing that worked "
+                   "before is broken; any problem is logged as a Defect against this week.")
+        u = uats.get(ucode)
+        if u is None:
+            db.add(QAUATScenario(uat_code=ucode, requirement_id=req.id, title=uat_title, scenario=uat_scn,
+                                 acceptance_criteria=uat_acc, business_owner="Pankaj Sehgal",
+                                 status=UATStatus.pending, created_by=CREATED_BY, created_at=created_at))
+            made["uat"] += 1
+        elif u.created_by == CREATED_BY and u.status == UATStatus.pending and u.scenario != uat_scn:
+            u.title, u.scenario = uat_title, uat_scn      # the week was still running — refresh it
 
         for i, (d, path, summ) in enumerate(w["tests"], 1):
             tcode = f"TC-{code}-{i:02d}"

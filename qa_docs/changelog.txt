@@ -1,9 +1,94 @@
-52e2b36|2026-11-06|Activity Board, dark Stage Progress, Verify Credit, four tile types on every page
+f7540ba|2026-12-06|Product Management pages current to today; Data Fixes card order
+81beba8|2026-12-06|Loading bar everywhere, short amounts on screen, page exports honour Pricing Export
+2e1d9f9|2026-12-06|Keep stage and location in step: Showroom rule, ReGRN repair line, CI scan fix
+87f5ddd|2026-12-06|Short entity labels everywhere: OxyPC / Renew / Deshwal
+94ba7e4|2026-12-06|Phone card headers: show bulk/reset buttons only when relevant, fixed button order
+7430e84|2026-12-05|Tiles never cut off text; OFFLINE label on every screen; profile menu fixes
+97379fc|2026-12-05|Dashboard filters fold on phones; Dashboard/Data switch in the tablet top row
+d52beb3|2026-12-05|Tablet layout, joined phone search box, card hover shadow, no secrets in code
+62cfc12|2026-12-05|Stop repeated notification toasts; header filters on Users; Report To filters
+a32b92b|2026-12-05|Faster slow pages; phone filter panel and bottom sheets; blue filter headers
+734ba3e|2026-12-05|Dashboard scripts run under the security policy; sidebar spacing; Users header
+5f849ae|2026-12-05|Security checklist fixes (except MFA), responsive layout, Docker backups
+a88825a|2026-12-04|Team Productivity export: Tag Summary drops the Stage column
+3d3d32d|2026-12-04|Phones: landscape keeps the phone layout; pages never wider than the screen
+91e28e4|2026-12-04|Phone top bar, Dashboard/Data sliding switch, Block / Hold barcode search, mobile menu fix
+1ddebb6|2026-12-04|Top bar: search before the bell, connection status by the title; sidebar menu scroll; mobile login spacing
+da0fd4b|2026-12-04|Model card redesign, System Colors follow the A2 design, export sheet cleanup
+2781831|2026-12-04|WorkID cards count a tag once per stage; leaving a stage closes its WorkIDs; export matches cards
+b3accd7|2026-12-04|ReGRN optional location; repair stages + RMA always to TRC Floor; grade list click toggle
+6536d43|2026-12-04|Physical Audit: delete a Scan Report; floating pager only past 12 rows
+d44ce63|2026-12-03|UI consistency batch: header tools, floating pager, repair pick-first, Floor Audit entities
+193f19a|2026-12-02|Tags Returned tile counts RMA Devices; Device Detail GRN link opens GRN Detail
+6bc8975|2026-12-02|Repair Summary: add the All Inventory export's 14 ageing columns
+4eb8d75|2026-12-02|Fix Edit Device entity save; green sidebar hover; ignore generated manual PDF
+b986a14|2026-12-02|CPU dropdowns from Master Data, GRN in Customise, ReGRN Correction
+d44319c|2026-12-02|A2 polish: navy active item, dark page header, readable hovers
+bb48ece|2026-12-02|A2 design across the app, page filters, simpler attendance rules
+4a1a491|2026-12-01|Attendance: ask "Submit Your Attendance" after login (6:00 AM - 2:00 PM IST)
+96a9650|2026-12-01|Hide top-bar "+"; Pre-Sale QC completed before Pass/Fail counts as Pass
+118519e|2026-12-01|WorkID Status: team line Attendance/Worked/Total by entity; Team Productivity sheets
+14efef9|2026-12-01|Table dropdowns no longer clipped by the table's scroll box
+f754c05|2026-12-01|Bulk forms >1,000 tags, faster bulk stage moves, audit upload by Barcode column, Returnables
+8108e06|2026-12-01|Physical Audits: Upload Tag for all auditors, no tag limit; records colours + today filter
+3fcd6ad|2026-12-01|Exports: no row caps, >1,000 ticked tags no longer 400; faster bulk sales
+79b258c|2026-12-01|Users: Bulk Deactivate; a deactivated user's next action goes to login
+a703f76|2026-11-30|Repair side panel, adapters on sales, company logo/terms, invoice + challan redesign
+aa0efe9|2026-11-30|Cosmetic card Pass counts Cleaning finishes; Ready for Sale button tidy-up
+7f8bac9|2026-11-30|Email: settings survive rebuilds, staging never sends, proper headers
+56edc1f|2026-11-30|Staging banner: "Staging Only - Not a Main Server" on every page
+e596cd7|2026-11-30|Security hardening, FastAPI upgrade, MFA, Software Terms, rentals and UI consistency
+4088a40|2026-11-27|Returns straight to RMA Devices, return stage filter, cosmetic scan-select, UI polish
+0467413|2026-11-27|RMA Devices: own columns, Request to L3/L4 round trip; Cleaning Cosmetic Complete
+4af5673|2026-11-27|Return Stock: leave out Credit Note returns; Data Fix to move L1/L2 customer returns to RMA Devices
+d730f24|2026-11-27|RMA Devices page, hide-rule everywhere, WorkID dashboard by tags, export updates
+e869b84|2026-11-26|GRN moved-tag notes, export Stock In = Registered date + GRN Date, GRN Date data fix
+508f2b7|2026-11-25|Keep partner payment proofs on the server (private_uploads bind mount)
+941dbfd|2026-11-25|Register/Edit Device identity rows, RAM/HDD autofill, keyboard & touchpad tests; tag hidden-character fix; email Reply-To + Microsoft 365 Graph
+c5036cb|2026-11-23|Parts GRN: Edit Part like Add Line Item, Parts Dropdowns synced with Master Data; PNA Part Name in export
+9fd367d|2026-11-23|IQC history rebuild runs in the background in batches; drop audit scrap-merge card
+e03acd4|2026-11-23|WorkID Status tiles, Pre-Sale QC flow, IQC Compare, Notes History, Manage Lots rework
+d5bf48b|2026-11-19|Compact pill tabs app-wide; won/lost row colours in Latest deals
+262e469|2026-11-19|Rental return Custom Price + condition, New Rental Add This, ticket filters + Convert to Task, Sales Person from sales only, Ready for Sale Model Cards tab
+76b86b9|2026-11-18|All Inventories export: sheet column order/colours, name-matched values, 5x faster
+98b2b1e|2026-11-18|Internal Only inter-company sales; All Inventories export as Excel with ageing
+c7df7c2|2026-11-18|All Inventories export: Ageing columns (working days); Holidays master list
+b38d8c2|2026-11-18|Data Fixes Make card: "No make" row with download
+2ca15db|2026-11-18|Data Fixes downloads: tag column header "barcode"
+f4a3fa5|2026-11-18|Data Fixes: sortable columns on Product Model Name and Make tables
+4fab4d2|2026-11-18|Sale forms: Internal Only, Haryana default, aligned layout; card entity default
+57da4ee|2026-11-18|Sales Coordinator Add Tags; model card header, sizes and dynamic variants
+beb467a|2026-11-18|Model cards: lighter category icon and hover highlight shadow
+b8e7d59|2026-11-18|Model cards on Ready for Sale / Lots / All Inventories, and related fixes
+2b1337d|2026-11-17|Users can belong to several entities (Primary + Additional)
+4d38477|2026-11-17|No title icon on card headers inside a tab
+f0810e9|2026-11-17|Ready for Sale tiles and filters, profile Entity default, sorted roles
+098ff51|2026-11-17|Sales Coordinator: keep Done records, drop tags that left the showroom
+6d96596|2026-11-17|Show Sales Coordinator link for roles with only that page enabled
+44d47b3|2026-11-16|Final QC routes on without hold; model download, brand reload, topbar polish
+dde7216|2026-11-16|Ticket requester conversation and alerts; Return Waive Off; Deals card flush table
+8563e7a|2026-11-16|Manage Lots straight to Catalog with Set Price; With Painting labour; dashboard tile icons and access
+a98eded|2026-11-16|Location Master: fix delete, flag removed zones, bulk actions; Data View default when Dashboard View is off
+5a6d390|2026-11-16|Dashboards, partner deal flow, unified quotations, Extra Settings and Model Summary
+2493588|2026-11-13|Device Detail header shadow; selected row carries the hover left accent
+29c5ac6|2026-11-13|Partner catalog: lot number in stock card title, no clear chip, click fix
+8cd046d|2026-11-13|Partner catalog: QTY columns, Screen Size, fixed Grand Total, Category filter, selected lot
+e8b54f3|2026-11-13|Transfers delete fix, Ready for Sale Location filter, global tabs sizing
+b77112d|2026-11-13|Ticket Board, partner first sign-in password, Manage Lots GRN/IQC (test, kept separate), Transfers delete, partner stock summary
+c998ad6|2026-11-12|Telesales Dashboard: global tables, Entity tile + filter, Apply/Reset; global table total-row gap
+6727f4a|2026-11-12|Supplier Deal card on Inventory + Parts Manager with Received/Reject; Customize Brand; dashboard totals; header hover
+47cc847|2026-11-12|Searchable dropdowns: search box works inside popups
+cf42a63|2026-11-12|TeleSales Dashboard: count typed Sales Person names for a manager's team
+cc565c2|2026-11-12|Sales Person linked to users, new TeleSales Dashboard, Ready to Sale tab order
+090f518|2026-11-11|Trade Partner portal: My Tickets, dark menu, global tables, faster catalog; Accounts team mapping and locations
+aebe6ba|2026-11-11|Deal payments & approvals in Accounts, Pickup Process, quotations v2, email settings screen
+18f7229|2026-11-06|Activity Board, dark Stage Progress, Verify Credit, four tile types on every page
 c36d6f7|2026-11-06|Model Name Apply: remove an old saved name before saving it again; show the real reason on failure
 4225f5a|2026-11-06|Model Name card: fix 500 on Apply when renaming into an existing model; Category column; name suggestions
 c4744bc|2026-11-06|Master Data: Product Model Names linked to Make (Reload from tags); Model Name card lists every model
 865ff05|2026-11-06|Data Fixes: Apply without page reload (toast + card refresh); Model Name rows by Make, renames, downloads
 6058a11|2026-11-06|QA: SRS card shows the updated 7-document set; fix 7 Database Diagram images
+52e2b36|2026-11-06|Activity Board, dark Stage Progress, Verify Credit, four tile types on every page
 f6837c4|2026-11-05|Data Fixes: Model Name card first, related cards side by side, equal heights, 20-row lists
 d2c436e|2026-11-05|Return Stock redesign; required return fields; External Tag specs via CUST + IQC; return clean-up
 330e68a|2026-11-05|QA: Journey Diagrams tab — combined + per-module database diagrams with zoom, horizontal user journeys
@@ -546,8 +631,8 @@ e1701d4|2026-08-23|Fix bucket-reuse sweep, Consumed pooling, Ready to Sale stock
 eb62352|2026-08-23|Part Master global filter, Move Parts transfer, cosmetic Fail button, GRN Pending fix
 90a4a72|2026-08-23|Replace topbar Back button with a Back/Forward history pill
 84871f3|2026-08-23|Part Manager batch: Parts Consumption tab, Consumed tile, action-column width, upload modals, Add Harvest/GRN field trims, Edit Part row regroup, role-scoped Device Detail for floor roles
-965de42|2026-08-22|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
 8835f10|2026-08-23|fix: Diagnose Device agent dies silently on some hardware's blank SMBIOS data
+965de42|2026-08-22|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
 f0d916c|2026-08-22|fix: Hardware Damage filter keyed opposite of its own label
 5b828e9|2026-08-22|fix: every device-creation path checks barcode existence case-insensitively
 6a9ce5e|2026-08-22|feat: wire Spare Part Names/Brands to Part Master's three entry forms

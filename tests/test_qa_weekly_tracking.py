@@ -18,7 +18,7 @@ def test_rules():
 
 
 def test_plan_covers_every_week_since_cutoff():
-    plan = weekly_plan(date(2026, 11, 5))
+    plan = weekly_plan()      # today — a fixed past date marks every later week "current" once the changelog grows
     assert plan and all(w["end"] > w["start"] for w in plan)
     assert [w["current"] for w in plan].count(True) <= 1
     codes = [w["code"] for w in plan]
@@ -36,4 +36,4 @@ def test_idempotent_against_the_database():
         async with AsyncSessionLocal() as db:
             return await auto_track_weekly_qa(db)
     again = asyncio.run(run())
-    assert again == {"requirements": 0, "test_cases": 0, "defects": 0}
+    assert again == {"requirements": 0, "test_cases": 0, "defects": 0, "uat": 0}   # UAT added 2026-12-07
