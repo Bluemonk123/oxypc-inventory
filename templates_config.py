@@ -143,6 +143,10 @@ templates.env.filters["ist_date"]     = ist_date      # {{ dt | ist_date }}
 templates.env.filters["ist_time"]     = ist_time      # {{ dt | ist_time }}
 templates.env.filters["ist_datetime"] = ist_datetime  # {{ dt | ist_datetime }}
 
+# Short entity labels: OxyPC / Renew / Deshwal (2026-12-06) — {{ name | entity_label }}
+from utils.entity_labels import entity_label
+templates.env.filters["entity_label"] = entity_label
+
 
 def inr(value, decimals=0):
     """Jinja2 filter: Indian digit grouping (last 3 digits, then pairs) —

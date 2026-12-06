@@ -790,14 +790,15 @@ async def _ready_page(request: Request, db: AsyncSession, current_user: User, te
                 gen_label(generation))
 
     # Entity short names for the Model Summary entity pills (2026-10-27).
-    _ENTITY_SHORT = {"oxypc computers": "OXY", "renew circuits": "RC", "deshwal": "DES"}
-    _ENTITY_ORDER = ["OXY", "RC", "DES", "UN"]
+    # Labels OxyPC / Renew / Deshwal (2026-12-06), shared with the badges.
+    from utils.entity_labels import entity_label as _entity_label
+    _ENTITY_ORDER = ["OxyPC", "Renew", "Deshwal", "UN"]
 
     def _entity_short(name):
         n = (name or "").strip()
         if not n:
             return "UN"                       # no entity set = Unassigned
-        return _ENTITY_SHORT.get(n.lower()) or n[:3].upper()
+        return _entity_label(n)
 
     # Location zone per tag for the Model Summary "Location" column
     # (2026-11-03): Showroom / TRC Floor counts, any other zone below them.
@@ -869,7 +870,7 @@ async def _ready_page(request: Request, db: AsyncSession, current_user: User, te
             g["min_missing"] = g["total_count"] - len(g["min_units"])
             # Grades in fixed order (A, B, C, D, E, then no grade), only
             # the ones this configuration has: [(label, count, badge class)].
-            # Entity pills: OXY, RC, DES, UN first, then any other entity —
+            # Entity pills: OxyPC, Renew, Deshwal, UN first, then any other entity —
             # [(short, count, full name)].
             ecs = g.pop("entity_counts")
             g["entities"] = sorted(

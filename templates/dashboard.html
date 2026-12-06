@@ -373,9 +373,8 @@
           <div class="split-entity-detail d-none small text-muted mt-1 text-start">
             {# Short entity names (2026-10-30): OxyPC / Renew / Deshwal; any
                other entity as stored. Full name on hover. #}
-            {% set _short = {'OxyPC Computers': 'OxyPC', 'OxyPC Computer': 'OxyPC', 'Renew Circuits': 'Renew', 'Deshwal': 'Deshwal'} %}
             {% for ent, cnt in by_ent.items() %}
-            <div class="split-entity-line" title="{{ ent }}: {{ cnt }}">{{ _short.get(ent, ent) }}: <strong>{{ cnt }}</strong></div>
+            <div class="split-entity-line" title="{{ ent }}: {{ cnt }}">{{ ent | entity_label }}: <strong>{{ cnt }}</strong></div>
             {% endfor %}
           </div>
           {% endif %}

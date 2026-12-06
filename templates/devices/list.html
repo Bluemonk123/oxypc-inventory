@@ -109,7 +109,7 @@
 <div id="entityBadges" class="d-none d-flex flex-wrap gap-2">
   {% for e, c in entity_counts.items() %}
   <a href="#" class="badge text-decoration-none entity-filter-badge {% if entity == e %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}"
-     data-entity="{{ e }}">{{ e }}: <strong>{{ c }}</strong></a>
+     data-entity="{{ e }}" title="{{ e }}">{{ e | entity_label }}: <strong>{{ c }}</strong></a>
   {% endfor %}
 </div>
 

@@ -88,7 +88,7 @@
 <!-- hidden — moved into DataTables toolbar by JS -->
 <div id="entityBadges" class="d-none d-flex flex-nowrap gap-2 text-nowrap">
   {% for e, c in entity_counts.items() %}
-  <span class="badge bg-light text-dark border">{{ e }}: <strong>{{ c }}</strong></span>
+  <span class="badge bg-light text-dark border" title="{{ e }}">{{ e | entity_label }}: <strong>{{ c }}</strong></span>
   {% endfor %}
 </div>
 <button {% if not can(current_user, 'stock', 'edit') %}hidden {% endif %}type="button" id="assignBucketBtn" class="d-none btn btn-sm btn-success me-2" disabled

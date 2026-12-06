@@ -65,7 +65,7 @@
                  data-barcodes='{{ g.barcodes | tojson }}'></td>
       {% endif %}
       {# Model cell (2026-10-27): model name on top; below it the export icon,
-         then tag counts per entity (OXY / RC / DES / UN). #}
+         then tag counts per entity (OxyPC / Renew / Deshwal / UN). #}
       {% set _can_exp = can(current_user, _pmod, 'export') %}
       <td class="text-nowrap"><span class="fw-semibold" style="color:#0e3a7a">{{ g.model }}</span>
         {% if _can_exp or g.entities %}<div class="d-flex flex-nowrap align-items-center mt-1 small fw-semibold" style="color:#129042">
