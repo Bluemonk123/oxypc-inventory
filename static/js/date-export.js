@@ -58,6 +58,10 @@ var GT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
   var TIME_HDR = /\btime\b|timestamp/i;
   var MONEY_RE = /^[−\-]?\s*₹?\s*[−\-]?\s*\d[\d,]*(?:\.\d+)?\s*(?:\/-)?$/;
 
+  // "Device Price", "Total Value" are prices; "Total Tags", "Qty", "Margin %" are not.
+  var PRICE_NOT_HDR = /qty|quantit|count|%|percent|pct|date|\bid\b|code|number|\bno\.?\b|days|age\b|rating|\bgb\b|\btb\b/i;
+  function isPriceHdr(h) { h = String(h || ''); return MONEY_HDR.test(h) && !PRICE_NOT_HDR.test(h) && !/^\s*total\s+(tags?|devices?|units|items?|rows?)\s*$/i.test(h); }
+  window.gtIsPriceHdr = isPriceHdr;
   function numCol(h) { h = String(h || ''); return (MONEY_HDR.test(h) && !NOT_MONEY_HDR.test(h)) || QTY_HDR.test(h); }
   function money(t) {
     t = String(t).trim();
@@ -104,9 +108,14 @@ var GT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
     var rows = parseCsv(body);
     if (rows.length < 2) return text;
     var head = rows[0], numeric = head.map(numCol), timec = head.map(function (h) { return TIME_HDR.test(String(h || '')); });
-    var out = [head.map(csvCell).join(',')];
+    // Pricing Export (2026-12-06): without it on this page's module
+    // (window.OXY_PRICE_EXPORT === false, set by base.html), price columns are
+    // left out of the file — same rule as the server's exports.
+    var keep = head.map(function (h) { return !(window.OXY_PRICE_EXPORT === false && isPriceHdr(h)); });
+    var pick = function (row) { return row.filter(function (_, i) { return keep[i] !== false; }); };
+    var out = [pick(head).map(csvCell).join(',')];
     for (var r = 1; r < rows.length; r++) {
-      out.push(rows[r].map(function (v, i) { return csvCell(cellOut(v, numeric[i], timec[i])); }).join(','));
+      out.push(pick(rows[r].map(function (v, i) { return csvCell(cellOut(v, numeric[i], timec[i])); })).join(','));
     }
     return (bom ? '\uFEFF' : '') + out.join('\r\n');   // BOM kept exactly as the page wrote it
   }

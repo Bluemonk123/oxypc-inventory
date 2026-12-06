@@ -636,20 +636,21 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
             (esc(assigned_name) if assigned_name else '<span class="text-muted">—</span>')
             + f'<br>{assign_badge}'
         )
+        from utils.amounts import amt as _amt   # 1.23 Lk on screen (2026-12-06)
         # Pricing View (2026-11-03): no price in the data at all without it
         # (the columns were only hidden in the browser before).
         if not show_pricing:
             cells.append('<span class="text-muted">—</span>')
         elif d.min_selling_price is not None:
-            cells.append(f'₹{float(d.min_selling_price):,.0f}')
+            cells.append('₹' + _amt(d.min_selling_price))
         elif auto_min is not None:
             cells.append(
-                f'₹{float(auto_min):,.0f}'
+                '₹' + _amt(auto_min) +
                 '<span class="text-muted ms-1" style="font-size:.7rem" '
                 'title="Calculated: unit price + repair cost (labour + packing + freight) + margin. Use Set price to override.">auto</span>')
         else:
             cells.append('<span class="text-muted">—</span>')
-        cells.append(f'₹{float(d.max_selling_price):,.0f}' if (show_pricing and d.max_selling_price is not None)
+        cells.append('₹' + _amt(d.max_selling_price) if (show_pricing and d.max_selling_price is not None)
                     else '<span class="text-muted">—</span>')
         qc = qc_map.get(d.barcode)
         if qc:

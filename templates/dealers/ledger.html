@@ -8,7 +8,7 @@
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body">
         <div class="text-muted small">Total Orders</div>
-        <div class="fs-4 fw-bold text-primary">₹{{ ((total_orders) | inr) }}</div>
+        <div class="fs-4 fw-bold text-primary">₹{{ ((total_orders) | amt) }}</div>
       </div>
     </div>
   </div>
@@ -16,7 +16,7 @@
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body">
         <div class="text-muted small">Total Received</div>
-        <div class="fs-4 fw-bold text-success">₹{{ ((total_receipts) | inr) }}</div>
+        <div class="fs-4 fw-bold text-success">₹{{ ((total_receipts) | amt) }}</div>
       </div>
     </div>
   </div>
@@ -25,7 +25,7 @@
       <div class="card-body">
         <div class="text-muted small">Outstanding</div>
         <div class="fs-4 fw-bold {% if outstanding > 0 %}text-danger{% else %}text-success{% endif %}">
-          ₹{{ ((outstanding) | inr) }}
+          ₹{{ ((outstanding) | amt) }}
         </div>
       </div>
     </div>
@@ -55,13 +55,13 @@
           <td><code>{{ e.ref }}</code></td>
           <td>{{ e.description }}</td>
           <td class="text-end {% if e.debit > 0 %}text-danger{% else %}text-muted{% endif %}">
-            {% if e.debit > 0 %}₹{{ ((e.debit) | inr) }}{% else %}—{% endif %}
+            {% if e.debit > 0 %}₹{{ ((e.debit) | amt) }}{% else %}—{% endif %}
           </td>
           <td class="text-end {% if e.credit > 0 %}text-success{% else %}text-muted{% endif %}">
-            {% if e.credit > 0 %}₹{{ ((e.credit) | inr) }}{% else %}—{% endif %}
+            {% if e.credit > 0 %}₹{{ ((e.credit) | amt) }}{% else %}—{% endif %}
           </td>
           <td class="text-end fw-semibold {% if e.balance > 0 %}text-danger{% else %}text-success{% endif %}">
-            ₹{{ ((e.balance) | inr) }}
+            ₹{{ ((e.balance) | amt) }}
           </td>
         </tr>
         {% else %}
@@ -72,10 +72,10 @@
       <tfoot class="table-light fw-bold">
         <tr>
           <td colspan="3" class="text-end">Total</td>
-          <td class="text-end text-danger">₹{{ ((total_orders) | inr) }}</td>
-          <td class="text-end text-success">₹{{ ((total_receipts) | inr) }}</td>
+          <td class="text-end text-danger">₹{{ ((total_orders) | amt) }}</td>
+          <td class="text-end text-success">₹{{ ((total_receipts) | amt) }}</td>
           <td class="text-end {% if outstanding > 0 %}text-danger{% else %}text-success{% endif %}">
-            ₹{{ ((outstanding) | inr) }}
+            ₹{{ ((outstanding) | amt) }}
           </td>
         </tr>
       </tfoot>

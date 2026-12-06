@@ -195,7 +195,7 @@
   var dict = function (c, i) { return D.dicts[c][i]; };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
-  var inr = function (v) { return '₹' + Math.round(v).toLocaleString('en-IN'); };
+  var inr = function (v) { return oxyRs(v); };
   // Links into the Sales List (2026-11-12): one invoice, or one customer in
   // this dashboard's month. They open in a new tab so the dashboard stays.
   var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -206,10 +206,7 @@
       : '<a href="' + custUrl(c) + '" target="_blank" rel="noopener" class="text-decoration-none" title="Open this customer\'s sales">' + esc(c) + '</a>'; };
   var invCount = function (n, kind, key) {
     return '<a href="#" class="tsd-inv fw-semibold text-decoration-none" data-kind="' + kind + '" data-key="' + esc(key) + '" title="List these invoices">' + n + '</a>'; };
-  function short(v) { var a = Math.abs(v);
-    if (a >= 1e7) return '₹' + (v / 1e7).toFixed(2) + ' Cr';
-    if (a >= 1e5) return '₹' + (v / 1e5).toFixed(a >= 1e6 ? 1 : 2) + ' L';
-    return inr(v); }
+  function short(v) { return oxyRs(v); }   // 1.23 Lk / 4.56 Cr / 7.89 Ar (2026-12-06)
   var num = function (v) { return Math.round(v).toLocaleString('en-IN'); };
   var pct = function (a, b) { return b ? (a / b * 100).toFixed(a / b < 0.1 ? 1 : 0) + '%' : '—'; };
   // the measure every ranking uses: revenue, or units without the Pricing tick
@@ -570,7 +567,7 @@
                 <td>{{ q.customer_name }}</td>
                 <td><span class="badge bg-secondary">{{ (q.customer_type or '—') | title }}</span></td>
                 <td>{{ q.total_quantity }}</td>
-                {% if _price %}<td>₹{{ ((q.total_price or 0) | inr) }}</td>{% endif %}
+                {% if _price %}<td>₹{{ ((q.total_price or 0) | amt) }}</td>{% endif %}
                 <td><span class="badge bg-{{ QUOTE_STATUS_COLORS.get(q.status, 'secondary') }}">{{ q.status | title }}</span></td>
                 <td>{{ q.created_by or '—' }}</td>
                 <td class="text-end pe-3 text-nowrap">
@@ -606,7 +603,7 @@
                 <td>{{ q.customer_name }}</td>
                 <td><span class="badge bg-secondary">{{ (q.customer_type or '—') | title }}</span></td>
                 <td>{{ q.total_quantity }}</td>
-                {% if _price %}<td>₹{{ ((q.total_price or 0) | inr) }}</td>{% endif %}
+                {% if _price %}<td>₹{{ ((q.total_price or 0) | amt) }}</td>{% endif %}
                 <td><span class="badge bg-{{ QUOTE_STATUS_COLORS.get(q.status, 'secondary') }}">{{ (q.status or 'added') | title }}</span></td>
                 <td class="pe-3">{{ dl.cell([{'label': 'Quote', 'url': '/dealer-quotations/' ~ q.id ~ '/print', 'newtab': True}] if q.status == 'approved' and (can(current_user, 'quotations', 'export') or can(current_user, 'dealers', 'export')) else []) }}</td>
               </tr>

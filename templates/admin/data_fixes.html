@@ -1000,7 +1000,7 @@
                 <td class="text-nowrap">{{ r.date.strftime('%d-%m-%Y') if r.date else '—' }}</td>
                 <td>{{ r.vendor or '—' }}</td>
                 {% if kind == 'device' %}<td>{{ r.entity or '—' }}</td>{% endif %}
-                <td class="text-end">₹{{ r.amount | inr(2) }}</td>
+                <td class="text-end">₹{{ r.amount | amt(2) }}</td>
                 <td><select name="st_{{ r.key }}" class="form-select form-select-sm gt-st" style="min-width:180px">
                   <option value="">—</option>
                   {% for st in state_options %}<option value="{{ st }}" {{ 'selected' if st == r.state }}>{{ st }}</option>{% endfor %}

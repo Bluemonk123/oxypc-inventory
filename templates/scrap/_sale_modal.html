@@ -154,7 +154,7 @@
   var ENTITY_DETAILS = {{ cs_entity_details | tojson }};
   var body = document.getElementById('csItemsBody');
   var tpl = document.getElementById('csRowTpl');
-  var inr = function (n) { return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var inr = function (n) { return oxyRs(n, 2); };
   var num = function (el) { var v = parseFloat(el.value); return isNaN(v) ? null : v; };
 
   document.getElementById('csEntity').addEventListener('change', function () {

@@ -19,7 +19,7 @@
     <div class="d-flex align-items-center flex-wrap gap-2">
       {% if can(current_user, 'scrap_sale_report', 'pricing') %}
       <span class="small text-muted">Total Sale Price:</span>
-      <span class="fw-semibold">₹{{ ((grand_total) | inr(2)) }}</span>
+      <span class="fw-semibold">₹{{ ((grand_total) | amt(2)) }}</span>
       {% endif %}
       <a href="/scrap-for-sale" class="btn btn-sm btn-outline-secondary bg-white text-nowrap">
         <i class="bi bi-arrow-left me-1"></i>Scrap for Sale
@@ -49,7 +49,7 @@
           <td class="font-monospace">{{ r.scrap_id or '—' }}</td>
           <td data-search="{{ r.tags | join(' ') }}">{{ r.tags | length if r.tags else '—' }}</td>
           <td>{{ r.item_count }}</td>
-          <td class="text-nowrap" data-order="{{ r.total if can(current_user, 'scrap_sale_report', 'pricing') else 0 }}">{% if can(current_user, 'scrap_sale_report', 'pricing') %}₹{{ ((r.total) | inr(2)) }}{% else %}—{% endif %}</td>
+          <td class="text-nowrap" data-order="{{ r.total if can(current_user, 'scrap_sale_report', 'pricing') else 0 }}">{% if can(current_user, 'scrap_sale_report', 'pricing') %}₹{{ ((r.total) | amt(2)) }}{% else %}—{% endif %}</td>
           <td>{{ r.created_by }}</td>
           <td>
             <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ssr-view"
@@ -109,7 +109,7 @@ initGlobalTable('#scrapSaleReportTable', {
 
 (function () {
   function esc(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
-  function inr(n) { return n == null ? '—' : '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function inr(n) { return n == null ? '—' : oxyRs(n, 2); }
   function fmtDate(iso) { var p = String(iso).split('-'); return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : iso; }
   function block(label, html) { return '<div class="col-md-4"><div class="text-muted">' + label + '</div><div>' + html + '</div></div>'; }
   var modal = new bootstrap.Modal(document.getElementById('ssrModal'));

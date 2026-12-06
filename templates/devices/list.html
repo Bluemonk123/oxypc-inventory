@@ -411,9 +411,9 @@
             <td class="small">{{ l.qty }}</td>
             <td class="small">{{ l.condition }}</td>
             {% if can(current_user, 'devices', 'pricing') %}
-            <td class="small">₹{{ ((l.buying_price) | inr) }}</td>
-            <td class="small">{% if l.selling_price is not none %}₹{{ ((l.selling_price) | inr) }}{% else %}—{% endif %}</td>
-            <td class="small">₹{{ ((l.actual_selling) | inr) }}</td>
+            <td class="small">₹{{ ((l.buying_price) | amt) }}</td>
+            <td class="small">{% if l.selling_price is not none %}₹{{ ((l.selling_price) | amt) }}{% else %}—{% endif %}</td>
+            <td class="small">₹{{ ((l.actual_selling) | amt) }}</td>
             {% endif %}
             {# Full text, untruncated — initGlobalTable's own clamp+tooltip
                (static/js/global-table.js) now handles long Remarks with a
@@ -816,7 +816,7 @@ $(document).ready(function() {
       return '<div class="text-nowrap small">' + msEsc(k) + ' - ' + m[k] + '</div>';
     }).join('');
   }
-  function msMoney(v) { return '₹' + Math.round(Number(v || 0)).toLocaleString('en-IN'); }
+  function msMoney(v) { return oxyRsHtml(Number(v || 0)); }   // full figure kept for Excel export
 
   var msColumns = [
     // Download icon before the Model name (2026-11-17, Pankaj; was in Total Quantity).
@@ -1040,8 +1040,8 @@ function showModelDetail(g){
   }).join(' ');
   var price = '';
   if (CAN_VIEW_PRICING && g.total) {
-    price = ' <span class="badge bg-light text-dark">Unit Price: ₹' + Math.round(g.price / g.total).toLocaleString('en-IN') + '</span>' +
-            ' <span class="badge bg-light text-dark">Total Price: ₹' + Math.round(g.price || 0).toLocaleString('en-IN') + '</span>';
+    price = ' <span class="badge bg-light text-dark">Unit Price: ₹' + oxyAmt(g.price / g.total) + '</span>' +
+            ' <span class="badge bg-light text-dark">Total Price: ₹' + oxyAmt(g.price || 0) + '</span>';
   }
   $('#mdBadges').html(gradeHtml + price);
   $('#mdTagsBody').html('<tr><td colspan="4" class="text-center text-muted small py-2">Loading tags…</td></tr>');
@@ -1081,7 +1081,7 @@ function showLotDetail(l){
     rows += '<tr><td class="small"><a href="/devices/' + encodeURIComponent(t.barcode) + '" target="_blank" class="font-monospace text-decoration-none">' + t.barcode + '</a></td>' +
             '<td class="small">' + (t.qty || 1) + '</td>' +
             '<td class="small">' + (l.supplier_name || '—') + '</td>' +
-            (CAN_VIEW_PRICING ? '<td class="small">₹' + Number(l.buying_price || 0).toLocaleString('en-IN') + '</td>' : '') + '</tr>';
+            (CAN_VIEW_PRICING ? '<td class="small">₹' + oxyAmtHtml(l.buying_price || 0) + '</td>' : '') + '</tr>';
   });
   $('#ldTagsBody').html(rows || '<tr><td colspan="4" class="text-center text-muted small py-2">No tags.</td></tr>');
   var modal = new bootstrap.Modal(document.getElementById('lotDetailModal'));

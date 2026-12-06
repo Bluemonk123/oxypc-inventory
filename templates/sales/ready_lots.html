@@ -138,10 +138,10 @@
           <td>{{ r.total_qty }}</td>
           <td>{{ r.availability }}</td>
           {% if can(current_user, 'sales', 'pricing') %}
-          <td>{% if r.lot_price is not none %}₹{{ ((r.lot_price) | inr) }}{% else %}—{% endif %}</td>
+          <td>{% if r.lot_price is not none %}₹{{ ((r.lot_price) | amt) }}{% else %}—{% endif %}</td>
           {% endif %}
-          <td>{% if can(current_user, 'sales', 'pricing') %}{% if r.min_price is not none %}₹{{ ((r.min_price) | inr) }}{% if r.min_is_auto %}<span class="text-muted ms-1" style="font-size:.7rem" title="Calculated: Lot Price + As-Is margin. Use Set price to override.">auto</span>{% endif %}{% else %}—{% endif %}{% else %}—{% endif %}</td>
-          <td>{% if can(current_user, 'sales', 'pricing') %}{% if r.max_price is not none %}₹{{ ((r.max_price) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, 'sales', 'pricing') %}{% if r.min_price is not none %}₹{{ ((r.min_price) | amt) }}{% if r.min_is_auto %}<span class="text-muted ms-1" style="font-size:.7rem" title="Calculated: Lot Price + As-Is margin. Use Set price to override.">auto</span>{% endif %}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, 'sales', 'pricing') %}{% if r.max_price is not none %}₹{{ ((r.max_price) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
           <td>{{ r.assigned_to_name }}</td>
           <td class="text-nowrap">
             {% if role_allowed(current_user.role, 'admin') %}
@@ -666,7 +666,7 @@ var SUMMARY_OPTS = {
   // 8 Grades, 9 Device Type, 10 Location, 11 Min Selling Price, 12 Action.
   asIsModelSummaryTable: {pageLength:12, order:[[6,'desc']], language:{emptyTable:'No As-Is tags.'}, columnDefs:[{orderable:false, targets:[7,8,9,10,12]}]},
 };
-var MIN_TEXT = function (min) { return {% if can(current_user, 'sales', 'pricing') %}'₹' + Math.round(min).toLocaleString('en-IN'){% else %}'—'{% endif %}; };
+var MIN_TEXT = function (min) { return {% if can(current_user, 'sales', 'pricing') %}oxyRs(min){% else %}'—'{% endif %}; };
 var SUMMARY_GRADE_ORDER = ['A', 'B', 'C', 'D', 'E', 'NG'];
 // Total row (2026-11-16): Total Quantity (Open / Blocked), Touch, Grades,
 // Device Type, Location and Min Selling Price over every row that passes the

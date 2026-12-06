@@ -1,4 +1,5 @@
 {% extends "embed_base.html" if embed else "base.html" %}
+{% set price_module = 'sales' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}New Tag Sale — OxyPC{% endblock %}
 {% block page_title %}New Tag Sale{% endblock %}
 {% block content %}
@@ -86,7 +87,7 @@
               <div class="alert alert-success py-2 mt-2 mb-0 small">
                 <strong>{{ device.brand }} {{ device.model }}</strong> &bull; Grade: {{ (device.grade.value if device.grade and device.grade.value is defined else device.grade) or '—' }} &bull;
                 RAM: {{ device.ram_gb }} GB &bull; Storage: {{ device.storage_gb }} GB{% if device.storage_type %} {{ device.storage_type }}{% endif %}
-                {% if lot %} &bull; Lot: {{ lot.lot_number }} ({% if can(current_user, 'sales', 'pricing') %}₹{{ ((lot.buying_price/lot.qty if lot.qty else 0) | inr) }}{% else %}—{% endif %}/unit cost){% endif %}
+                {% if lot %} &bull; Lot: {{ lot.lot_number }} ({% if can(current_user, 'sales', 'pricing') %}₹{{ ((lot.buying_price/lot.qty if lot.qty else 0) | amt) }}{% else %}—{% endif %}/unit cost){% endif %}
               </div>
               {% endif %}
             </div>
@@ -316,7 +317,7 @@ function _tags(str){
   (str || '').split(',').forEach(function(t){ t = t.trim(); if (t && !seen[t]) { seen[t] = 1; out.push(t); } });
   return out;
 }
-function _money(n){ return '\u20b9' + n.toLocaleString('en-IN', {maximumFractionDigits: 2}); }
+function _money(n){ return oxyRs(n, Number.isInteger(n) ? 0 : 2); }
 function _esc(v){ var d = document.createElement('div'); d.textContent = v == null ? '' : v; return d.innerHTML; }
 function _defaultPrice(){ var v = document.getElementById('salePrice').value; return v === '' ? null : parseFloat(v); }
 function _effective(t){

@@ -34,7 +34,7 @@
           <td>{{ d.contact.company_name if d.contact else '—' }}</td>
           <td>{{ (d.contact.contact_type | title) if d.contact else '—' }}</td>
           <td>{{ (d.location.address ~ ', ' ~ (d.location.city or '')) if d.location else '—' }}</td>
-          <td class="text-end">{% if can(current_user, 'trade_partner_all_deals', 'pricing') %}₹{{ ((d.amount) | inr(2)) }}{% else %}—{% endif %}</td>
+          <td class="text-end">{% if can(current_user, 'trade_partner_all_deals', 'pricing') %}₹{{ ((d.amount) | amt(2)) }}{% else %}—{% endif %}</td>
           <td class="small">
             {% set ab = added_by.get(d.created_by) %}
             {% if ab %}
@@ -197,7 +197,7 @@ function updateDealGrandTotal() {
   document.querySelectorAll('#dealItemsBody .item-total').forEach(function (el) {
     total += parseFloat(el.value) || 0;
   });
-  document.getElementById('dealGrandTotal').textContent = total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('dealGrandTotal').textContent = oxyAmt(total, 2);
 }
 function addItemRow() {
   var tpl = document.getElementById('dealItemRowTemplate');
@@ -240,7 +240,7 @@ function removeItemRow(btn) {
     var items = [];
     try { items = JSON.parse(this.getAttribute('data-items-full') || '[]'); } catch (e) {}
     var rows = items.map(function (it) {
-      var m = function (v) { return v == null ? '—' : '₹' + Number(v).toFixed(2); };   // null = no Pricing View
+      var m = function (v) { return v == null ? '—' : oxyRs(v, 2); };   // null = no Pricing View
       return '<tr><td>' + esc(it.item_name) + '</td><td>' + esc(it.quantity) + '</td><td>' +
              m(it.unit_price) + '</td><td>' + m(it.total_price) + '</td></tr>';
     }).join('');

@@ -30,7 +30,7 @@
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center gap-2">
     <span class="fw-semibold"><i class="bi bi-receipt me-2"></i>Sales Report</span>
     <div class="d-flex align-items-center gap-2">
-      <span class="fw-bold text-success small">Total: ₹{{ ((total) | inr) }}</span>
+      <span class="fw-bold text-success small">Total: ₹{{ ((total) | amt) }}</span>
       {# Export (N): the ticked rows, or every row of this date range when none is ticked (2026-10-21). #}
       <button {% if not can(current_user, 'report_sales', 'export') %}hidden {% endif %}type="button" id="srExportBtn" class="btn btn-outline-success btn-sm" title="Export the ticked rows, or every row in this date range when none is ticked">
         <i class="bi bi-download me-1"></i>Export CSV (<span id="srExportCount">{{ sales_data | length }}</span>)
@@ -119,7 +119,7 @@ $(document).ready(function(){
       { data: 'g', render: function (v) { return esc(v) || '—'; } },
       { data: 'p', className: 'fw-semibold text-success', render: function (v, t) {
           if (t === 'sort' || t === 'type') return v == null ? -1 : v;
-          return v == null ? '—' : '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 }); } },
+          return v == null ? '—' : oxyRsHtml(v); } },
       { data: 'c', render: function (v) { return esc(v) || '—'; } },
       { data: 'pm', render: function (v) { return v ? '<span class="badge bg-secondary">' + esc(v) + '</span>' : '—'; } },
       { data: 'by', render: function (v) { return esc(v) || '—'; } },

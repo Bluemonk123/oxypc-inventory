@@ -275,7 +275,7 @@
         <td>{{ dmy(r.pay.payment_date) }}</td>
         <td>{{ (r.pay.payment_mode or '—') | replace('_', ' ') | title }}</td>
         <td class="font-monospace">{{ r.pay.payment_utr or '—' }}</td>
-        <td class="text-end">{% if pv_pp %}{% if r.pay.payment_amount is not none %}₹{{ r.pay.payment_amount | inr }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+        <td class="text-end">{% if pv_pp %}{% if r.pay.payment_amount is not none %}₹{{ r.pay.payment_amount | amt }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
         <td>{{ dmy(r.pay.submitted_at if tab == 'p' else r.pay.verified_at) }}</td>
         <td class="text-end text-nowrap">
           {% if tab == 'p' %}
@@ -372,7 +372,7 @@ document.addEventListener('click', function (e) {
     <div class="card border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="fs-6 text-muted mb-1">Total Paid to Suppliers</div>
-        <div class="fs-2 fw-bold text-danger">{% if can(current_user, 'finance_supplier', 'pricing') %}&#8377;{{ ((sp_total) | inr) }}{% else %}—{% endif %}</div>
+        <div class="fs-2 fw-bold text-danger">{% if can(current_user, 'finance_supplier', 'pricing') %}&#8377;{{ ((sp_total) | amt) }}{% else %}—{% endif %}</div>
         <a href="/accounts/supplier-payments" class="btn btn-sm btn-outline-danger mt-2">View All</a>
       </div>
     </div>
@@ -381,7 +381,7 @@ document.addEventListener('click', function (e) {
     <div class="card border-0 shadow-sm">
       <div class="card-body text-center">
         <div class="fs-6 text-muted mb-1">Total Received from Customers</div>
-        <div class="fs-2 fw-bold text-success">{% if can(current_user, 'finance_customer', 'pricing') %}&#8377;{{ ((cr_total) | inr) }}{% else %}—{% endif %}</div>
+        <div class="fs-2 fw-bold text-success">{% if can(current_user, 'finance_customer', 'pricing') %}&#8377;{{ ((cr_total) | amt) }}{% else %}—{% endif %}</div>
         <a href="/accounts/customer-receipts" class="btn btn-sm btn-outline-success mt-2">View All</a>
       </div>
     </div>
@@ -393,7 +393,7 @@ document.addEventListener('click', function (e) {
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header py-2"><h6 class="modal-title"><i class="bi bi-calendar3 me-2"></i>All payments due
-        <span class="text-muted small ms-2">{{ dash_dues|length }} unpaid POs{% if _pvs %} · &#8377;{{ (dash_dues | sum(attribute='bal')) | inr }} due{% endif %}</span></h6>
+        <span class="text-muted small ms-2">{{ dash_dues|length }} unpaid POs{% if _pvs %} · &#8377;{{ (dash_dues | sum(attribute='bal')) | amt }} due{% endif %}</span></h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
       <div class="modal-body p-0">
         <table class="table table-sm table-hover mb-0 small">
@@ -401,9 +401,9 @@ document.addEventListener('click', function (e) {
           <tbody>
           {% for x in dash_dues %}{% set _dd = (x.due - today_date).days %}
           <tr><td>{{ x.due.strftime('%d-%m-%Y') }}</td><td class="fw-semibold">{{ x.acct }}</td><td><code class="small">{{ x.no }}</code></td>
-            <td class="text-end">{% if _pvs %}&#8377;{{ x.tot | inr }}{% else %}—{% endif %}</td>
-            <td class="text-end">{% if _pvs and x.paid %}&#8377;{{ x.paid | inr }}{% else %}—{% endif %}</td>
-            <td class="text-end fw-semibold">{% if _pvs %}&#8377;{{ x.bal | inr }}{% else %}—{% endif %}</td>
+            <td class="text-end">{% if _pvs %}&#8377;{{ x.tot | amt }}{% else %}—{% endif %}</td>
+            <td class="text-end">{% if _pvs and x.paid %}&#8377;{{ x.paid | amt }}{% else %}—{% endif %}</td>
+            <td class="text-end fw-semibold">{% if _pvs %}&#8377;{{ x.bal | amt }}{% else %}—{% endif %}</td>
             <td>{% if _dd < 0 %}<span class="badge bg-danger">Overdue {{ -_dd }}d</span>{% elif _dd == 0 %}<span class="badge bg-warning text-dark">Due today</span>
                 {% elif _dd <= 7 %}<span class="badge bg-warning text-dark">Due in {{ _dd }}d</span>{% else %}<span class="badge bg-secondary">Due in {{ _dd }}d</span>{% endif %}</td></tr>
           {% else %}

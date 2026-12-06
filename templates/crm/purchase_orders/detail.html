@@ -60,8 +60,8 @@
         <div class="fw-semibold mb-2">{{ po.expected_delivery_date.strftime('%d %b %Y') if po.expected_delivery_date else '—' }}</div>
         {% if po.payment_terms %}<div class="small text-muted">Payment: {{ po.payment_terms }}</div>{% endif %}
         {% if _price %}
-        {% if po.advance_amount %}<div class="small text-muted mt-2">Advance: ₹{{ po.advance_amount | inr }}</div>{% endif %}
-        <div class="small text-muted mt-2">Total Amount</div><div class="fw-bold text-success fs-5">₹{{ (po.total_amount or 0) | inr }}</div>
+        {% if po.advance_amount %}<div class="small text-muted mt-2">Advance: ₹{{ po.advance_amount | amt }}</div>{% endif %}
+        <div class="small text-muted mt-2">Total Amount</div><div class="fw-bold text-success fs-5">₹{{ (po.total_amount or 0) | amt }}</div>
         {% endif %}
       </div>
     </div>
@@ -85,14 +85,14 @@
             <td>{{ item.po_category or '—' }}</td>
             <td>{{ item.lot_number or '—' }}</td>
             <td class="text-center">{{ item.quantity }}</td>
-            {% if _price %}<td class="text-end">₹{{ (item.unit_price or 0) | inr(2) }}</td><td class="text-end fw-semibold">₹{{ (item.total_price or 0) | inr(2) }}</td>{% endif %}
+            {% if _price %}<td class="text-end">₹{{ (item.unit_price or 0) | amt(2) }}</td><td class="text-end fw-semibold">₹{{ (item.total_price or 0) | amt(2) }}</td>{% endif %}
           </tr>
           {% else %}
           <tr><td colspan="8" class="text-center text-muted py-3">No line items.</td></tr>
           {% endfor %}
         </tbody>
         {% if po.line_items and _price %}
-        <tfoot class="table-light"><tr><td colspan="7" class="text-end fw-bold">Grand Total</td><td class="text-end fw-bold text-success">₹{{ (po.total_amount or 0) | inr(2) }}</td></tr></tfoot>
+        <tfoot class="table-light"><tr><td colspan="7" class="text-end fw-bold">Grand Total</td><td class="text-end fw-bold text-success">₹{{ (po.total_amount or 0) | amt(2) }}</td></tr></tfoot>
         {% endif %}
       </table>
     </div>

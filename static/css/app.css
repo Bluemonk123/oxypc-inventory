@@ -2342,3 +2342,12 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
 /* Multi-select: ticked options shown first, a line under the last one (2026-12-05) */
 .ms-filter .dropdown-menu .ms-sel-last, .dropdown-menu .form-check.ms-sel-last { border-bottom: 1px solid var(--oxy-border, #dee2e6); padding-bottom: .35rem; margin-bottom: .35rem; }
 .oxs-opt.sep { border-bottom: 2px solid #cfd8e6; }
+
+/* Short amounts on screen (2026-12-06, Pankaj): | amt / oxyAmtHtml render
+   <span class="oxy-amt" data-s="1.23 Lk" title="1,23,456"><span class="oxy-amt-f">1,23,456</span></span>.
+   The full figure stays in the page text (copy, search, sort and in-page
+   Excel/CSV exports read it) but is visually hidden; the short form is drawn. */
+.oxy-amt { position: relative; white-space: nowrap; }
+.oxy-amt::after { content: attr(data-s); }
+.oxy-amt-f { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

@@ -97,7 +97,7 @@
         {% if contact.credit_verified %}
         <div class="small text-muted">Verified by {{ contact.credit_verified_by or '—' }}{% if contact.credit_verified_at %} on {{ contact.credit_verified_at.strftime('%d-%m-%Y %H:%M') }}{% endif %}</div>
         {% if contact.credit_verify_reason %}<div class="small mt-1"><span class="text-muted">Reason:</span> {{ contact.credit_verify_reason }}</div>{% endif %}
-        {% if contact.credit_old_limit is not none and can(current_user, 'crm_contacts', 'pricing') %}<div class="small"><span class="text-muted">Old limit:</span> ₹{{ (contact.credit_old_limit | inr) }} → ₹{{ ((contact.credit_limit or 0) | inr) }}</div>{% endif %}
+        {% if contact.credit_old_limit is not none and can(current_user, 'crm_contacts', 'pricing') %}<div class="small"><span class="text-muted">Old limit:</span> ₹{{ (contact.credit_old_limit | amt) }} → ₹{{ ((contact.credit_limit or 0) | amt) }}</div>{% endif %}
         {% else %}
         {# Verify Credit (2026-11-06): the account's mapped AVP/VP or Team Leader, or admin #}
         {% if can_verify_credit %}
@@ -138,7 +138,7 @@
           <div class="progress" style="height:6px"><div class="progress-bar bg-success" style="width:{{ scorecard.win_rate }}%"></div></div>
         </div>
         {% endif %}
-        <div class="small text-muted mt-1">Pipeline: <strong class="text-primary">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((scorecard.pipeline_value) | inr) }}{% else %}—{% endif %}</strong> &nbsp;|&nbsp; Won: <strong class="text-success">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((scorecard.won_value) | inr) }}{% else %}—{% endif %}</strong></div>
+        <div class="small text-muted mt-1">Pipeline: <strong class="text-primary">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((scorecard.pipeline_value) | amt) }}{% else %}—{% endif %}</strong> &nbsp;|&nbsp; Won: <strong class="text-success">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((scorecard.won_value) | amt) }}{% else %}—{% endif %}</strong></div>
         <hr class="my-2">
         {% endif %}
         {% if contact.contact_type in ['buyer','both'] %}
@@ -223,7 +223,7 @@
                 <td><a href="/crm/sourcing/{{ d.id }}" class="text-decoration-none fw-semibold small">{{ d.title[:50] }}{% if d.title|length > 50 %}…{% endif %}</a></td>
                 <td><span class="badge bg-secondary">{{ d.stage | replace('_',' ') | title }}</span></td>
                 <td class="small">{{ d.est_quantity or '—' }}</td>
-                <td class="small">{% if can(current_user, 'crm_contacts', 'pricing') %}{% if d.our_offer_total %}₹{{ ((d.our_offer_total) | inr) }}{% elif d.asking_price_total %}₹{{ ((d.asking_price_total) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+                <td class="small">{% if can(current_user, 'crm_contacts', 'pricing') %}{% if d.our_offer_total %}₹{{ ((d.our_offer_total) | amt) }}{% elif d.asking_price_total %}₹{{ ((d.asking_price_total) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
                 <td><span class="badge bg-{{ {'low':'secondary','medium':'info','high':'warning','urgent':'danger'}.get(d.priority,'secondary') }}">{{ d.priority | title }}</span></td>
               </tr>
               {% endfor %}
@@ -259,7 +259,7 @@
                 </td>
                 <td><span class="badge bg-info text-white">{{ o.stage | replace('_',' ') | title }}</span></td>
                 <td class="small">{{ o.required_qty or '—' }}</td>
-                <td class="small">{% if o.estimated_value %}{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((o.estimated_value) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+                <td class="small">{% if o.estimated_value %}{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((o.estimated_value) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -290,9 +290,9 @@
                   <a href="/lots/{{ b.lot_id }}" class="text-decoration-none">{{ b.lot_number }}</a>
                   {% else %}{{ b.lot_number }}{% endif %}
                 </td>
-                <td class="small fw-semibold">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((b.bid.bid_amount) | inr) }}{% else %}—{% endif %}</td>
+                <td class="small fw-semibold">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((b.bid.bid_amount) | amt) }}{% else %}—{% endif %}</td>
                 <td class="small text-muted">
-                  {% if can(current_user, 'crm_contacts', 'pricing') %}{% if b.bid.base_amount %}₹{{ ((b.bid.base_amount) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}
+                  {% if can(current_user, 'crm_contacts', 'pricing') %}{% if b.bid.base_amount %}₹{{ ((b.bid.base_amount) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}
                 </td>
                 <td class="small text-muted">
                   {{ b.bid.created_at.strftime('%d %b %Y') if b.bid.created_at else '—' }}

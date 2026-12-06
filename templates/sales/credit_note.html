@@ -110,7 +110,7 @@
             <td>{{ d.sub_lot_number or '—' }}</td>
             <td>{% if can(current_user, 'credit_note', 'pricing') %}{{ '%.2f'|format(d.device_price) if d.device_price is not none else '—' }}{% else %}—{% endif %}</td>
             <td>{{ row.sale_date.strftime('%d-%m-%Y') if row.sale_date else '—' }}</td>
-            <td>{% if can(current_user, 'credit_note', 'pricing') %}{% if ret.debit_note_amount is not none %}₹{{ ((ret.debit_note_amount) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+            <td>{% if can(current_user, 'credit_note', 'pricing') %}{% if ret.debit_note_amount is not none %}₹{{ ((ret.debit_note_amount) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
             <td>{{ ret.debit_note_number or '—' }}</td>
             <td>{% if row.sale_id %}<a href="/sales/{{ row.sale_id }}" class="text-decoration-none">{{ row.sale_number }}</a>{% else %}—{% endif %}</td>
             <td>{{ ret.payment_invoice or '—' }}</td>

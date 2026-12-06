@@ -488,7 +488,7 @@ $(document).ready(function() {
       dataSrc: function (json) {
         var el = document.getElementById('salesTotalRevenue');
         if (el && json.revenueFiltered != null) {
-          el.textContent = '₹' + Math.round(json.revenueFiltered).toLocaleString('en-IN');
+          el.textContent = oxyRs(json.revenueFiltered);
         }
         return json.data;
       },

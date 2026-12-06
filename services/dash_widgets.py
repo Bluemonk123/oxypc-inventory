@@ -26,10 +26,10 @@ def c(x):
 
 def fmt(v, k='n'):
     if k == 'inr':
-        if v >= 1e7: return '₹%.2fCr' % (v / 1e7)
-        if v >= 1e5: return '₹%.1fL' % (v / 1e5)
-        if v >= 1e3: return '₹%.0fK' % (v / 1e3)
-        return '₹%d' % round(v)
+        # Same short form as every screen (2026-12-06): ₹1.23 Lk / ₹4.56 Cr / ₹7.89 Ar
+        # above 99,999, full Indian grouping below (templates_config.amt).
+        from utils.amounts import amt_text as amt
+        return '₹' + amt(v)
     if k == 'pct': return '%.0f%%' % v
     if k == 'd': return '%.1fd' % v
     if k == 'h': return '%.1fh' % v

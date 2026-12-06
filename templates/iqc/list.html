@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'iqc' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}IQC List — OxyPC{% endblock %}
 {% block page_title %}IQC Inspection{% endblock %}
 {% block content %}
@@ -164,7 +165,7 @@
             <td class="small">{{ g.make }}</td>
             <td class="small">{{ g.device_type }}</td>
             <td class="small">{{ g.total_count }}</td>
-            <td class="small">{% if can(current_user, 'iqc', 'pricing') %}₹{{ ((g.total_price) | inr) }}{% else %}—{% endif %}</td>
+            <td class="small">{% if can(current_user, 'iqc', 'pricing') %}₹{{ ((g.total_price) | amt) }}{% else %}—{% endif %}</td>
             <td class="small">{{ g.repaired_count }}</td>
           </tr>
           {% endfor %}
@@ -233,13 +234,13 @@
             <td class="small">{{ lot.grn_date.strftime('%d-%m-%Y') if lot.grn_date else '—' }}</td>
             <td class="font-monospace small">{{ lot.invoice_no or '—' }}</td>
             {% if can(current_user, 'iqc', 'pricing') %}
-            <td class="small">{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | inr) }}{% else %}—{% endif %}</td>
+            <td class="small">{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | amt) }}{% else %}—{% endif %}</td>
             {% endif %}
             <td class="text-center small">{{ lot.qty }}</td>
             <td class="text-center"><span class="badge bg-primary">{{ stat.devices }}</span></td>
             <td class="text-center"><span class="badge bg-success">{{ stat.sold }}</span></td>
             {% if can(current_user, 'iqc', 'pricing') %}
-            <td class="fw-semibold text-danger small">₹{{ ((lot.buying_price or 0) | inr) }}</td>
+            <td class="fw-semibold text-danger small">₹{{ ((lot.buying_price or 0) | amt) }}</td>
             {% endif %}
             <td class="text-nowrap">
               {% if can(current_user, 'iqc', 'edit') %}<a href="/lots/{{ lot.id }}/edit" class="btn btn-sm btn-outline-secondary py-0">Edit</a>{% endif %}

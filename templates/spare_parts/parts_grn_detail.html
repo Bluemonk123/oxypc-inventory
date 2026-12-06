@@ -26,7 +26,7 @@
   {% if _pricing %}
   <div class="col-md-2"><div class="card border-0 shadow-sm text-center p-3 h-100">
     <div class="text-muted small mb-1">Invoice Price</div>
-    <div class="fw-semibold">{% if grn.invoice_value is not none %}₹{{ grn.invoice_value | inr }}{% else %}—{% endif %}</div></div></div>
+    <div class="fw-semibold">{% if grn.invoice_value is not none %}₹{{ grn.invoice_value | amt }}{% else %}—{% endif %}</div></div></div>
   {% endif %}
   <div class="col-md-2"><div class="card border-0 shadow-sm text-center p-3 h-100">
     <div class="text-muted small mb-1">GRN Date</div>
@@ -83,20 +83,20 @@
             {% set _intra = grn.cgst is not none or grn.sgst is not none %}
             {% set _taxable = (grn.invoice_value - (grn.tax_amount or 0)) if grn.invoice_value is not none else none %}
             <tr><th class="text-muted w-40">Invoice Price</th>
-                <td class="fw-semibold">{% if grn.invoice_value is not none %}₹{{ grn.invoice_value | inr(2) }}{% else %}—{% endif %}</td></tr>
+                <td class="fw-semibold">{% if grn.invoice_value is not none %}₹{{ grn.invoice_value | amt(2) }}{% else %}—{% endif %}</td></tr>
             <tr><th class="text-muted">GST</th>
                 <td>{% if grn.tax_amount %}{{ 'Intra-State (CGST + SGST)' if _intra else 'Inter-State (IGST)' }}{% else %}—{% endif %}</td></tr>
             <tr><td colspan="2"><hr class="my-1"></td></tr>
             {% if _intra %}
-            <tr><th class="text-muted">CGST</th><td>₹{{ (grn.cgst or 0) | inr(2) }}</td></tr>
-            <tr><th class="text-muted">SGST</th><td>₹{{ (grn.sgst or 0) | inr(2) }}</td></tr>
+            <tr><th class="text-muted">CGST</th><td>₹{{ (grn.cgst or 0) | amt(2) }}</td></tr>
+            <tr><th class="text-muted">SGST</th><td>₹{{ (grn.sgst or 0) | amt(2) }}</td></tr>
             {% elif grn.igst is not none %}
-            <tr><th class="text-muted">IGST</th><td>₹{{ grn.igst | inr(2) }}</td></tr>
+            <tr><th class="text-muted">IGST</th><td>₹{{ grn.igst | amt(2) }}</td></tr>
             {% endif %}
             <tr class="table-warning"><th>Tax Amount</th>
-                <td class="fw-bold">{% if grn.tax_amount is not none %}₹{{ grn.tax_amount | inr(2) }}{% else %}—{% endif %}</td></tr>
+                <td class="fw-bold">{% if grn.tax_amount is not none %}₹{{ grn.tax_amount | amt(2) }}{% else %}—{% endif %}</td></tr>
             <tr class="table-primary"><th>Taxable Amount</th>
-                <td class="fw-bold">{% if _taxable is not none and grn.tax_amount is not none %}₹{{ _taxable | inr(2) }}{% else %}—{% endif %}</td></tr>
+                <td class="fw-bold">{% if _taxable is not none and grn.tax_amount is not none %}₹{{ _taxable | amt(2) }}{% else %}—{% endif %}</td></tr>
             <tr><td colspan="2"><hr class="my-1"></td></tr>
             {% endif %}
             <tr><th class="text-muted w-40">PO Quantity</th><td>{{ grn.total_po_qty if grn.total_po_qty is not none else '—' }}</td></tr>
@@ -144,8 +144,8 @@
               <td class="text-end">{{ li.invoice_qty if li.invoice_qty is not none else '—' }}</td>
               <td class="text-end">{{ li.physical_qty if li.physical_qty is not none else '—' }}</td>
               {% if _pricing %}
-              <td class="text-end">{% if li.price is not none %}₹{{ li.price | inr(2) }}{% else %}—{% endif %}</td>
-              <td class="text-end">{% if li.price is not none and li.physical_qty %}₹{{ (li.price * li.physical_qty) | inr(2) }}{% else %}—{% endif %}</td>
+              <td class="text-end">{% if li.price is not none %}₹{{ li.price | amt(2) }}{% else %}—{% endif %}</td>
+              <td class="text-end">{% if li.price is not none and li.physical_qty %}₹{{ (li.price * li.physical_qty) | amt(2) }}{% else %}—{% endif %}</td>
               {% endif %}
               <td>{{ li.remarks or '—' }}</td>
               {% if can(current_user, 'spare_parts_purchase', 'edit') %}<td class="text-center"><button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 pg-item-edit" title="Edit part"

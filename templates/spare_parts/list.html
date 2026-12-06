@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'spare_parts' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}Spare Parts — OxyPC{% endblock %}
 {% block page_title %}Spare Parts Inventory{% endblock %}
 {% block content %}
@@ -291,8 +292,8 @@
                here is what drops it from the CSV too — no separate export
                formatting to touch. #}
             {% if can(current_user, 'spare_parts', 'pricing') %}
-            <td>{{ part.unit_price | inr(2) }}</td>
-            <td>{{ (part.unit_price * live_stock) | inr }}</td>
+            <td>{{ part.unit_price | amt(2) }}</td>
+            <td>{{ (part.unit_price * live_stock) | amt }}</td>
             {% endif %}
             <td class="text-nowrap">{{ part.created_at | ist_date if part.created_at else '—' }}</td>
             <td>
@@ -365,8 +366,8 @@
             <td class="fw-semibold">{{ part_name }}</td>
             <td><code>{{ part_code }}</code></td>
             <td><span class="badge bg-warning text-dark">{{ consumption.qty_used }}</span></td>
-            <td>{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ consumption.unit_cost | inr(2) }}{% else %}—{% endif %}</td>
-            <td class="fw-semibold">{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ consumption.total_cost | inr }}{% else %}—{% endif %}</td>
+            <td>{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ consumption.unit_cost | amt(2) }}{% else %}—{% endif %}</td>
+            <td class="fw-semibold">{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ consumption.total_cost | amt }}{% else %}—{% endif %}</td>
             <td>
               {% if device_barcode %}
               <a href="/devices/{{ device_barcode }}" class="font-monospace small text-decoration-none">
@@ -551,8 +552,8 @@
           <td class="text-nowrap">{{ row.date_added.strftime('%d-%m-%Y') if row.date_added else '—' }}</td>
           <td class="fw-semibold">{{ row.part_name }}</td>
           <td><span class="badge bg-info text-dark">{{ row.total_qty }}</span></td>
-          <td>{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ row.unit_price | inr(2) }}{% else %}—{% endif %}</td>
-          <td class="fw-semibold">{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ row.total_price | inr(2) }}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ row.unit_price | amt(2) }}{% else %}—{% endif %}</td>
+          <td class="fw-semibold">{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ row.total_price | amt(2) }}{% else %}—{% endif %}</td>
         </tr>
         {# Empty case is DataTables' own emptyTable message (see initGlobalTable
            below) — a colspan placeholder row crashes DataTables
@@ -1598,7 +1599,7 @@ function confirmProductionRequest(srId, btn) {
         ? '<i class="bi bi-save me-1"></i>Save Changes' : '<i class="bi bi-patch-check me-1"></i>Confirm Request';
       document.getElementById('ceq_grade').textContent = d.grade ? '· Grade ' + d.grade : '';
       document.getElementById('ceq_error').classList.add('d-none');
-      var money = function (n) { return n == null ? '—' : '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+      var money = function (n) { return n == null ? '—' : oxyRs(Number(n) || 0, Number.isInteger(Number(n) || 0) ? 0 : 2); };
       var tt = d.totals || {};
       document.getElementById('ceq_t_amount').textContent = money(tt.amount);
       document.getElementById('ceq_t_qty').textContent = (tt.part_qty || 0).toLocaleString('en-IN');

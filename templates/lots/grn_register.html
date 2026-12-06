@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'lots' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}GRN Register — {{ lot.lot_number }}{% endblock %}
 {% block page_title %}GRN Tag Number Registration{% endblock %}
 {% block content %}
@@ -184,7 +185,7 @@
         <table class="table table-sm mb-0">
           <tr><td class="text-muted">Invoice No</td><td class="fw-semibold">{{ lot.invoice_no or '—' }}</td></tr>
           <tr><td class="text-muted">Invoice Date</td><td>{{ lot.invoice_date.strftime('%d-%m-%Y') if lot.invoice_date else '—' }}</td></tr>
-          <tr><td class="text-muted">Invoice Value</td><td>{% if can(current_user, 'lots', 'pricing') %}₹{{ ((lot.invoice_value) | inr(2)) if lot.invoice_value else '—' }}{% else %}—{% endif %}</td></tr>
+          <tr><td class="text-muted">Invoice Value</td><td>{% if can(current_user, 'lots', 'pricing') %}₹{{ ((lot.invoice_value) | amt(2)) if lot.invoice_value else '—' }}{% else %}—{% endif %}</td></tr>
           <tr><td class="text-muted">PO Number</td><td>{{ lot.po_number or '—' }}</td></tr>
           <tr><td class="text-muted">Vendor</td><td>{{ lot.vendor_name or lot.supplier_name }}</td></tr>
           <tr><td class="text-muted">GRN Date</td><td>{{ lot.grn_date.strftime('%d-%m-%Y') if lot.grn_date else '—' }}</td></tr>
@@ -242,7 +243,7 @@
               <td><span class="badge bg-info text-dark">{{ d.sub_category or '—' }}</span></td>
               <td>{{ d.brand or '' }} {{ d.model or '' }}</td>
               <td class="text-muted">{{ d.serial_no or '—' }}</td>
-              <td>{% if can(current_user, 'lots', 'pricing') and d.device_price %}₹{{ ((d.device_price) | inr) }}{% else %}—{% endif %}</td>
+              <td>{% if can(current_user, 'lots', 'pricing') and d.device_price %}₹{{ ((d.device_price) | amt) }}{% else %}—{% endif %}</td>
               <td>
                 <span class="badge bg-{% if d.current_stage.value == 'grn' %}warning text-dark{% else %}success{% endif %}">
                   {{ d.current_stage.value | upper }}
@@ -419,7 +420,7 @@ function addRowToTable(d) {
     <td><span class="badge bg-info text-dark">${d.sub_category || '—'}</span></td>
     <td>${d.brand || ''} ${d.model || ''}</td>
     <td class="text-muted">${d.serial_no || '—'}</td>
-    <td>{% if can(current_user, 'lots', 'pricing') %}${d.device_price ? '₹'+Number(d.device_price).toLocaleString('en-IN') : '—'}{% else %}—{% endif %}</td>
+    <td>{% if can(current_user, 'lots', 'pricing') %}${d.device_price ? oxyRsHtml(d.device_price) : '—'}{% else %}—{% endif %}</td>
     <td><span class="badge bg-warning text-dark">GRN</span></td>
     <td>{% if can(current_user, 'lots', 'delete') %}<button class="btn btn-link btn-sm p-0 text-danger" data-on-click="removeDevice" data-args-click='${oxyArgs(d.barcode)}' title="Remove"><i class="bi bi-trash"></i></button>{% endif %}</td>
   `;
@@ -448,7 +449,7 @@ async function loadLineItems() {
     data.items.forEach(item => {
       const opt = document.createElement('option');
       opt.value = JSON.stringify(item);
-      opt.textContent = item.unit_price == null ? `${item.label} × ${item.qty}` : `${item.label} — ₹${item.unit_price.toLocaleString('en-IN')} × ${item.qty}`;
+      opt.textContent = item.unit_price == null ? `${item.label} × ${item.qty}` : `${item.label} — ₹${oxyAmt(item.unit_price)} × ${item.qty}`;
       sel.appendChild(opt);
     });
     document.getElementById('lineItemPickerHint').textContent = `${data.items.length} line item(s) available`;
@@ -473,7 +474,7 @@ function applyLineItem(val) {
       if (el && value) el.value = value;
     });
     document.getElementById('lineItemPickerHint').textContent =
-      item.unit_price == null ? 'Applied from invoice line item' : `Applied: ₹${item.unit_price.toLocaleString('en-IN')} from invoice line item`;
+      item.unit_price == null ? 'Applied from invoice line item' : `Applied: ₹${oxyAmt(item.unit_price)} from invoice line item`;
   } catch(e) {}
 }
 

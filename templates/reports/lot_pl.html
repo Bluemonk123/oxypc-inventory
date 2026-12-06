@@ -54,21 +54,21 @@
             <td>{{ lp.qty }}</td>
             <td>{{ lp.devices }}</td>
             <td>{{ lp.sold }}</td>
-            <td>₹{{ ((lp.buying_price) | inr) }}</td>
-            <td>₹{{ ((lp.parts_cost) | inr) }}</td>
-            <td class="text-warning">₹{{ ((lp.labour_cost) | inr) }}</td>
-            <td>₹{{ ((lp.total_cost) | inr) }}</td>
-            <td>₹{{ ((lp.gross_revenue) | inr) }}</td>
-            <td class="text-danger">{% if lp.returns %}−₹{{ ((lp.returns) | inr) }}{% else %}₹0{% endif %}</td>
-            <td class="text-success fw-semibold">₹{{ ((lp.revenue) | inr) }}</td>
-            <td class="{{ 'text-success' if lp.profit > 0 else 'text-danger' }} fw-bold">₹{{ ((lp.profit) | inr) }}</td>
+            <td>₹{{ ((lp.buying_price) | amt) }}</td>
+            <td>₹{{ ((lp.parts_cost) | amt) }}</td>
+            <td class="text-warning">₹{{ ((lp.labour_cost) | amt) }}</td>
+            <td>₹{{ ((lp.total_cost) | amt) }}</td>
+            <td>₹{{ ((lp.gross_revenue) | amt) }}</td>
+            <td class="text-danger">{% if lp.returns %}−₹{{ ((lp.returns) | amt) }}{% else %}₹0{% endif %}</td>
+            <td class="text-success fw-semibold">₹{{ ((lp.revenue) | amt) }}</td>
+            <td class="{{ 'text-success' if lp.profit > 0 else 'text-danger' }} fw-bold">₹{{ ((lp.profit) | amt) }}</td>
             <td>
               <span class="badge {{ 'bg-success' if lp.margin > 0 else 'bg-danger' if lp.margin < 0 else 'bg-secondary' }}">
                 {{ lp.margin }}%
               </span>
             </td>
-            <td>₹{{ ((lp.cost_sold) | inr) }}</td>
-            <td class="{{ 'text-success' if lp.profit_sold > 0 else 'text-danger' if lp.profit_sold < 0 else '' }} fw-bold">₹{{ ((lp.profit_sold) | inr) }}</td>
+            <td>₹{{ ((lp.cost_sold) | amt) }}</td>
+            <td class="{{ 'text-success' if lp.profit_sold > 0 else 'text-danger' if lp.profit_sold < 0 else '' }} fw-bold">₹{{ ((lp.profit_sold) | amt) }}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -77,17 +77,17 @@
           <tr class="fw-bold">
             <td></td>
             <td colspan="7">TOTAL</td>
-            <td>₹{{ ((ns.total_buying) | inr) }}</td>
-            <td>₹{{ ((ns.total_parts) | inr) }}</td>
-            <td class="text-warning">₹{{ ((ns.total_labour) | inr) }}</td>
-            <td>₹{{ ((ns.total_buying + ns.total_parts + ns.total_labour) | inr) }}</td>
-            <td>₹{{ ((ns.total_gross) | inr) }}</td>
-            <td>−₹{{ ((ns.total_returns) | inr) }}</td>
-            <td>₹{{ ((ns.total_revenue) | inr) }}</td>
-            <td class="{{ 'text-success' if ns.total_profit > 0 else 'text-danger' }}">₹{{ ((ns.total_profit) | inr) }}</td>
+            <td>₹{{ ((ns.total_buying) | amt) }}</td>
+            <td>₹{{ ((ns.total_parts) | amt) }}</td>
+            <td class="text-warning">₹{{ ((ns.total_labour) | amt) }}</td>
+            <td>₹{{ ((ns.total_buying + ns.total_parts + ns.total_labour) | amt) }}</td>
+            <td>₹{{ ((ns.total_gross) | amt) }}</td>
+            <td>−₹{{ ((ns.total_returns) | amt) }}</td>
+            <td>₹{{ ((ns.total_revenue) | amt) }}</td>
+            <td class="{{ 'text-success' if ns.total_profit > 0 else 'text-danger' }}">₹{{ ((ns.total_profit) | amt) }}</td>
             <td>{{ "%.1f" | format(ns.total_profit / ns.total_revenue * 100 if ns.total_revenue else 0) }}%</td>
-            <td>₹{{ ((ns.total_cost_sold) | inr) }}</td>
-            <td class="{{ 'text-success' if ns.total_profit_sold > 0 else 'text-danger' }}">₹{{ ((ns.total_profit_sold) | inr) }}</td>
+            <td>₹{{ ((ns.total_cost_sold) | amt) }}</td>
+            <td class="{{ 'text-success' if ns.total_profit_sold > 0 else 'text-danger' }}">₹{{ ((ns.total_profit_sold) | amt) }}</td>
           </tr>
         </tfoot>
         {% endif %}

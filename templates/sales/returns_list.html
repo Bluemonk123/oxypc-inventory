@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'returns' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}Returns — OxyPC{% endblock %}
 {% block page_title %}Returns{% endblock %}
 {% block content %}
@@ -91,7 +92,7 @@
           <td><code>{{ sale.sale_number if sale else '—' }}</code></td>
           <td>{{ (sales_person.get(sale.id|string) if sale else '') or '—' }}</td>
           <td class="text-muted">{{ ret.processed_by or '—' }}</td>
-          <td>{% if can(current_user, 'returns', 'pricing') %}{{ ('₹' ~ ((ret.refund_amount) | inr)) if ret.refund_amount else '—' }}{% else %}—{% endif %}
+          <td>{% if can(current_user, 'returns', 'pricing') %}{{ ('₹' ~ ((ret.refund_amount) | amt)) if ret.refund_amount else '—' }}{% else %}—{% endif %}
             {# Charge status (2026-10-29): Payment Due / Paid / Waived Off, same as Rental Return #}
             {% if ret.charge_decision == 'waive_off' %}
             <div><span class="badge bg-secondary"{% if ret.waiver_reason %} title="{{ ret.waiver_reason }}"{% endif %}>Waived Off</span></div>

@@ -24,7 +24,7 @@
   {% if _pricing %}
   <div class="col-md-2"><div class="card border-0 shadow-sm text-center p-3 h-100">
     <div class="text-muted small mb-1">Invoice Price</div>
-    <div class="fw-semibold">{% if g.amount is not none %}₹{{ g.amount | inr }}{% else %}—{% endif %}</div></div></div>
+    <div class="fw-semibold">{% if g.amount is not none %}₹{{ g.amount | amt }}{% else %}—{% endif %}</div></div></div>
   {% endif %}
   <div class="col-md-2"><div class="card border-0 shadow-sm text-center p-3 h-100">
     <div class="text-muted small mb-1">GRN Date</div>
@@ -81,20 +81,20 @@
             {% if _pricing %}
             {% set _half = ((g.tax_amount or 0) / 2) if g.gst_type == 'intra' else 0 %}
             <tr><th class="text-muted w-40">Invoice Price</th>
-                <td class="fw-semibold">{% if g.amount is not none %}₹{{ g.amount | inr(2) }}{% else %}—{% endif %}</td></tr>
+                <td class="fw-semibold">{% if g.amount is not none %}₹{{ g.amount | amt(2) }}{% else %}—{% endif %}</td></tr>
             <tr><th class="text-muted">GST</th>
                 <td>{% if g.gst_type %}{{ 'Intra-State (CGST + SGST)' if g.gst_type == 'intra' else 'Inter-State (IGST)' }} · {{ '%g' % g.gst_rate }}%{% else %}—{% endif %}</td></tr>
             <tr><td colspan="2"><hr class="my-1"></td></tr>
             {% if g.gst_type == 'intra' %}
-            <tr><th class="text-muted">CGST ({{ '%g' % (g.gst_rate / 2) }}%)</th><td>₹{{ _half | inr(2) }}</td></tr>
-            <tr><th class="text-muted">SGST ({{ '%g' % (g.gst_rate / 2) }}%)</th><td>₹{{ ((g.tax_amount or 0) - _half) | inr(2) }}</td></tr>
+            <tr><th class="text-muted">CGST ({{ '%g' % (g.gst_rate / 2) }}%)</th><td>₹{{ _half | amt(2) }}</td></tr>
+            <tr><th class="text-muted">SGST ({{ '%g' % (g.gst_rate / 2) }}%)</th><td>₹{{ ((g.tax_amount or 0) - _half) | amt(2) }}</td></tr>
             {% elif g.gst_type == 'inter' %}
-            <tr><th class="text-muted">IGST ({{ '%g' % g.gst_rate }}%)</th><td>₹{{ (g.tax_amount or 0) | inr(2) }}</td></tr>
+            <tr><th class="text-muted">IGST ({{ '%g' % g.gst_rate }}%)</th><td>₹{{ (g.tax_amount or 0) | amt(2) }}</td></tr>
             {% endif %}
             <tr class="table-warning"><th>Tax Amount</th>
-                <td class="fw-bold">{% if g.tax_amount is not none %}₹{{ g.tax_amount | inr(2) }}{% else %}—{% endif %}</td></tr>
+                <td class="fw-bold">{% if g.tax_amount is not none %}₹{{ g.tax_amount | amt(2) }}{% else %}—{% endif %}</td></tr>
             <tr class="table-primary"><th>Taxable Amount</th>
-                <td class="fw-bold">{% if g.taxable_amount is not none %}₹{{ g.taxable_amount | inr(2) }}{% else %}—{% endif %}</td></tr>
+                <td class="fw-bold">{% if g.taxable_amount is not none %}₹{{ g.taxable_amount | amt(2) }}{% else %}—{% endif %}</td></tr>
             <tr><td colspan="2"><hr class="my-1"></td></tr>
             {% endif %}
             <tr><th class="text-muted w-40">PO Quantity</th><td>{{ g.po_quantity if g.po_quantity is not none else '—' }}</td></tr>

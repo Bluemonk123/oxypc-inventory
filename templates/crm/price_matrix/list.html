@@ -80,9 +80,9 @@
             <td class="small">{{ material_map.get(row.material_type, row.material_type or '—') }}</td>
             <td class="small text-muted">{{ row.brand or '—' }}</td>
             {% if can(current_user, 'crm_price_matrix', 'pricing') %}
-            <td class="small">{% if row.min_buy_price %}₹{{ ((row.min_buy_price) | inr) }}{% else %}—{% endif %}</td>
-            <td class="small">{% if row.max_buy_price %}<span class="text-danger fw-semibold">₹{{ ((row.max_buy_price) | inr) }}</span>{% else %}—{% endif %}</td>
-            <td class="small">{% if row.target_sell %}<span class="text-success fw-semibold">₹{{ ((row.target_sell) | inr) }}</span>{% else %}—{% endif %}</td>
+            <td class="small">{% if row.min_buy_price %}₹{{ ((row.min_buy_price) | amt) }}{% else %}—{% endif %}</td>
+            <td class="small">{% if row.max_buy_price %}<span class="text-danger fw-semibold">₹{{ ((row.max_buy_price) | amt) }}</span>{% else %}—{% endif %}</td>
+            <td class="small">{% if row.target_sell %}<span class="text-success fw-semibold">₹{{ ((row.target_sell) | amt) }}</span>{% else %}—{% endif %}</td>
             <td class="small text-center">
               <span class="badge bg-{{ 'success' if (row.min_margin_pct or 0) >= 20 else 'warning text-dark' if (row.min_margin_pct or 0) >= 10 else 'danger' }}">
                 {{ row.min_margin_pct or 15 }}%

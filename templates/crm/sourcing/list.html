@@ -104,7 +104,7 @@
             {% set line_totals = line_totals_map.get(d.id|string) %}
             <td class="small">{{ line_totals.qty if line_totals else '—' }}</td>
             <td class="small">
-              {% if line_totals and line_totals.value and can(current_user, 'crm_sourcing', 'pricing') %}₹{{ ((line_totals.value) | inr) }}
+              {% if line_totals and line_totals.value and can(current_user, 'crm_sourcing', 'pricing') %}₹{{ ((line_totals.value) | amt) }}
               {% else %}—{% endif %}
             </td>
             <td>

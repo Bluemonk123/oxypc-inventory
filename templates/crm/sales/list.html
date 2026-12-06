@@ -110,7 +110,7 @@
               </span>
             </td>
             <td class="small">{{ o.required_qty or '—' }}</td>
-            <td class="small">{% if can(current_user, 'crm_sales_opp', 'pricing') %}{% if o.estimated_value %}₹{{ ((o.estimated_value) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+            <td class="small">{% if can(current_user, 'crm_sales_opp', 'pricing') %}{% if o.estimated_value %}₹{{ ((o.estimated_value) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
             <td class="small">{% if o.grade_required %}<span class="badge bg-light text-dark border">{{ o.grade_required }}</span>{% else %}—{% endif %}</td>
             <td>
               <span class="badge bg-{{ priority_colors.get(o.priority,'secondary') }}">{{ o.priority | title }}</span>

@@ -15,7 +15,7 @@ window.pmPost = function (url, data) {
 };
 window.pmMoney = function (v) {
   if (v === null || v === undefined || v === '') return null;
-  return '₹' + Number(v).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return oxyRs(v, Number.isInteger(Number(v)) ? 0 : 2);
 };
 window.pmPending = '<span class="badge bg-warning text-dark">Pending</span>';
 window.pmCell = function (v) { var m = pmMoney(v); return m === null ? pmPending : m; };

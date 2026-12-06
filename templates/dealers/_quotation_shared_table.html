@@ -50,7 +50,7 @@
           <td>{{ q.customer_name }}</td>
           <td><span class="badge bg-secondary">{{ (q.customer_type or '—') | title }}</span></td>
           <td>{{ q.total_quantity }}</td>
-          <td>{% if can(current_user, _qsm, 'pricing') %}₹{{ ((q.total_price or 0) | inr) }}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, _qsm, 'pricing') %}₹{{ ((q.total_price or 0) | amt) }}{% else %}—{% endif %}</td>
           <td>
             <span class="badge bg-{{ QUOTE_STATUS_COLORS.get(q.status, 'secondary') }}">{{ (q.status or 'added') | title }}</span>
             {% if q.status in ('approved', 'rejected') and q.confirmed_by %}<div class="text-muted" style="font-size:.7rem">L1: {{ q.confirmed_by }}</div>{% endif %}

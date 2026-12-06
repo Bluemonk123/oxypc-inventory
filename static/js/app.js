@@ -9,8 +9,10 @@ window.oxtShort = function (n, rupee, dec) {
   n = Number(n) || 0;
   var a = Math.abs(n), sign = n < 0 ? '-' : '', cur = rupee ? '\u20B9' : '';
   if (a < 1e5) return sign + cur + Math.round(a).toLocaleString(rupee ? 'en-IN' : 'en-US');
-  var big = a >= 1e7, v = (a / (big ? 1e7 : 1e5)).toFixed(dec == null ? (rupee ? 2 : 3) : dec);   // rupees 2 decimals (2026-12-04)   // 3 decimals (2026-11-08); dec for Spare Parts Value (2)
-  return sign + cur + v + (big ? ' Cr' : ' Lk');
+  // Ar (arab = 100 Cr) added 2026-12-06 with the on-screen short amounts.
+  var div = a >= 1e9 ? 1e9 : a >= 1e7 ? 1e7 : 1e5, unit = a >= 1e9 ? ' Ar' : a >= 1e7 ? ' Cr' : ' Lk';
+  var v = (a / div).toFixed(dec == null ? (rupee ? 2 : 3) : dec);   // rupees 2 decimals (2026-12-04); counts 3 (2026-11-08)
+  return sign + cur + v + unit;
 };
 
 // Auto-dismiss alerts after 4 seconds — excludes .no-autohide, used by
@@ -60,7 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Currency formatting helper (Indian Rupees)
   window.formatINR = function (amount) {
-    return '₹' + Number(amount).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    return window.oxyRs ? oxyRs(amount) : '₹' + Number(amount).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   };
 
   // Confirm destructive actions

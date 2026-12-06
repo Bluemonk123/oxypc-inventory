@@ -49,7 +49,7 @@
         <div class="small text-muted mb-1">Created By</div>
         <div class="fw-semibold mb-2">{{ so.created_by or '—' }}</div>
         {% if so.payment_terms %}<div class="small text-muted">Payment: {{ so.payment_terms }}</div>{% endif %}
-        {% if _price %}<div class="small text-muted mt-2">Grand Total</div><div class="fw-bold text-success fs-5">₹{{ (so.total_amount or 0) | inr }}</div>{% endif %}
+        {% if _price %}<div class="small text-muted mt-2">Grand Total</div><div class="fw-bold text-success fs-5">₹{{ (so.total_amount or 0) | amt }}</div>{% endif %}
       </div>
     </div>
   </div>
@@ -71,14 +71,14 @@
             <td>{{ it.grade or '—' }}</td>
             <td>{{ it.po_category or '—' }}</td>
             <td class="text-center">{{ it.quantity }}</td>
-            {% if _price %}<td class="text-end">₹{{ (it.unit_price or 0) | inr }}</td><td class="text-end fw-semibold">₹{{ (it.total_price or 0) | inr }}</td>{% endif %}
+            {% if _price %}<td class="text-end">₹{{ (it.unit_price or 0) | amt }}</td><td class="text-end fw-semibold">₹{{ (it.total_price or 0) | amt }}</td>{% endif %}
           </tr>
           {% else %}
           <tr><td colspan="8" class="text-center text-muted py-3">No line items.</td></tr>
           {% endfor %}
         </tbody>
         {% if _price and so.items %}
-        <tfoot class="table-light"><tr><td colspan="7" class="text-end fw-bold">Grand Total</td><td class="text-end fw-bold text-success">₹{{ (so.total_amount or 0) | inr }}</td></tr></tfoot>
+        <tfoot class="table-light"><tr><td colspan="7" class="text-end fw-bold">Grand Total</td><td class="text-end fw-bold text-success">₹{{ (so.total_amount or 0) | amt }}</td></tr></tfoot>
         {% endif %}
       </table>
     </div>

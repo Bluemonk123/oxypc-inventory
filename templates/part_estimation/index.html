@@ -514,7 +514,7 @@ function deleteEstimateFile(estimateId, lotNumber, btn) {
 }
 
 function estMoney(n) {
-  return (isFinite(n) ? n : 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return oxyAmt(isFinite(n) ? n : 0, 2);
 }
 
 function recalcEstimate() {

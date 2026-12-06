@@ -102,7 +102,7 @@
             <td class="grn-stocked" data-stocked="{{ _st }}" data-qty="{{ g.quantity if g.quantity is not none else 0 }}">
               <span class="badge bg-{{ 'success' if g.quantity and _st >= g.quantity else ('warning text-dark' if _st else 'secondary') }}">{{ _st }}</span>
             </td>
-            <td>{% if can(current_user, 'grn', 'pricing') %}{% if g.amount is not none %}₹{{ ((g.amount) | inr(2)) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+            <td>{% if can(current_user, 'grn', 'pricing') %}{% if g.amount is not none %}₹{{ ((g.amount) | amt(2)) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
             <td>
               {% if g.file_path %}
               {% if can(current_user, 'grn', 'export') %}<a href="/grn/download/{{ g.id }}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-download"></i></a>{% endif %}

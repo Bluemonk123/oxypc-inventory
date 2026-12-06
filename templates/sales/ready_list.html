@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = (pm if pm is defined else 'sales') %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% import "_multiselect_filter.html" as ms %}
 {% import "sales/_ready_tiles.html" as rt %}
 {% block title %}{{ 'Pre-Sale IQC' if psiqc is defined and psiqc else 'Ready to Sale' }} — OxyPC{% endblock %}
@@ -59,7 +60,7 @@
           <td>{{ d.device_type or '—' }}</td>
           <td><span class="badge bg-secondary">{{ d.grade }}</span></td>
           <td>{{ d.qty or '—' }}</td>
-          <td>{% if d.budget %}{% if can(current_user, 'sales', 'pricing') %}₹{{ ((d.budget) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if d.budget %}{% if can(current_user, 'sales', 'pricing') %}₹{{ ((d.budget) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
           <td><span class="badge bg-{{ 'danger' if d.priority == 'urgent' else 'warning text-dark' if d.priority == 'high' else 'secondary' }}">{{ d.priority }}</span></td>
           <td>{{ d.stage | replace('_', ' ') | title }}</td>
         </tr>
@@ -1014,7 +1015,7 @@ var SUMMARY_OPTS = {
   // 8 Touch, 9 Grades, 10 Device Type, 11 Location, 12 Min Selling Price, 13 Action.
   readyModelSummaryTable: {pageLength:12, order:[[7,'desc']], language:{emptyTable:'No Ready for Sale tags.', searchPlaceholder:'Model/Make/CPU/Gen/RAM/Storage'}, columnDefs:[{orderable:false, targets:[0,8,9,10,11,13]}, {visible:false, targets:[0]}]},
 };
-var MIN_TEXT = function (min) { return {% if can(current_user, _pm, 'pricing') %}'₹' + Math.round(min).toLocaleString('en-IN'){% else %}'—'{% endif %}; };
+var MIN_TEXT = function (min) { return {% if can(current_user, _pm, 'pricing') %}oxyRs(min){% else %}'—'{% endif %}; };
 var SUMMARY_GRADE_ORDER = ['A', 'B', 'C', 'D', 'E', 'NG'];
 // Total row (2026-11-16): Total Quantity (Open / Blocked), Touch, Grades,
 // Device Type, Location and Min Selling Price over every row that passes the

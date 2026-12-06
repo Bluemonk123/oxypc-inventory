@@ -52,7 +52,7 @@
               </span>
               {% else %}—{% endif %}
             </td>
-            <td class="small fw-semibold">{% if can(current_user, 'crm_quotes', 'pricing') %}{% if qt.total_amount %}₹{{ ((qt.total_amount) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+            <td class="small fw-semibold">{% if can(current_user, 'crm_quotes', 'pricing') %}{% if qt.total_amount %}₹{{ ((qt.total_amount) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
             <td>
               <span class="badge bg-{{ status_colors.get(qt.status,'secondary') }}">{{ qt.status | title }}</span>
             </td>

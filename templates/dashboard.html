@@ -253,8 +253,8 @@
       <div class="d-flex flex-wrap gap-3 align-items-center">
         <div><span class="fs-4 fw-bold text-success">{{ user_queue.get('ready_to_sale', 0) }}</span><span class="ms-1 text-muted small">ready to sell</span><a href="/devices?stage=ready_to_sale" class="btn btn-sm btn-outline-success ms-2">View</a></div>
         <div><span class="fs-4 fw-bold text-dark">{{ user_queue.get('today_sales', 0) }}</span><span class="ms-1 text-muted small">sold today</span></div>
-        <div><span class="fs-4 fw-bold text-success">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ user_queue.get('month_revenue', 0) | inr }}{% else %}—{% endif %}</span><span class="ms-1 text-muted small">month revenue</span></div>
-        <div><span class="fs-5 fw-bold {% if user_queue.get('dealer_outstanding_total',0) > 0 %}text-danger{% else %}text-muted{% endif %}">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ user_queue.get('dealer_outstanding_total', 0) | inr }}{% else %}—{% endif %}</span><span class="ms-1 text-muted small">dealer outstanding</span></div>
+        <div><span class="fs-4 fw-bold text-success">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ user_queue.get('month_revenue', 0) | amt }}{% else %}—{% endif %}</span><span class="ms-1 text-muted small">month revenue</span></div>
+        <div><span class="fs-5 fw-bold {% if user_queue.get('dealer_outstanding_total',0) > 0 %}text-danger{% else %}text-muted{% endif %}">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ user_queue.get('dealer_outstanding_total', 0) | amt }}{% else %}—{% endif %}</span><span class="ms-1 text-muted small">dealer outstanding</span></div>
         <div><span class="fs-5 fw-bold {% if user_queue.get('dealer_overdue_count',0) > 0 %}text-danger{% else %}text-muted{% endif %}">{{ user_queue.get('dealer_overdue_count', 0) }}</span><span class="ms-1 text-muted small">overdue orders</span></div>
         <a href="/dealers" class="btn btn-sm btn-success"><i class="bi bi-building me-1"></i>My Dealers</a>
         <a href="/telecalling" class="btn btn-sm btn-outline-success"><i class="bi bi-telephone me-1"></i>Calling List</a>
@@ -275,7 +275,7 @@
       <div class="d-flex flex-wrap gap-4">
         <div><span class="fs-4 fw-bold {% if user_queue.get('low_stock_count', 0) > 0 %}text-danger{% else %}text-success{% endif %}">{{ user_queue.get('low_stock_count', 0) }}</span><span class="ms-1 text-muted small">low stock alerts</span><a href="/spare-parts?filter=low" class="btn btn-sm btn-outline-danger ms-2">View</a></div>
         <div><span class="fs-4 fw-bold text-info">{{ user_queue.get('today_consumption', 0) }}</span><span class="ms-1 text-muted small">parts used today</span></div>
-        <div><span class="fs-4 fw-bold text-dark">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ user_queue.get('total_parts_value', 0) | inr }}{% else %}—{% endif %}</span><span class="ms-1 text-muted small">stock value</span></div>
+        <div><span class="fs-4 fw-bold text-dark">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ user_queue.get('total_parts_value', 0) | amt }}{% else %}—{% endif %}</span><span class="ms-1 text-muted small">stock value</span></div>
       </div>
     </div>
   </div>
@@ -461,19 +461,19 @@
     </form>
   </div>
   <div class="card-body">
-    <div class="d-flex justify-content-between"><span class="text-muted small" title="Device Cost of the tags sold in the selected Financial Year (Apr–Mar) — same as Business P&amp;L's Device Cost column">Total Investment</span><span class="fw-semibold">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ yearly_device_cost | inr }}{% else %}—{% endif %}</span></div>
+    <div class="d-flex justify-content-between"><span class="text-muted small" title="Device Cost of the tags sold in the selected Financial Year (Apr–Mar) — same as Business P&amp;L's Device Cost column">Total Investment</span><span class="fw-semibold">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ yearly_device_cost | amt }}{% else %}—{% endif %}</span></div>
     {# Every figure on this card is for the selected Financial Year (Apr–Mar)
        and comes from the same shared computation as Business P&L
        (services/business_pl.py), so the card always equals that page's FY
        totals: Investment = Device Cost, Parts, Labour, Revenue, and Net
        Profit = Gross Profit. Not affected by P&L From/To. #}
-    <div class="d-flex justify-content-between"><span class="text-muted small">Parts Spent</span><span class="fw-semibold">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ yearly_parts_cost | inr }}{% else %}—{% endif %}</span></div>
-    <div class="d-flex justify-content-between"><span class="text-muted small">Labour Spent</span><span class="fw-semibold">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ yearly_labour_cost | inr }}{% else %}—{% endif %}</span></div>
-    <div class="d-flex justify-content-between"><span class="text-muted small" title="Sales in the selected Financial Year — same as Business P&amp;L's Revenue total">Total Revenue</span><span class="fw-semibold text-success">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ fy_revenue | inr }}{% else %}—{% endif %}</span></div>
+    <div class="d-flex justify-content-between"><span class="text-muted small">Parts Spent</span><span class="fw-semibold">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ yearly_parts_cost | amt }}{% else %}—{% endif %}</span></div>
+    <div class="d-flex justify-content-between"><span class="text-muted small">Labour Spent</span><span class="fw-semibold">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ yearly_labour_cost | amt }}{% else %}—{% endif %}</span></div>
+    <div class="d-flex justify-content-between"><span class="text-muted small" title="Sales in the selected Financial Year — same as Business P&amp;L's Revenue total">Total Revenue</span><span class="fw-semibold text-success">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ fy_revenue | amt }}{% else %}—{% endif %}</span></div>
     <hr class="my-2">{# half the default separator margin #}
     <div class="d-flex justify-content-between">
       <span class="fw-semibold" title="Revenue − Investment − Parts − Labour for the selected Financial Year — same as Business P&amp;L's Gross Profit">Net Profit</span>
-      <span class="fw-bold fs-5 {% if fy_net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ fy_net_profit | inr }}{% else %}—{% endif %}</span>
+      <span class="fw-bold fs-5 {% if fy_net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ fy_net_profit | amt }}{% else %}—{% endif %}</span>
     </div>
   </div>
 </div>
@@ -527,12 +527,12 @@
                 <td>{{ r.qty }}</td>
                 <td>{{ r.devices_count }}</td>
                 <td>{{ r.devices_sold }}</td>
-                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.buying_price | inr }}{% else %}—{% endif %}</td>
-                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.parts_cost | inr }}{% else %}—{% endif %}</td>
-                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.labour_cost | inr }}{% else %}—{% endif %}</td>
-                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.cosmetic_cost | inr }}{% else %}—{% endif %}</td>
-                <td class="text-success">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.revenue | inr }}{% else %}—{% endif %}</td>
-                <td class="fw-semibold {% if r.profit >= 0 %}text-success{% else %}text-danger{% endif %}">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.profit | inr }}{% else %}—{% endif %}</td>
+                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.buying_price | amt }}{% else %}—{% endif %}</td>
+                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.parts_cost | amt }}{% else %}—{% endif %}</td>
+                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.labour_cost | amt }}{% else %}—{% endif %}</td>
+                <td>{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.cosmetic_cost | amt }}{% else %}—{% endif %}</td>
+                <td class="text-success">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.revenue | amt }}{% else %}—{% endif %}</td>
+                <td class="fw-semibold {% if r.profit >= 0 %}text-success{% else %}text-danger{% endif %}">{% if can(current_user, 'dashboard', 'pricing') %}₹{{ r.profit | amt }}{% else %}—{% endif %}</td>
                 <td>{% if can(current_user, 'dashboard', 'pricing') %}{{ r.margin }}%{% else %}—{% endif %}</td>
               </tr>
               {% else %}

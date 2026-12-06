@@ -100,9 +100,9 @@
       <td class="text-nowrap" data-order="{{ g.min_total if can(current_user, _pmod, 'pricing') else 0 }}">
         {% if not can(current_user, _pmod, 'pricing') %}<span class="text-muted">—</span>
         {% elif g.min_lo is not none %}
-          <span class="fw-semibold">₹{{ ((g.min_total) | inr) }}</span>
+          <span class="fw-semibold">₹{{ ((g.min_total) | amt) }}</span>
           <div class="text-muted" style="font-size:.7rem">
-            {% if g.min_lo == g.min_hi %}₹{{ ((g.min_lo) | inr) }} / tag{% else %}₹{{ ((g.min_lo) | inr) }} – ₹{{ ((g.min_hi) | inr) }} / tag{% endif %}
+            {% if g.min_lo == g.min_hi %}₹{{ ((g.min_lo) | amt) }} / tag{% else %}₹{{ ((g.min_lo) | amt) }} – ₹{{ ((g.min_hi) | amt) }} / tag{% endif %}
             {% if g.min_missing %}· {{ g.min_missing }} without price{% endif %}
           </div>
         {% else %}<span class="text-muted">—</span>{% endif %}

@@ -33,8 +33,8 @@
                  data-lot-number="{{ s.lot_number }}">{{ s.lot_number }}</a>
             </td>
             <td><span class="badge bg-secondary">{{ s.total_bids }}</span></td>
-            <td class="text-muted">{% if can(current_user, 'trade_partner_bids', 'pricing') %}₹{{ ((s.lowest) | inr) }}{% else %}—{% endif %}</td>
-            <td class="fw-bold text-success">{% if can(current_user, 'trade_partner_bids', 'pricing') %}₹{{ ((s.highest) | inr) }}{% else %}—{% endif %}</td>
+            <td class="text-muted">{% if can(current_user, 'trade_partner_bids', 'pricing') %}₹{{ ((s.lowest) | amt) }}{% else %}—{% endif %}</td>
+            <td class="fw-bold text-success">{% if can(current_user, 'trade_partner_bids', 'pricing') %}₹{{ ((s.highest) | amt) }}{% else %}—{% endif %}</td>
             <td>{{ s.account_name }}</td>
             <td>{{ s.manager_name }}</td>
             <td class="text-nowrap">
@@ -88,16 +88,16 @@
       {% for r in rows %}
       <tr>
         <td class="text-nowrap">
-          {% if can(current_user, 'trade_partner_bids', 'pricing') %}<span class="fw-bold text-success">₹{{ ((r.bid.bid_amount) | inr) }}</span>{% else %}—{% endif %}
+          {% if can(current_user, 'trade_partner_bids', 'pricing') %}<span class="fw-bold text-success">₹{{ ((r.bid.bid_amount) | amt) }}</span>{% else %}—{% endif %}
           {% if r.bid.bid_type == 'custom' %}
           <span class="badge bg-info-subtle text-info-emphasis border ms-1">custom</span>
           {% endif %}
           {% if r.base_amount and can(current_user, 'trade_partner_bids', 'pricing') %}
           <div class="small text-muted" style="font-size:.72rem">
-            Base ₹{{ ((r.base_amount) | inr) }}
+            Base ₹{{ ((r.base_amount) | amt) }}
             {% if r.profit is not none %}
             <span class="{{ 'text-success' if r.profit >= 0 else 'text-danger' }} fw-semibold">
-              {{ '+' if r.profit >= 0 else '−' }}₹{{ ((r.profit | abs) | inr) }}
+              {{ '+' if r.profit >= 0 else '−' }}₹{{ ((r.profit | abs) | amt) }}
               ({{ '+' if r.profit >= 0 else '−' }}{{ "{:.1f}".format(r.profit_pct | abs) }}%)
             </span>
             {% endif %}
@@ -376,7 +376,7 @@
 <script nonce="{{ csp_nonce() }}">
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function inr(n){ return n == null ? '—' : '₹' + Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits:0}); }   // null = no Pricing View
+function inr(n){ return n == null ? '—' : oxyRs(n || 0); }   // null = no Pricing View
 
 document.getElementById('uploadDocModal').addEventListener('show.bs.modal', function(ev){
   var btn = ev.relatedTarget;

@@ -23,7 +23,7 @@
         <tbody>
           {% for r in rows %}
           <tr>
-            <td class="ps-2 fw-bold text-success">{% if can(current_user, 'partner_payments', 'pricing') %}₹{{ ((r.bid.bid_amount) | inr) }}{% else %}—{% endif %}</td>
+            <td class="ps-2 fw-bold text-success">{% if can(current_user, 'partner_payments', 'pricing') %}₹{{ ((r.bid.bid_amount) | amt) }}{% else %}—{% endif %}</td>
             <td class="font-monospace small">{{ r.bid.bid_number }}</td>
             <td class="font-monospace small">
               {% if r.lot_id %}<a href="/lots/{{ r.lot_id }}" class="text-decoration-none">{{ r.lot_number }}</a>
@@ -102,7 +102,7 @@ document.querySelectorAll('.verify-btn').forEach(function(b){
             <tr><th class="text-muted" style="width:45%">Payment Date</th><td>${esc(d.payment_date)}</td></tr>
             <tr><th class="text-muted">Payment Mode</th><td>${esc(d.payment_mode)}</td></tr>
             <tr><th class="text-muted">UTR / Reference</th><td class="font-monospace">${esc(d.payment_utr)}</td></tr>
-            <tr><th class="text-muted">Amount</th><td class="fw-bold">${d.payment_amount == null ? '—' : '₹' + Number(d.payment_amount||0).toLocaleString('en-IN')}</td></tr>
+            <tr><th class="text-muted">Amount</th><td class="fw-bold">${d.payment_amount == null ? '—' : oxyRs(d.payment_amount||0)}</td></tr>
             <tr><th class="text-muted">Submitted By</th><td>${esc(d.submitted_by)} · ${esc(d.submitted_at)}</td></tr>
           </table>
           <label class="form-label small fw-semibold">Verification Note (optional)</label>

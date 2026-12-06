@@ -22,7 +22,7 @@
             <td>{% if so.quote %}<a href="/crm/quotes/{{ so.quote.id }}" class="text-decoration-none small">{{ so.quote.quote_number }}</a>{% else %}—{% endif %}</td>
             <td>{% if so.deal %}<a href="/crm/sales/{{ so.deal.id }}" class="text-decoration-none small">{{ so.deal.opp_number }}</a>{% else %}—{% endif %}</td>
             <td class="small" data-order="{{ so.so_date.isoformat() if so.so_date else '' }}">{{ so.so_date.strftime('%d %b %Y') if so.so_date else '—' }}</td>
-            <td class="small fw-semibold">{% if can(current_user, 'crm_quotes', 'pricing') %}₹{{ (so.total_amount or 0) | inr }}{% else %}—{% endif %}</td>
+            <td class="small fw-semibold">{% if can(current_user, 'crm_quotes', 'pricing') %}₹{{ (so.total_amount or 0) | amt }}{% else %}—{% endif %}</td>
             <td>{% if so.verified %}<span class="badge bg-success" title="Verified by {{ so.verified_by or '—' }}">Verified</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}</td>
             <td><span class="badge bg-{{ 'secondary' if so.status == 'cancelled' else 'primary' }}">{{ so.status | title }}</span></td>
             <td>{{ dl.cell(downloads.get(so.id|string) if can(current_user, 'crm_sales_opp', 'export') else []) }}</td>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'lots' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}{{ lot.lot_number }} — OxyPC{% endblock %}
 {% block page_title %}Lot: {{ lot.lot_number }}{% endblock %}
 {# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ lot.lot_number }}{% endblock %}{% block record_parent %}/lots{% endblock %}{% block record_parent_label %}Lot Management{% endblock %}
@@ -23,7 +24,7 @@
   <div class="col-md-2">
     <div class="card border-0 shadow-sm text-center p-3">
       <div class="text-muted small mb-1">Buying Price</div>
-      <div class="fw-bold text-danger">₹{{ ((lot.buying_price) | inr) }}</div>
+      <div class="fw-bold text-danger">₹{{ ((lot.buying_price) | amt) }}</div>
     </div>
   </div>
   {% endif %}
@@ -37,14 +38,14 @@
   <div class="col-md-2">
     <div class="card border-0 shadow-sm text-center p-3">
       <div class="text-muted small mb-1">Invoice Value</div>
-      <div class="fw-semibold">{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | inr) }}{% else %}—{% endif %}</div>
+      <div class="fw-semibold">{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | amt) }}{% else %}—{% endif %}</div>
     </div>
   </div>
   <div class="col-md-2">
     <div class="card border-0 shadow-sm text-center p-3">
       <div class="text-muted small mb-1">Total GST</div>
       {% set total_gst = (lot.sgst or 0) + (lot.cgst or 0) + (lot.igst or 0) %}
-      <div class="fw-semibold text-info">₹{{ ((total_gst) | inr) }}</div>
+      <div class="fw-semibold text-info">₹{{ ((total_gst) | amt) }}</div>
     </div>
   </div>
   {% endif %}
@@ -145,21 +146,21 @@
         <table class="table table-sm table-borderless mb-0">
           <tbody>
             <tr><th class="text-muted w-40">Invoice Value</th>
-                <td class="fw-semibold">{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | inr(2)) }}{% else %}—{% endif %}</td></tr>
+                <td class="fw-semibold">{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | amt(2)) }}{% else %}—{% endif %}</td></tr>
             <tr><th class="text-muted">Taxable Amount</th>
-                <td>{% if lot.taxable_amount %}₹{{ ((lot.taxable_amount) | inr(2)) }}{% else %}—{% endif %}</td></tr>
+                <td>{% if lot.taxable_amount %}₹{{ ((lot.taxable_amount) | amt(2)) }}{% else %}—{% endif %}</td></tr>
             <tr><td colspan="2"><hr class="my-1"></td></tr>
             <tr><th class="text-muted">SGST</th>
-                <td>{% if lot.sgst %}₹{{ ((lot.sgst) | inr(2)) }}{% else %}—{% endif %}</td></tr>
+                <td>{% if lot.sgst %}₹{{ ((lot.sgst) | amt(2)) }}{% else %}—{% endif %}</td></tr>
             <tr><th class="text-muted">CGST</th>
-                <td>{% if lot.cgst %}₹{{ ((lot.cgst) | inr(2)) }}{% else %}—{% endif %}</td></tr>
+                <td>{% if lot.cgst %}₹{{ ((lot.cgst) | amt(2)) }}{% else %}—{% endif %}</td></tr>
             <tr><th class="text-muted">IGST</th>
-                <td>{% if lot.igst %}₹{{ ((lot.igst) | inr(2)) }}{% else %}—{% endif %}</td></tr>
+                <td>{% if lot.igst %}₹{{ ((lot.igst) | amt(2)) }}{% else %}—{% endif %}</td></tr>
             <tr class="table-warning"><th>Total GST</th>
-                <td class="fw-bold">₹{{ (((lot.sgst or 0) + (lot.cgst or 0) + (lot.igst or 0)) | inr(2)) }}</td></tr>
+                <td class="fw-bold">₹{{ (((lot.sgst or 0) + (lot.cgst or 0) + (lot.igst or 0)) | amt(2)) }}</td></tr>
             <tr><td colspan="2"><hr class="my-1"></td></tr>
             <tr class="table-primary"><th>Lot Buying Price</th>
-                <td class="fw-bold text-danger">₹{{ ((lot.buying_price) | inr(2)) }}</td></tr>
+                <td class="fw-bold text-danger">₹{{ ((lot.buying_price) | amt(2)) }}</td></tr>
           </tbody>
         </table>
         {% if lot.notes %}
@@ -181,28 +182,28 @@
     <div class="row g-3 text-center">
       <div class="col-6 col-md-2">
         <div class="small text-muted">Revenue</div>
-        <div class="fw-bold">₹{{ ((lot_revenue) | inr) }}</div>
+        <div class="fw-bold">₹{{ ((lot_revenue) | amt) }}</div>
       </div>
       <div class="col-6 col-md-2">
         <div class="small text-muted">Buying Cost</div>
-        <div class="fw-bold text-danger">₹{{ ((lot_buying) | inr) }}</div>
+        <div class="fw-bold text-danger">₹{{ ((lot_buying) | amt) }}</div>
       </div>
       <div class="col-6 col-md-2">
         <div class="small text-muted">Parts Cost</div>
-        <div class="fw-bold text-danger">₹{{ ((lot_parts_cost) | inr) }}</div>
+        <div class="fw-bold text-danger">₹{{ ((lot_parts_cost) | amt) }}</div>
       </div>
       <div class="col-6 col-md-2">
         <div class="small text-muted">Labour Cost</div>
-        <div class="fw-bold text-danger">₹{{ ((lot_labour_cost) | inr) }}</div>
+        <div class="fw-bold text-danger">₹{{ ((lot_labour_cost) | amt) }}</div>
       </div>
       <div class="col-6 col-md-2">
         <div class="small text-muted" title="Packing + Freight Charges (Additional Rates) on this lot's sold tags">Packing + Freight</div>
-        <div class="fw-bold text-danger">₹{{ ((lot_cosmetic_cost) | inr) }}</div>
+        <div class="fw-bold text-danger">₹{{ ((lot_cosmetic_cost) | amt) }}</div>
       </div>
       <div class="col-6 col-md-2">
         <div class="small text-muted">Net Profit</div>
         <div class="fw-bold {% if lot_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
-          ₹{{ ((lot_profit) | inr) }}
+          ₹{{ ((lot_profit) | amt) }}
           <span class="badge {% if lot_profit >= 0 %}bg-success{% else %}bg-danger{% endif %} ms-1">
             {{ lot_margin }}%
           </span>
@@ -291,9 +292,9 @@
                 {% if item.screen_size %}<span class="badge bg-light text-dark border me-1">{{ item.screen_size }}"</span>{% endif %}
               </td>
               <td>{% if item.grade %}<span class="badge bg-dark bg-opacity-10 text-dark border">{{ item.grade }}</span>{% else %}—{% endif %}</td>
-              <td class="text-end fw-semibold">{% if can(current_user, 'lots', 'pricing') %}₹{{ ((item.unit_price) | inr) }}{% else %}—{% endif %}</td>
+              <td class="text-end fw-semibold">{% if can(current_user, 'lots', 'pricing') %}₹{{ ((item.unit_price) | amt) }}{% else %}—{% endif %}</td>
               <td class="text-center">{{ item.qty }}</td>
-              <td class="text-end fw-bold text-success">{% if can(current_user, 'lots', 'pricing') %}₹{{ ((item.unit_price * item.qty) | inr) }}{% else %}—{% endif %}</td>
+              <td class="text-end fw-bold text-success">{% if can(current_user, 'lots', 'pricing') %}₹{{ ((item.unit_price * item.qty) | amt) }}{% else %}—{% endif %}</td>
               <td class="text-muted small">{{ item.notes or '' }}</td>
               <td class="text-nowrap">
                 {% if can(current_user, 'lots', 'edit') %}
@@ -316,7 +317,7 @@
             <tr>
               <td colspan="6" class="text-end fw-bold">Grand Total</td>
               <td class="text-center fw-bold" id="footerQty">{{ ns.grand_qty }}</td>
-              <td class="text-end fw-bold text-warning" id="footerTotal">{% if can(current_user, 'lots', 'pricing') %}₹{{ ((ns.grand_total) | inr) }}{% else %}—{% endif %}</td>
+              <td class="text-end fw-bold text-warning" id="footerTotal">{% if can(current_user, 'lots', 'pricing') %}₹{{ ((ns.grand_total) | amt) }}{% else %}—{% endif %}</td>
               <td colspan="2"></td>
             </tr>
           </tfoot>
@@ -690,9 +691,9 @@ function updateLiPreview() {
   else if (p.storage_gb) specs.push(`${p.storage_gb} GB`);
   else if (!p.has_storage) specs.push('No HDD/SSD');
   const label = [p.sub_category, p.brand, p.model, specs.length ? `[${specs.join(', ')}]` : ''].filter(Boolean).join(' — ');
-  const total = ((p.unit_price || 0) * p.qty).toLocaleString('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0});
+  const total = oxyRs((p.unit_price || 0) * p.qty);
   const _e = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));   // A4
-  document.getElementById('liPreview').innerHTML = `<strong>${_e(label)}</strong> &nbsp;·&nbsp; ₹${(p.unit_price || 0).toLocaleString('en-IN')} × ${p.qty} = <strong>${total}</strong>`;
+  document.getElementById('liPreview').innerHTML = `<strong>${_e(label)}</strong> &nbsp;·&nbsp; ₹${oxyAmt(p.unit_price || 0)} × ${p.qty} = <strong>${total}</strong>`;
 }
 
 ['liSubCat','liBrand','liModel','liCpu','liGen','liScreen','liRam','liHasRam','liStorageGb','liStorageType','liHasStorage','liGrade','liUnitPrice','liQty','liNotes'].forEach(id => {

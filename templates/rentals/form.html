@@ -216,7 +216,7 @@
 
   function csrf() { return (document.cookie.match(/csrf_token=([^;]+)/) || [, ''])[1]; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function money(n) { return n == null ? '—' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  function money(n) { return n == null ? '—' : oxyAmt(n, Number.isInteger(Number(n)) ? 0 : 2); }
   function heldBadge(t) { return t.held ? ' <span class="badge bg-warning-subtle text-warning-emphasis" title="Blocked / assigned in Ready to Sale">Blocked</span>' : ''; }
   function cells(t) {
     return '<td class="fw-semibold">' + esc(t.barcode) + heldBadge(t) + '</td>' +

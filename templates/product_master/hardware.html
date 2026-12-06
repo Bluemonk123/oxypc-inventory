@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'pm_hardware' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}Hardware — OxyPC{% endblock %}
 {% block page_title %}Hardware{% endblock %}
 {% block head %}
@@ -86,7 +87,7 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function fmt(v) { return '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  function fmt(v) { return oxyRs(v, Number.isInteger(Number(v)) ? 0 : 2); }
   function axes(rows) {                       // Types and Sizes in Dropdown Configuration order
     var t = [], z = [];
     rows.forEach(function (r) { if (t.indexOf(r.category) < 0) t.push(r.category); if (z.indexOf(r.capacity) < 0) z.push(r.capacity); });

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'pm_product_master' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}Product Master — OxyPC{% endblock %}
 {% block page_title %}Product Master{% endblock %}
 {% block head %}
@@ -10,7 +11,7 @@
 </style>
 {% endblock %}
 {% block content %}
-{% macro money(v) %}{% if v is none %}<span class="badge bg-warning text-dark">Pending</span>{% else %}{% if can(current_user, 'pm_product_master', 'pricing') %}₹{{ ((v) | inr(2)).rstrip('0').rstrip('.') }}{% else %}—{% endif %}{% endif %}{% endmacro %}
+{% macro money(v) %}{% if v is none %}<span class="badge bg-warning text-dark">Pending</span>{% else %}{% if can(current_user, 'pm_product_master', 'pricing') %}₹{{ ((v) | amt(2)).rstrip('0').rstrip('.') }}{% else %}—{% endif %}{% endif %}{% endmacro %}
 
 {# Option C dashboard, Variant 2 (2026-11-16, Pankaj): light KPI tiles (the old
    Status tile counts), make x generation, price bands,
@@ -79,7 +80,7 @@
                   <option value="{{ d.value }}" {% if p.discount_pct is not none and p.discount_pct == d.value|float %}selected{% endif %}>{{ d.value }}%</option>
                   {% endfor %}
                 </select>
-                <span class="small text-muted pm-disc-amt" style="min-width:64px">{% if can(current_user, 'pm_product_master', 'pricing') %}₹{{ ((p.discount_amount) | inr(2)).rstrip('0').rstrip('.') }}{% else %}—{% endif %}</span>
+                <span class="small text-muted pm-disc-amt" style="min-width:64px">{% if can(current_user, 'pm_product_master', 'pricing') %}₹{{ ((p.discount_amount) | amt(2)).rstrip('0').rstrip('.') }}{% else %}—{% endif %}</span>
               </div>
               </td>
               <td class="pm-sell fw-semibold">{{ money(p.selling_price) }}</td>

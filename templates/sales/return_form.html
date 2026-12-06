@@ -721,7 +721,7 @@
   var rental = null, tags = [];   // tags: [{barcode, make, model}]
 
   function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
-  function inr(n) { return (rental && rental.total_price == null) || !isFinite(n) ? '—' : '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }   // null price = no Pricing View
+  function inr(n) { return (rental && rental.total_price == null) || !isFinite(n) ? '—' : oxyRs(n, 2); }   // null price = no Pricing View
   function msg(text, cls) { msgEl.innerHTML = text ? '<div class="small text-' + (cls || 'danger') + '">' + esc(text) + '</div>' : ''; }
   function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   if (!received.value) received.value = iso(new Date());

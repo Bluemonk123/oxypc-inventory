@@ -76,14 +76,14 @@
         </td>
         <td>{{ r.target }}</td>
         <td class="text-end fw-semibold text-{{ tone }}">
-          ₹{{ ((r.bid.bid_amount) | inr) }}
+          ₹{{ ((r.bid.bid_amount) | amt) }}
           {% if r.bid.bid_type == 'custom' %}
           <span class="badge bg-info-subtle text-info-emphasis border ms-1">custom</span>
           {% endif %}
         </td>
         <td class="text-end text-muted">
           {% if r.base_amount %}
-            ₹{{ ((r.base_amount) | inr) }}
+            ₹{{ ((r.base_amount) | amt) }}
             {% if r.diff is not none %}
             <div style="font-size:.72rem">
               {{ '+' if r.diff >= 0 else '−' }}{{ "{:.1f}".format(r.diff_pct | abs) }}% over base
@@ -245,7 +245,7 @@ document.querySelectorAll('.pay-view').forEach(function(a){
           '<tr><th class="text-muted">Payment Mode</th><td>' + d.mode + '</td></tr>' +
           '<tr><th class="text-muted">UTR / Reference</th><td class="font-monospace">' + d.utr + '</td></tr>' +
           '<tr><th class="text-muted">Amount</th><td class="fw-bold">₹' +
-            Number(d.amount || 0).toLocaleString('en-IN') + '</td></tr>' +
+            oxyAmt(d.amount || 0) + '</td></tr>' +
         '</table>';
     }
     new bootstrap.Modal(document.getElementById('payViewModal')).show();

@@ -98,7 +98,7 @@
         <tr>
           <td class="ps-3">{{ loop.index }}</td><td>{{ it.product_name }}</td><td>{{ it.model_name or '—' }}</td><td>{{ it.po_category or '—' }}</td>
           <td class="text-end">{{ it.quantity }}</td>
-          {% if _price %}<td class="text-end">₹{{ (it.unit_price or 0) | inr }}</td><td class="text-end pe-3">₹{{ (it.total_price or 0) | inr }}</td>{% endif %}
+          {% if _price %}<td class="text-end">₹{{ (it.unit_price or 0) | amt }}</td><td class="text-end pe-3">₹{{ (it.total_price or 0) | amt }}</td>{% endif %}
         </tr>
         {% else %}
         <tr><td colspan="7" class="text-center text-muted py-3">No line items.</td></tr>
@@ -106,7 +106,7 @@
       </tbody>
       <tfoot class="fw-semibold">
         <tr><td class="ps-3" colspan="4">Total</td><td class="text-end">{{ q.total_quantity }}</td>
-          {% if _price %}<td></td><td class="text-end pe-3">₹{{ (q.total_price or 0) | inr }}</td>{% endif %}</tr>
+          {% if _price %}<td></td><td class="text-end pe-3">₹{{ (q.total_price or 0) | amt }}</td>{% endif %}</tr>
       </tfoot>
     </table>
   </div>

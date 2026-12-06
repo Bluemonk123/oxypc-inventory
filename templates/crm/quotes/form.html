@@ -299,7 +299,7 @@ function updateGrandTotal() {
   document.querySelectorAll('.line-total').forEach(function(el) {
     total += parseFloat(el.value) || 0;
   });
-  document.getElementById('grandTotalDisplay').textContent = '₹' + total.toLocaleString('en-IN', {maximumFractionDigits:0});
+  document.getElementById('grandTotalDisplay').textContent = oxyRs(total);
   document.getElementById('grandTotalInput').value = total.toFixed(2);
 }
 

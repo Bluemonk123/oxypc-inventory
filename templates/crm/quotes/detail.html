@@ -134,8 +134,8 @@
             <td>{{ item.po_category or '—' }}</td>
             <td class="text-center">{{ item.quantity }}</td>
             {% if can(current_user, 'crm_quotes', 'pricing') %}
-            <td class="text-end">₹{{ ((item.unit_price) | inr) }}</td>
-            <td class="text-end fw-semibold">₹{{ ((item.total_price) | inr) }}</td>
+            <td class="text-end">₹{{ ((item.unit_price) | amt) }}</td>
+            <td class="text-end fw-semibold">₹{{ ((item.total_price) | amt) }}</td>
             {% endif %}
             {% if items | selectattr('specs_note') | list %}
             <td class="small text-muted">{{ item.specs_note or '' }}</td>
@@ -150,7 +150,7 @@
           <tr class="table-light">
             <td colspan="6" class="text-end fw-bold">Grand Total</td>
             <td></td>
-            <td class="text-end fw-bold fs-5 text-success">₹{{ ((quote.total_amount) | inr) }}</td>
+            <td class="text-end fw-bold fs-5 text-success">₹{{ ((quote.total_amount) | amt) }}</td>
             {% if items | selectattr('specs_note') | list %}<td></td>{% endif %}
           </tr>
         </tfoot>

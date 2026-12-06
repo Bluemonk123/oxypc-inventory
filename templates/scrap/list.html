@@ -51,7 +51,7 @@
             <td>{{ it.model }}</td>
             <td><span class="badge bg-secondary">{{ it.grade }}</span></td>
             <td>{{ it.received_user }}</td>
-            <td>{% if can(current_user, 'scrap_products', 'pricing') %}{% if it.amount is not none %}₹{{ ((it.amount) | inr(2)) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+            <td>{% if can(current_user, 'scrap_products', 'pricing') %}{% if it.amount is not none %}₹{{ ((it.amount) | amt(2)) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
             <td class="text-muted small">{{ it.updated_at.strftime('%d-%m-%Y %H:%M') if it.updated_at else '—' }}</td>
             <td class="text-muted">{{ it.notes }}</td>
             <td>

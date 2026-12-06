@@ -239,7 +239,7 @@
               {% if can(current_user, piq.mod, 'export') %}<a href="/grn/download/{{ g.id }}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-download"></i></a>{% endif %}
               {% else %}—{% endif %}
             </td>
-            <td>{% if can(current_user, piq.mod, 'pricing') %}{% if g.amount is not none %}₹{{ ((g.amount) | inr(2)) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+            <td>{% if can(current_user, piq.mod, 'pricing') %}{% if g.amount is not none %}₹{{ ((g.amount) | amt(2)) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
             {# Added By (moved before Action 2026-11-02): display name of the user who created this GRN (created_by holds the username). #}
             <td class="text-nowrap">{{ (user_names.get(g.created_by) if user_names is defined else None) or g.created_by or '—' }}</td>
             <td class="text-nowrap">

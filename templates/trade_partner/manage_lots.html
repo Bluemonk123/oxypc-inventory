@@ -324,7 +324,7 @@ function spMode(tag) {               // same Set Price modal for a lot or a tag 
   f.querySelectorAll('.sp-tag-only').forEach(function (x) { x.classList.toggle('d-none', !tag); });
 }
 function fmtPrice(cur) {
-  return cur === '' ? 'Not set' : (parseFloat(cur) ? '₹' + parseFloat(cur).toLocaleString('en-IN', {minimumFractionDigits: 2}) : 'Not set');
+  return cur === '' ? 'Not set' : (parseFloat(cur) ? oxyRs(parseFloat(cur), 2) : 'Not set');
 }
 document.addEventListener('click', function (e) {
   var t = e.target.closest('.tag-set-price-btn'); if (!t) return;
@@ -346,7 +346,7 @@ document.addEventListener('click', function (e) {
   document.getElementById('spCat').value = b.dataset.cat || '';
   var cur = b.dataset.price;
   document.getElementById('spCurrent').textContent = cur === '' ? 'Hidden (no Pricing View)' :
-    (parseFloat(cur) ? '₹' + parseFloat(cur).toLocaleString('en-IN', {minimumFractionDigits: 2}) : 'Not set');
+    (parseFloat(cur) ? oxyRs(parseFloat(cur), 2) : 'Not set');
   document.getElementById('spPrice').value = cur && parseFloat(cur) ? cur : '';
   bootstrap.Modal.getOrCreateInstance(document.getElementById('setPriceModal')).show();
   setTimeout(function () { document.getElementById('spPrice').focus(); }, 300);

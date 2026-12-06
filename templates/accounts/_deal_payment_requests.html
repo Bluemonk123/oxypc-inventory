@@ -34,7 +34,7 @@
       {% if mode == 'pending' %}
       <td>{{ r.requested_at.strftime('%d-%m-%Y') if r.requested_at else '—' }}</td>
       <td>{{ user_names.get(r.assignee, r.assignee) if user_names is defined else r.assignee }}</td>
-      {% if show_amount %}<td class="text-end">{% if _amt and r.amount %}&#8377;{{ r.amount | inr }}{% else %}—{% endif %}</td>{% endif %}
+      {% if show_amount %}<td class="text-end">{% if _amt and r.amount %}&#8377;{{ r.amount | amt }}{% else %}—{% endif %}</td>{% endif %}
       <td class="text-end text-nowrap">
         {% if _act %}
         <button type="button" class="btn btn-sm btn-success py-0 px-2 text-nowrap dpr-verify" data-action="/accounts/deal-payment/{{ kind }}/{{ r.deal.id }}/verify"
@@ -44,7 +44,7 @@
         {% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
       </td>
       {% elif mode == 'verified' %}
-      <td class="text-end">{% if _amt and r.payment %}&#8377;{{ r.payment.amount | inr }}{% else %}—{% endif %}</td>
+      <td class="text-end">{% if _amt and r.payment %}&#8377;{{ r.payment.amount | amt }}{% else %}—{% endif %}</td>
       <td class="text-nowrap">{{ doc(r.payment) }}</td>
       <td><span class="badge bg-success">Verified</span>{% if r.note %}<div class="text-muted" style="font-size:.72rem">{{ r.note }}</div>{% endif %}</td>
       <td title="Verified by {{ user_names.get(r.acted_by, r.acted_by) if user_names is defined else r.acted_by }}">{{ r.acted_at.strftime('%d-%m-%Y') if r.acted_at else '—' }}</td>

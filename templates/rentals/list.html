@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set price_module = 'rentals' %}{# page Excel/CSV: price columns only with Pricing Export (2026-12-06) #}
 {% block title %}Rental Records — OxyPC{% endblock %}
 {% block page_title %}Rental Records{% endblock %}
 
@@ -91,10 +92,10 @@
               <a href="#" class="fw-semibold text-decoration-none rental-qty-link" data-id="{{ r.id }}"
                  data-number="{{ r.rental_number }}" title="Tags and Model Summary">{{ r.total_quantity }}</a>
             </td>
-            <td class="text-end text-nowrap" data-order="{{ r.total_price if can(current_user, 'rentals', 'pricing') else 0 }}">{% if can(current_user, 'rentals', 'pricing') %}₹{{ r.total_price | inr }}{% else %}—{% endif %}</td>
+            <td class="text-end text-nowrap" data-order="{{ r.total_price if can(current_user, 'rentals', 'pricing') else 0 }}">{% if can(current_user, 'rentals', 'pricing') %}₹{{ r.total_price | amt }}{% else %}—{% endif %}</td>
             <td>
               <span class="badge bg-{{ status_badge.get(r.status, 'secondary') }}">{{ status_labels.get(r.status, r.status) }}</span>
-              {% if row.due %}<div class="text-danger fw-semibold" style="font-size:.75rem">Due{% if can(current_user, 'rentals', 'pricing') %} ₹{{ row.due_total | inr(2) }}{% endif %}</div>{% endif %}
+              {% if row.due %}<div class="text-danger fw-semibold" style="font-size:.75rem">Due{% if can(current_user, 'rentals', 'pricing') %} ₹{{ row.due_total | amt(2) }}{% endif %}</div>{% endif %}
               {% if r.status in ('active', 'payment_due') and row.returns %}<div class="text-muted" style="font-size:.75rem">{{ row.out_count }} of {{ r.total_quantity }} still out</div>{% endif %}
               {% for ref in row.refs %}<div class="text-muted" style="font-size:.75rem" title="Invoice / UTR">Paid: {{ ref }}</div>{% endfor %}
               {# Waived returns (2026-10-29): same label + optional reason as Customer / External returns #}
@@ -245,7 +246,7 @@ $(document).ready(function () {
   });
   // Quantity -> Tags / Model Summary modal (2026-10-24).
   function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
-  function inr0(n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+  function inr0(n) { return oxyRs(n); }
   $(document).on('click', '.rental-qty-link', function (e) {
     e.preventDefault();
     var id = this.getAttribute('data-id');

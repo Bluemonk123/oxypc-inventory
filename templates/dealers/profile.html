@@ -33,10 +33,10 @@
         <hr>
         <div class="row g-2 text-center">
           <div class="col-6"><div class="small text-muted">Last Sale</div><div class="fw-semibold small">{% if dealer.last_sale_date %}{{ dealer.last_sale_date.strftime('%d-%m-%Y') }}{% else %}Never{% endif %}</div></div>
-          <div class="col-6"><div class="small text-muted">Last Amt</div><div class="fw-semibold small">{% if can(current_user, 'dealers', 'pricing') %}{% if dealer.last_sale_amount %}₹{{ ((dealer.last_sale_amount) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</div></div>
-          <div class="col-6"><div class="small text-muted">Total Purchases</div><div class="fw-semibold small">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((dealer.total_purchases or 0) | inr) }}{% else %}—{% endif %}</div></div>
-          <div class="col-6"><div class="small text-muted">Outstanding</div><div class="fw-semibold small {% if outstanding_live > 0 %}text-danger{% endif %}">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((outstanding_live) | inr) }}{% else %}—{% endif %}</div></div>
-          <div class="col-6"><div class="small text-muted">Credit Limit</div><div class="fw-semibold small">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((dealer.credit_limit or 0) | inr) }}{% else %}—{% endif %}</div></div>
+          <div class="col-6"><div class="small text-muted">Last Amt</div><div class="fw-semibold small">{% if can(current_user, 'dealers', 'pricing') %}{% if dealer.last_sale_amount %}₹{{ ((dealer.last_sale_amount) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</div></div>
+          <div class="col-6"><div class="small text-muted">Total Purchases</div><div class="fw-semibold small">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((dealer.total_purchases or 0) | amt) }}{% else %}—{% endif %}</div></div>
+          <div class="col-6"><div class="small text-muted">Outstanding</div><div class="fw-semibold small {% if outstanding_live > 0 %}text-danger{% endif %}">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((outstanding_live) | amt) }}{% else %}—{% endif %}</div></div>
+          <div class="col-6"><div class="small text-muted">Credit Limit</div><div class="fw-semibold small">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((dealer.credit_limit or 0) | amt) }}{% else %}—{% endif %}</div></div>
         </div>
         <div class="mt-3 d-flex gap-2 flex-wrap">
           {% if can(current_user, 'dealers', 'edit') %}<a href="/dealers/{{ dealer.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
@@ -136,9 +136,9 @@
               <tr>
                 <td><code>{{ order.order_number }}</code></td>
                 <td>{{ order.order_date.strftime('%d-%m-%Y') }}</td>
-                <td>{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.total_amount or 0) | inr) }}{% else %}—{% endif %}</td>
-                <td class="text-success">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.paid_amount or 0) | inr) }}{% else %}—{% endif %}</td>
-                <td class="{% if order.due_amount > 0 %}text-danger fw-semibold{% endif %}">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.due_amount or 0) | inr) }}{% else %}—{% endif %}</td>
+                <td>{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.total_amount or 0) | amt) }}{% else %}—{% endif %}</td>
+                <td class="text-success">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.paid_amount or 0) | amt) }}{% else %}—{% endif %}</td>
+                <td class="{% if order.due_amount > 0 %}text-danger fw-semibold{% endif %}">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.due_amount or 0) | amt) }}{% else %}—{% endif %}</td>
                 <td><span class="badge bg-{% if order.status=='paid' %}success{% elif order.status=='pending' %}warning{% else %}secondary{% endif %}">{{ order.status | title }}</span></td>
                 <td>
                   {% if order.due_amount > 0 %}
@@ -158,7 +158,7 @@
                         <form method="post" action="/dealers/{{ dealer.id }}/orders/{{ order.id }}/pay">
                           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                           <div class="modal-body">
-                            <label class="form-label small fw-semibold">Amount (₹) — Due: {% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.due_amount) | inr) }}{% else %}—{% endif %}</label>
+                            <label class="form-label small fw-semibold">Amount (₹) — Due: {% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.due_amount) | amt) }}{% else %}—{% endif %}</label>
                             <input type="number" name="amount" class="form-control form-control-sm mb-2"
                                    value="{{ order.due_amount if can(current_user, 'dealers', 'pricing') else '' }}" min="0.01" step="0.01" required>
                             <select name="payment_mode" class="form-select form-select-sm">
@@ -197,7 +197,7 @@
                           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                           <div class="modal-body">
                             <label class="form-label small fw-semibold">
-                              Credit Amount (₹) — Order Total: {% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.total_amount) | inr) }}{% else %}—{% endif %}
+                              Credit Amount (₹) — Order Total: {% if can(current_user, 'dealers', 'pricing') %}₹{{ ((order.total_amount) | amt) }}{% else %}—{% endif %}
                             </label>
                             <input type="number" name="amount" class="form-control form-control-sm mb-2"
                                    value="{{ order.due_amount if can(current_user, 'dealers', 'pricing') else '' }}" min="0.01"
@@ -279,7 +279,7 @@
                 <td><code>{{ cn.credit_number }}</code></td>
                 <td>{{ cn.credit_date.strftime('%d-%m-%Y') }}</td>
                 <td>{% if cn.order %}<code>{{ cn.order.order_number }}</code>{% else %}—{% endif %}</td>
-                <td class="text-warning fw-semibold">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((cn.amount) | inr) }}{% else %}—{% endif %}</td>
+                <td class="text-warning fw-semibold">{% if can(current_user, 'dealers', 'pricing') %}₹{{ ((cn.amount) | amt) }}{% else %}—{% endif %}</td>
                 <td>{{ (cn.reason or '—') | replace('_', ' ') | title }}</td>
                 <td class="text-muted">{{ cn.created_by or '—' }}</td>
                 <td>
@@ -301,7 +301,7 @@
                     <select name="order_id" class="form-select form-select-sm" style="min-width:130px" required>
                       <option value="">— Select Order —</option>
                       {% for ord in open_orders %}
-                      <option value="{{ ord.id }}">{{ ord.order_number }} ({% if can(current_user, 'dealers', 'pricing') %}₹{{ ((ord.due_amount) | inr) }}{% else %}—{% endif %})</option>
+                      <option value="{{ ord.id }}">{{ ord.order_number }} ({% if can(current_user, 'dealers', 'pricing') %}₹{{ ((ord.due_amount) | amt) }}{% else %}—{% endif %})</option>
                       {% endfor %}
                     </select>
                     <button type="submit" class="btn btn-sm btn-outline-success"

@@ -57,8 +57,8 @@
             {% else %}<span class="text-muted small">Parts 0</span>{% endif %}
           </td>
           <td>{{ r.total_qty }}</td>
-          <td>{% if can(current_user, 'scrap_for_sale', 'pricing') %}{% if r.min_price is not none %}₹{{ ((r.min_price) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
-          <td>{% if can(current_user, 'scrap_for_sale', 'pricing') %}{% if r.max_price is not none %}₹{{ ((r.max_price) | inr) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, 'scrap_for_sale', 'pricing') %}{% if r.min_price is not none %}₹{{ ((r.min_price) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, 'scrap_for_sale', 'pricing') %}{% if r.max_price is not none %}₹{{ ((r.max_price) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
           <td>{{ r.assigned_to_name }}</td>
           <td class="text-nowrap">
             {% if can(current_user, 'scrap_for_sale', 'pricing_add') %}{# Pricing Add (2026-11-03) #}

@@ -92,14 +92,14 @@
           <td class="fw-semibold text-nowrap">{% if can(current_user, 'report_bizpl', 'export') %}<a href="/reports/business-pl/export-month?year={{ mrow.year }}&month={{ mrow.month }}" class="text-success me-1" title="Export all tags sold in {{ mrow.label }}"><i class="bi bi-download"></i></a>{% endif %}{{ mrow.label }}
             {% if monthly_overridden[i] %}<span class="badge bg-info-subtle text-info-emphasis border ms-1" title="One or more figures on this row were manually overridden">edited</span>{% endif %}
           </td>
-          <td>₹{{ (rev) | inr }}</td>
-          <td>₹{{ (dcogs) | inr }}</td>
-          <td class="text-warning">₹{{ (pcogs) | inr }}</td>
+          <td>₹{{ (rev) | amt }}</td>
+          <td>₹{{ (dcogs) | amt }}</td>
+          <td class="text-warning">₹{{ (pcogs) | amt }}</td>
           {# Repair labour. Without it the breakdown does not sum to Total Cost. #}
-          <td class="text-warning">₹{{ (lcogs) | inr }}</td>
-          <td>₹{{ (cogs) | inr }}</td>
+          <td class="text-warning">₹{{ (lcogs) | amt }}</td>
+          <td>₹{{ (cogs) | amt }}</td>
           <td class="{% if profit >= 0 %}text-success{% else %}text-danger{% endif %} fw-semibold">
-            ₹{{ (profit) | inr }}
+            ₹{{ (profit) | amt }}
           </td>
           <td>{% if rev > 0 %}{{ margin }}%{% else %}—{% endif %}</td>
           {% if current_user.role.value == 'admin' %}
@@ -118,13 +118,13 @@
       <tfoot class="table-light fw-bold">
         <tr>
           <td>Total FY {{ fy_text }}</td>
-          <td>₹{{ (total_revenue) | inr }}</td>
-          <td>₹{{ (total_device_cogs) | inr }}</td>
-          <td class="text-warning">₹{{ (total_parts_cogs) | inr }}</td>
-          <td class="text-warning">₹{{ (total_labour_cogs) | inr }}</td>
-          <td>₹{{ (total_cogs) | inr }}</td>
+          <td>₹{{ (total_revenue) | amt }}</td>
+          <td>₹{{ (total_device_cogs) | amt }}</td>
+          <td class="text-warning">₹{{ (total_parts_cogs) | amt }}</td>
+          <td class="text-warning">₹{{ (total_labour_cogs) | amt }}</td>
+          <td>₹{{ (total_cogs) | amt }}</td>
           <td class="{% if gross_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
-            ₹{{ (gross_profit) | inr }}
+            ₹{{ (gross_profit) | amt }}
           </td>
           <td>{{ gross_margin }}%</td>
           {% if current_user.role.value == 'admin' %}<td></td>{% endif %}
@@ -206,7 +206,7 @@ new Chart(ctx, {
     responsive: true,
     maintainAspectRatio: false,
     plugins: { legend: { position: 'top' } },
-    scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + v.toLocaleString('en-IN') } } }
+    scales: { y: { beginAtZero: true, ticks: { callback: v => oxyRs(v) } } }
   }
 });
 </script>

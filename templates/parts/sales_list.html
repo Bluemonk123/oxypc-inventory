@@ -68,12 +68,12 @@
             <td>{{ s.model or '—' }}</td>
             <td>{{ s.qty }}</td>
             {% if can(current_user, 'part_sales', 'pricing') %}
-            <td>{% if s.stock_unit_price is not none %}₹{{ ((s.stock_unit_price) | inr(2)) }}{% else %}—{% endif %}</td>
-            <td>₹{{ ((s.sale_unit_price or 0) | inr(2)) }}</td>
+            <td>{% if s.stock_unit_price is not none %}₹{{ ((s.stock_unit_price) | amt(2)) }}{% else %}—{% endif %}</td>
+            <td>₹{{ ((s.sale_unit_price or 0) | amt(2)) }}</td>
             <td>
               {% if s.margin is not none %}
               <span class="fw-semibold {{ 'text-success' if s.margin >= 0 else 'text-danger' }}">
-                ₹{{ ((s.margin) | inr(2)) }}
+                ₹{{ ((s.margin) | amt(2)) }}
               </span>
               {% else %}—{% endif %}
             </td>

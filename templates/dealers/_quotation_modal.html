@@ -198,7 +198,7 @@
       t += +tr.querySelector('.qcTotal').value || 0;
     });
     $('qtnTotalQty').textContent = q;
-    $('qtnTotalPrice').textContent = '₹' + Number(money(t)).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    $('qtnTotalPrice').textContent = oxyRs(money(t), 2);
   }
   window.qcAddRow = function (line) {
     line = line || {};

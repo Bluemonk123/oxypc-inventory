@@ -344,7 +344,7 @@
         {% set qstatus_colors = QUOTE_STATUS_COLORS %}
         <span class="badge bg-{{ qstatus_colors.get(quote.status,'secondary') }}">{{ quote.status | title }}</span>
         {% if quote.total_amount and can(current_user, 'crm_sales_opp', 'pricing') %}
-        <div class="small text-muted mt-2">Total: <strong class="text-success">₹{{ ((quote.total_amount) | inr) }}</strong></div>
+        <div class="small text-muted mt-2">Total: <strong class="text-success">₹{{ ((quote.total_amount) | amt) }}</strong></div>
         {% endif %}
       </div>
     </div>
@@ -467,10 +467,10 @@
             <div class="text-muted">{{ po_.items or '' }}</div></div>
           <div class="col-sm-6 col-lg-3"><div class="text-muted">{{ 'Qty Booked' if po_.kind == 'booking' else 'Lot Qty' }}</div>
             <div class="fw-semibold">{{ po_.qty if po_.kind == 'booking' else (po_.lot_qty or '—') }}{% if po_.kind == 'booking' and po_.lot_qty %} <span class="text-muted fw-normal">of {{ po_.lot_qty }}</span>{% endif %}</div></div>
-          <div class="col-sm-6 col-lg-3"><div class="text-muted">Base Price</div><div class="fw-semibold">{% if pv_ and po_.base_price is not none %}₹{{ po_.base_price | inr }}{% else %}—{% endif %}</div></div>
+          <div class="col-sm-6 col-lg-3"><div class="text-muted">Base Price</div><div class="fw-semibold">{% if pv_ and po_.base_price is not none %}₹{{ po_.base_price | amt }}{% else %}—{% endif %}</div></div>
           {% if po_.kind == 'bid' %}
-          <div class="col-sm-6 col-lg-3"><div class="text-muted">Winning Bid</div><div class="fw-semibold text-success">{% if pv_ and po_.amount is not none %}₹{{ po_.amount | inr }}{% else %}—{% endif %}</div><div class="text-muted">{{ po_.bid_type }}</div></div>
-          <div class="col-sm-6 col-lg-3"><div class="text-muted">Bid it beat / Runner-up</div><div class="fw-semibold">{% if pv_ and po_.previous is not none %}₹{{ po_.previous | inr }}{% else %}—{% endif %} / {% if pv_ and po_.runner_up is not none %}₹{{ po_.runner_up | inr }}{% else %}—{% endif %}</div></div>
+          <div class="col-sm-6 col-lg-3"><div class="text-muted">Winning Bid</div><div class="fw-semibold text-success">{% if pv_ and po_.amount is not none %}₹{{ po_.amount | amt }}{% else %}—{% endif %}</div><div class="text-muted">{{ po_.bid_type }}</div></div>
+          <div class="col-sm-6 col-lg-3"><div class="text-muted">Bid it beat / Runner-up</div><div class="fw-semibold">{% if pv_ and po_.previous is not none %}₹{{ po_.previous | amt }}{% else %}—{% endif %} / {% if pv_ and po_.runner_up is not none %}₹{{ po_.runner_up | amt }}{% else %}—{% endif %}</div></div>
           {% endif %}
           <div class="col-sm-6 col-lg-3"><div class="text-muted">{{ 'Bid placed' if po_.kind == 'bid' else 'Booked on' }}</div><div class="fw-semibold">{{ po_.placed_at.strftime('%d-%m-%Y %H:%M') if po_.placed_at else '—' }}</div></div>
           <div class="col-sm-6 col-lg-3"><div class="text-muted">{{ 'Marked Won' if po_.kind == 'bid' else 'Approved' }}</div>
@@ -497,7 +497,7 @@
             {% if pay_ %}
               <div><span class="badge {{ 'bg-success' if pay_.verified else 'bg-info text-dark' }}">{{ 'Verified' if pay_.verified else 'Waiting for Accounts to verify' }}</span></div>
               <div class="mt-1">{{ (pay_.payment_mode or '') | replace('_', ' ') | title }}{% if pay_.payment_utr %} · UTR <span class="font-monospace">{{ pay_.payment_utr }}</span>{% endif %}
-                {% if pay_.payment_amount is not none %} · {% if pv_ and pay_.payment_amount is not none %}₹{{ pay_.payment_amount | inr }}{% else %}—{% endif %}{% endif %}
+                {% if pay_.payment_amount is not none %} · {% if pv_ and pay_.payment_amount is not none %}₹{{ pay_.payment_amount | amt }}{% else %}—{% endif %}{% endif %}
                 {% if pay_.payment_date %} · paid {{ pay_.payment_date.strftime('%d-%m-%Y') }}{% endif %}</div>
               {% if pay_.verified %}<div class="text-muted">Verified by {{ user_names.get(pay_.verified_by, pay_.verified_by or '') }}{% if pay_.verified_at %} on {{ pay_.verified_at.strftime('%d-%m-%Y') }}{% endif %}</div>{% endif %}
             {% else %}<span class="text-muted">Not submitted by the partner yet</span>{% endif %}
@@ -533,7 +533,7 @@
                 <td class="small font-monospace">{% if so.quote %}<a href="/crm/quotes/{{ so.quote.id }}" class="text-decoration-none">{{ so.quote.quote_number }}</a>{% else %}—{% endif %}</td>
                 <td class="small text-end">{{ so.items|length }}</td>
                 <td class="small text-end">{{ so.items|sum(attribute='quantity') }}</td>
-                <td class="small text-end">{% if can(current_user, 'crm_sales_opp', 'pricing') %}₹{{ (so.total_amount or 0) | inr }}{% else %}—{% endif %}</td>
+                <td class="small text-end">{% if can(current_user, 'crm_sales_opp', 'pricing') %}₹{{ (so.total_amount or 0) | amt }}{% else %}—{% endif %}</td>
                 <td class="small">{{ so.so_date.strftime('%d-%m-%Y') if so.so_date else '—' }}</td>
                 <td class="text-center">{% if so.verified %}<span class="badge bg-success">Verified</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}</td>
                 <td class="text-center"><a href="/crm/sales-orders/{{ so.id }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="View"><i class="bi bi-eye"></i></a></td>

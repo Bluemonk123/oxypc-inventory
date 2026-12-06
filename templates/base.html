@@ -96,6 +96,14 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">
   {% block head %}{% endblock %}
   <script src="/static/js/csp-actions.js?v={{ ASSET_VERSION }}"></script>
+  <script src="/static/js/amounts.js?v={{ ASSET_VERSION }}"></script>  {# oxyAmt: short on-screen amounts (2026-12-06) #}
+  {# Pricing Export in page-built Excel/CSV (2026-12-06): a page that builds
+     its own export sets price_module; without Pricing Export on it, the price
+     columns are dropped from that file (static/js/date-export.js), the same as
+     server exports (utils/price_export.strip_price_columns). #}
+  {% if price_module is defined and current_user is defined and current_user %}
+  <script nonce="{{ csp_nonce() }}">window.OXY_PRICE_EXPORT = {{ 'true' if can(current_user, price_module, 'pricing_export') else 'false' }};</script>
+  {% endif %}
 </head>
 <body data-username="{{ current_user.username|default('anon', true) }}">
 {% include "_staging_banner.html" %}
@@ -1958,14 +1966,72 @@ window.showFlash = function (type, message) {
   show(); // page load
   window.addEventListener('load', hide);
 
+  // Leaving the page (2026-12-06): a link click, a JS redirect or a form
+  // post shows the bar until the next page draws. A download (export,
+  // print, PDF) keeps this page open, so a navigation bar clears itself
+  // after 30s, and coming Back from the browser cache clears it at once.
+  var navOn = false, navTimer = null;
+  function showNav() {
+    if (navOn) return;
+    navOn = true; show();
+    navTimer = setTimeout(hideNav, 30000);
+  }
+  function hideNav() {
+    if (!navOn) return;
+    navOn = false; clearTimeout(navTimer); hide();
+  }
+  window.oxyLoadBar = { show: show, hide: hide };   // for page scripts with their own long work
+  var DOWNLOAD_RE = /(export|download|\.csv|\.xlsx?|\.pdf|\.zip|print|blob:|mailto:|tel:|whatsapp)/i;
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var href = a.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#' || /^javascript:/i.test(href) || a.hasAttribute('download')
+        || (a.target && a.target !== '_self') || a.hasAttribute('data-bs-toggle') || DOWNLOAD_RE.test(href)) return;
+    try {
+      var u = new URL(a.href, location.href);
+      if (u.origin !== location.origin) return;
+      if (u.pathname === location.pathname && u.search === location.search && u.hash) return;   // same-page anchor
+    } catch (err) { return; }
+    // Let the page's own handlers decide first (they may preventDefault).
+    setTimeout(function () { if (!e.defaultPrevented) showNav(); }, 0);
+  });
+  window.addEventListener('beforeunload', function () { showNav(); });
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) { navOn = false; clearTimeout(navTimer); active = 0; bar.classList.remove('active'); }
+  });
+
+  // jQuery / XMLHttpRequest (2026-12-06): DataTables server-side tables,
+  // dropdown searches and older pages use XHR, not fetch(), so the bar never
+  // showed while their data loaded.
+  var XHR = window.XMLHttpRequest && window.XMLHttpRequest.prototype;
+  if (XHR && !XHR.__oxyBar) {
+    XHR.__oxyBar = true;
+    var origOpen = XHR.open, origSend = XHR.send;
+    XHR.open = function (method, url) { this.__oxyUrl = url; return origOpen.apply(this, arguments); };
+    XHR.send = function () {
+      var x = this;
+      if (!isExcluded(x.__oxyUrl || '')) {
+        show();
+        var done = false;
+        var end = function () { if (!done) { done = true; hide(); } };
+        x.addEventListener('loadend', end);
+      }
+      return origSend.apply(this, arguments);
+    };
+  }
+
   document.addEventListener('submit', function (e) {
-    if (!(e.target && e.target.tagName === 'FORM')) return;
-    show();
-    // A form saved by JavaScript (preventDefault + fetch) never navigates,
-    // so no new page load would clear the bar and it kept running forever.
-    // Once the submit has finished dispatching, release it if the browser
-    // won't submit; the fetch that does the work shows the bar itself.
-    setTimeout(function () { if (e.defaultPrevented) hide(); }, 0);
+    var f = e.target;
+    if (!(f && f.tagName === 'FORM')) return;
+    // A form saved by JavaScript (preventDefault + fetch) never navigates:
+    // the fetch that does the work shows the bar itself. A form opening a new
+    // tab doesn't leave this page. Any other submit is a navigation (or a
+    // download, which clears after 30s — see showNav).
+    setTimeout(function () {
+      if (e.defaultPrevented || (f.target && f.target !== '_self')) return;
+      showNav();
+    }, 0);
   }, true);
 
   // Background polling (connection watchdog every 4s, notification bell

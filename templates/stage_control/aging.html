@@ -88,8 +88,8 @@
         <tr>
           <td><a href="/devices/{{ barcode }}">{{ barcode }}</a></td>
           <td>{{ brand }} {{ model }}</td>
-          <td>{% if can(current_user, 'aging_tracker', 'pricing') %}₹{{ ((costing.total_cost or 0) | inr) }}{% else %}—{% endif %}</td>
-          <td>{% if can(current_user, 'aging_tracker', 'pricing') %}₹{{ ((costing.expected_sale_value or 0) | inr) }}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, 'aging_tracker', 'pricing') %}₹{{ ((costing.total_cost or 0) | amt) }}{% else %}—{% endif %}</td>
+          <td>{% if can(current_user, 'aging_tracker', 'pricing') %}₹{{ ((costing.expected_sale_value or 0) | amt) }}{% else %}—{% endif %}</td>
           <td>
             {% if costing.expected_sale_value and costing.expected_sale_value > 0 and can(current_user, 'aging_tracker', 'pricing') %}
               {% set pct = (costing.total_cost / costing.expected_sale_value * 100)|int %}

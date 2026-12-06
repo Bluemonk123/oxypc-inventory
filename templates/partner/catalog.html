@@ -172,7 +172,7 @@
           </td>
           <td data-order="{{ b.highest if b and b.highest else -1 }}">
             {% if b and b.highest %}
-              <span class="fw-semibold">&#8377;{{ ((b.highest) | inr) }}</span>
+              <span class="fw-semibold">&#8377;{{ ((b.highest) | amt) }}</span>
             {% else %}<span class="text-muted">—</span>{% endif %}
           </td>
           <td class="text-nowrap">
@@ -198,7 +198,7 @@
             {% endif %}
             {% if b and b.mine %}
             {# No leading / outbid wording for partners (2026-11-16, Pankaj) #}
-            <div class="small text-muted mt-1">Your bid &#8377;{{ ((b.mine.bid_amount) | inr) }}</div>
+            <div class="small text-muted mt-1">Your bid &#8377;{{ ((b.mine.bid_amount) | amt) }}</div>
             {% endif %}
           </td>
         </tr>
@@ -370,7 +370,7 @@ document.addEventListener('click', function (e) {
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var inr = function (n) {
-    return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 0});
+    return oxyRs(n);
   };
   var esc = function (s) {
     var d = document.createElement('div');

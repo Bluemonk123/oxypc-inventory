@@ -148,35 +148,12 @@ from utils.entity_labels import entity_label
 templates.env.filters["entity_label"] = entity_label
 
 
-def inr(value, decimals=0):
-    """Jinja2 filter: Indian digit grouping (last 3 digits, then pairs) —
-    e.g. 166807419 -> "16,68,07,419" instead of the Western "166,807,419"."""
-    try:
-        value = float(value or 0)
-    except (TypeError, ValueError):
-        value = 0.0
-    negative = value < 0
-    value = abs(value)
-    if decimals:
-        int_part, _, dec_part = f"{value:.{decimals}f}".partition(".")
-    else:
-        int_part, dec_part = str(int(round(value))), ""
-    if len(int_part) <= 3:
-        grouped = int_part
-    else:
-        last3, rest = int_part[-3:], int_part[:-3]
-        parts = []
-        while len(rest) > 2:
-            parts.insert(0, rest[-2:])
-            rest = rest[:-2]
-        if rest:
-            parts.insert(0, rest)
-        grouped = ",".join(parts) + "," + last3
-    result = grouped + (f".{dec_part}" if dec_part else "")
-    return ("-" + result) if negative else result
-
-
+from utils.amounts import inr  # noqa: E402  full Indian grouping (documents, exports)
 templates.env.filters["inr"] = inr  # {{ amount | inr }} -> Indian lakh/crore grouping
+
+
+from utils.amounts import amt  # noqa: E402  short on-screen amounts (2026-12-06)
+templates.env.filters["amt"] = amt  # {{ amount | amt }} -> 1.23 Lk / 4.56 Cr / 7.89 Ar on screens
 
 # Printed documents (2026-12-02): {{ no | barcode_svg }} Code128, {{ gstin | pan_from_gstin }}
 from utils.doc_barcode import barcode_svg as _barcode_svg, pan_from_gstin as _pan_from_gstin  # noqa: E402
@@ -216,7 +193,8 @@ def tile_num(value, decimals=None):
         if isinstance(value, str):
             return value
         return full
-    unit, div = ("Cr", 1e7) if a >= 1e7 else ("Lk", 1e5)
+    # Ar (arab = 100 Cr) added 2026-12-06 with the on-screen short amounts.
+    unit, div = ("Ar", 1e9) if a >= 1e9 else ("Cr", 1e7) if a >= 1e7 else ("Lk", 1e5)
     if decimals is None:            # rupees 2 decimals (₹2.75 Cr), counts 3 (1.250 Lk) — 2026-12-04, Pankaj
         decimals = 2 if prefix else 3
     short = "%.*f" % (decimals, a / div)  # 3 decimals: 3.211 Lk, 2.400 Cr (2026-11-08); Spare Parts Value 2 (2026-12-04)

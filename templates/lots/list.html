@@ -102,15 +102,15 @@
             <td>{{ lot.grn_date.strftime('%d-%m-%Y') if lot.grn_date else '—' }}</td>
             <td class="font-monospace small">{{ lot.invoice_no or '—' }}</td>
             {% if can(current_user, 'lots', 'pricing') %}
-            <td>{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | inr) }}{% else %}—{% endif %}</td>
-            <td>{% if lot.sgst %}₹{{ ((lot.sgst) | inr) }}{% else %}—{% endif %}</td>
-            <td>{% if lot.cgst %}₹{{ ((lot.cgst) | inr) }}{% else %}—{% endif %}</td>
-            <td>{% if lot.igst %}₹{{ ((lot.igst) | inr) }}{% else %}—{% endif %}</td>
+            <td>{% if lot.invoice_value %}₹{{ ((lot.invoice_value) | amt) }}{% else %}—{% endif %}</td>
+            <td>{% if lot.sgst %}₹{{ ((lot.sgst) | amt) }}{% else %}—{% endif %}</td>
+            <td>{% if lot.cgst %}₹{{ ((lot.cgst) | amt) }}{% else %}—{% endif %}</td>
+            <td>{% if lot.igst %}₹{{ ((lot.igst) | amt) }}{% else %}—{% endif %}</td>
             {% endif %}
             <td class="text-center">{{ lot.qty }}</td>
             <td class="text-center"><span class="badge bg-primary">{{ stat.devices }}</span></td>
             <td class="text-center"><span class="badge bg-success">{{ stat.sold }}</span></td>
-            {% if can(current_user, 'lots', 'pricing') %}<td class="fw-semibold text-danger">₹{{ ((lot.buying_price) | inr) }}</td>{% endif %}
+            {% if can(current_user, 'lots', 'pricing') %}<td class="fw-semibold text-danger">₹{{ ((lot.buying_price) | amt) }}</td>{% endif %}
             <td class="text-nowrap">
               {% if can(current_user, 'lots', 'edit') %}
               <a href="/lots/{{ lot.id }}/edit" class="btn btn-sm btn-outline-secondary py-0">Edit</a>
