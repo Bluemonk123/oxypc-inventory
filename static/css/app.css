@@ -2106,6 +2106,72 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar > .tb-right > .dropdown { order: 6; }
   #tbSearchWrap { flex: 1 1 100% !important; }
 }
+/* Card headers on phones + tablets, option C (2026-12-06, Pankaj; roles tagged by
+   mobile-sheet.js). Row 1: title on one line (… when long), count, icon-only
+   buttons, Filters last. Row 2: status tabs. Row 3: the table's search box.
+   The header's own filters (date range, dropdowns) open from Filters. */
+.card-header .mh-fbtn, .card-header .mh-more { display: none !important; }   /* phone / tablet only */
+.card-header .mh-rs-off { display: none !important; }   /* Reset only once a header filter is applied */
+.oxs.oxs-menu .oxs-apply, .oxs.oxs-menu .oxs-reset { display: none; }
+.oxs-list.oxs-acts { display: block !important; padding: 4px 0; margin: 0; list-style: none; }
+.oxs-acts .oxs-opt { display: flex !important; width: 100% !important; align-items: center; justify-content: flex-start; gap: 12px;
+  padding: 14px 20px !important; border-bottom: 1px solid #eef1f5; font-size: 16px; color: #1d2330; }
+.oxs-acts .oxs-opt span { white-space: normal; }
+.oxs-acts .oxs-act-ic { font-size: 1.15rem; width: 1.4rem; text-align: center; color: var(--bs-primary); }
+.oxs-acts .oxs-opt.dis { opacity: .45; }
+@media (max-width: 991.98px) {
+  .card-header.mh { display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+    justify-content: flex-start !important; gap: 8px !important; row-gap: 8px !important; }
+  .card-header.mh .mh-flat:not(.d-none):not([hidden]):not([style*="display: none"]):not([style*="display:none"]) { display: contents !important; }
+  .card-header.mh > *, .card-header.mh .mh-flat > * { order: 30; }
+  .card-header.mh .mh-title { order: 1; flex: 1 1 0 !important; min-width: 0 !important; display: block !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; margin: 0 !important; }
+  .card-header.mh .mh-count { order: 2; flex: none !important; margin: 0 !important; }
+  .card-header.mh .mh-btn { order: 4; flex: none !important; margin: 0 !important; }
+  /* Row 1 order (2026-12-06): selection buttons, others, ⋯, Filters, Reset,
+     Export, Add; the last Add (or Export) is the solid blue one (.mh-prim). */
+  .card-header.mh .mh-btn.mh-k-bulk { order: 3; }
+  .card-header.mh .mh-btn.mh-k-reset { order: 7; }
+  .card-header.mh .mh-btn.mh-k-export, .card-header.mh .mh-btn.mh-k-add { order: 8; }
+  .card-header.mh .mh-btn.mh-prim { order: 9; background: var(--bs-primary) !important; color: #fff !important; border: 1px solid var(--bs-primary) !important; }
+  .card-header.mh .mh-btn.mh-sec { background: #fff !important; color: var(--bs-primary) !important; border: 1px solid var(--bs-primary) !important; }
+  [data-bs-theme=dark] .card-header.mh .mh-btn.mh-sec { background: #1f242c !important; }
+  .card-header.mh .mh-btn.mh-ic { font-size: 0 !important; width: 34px !important; height: 34px !important; min-width: 34px !important;
+    padding: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    gap: 0 !important; line-height: 1 !important; }
+  .card-header.mh .mh-btn.mh-ic i { font-size: 1rem !important; margin: 0 !important; line-height: 1 !important;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .card-header.mh .mh-btn.mh-ic i::before, .card-header.mh .mh-fbtn i::before, .card-header.mh .mh-more i::before { vertical-align: 0 !important; line-height: 1 !important; }
+  .card-header.mh .mh-fbtn { order: 6; display: inline-flex !important; align-items: center; justify-content: center; position: relative;
+    width: 34px !important; height: 34px !important; min-width: 34px; padding: 0 !important; border-radius: 8px; border: 1px solid var(--bs-primary); color: var(--bs-primary); background: #fff; flex: none; }
+  .card-header.mh .mh-fbtn i { font-size: 1rem; line-height: 1; }
+  .card-header.mh .mh-fbtn.on { background: var(--bs-primary); color: #fff; }
+  .card-header.mh .mh-fbtn .mh-fn:empty { display: none; }
+  .card-header.mh .mh-fbtn .mh-fn { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; border-radius: 9px; padding: 0 4px;
+    background: #dc3545; color: #fff; font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; }
+  .card-header.mh .mh-tabs { order: 20; flex: 1 1 100% !important; display: flex !important; flex-wrap: nowrap !important;
+    overflow-x: auto; margin: 0 !important; gap: 0 !important; background: #fff; border: 1px solid #c7d6ea; border-radius: 10px; padding: 0 !important; }
+  .card-header.mh .mh-tabs > li, .card-header.mh .mh-tabs > .nav-item { flex: 1 1 0; min-width: max-content; }
+  .card-header.mh .mh-tabs .nav-link { width: 100%; text-align: center; white-space: nowrap; border-radius: 0 !important; margin: 0 !important;
+    padding: .45rem .6rem !important; font-size: .82rem; }
+  .card-header.mh .mh-tabs .nav-link.active { background: var(--bs-primary) !important; color: #fff !important; }
+  .card .card-header.mh .gt-hdr-tools input.gtable-search-input.mh-search, .card-header.mh .mh-search { order: 21; flex: 1 1 100% !important;
+    width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; }
+  .card-header.mh .mh-field { display: none !important; }
+  /* hidden buttons stay hidden (Delete / Customise until a row is ticked) */
+  .card-header.mh .mh-btn.d-none, .card-header.mh .mh-btn[hidden], .card-header.mh .mh-btn.gt-bulk-off, .card-header.mh .mh-btn.mh-rs-off,
+  .card-header.mh .mh-btn.hdr-hidden-submit, .card-header.mh .mh-btn[style*="display: none"], .card-header.mh .mh-btn[style*="display:none"] { display: none !important; }
+  .card-header.mh #entityBadgeArea, .card-header.mh #entityBadges { flex: 1 1 100% !important; flex-wrap: wrap !important; justify-content: flex-end !important; max-width: 100%; min-width: 0; }
+  .card-header.mh .mh-more { order: 5; }
+  [data-bs-theme=dark] .card-header.mh .mh-fbtn:not(.on), [data-bs-theme=dark] .card-header.mh .mh-tabs { background: #1f242c; }
+}
+@media (max-width: 575.98px) {
+  .card-header.mh .mh-btn.mh-over { display: none !important; }
+  .card-header.mh .mh-more { display: inline-flex !important; align-items: center; justify-content: center; width: 34px !important; height: 34px !important; padding: 0 !important;
+    border-radius: 8px; border: 1px solid var(--bs-primary); color: var(--bs-primary); background: #fff; flex: none; margin: 0; }
+  .card-header.mh .mh-more i { font-size: 1.1rem; line-height: 1; }
+  [data-bs-theme=dark] .card-header.mh .mh-more { background: #1f242c; }
+}
 /* Longer placeholder (2026-12-04): a wider box on large screens */
 @media (min-width: 1500px) { #tbSearchWrap { width: 330px !important; max-width: 330px !important; } }
 
@@ -2148,6 +2214,9 @@ html.dash-show-data .topbar .dash-seg .seg-data { background: var(--bs-primary);
   /* header / toolbar rows of buttons and fields wrap instead of running off */
   :is(.d-flex.justify-content-between, .card-body.d-flex, .ms-auto.d-flex, .d-flex.gap-2):not(.flex-nowrap):not(.flex-column) { flex-wrap: wrap; row-gap: 8px; }
   .card-body > div:has(> table.table) { overflow-x: auto; }
+  /* A Global Table that bleeds to the card's edges scrolls in its own
+     .gtable-scroll-wrap; its wrapper must not clip that bleed (2026-12-06). */
+  .dataTables_wrapper:has(> .gtable-scroll-wrap) { overflow-x: visible !important; }
   .nav-tabs, .nav.pill-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .modal-dialog { max-width: calc(100vw - 16px); margin-left: auto; margin-right: auto; }
 }

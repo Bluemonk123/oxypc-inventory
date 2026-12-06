@@ -29,7 +29,12 @@ def test_sheet_is_phone_only_and_has_apply_reset_close():
 
 def test_phone_filter_bar_folds_into_all_filters_panel():
     js = (ROOT / "static" / "js" / "mobile-sheet.js").read_text(encoding="utf-8")
-    assert "function filterPanel(bar)" in js and "'All Filters'" in js
+    assert "function filterPanel(bar, opts)" in js and "'All Filters'" in js
+    # card headers on phones / tablets (option C, 2026-12-06): roles tagged,
+    # Filters button for the header's own filters, "⋯" for extra buttons
+    assert "function mhHeader(h)" in js and "mh-fbtn" in js and "function menuSheet(c)" in js
+    # button order + Reset only when a header filter is applied (2026-12-06)
+    assert "function mhKind(b)" in js and "function mhOver(h)" in js and "mh-rs-off" in js
     assert "Filters Applied" in js
     css = (ROOT / "static" / "css" / "app.css").read_text(encoding="utf-8")
     assert ".filter-bar.oxf .filter-bar-row { display: none !important; }" in css

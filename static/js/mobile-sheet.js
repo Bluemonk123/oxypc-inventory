@@ -171,7 +171,8 @@
     body.innerHTML = ''; body.className = 'oxs-body'; body.onclick = null;
     applyBtn.textContent = 'Apply';
     sheet.classList.toggle('oxs-tall', c.kind === 'filters');
-    cur = c.kind === 'filters' ? filterPanel(c.el) : c.kind === 'select' ? selectSheet(c.el) : c.kind === 'multi' ? multiSheet(c.el) : dateSheet(c.el);
+    sheet.classList.toggle('oxs-menu', c.kind === 'menu');
+    cur = c.kind === 'menu' ? menuSheet(c) : c.kind === 'filters' ? filterPanel(c.el, c) : c.kind === 'select' ? selectSheet(c.el) : c.kind === 'multi' ? multiSheet(c.el) : dateSheet(c.el);
     titleEl.textContent = cur.title;
     document.documentElement.classList.add('oxs-open');
     requestAnimationFrame(function () {
@@ -511,6 +512,198 @@
       });
     });
   }
+  // ── "⋯" action list for card headers with many buttons (2026-12-06) ──
+  function menuSheet(c) {
+    var pick = null;
+    var ul = document.createElement('ul'); ul.className = 'oxs-list oxs-acts';
+    c.items.forEach(function (b, i) {
+      var ic = b.querySelector('i.bi'), dis = b.disabled || b.classList.contains('disabled') || b.getAttribute('aria-disabled') === 'true';
+      var label = (b.getAttribute('aria-label') || b.title || b.textContent || '').replace(/\s+/g, ' ').trim() || 'Action';
+      var li = document.createElement('li');
+      li.className = 'oxs-opt' + (dis ? ' dis' : ''); li.setAttribute('data-k', i);
+      li.innerHTML = (ic ? '<i class="' + esc(ic.className.replace(/\bm[se]-\d\b/g, '')) + ' oxs-act-ic"></i>' : '') + '<span>' + esc(label) + '</span>';
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    ul.addEventListener('click', function (e) {
+      var li = e.target.closest('.oxs-opt'); if (!li || li.classList.contains('dis')) return;
+      pick = c.items[+li.getAttribute('data-k')]; close(true);
+    });
+    return { title: c.title || 'Actions', reset: function () {}, apply: function () { if (pick) pick.click(); } };
+  }
+
+  // ── Card headers on phones and tablets (option C, 2026-12-06, Pankaj) ──
+  // Row 1: title (one line, … when long), count, icon-only buttons, Filters
+  // last. Row 2: status tabs (full width). Row 3: the table's search box.
+  // The header's own filters (date range, dropdowns) move into the Filters
+  // sheet. Only roles are tagged here; app.css lays the rows out up to 991px,
+  // so wider screens (and a tablet turned sideways) keep the normal header.
+  function snap(f) {
+    var el = f.el;
+    if (f.kind === 'multi') return Array.prototype.map.call(el.querySelectorAll('.ms-opt'), function (b) { return b.checked ? 1 : 0; }).join('');
+    if (f.kind === 'check') return el.checked ? '1' : '0';
+    if (f.kind === 'date') return el._dr ? (el._dr.single ? el._dr.single.value : el._dr.from.value + '|' + el._dr.to.value) : el.value;
+    return el.value;
+  }
+  function fieldActive(f) {
+    var el = f.el;
+    if (f.kind === 'multi') { var all = el.querySelectorAll('.ms-opt'), on = el.querySelectorAll('.ms-opt:checked'); return on.length > 0 && on.length < all.length; }
+    if (f.kind === 'check') return el.checked;
+    if (f.kind === 'date') return !!snap(f).replace('|', '');
+    if (f.kind === 'select') return el.selectedIndex > 0 && !!el.value;
+    return !!(el.value || '').trim();
+  }
+  var H_FIELDS = '.ss-filter, .ms-filter, .dr-wrap, select:not(.ss-native), input[type=checkbox].form-check-input, input.form-control:not([type=hidden]):not([type=file]):not(.dr-input):not(.ms-search):not(.gtable-search-input)';
+  function hdrFields(h) {
+    var out = [];
+    h.querySelectorAll(H_FIELDS).forEach(function (el) {
+      if (el.closest('.dropdown-menu, .dataTables_length, .ms-filter .dropdown-menu, form[method="post" i], .nav, .modal') || el.closest('[data-no-sheet]')) return;
+      if (el.matches('select') && el.closest('.ss-filter')) return;
+      if (el.matches('input.form-control') && el.closest('.dr-wrap, .ss-filter, .ms-filter')) return;
+      if (el.matches('input[type=checkbox]') && el.closest('.ms-filter, .dropdown-menu')) return;
+      var f;
+      if (el.classList.contains('ms-filter')) f = { kind: 'multi', el: el };
+      else if (el.classList.contains('ss-filter')) { var s0 = el.querySelector('select'); if (!s0) return; f = { kind: 'select', el: s0, box: el }; }
+      else if (el.classList.contains('dr-wrap')) { if (!el._dr) return; f = { kind: 'date', el: el }; }
+      else if (el.tagName === 'SELECT') f = { kind: 'select', el: el };
+      else if (el.type === 'checkbox') f = { kind: 'check', el: el, box: el.closest('.form-check') || el };
+      else if (el.type === 'date') f = { kind: 'date', el: el };
+      else f = { kind: 'text', el: el };
+      f.box = f.box || el.closest('.dr-cell') || el;
+      var lab = f.kind === 'multi' ? (el.getAttribute('data-label') || el.getAttribute('title') || (el.querySelector('[data-bs-toggle]') || {}).title || '') :
+                f.kind === 'date' ? (el.getAttribute('title') || (el._dr && !el._dr.single ? 'Date range' : 'Date')) :
+                f.kind === 'check' ? (((f.box.querySelector('label') || {}).textContent) || '') : '';
+      f.label = (lab || fieldTitle(f.kind === 'multi' || f.kind === 'date' ? (el.querySelector('input, button') || el) : el, f.kind === 'multi' ? 'Filter' : '')).replace(/\s+/g, ' ').trim();
+      if (f.kind === 'multi' && (f.label === 'Select' || !f.label)) {
+        var b0 = el.querySelector('[data-bs-toggle]'); f.label = ((b0 && b0.textContent) || 'Filter').replace(/\s+/g, ' ').replace(/^All\s+/i, '').trim();
+      }
+      out.push(f);
+    });
+    return out;
+  }
+  function hdrTitle(h) {
+    var c = h.querySelector('.gt-hdr-left > :not(.gt-hdr-tools):not(.btn):not(input)');
+    if (c && (c.textContent || '').trim() && !c.matches('.badge, .nav, form, .gt-hdr-tools')) return c;
+    var all = h.querySelectorAll('strong, b, .fw-semibold, .fw-bold, h5, h6, .card-title, span');
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (!(e.textContent || '').trim() || e.closest('.btn, .badge, .nav, .gt-hdr-tools, .dropdown-menu, form, .ms-filter, .ss-filter, .dr-wrap, label, .form-check')) continue;
+      return e;
+    }
+    return null;
+  }
+  function tag(el, cls, h) {
+    if (!el) return;
+    el.classList.add(cls);
+    for (var p = el.parentElement; p && p !== h; p = p.parentElement) p.classList.add('mh-flat');
+  }
+  function mhHeader(h) {
+    // data-hdr-keep only opts out of the laptop header tidy (filter-fields.js);
+    // on phones and tablets those headers get this layout too (2026-12-06).
+    if (h.closest('.modal') || h.hasAttribute('data-no-sheet')) return;
+    var search = h.querySelectorAll('.gtable-search-input'), fields = hdrFields(h);
+    if (!search.length && !fields.length && !h.querySelector('.nav')) return;
+    var title = hdrTitle(h);
+    if (!title) return;
+    h.classList.add('mh');
+    tag(title, 'mh-title', h);
+    h.querySelectorAll('.gtable-count-badge, .gt-hdr-tools > .badge').forEach(function (b) { tag(b.closest('.dataTables_info') || b, 'mh-count', h); });
+    search.forEach(function (i) { tag(i, 'mh-search', h); });
+    h.querySelectorAll('.nav').forEach(function (n) { if (!n.closest('.dropdown-menu')) tag(n, 'mh-tabs', h); });
+    fields.forEach(function (f) { tag(f.box, 'mh-field', h); });
+    h.querySelectorAll('.btn').forEach(function (b) {
+      if (b.classList.contains('mh-fbtn') || b.classList.contains('mh-more') || b.closest('.ms-filter, .ss-filter, .dr-wrap, .dropdown-menu, .nav, .mh-field, .modal')) return;
+      tag(b, 'mh-btn', h);
+      // every icon button becomes the same 34px square with its icon centred
+      if (b.querySelector('i.bi')) {
+        b.classList.add('mh-ic');
+        if (!(b.textContent || '').trim()) return;
+        if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', (b.textContent || '').replace(/\s+/g, ' ').trim());
+        if (!b.title) b.title = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+    });
+    // Button order on phones / tablets (2026-12-06, Pankaj): selection
+    // buttons, others, ⋯, Filters, Reset, Export, Add. The last Add (or,
+    // with no Add, the last Export) is the solid blue button on the right.
+    var btns = Array.prototype.slice.call(h.querySelectorAll('.mh-btn'));
+    btns.forEach(function (b) {
+      b.classList.remove('mh-k-bulk', 'mh-k-reset', 'mh-k-export', 'mh-k-add', 'mh-k-other', 'mh-prim', 'mh-sec');
+      b.classList.add('mh-k-' + mhKind(b));
+    });
+    var shown = function (b) { return !b.matches('.d-none, [hidden], .hdr-hidden-submit, [style*="display: none"], [style*="display:none"]'); };
+    var adds = btns.filter(function (b) { return b.classList.contains('mh-k-add') && shown(b); });
+    var exps = btns.filter(function (b) { return b.classList.contains('mh-k-export') && shown(b); });
+    var prim = adds.length ? adds[adds.length - 1] : exps[exps.length - 1];
+    adds.concat(exps).forEach(function (b) { b.classList.add(b === prim ? 'mh-prim' : 'mh-sec'); });
+    mhOver(h);
+    var fb = h.querySelector(':scope > .mh-fbtn');
+    if (!fields.length) { if (fb) fb.remove(); return; }
+    if (!fb) {
+      fb = document.createElement('button');
+      fb.type = 'button'; fb.className = 'btn btn-sm mh-fbtn'; fb.title = 'Filters'; fb.setAttribute('aria-label', 'Filters');
+      fb.innerHTML = '<i class="bi bi-funnel"></i><span class="mh-fn"></span>';
+      fb.addEventListener('click', function () {
+        var fs = hdrFields(h);
+        if (fs.length) open({ kind: 'filters', el: h, anchor: h, fields: fs, after: function () { setTimeout(function () { mhCount(h); }, 50); } });
+      });
+      h.appendChild(fb);
+    }
+    mhCount(h);
+  }
+  function mhKind(b) {
+    var txt = (b.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    var all = (txt + ' ' + (b.title || '') + ' ' + (b.getAttribute('aria-label') || '')).toLowerCase();
+    if (b.matches('.hdr-reset, [data-hdr-auto-reset]') || b.querySelector('.bi-arrow-counterclockwise')) return 'reset';
+    if (b.classList.contains('gt-bulk') || b.querySelector('.bi-trash, .bi-trash3, .bi-sliders') || /\(\s*\d+\s*\)/.test(txt)) return 'bulk';
+    if (b.querySelector('.bi-download, .bi-file-earmark-arrow-down, .bi-file-earmark-excel, .bi-file-earmark-spreadsheet, .bi-box-arrow-down, .bi-cloud-download, .bi-filetype-csv, .bi-filetype-xlsx') || /\b(export|download)/.test(all)) return 'export';
+    if (b.querySelector('.bi-plus, .bi-plus-lg, .bi-plus-circle, .bi-plus-square, .bi-upload, .bi-cloud-upload, .bi-person-plus') || /^(\+|add|new|create|upload|import)\b/.test(txt)) return 'add';
+    return 'other';
+  }
+  // Phones: Reset and the blue button stay in row 1; with 2 or more other
+  // buttons showing, those go behind "⋯" (under 576px only, app.css). Run
+  // again when rows are ticked, since selection buttons appear then.
+  function mhOver(h) {
+    var vis = Array.prototype.filter.call(h.querySelectorAll('.mh-btn'), function (b) {
+      return !b.matches('.d-none, [hidden], .gt-bulk-off, .mh-rs-off, .hdr-hidden-submit, [style*="display: none"], [style*="display:none"]') && !b.closest('.d-none, [hidden]');
+    });
+    var others = vis.filter(function (b) { return !b.matches('.mh-prim, .mh-k-reset, .btn-primary, .hdr-btn-primary'); });
+    h.querySelectorAll('.mh-btn.mh-over').forEach(function (b) { if (others.indexOf(b) === -1 || others.length < 2) b.classList.remove('mh-over'); });
+    if (others.length >= 2) others.forEach(function (b) { b.classList.add('mh-over'); });
+    var more = h.querySelector(':scope > .mh-more');
+    if (others.length >= 2) {
+      if (!more) {
+        more = document.createElement('button');
+        more.type = 'button'; more.className = 'btn btn-sm mh-more'; more.title = 'More actions'; more.setAttribute('aria-label', 'More actions');
+        more.innerHTML = '<i class="bi bi-three-dots"></i>';
+        more.addEventListener('click', function () {
+          var items = Array.prototype.slice.call(h.querySelectorAll('.mh-btn.mh-over'));
+          if (items.length) open({ kind: 'menu', el: h, anchor: h, items: items, title: ((h.querySelector('.mh-title') || {}).textContent || 'Actions').replace(/\s+/g, ' ').trim() });
+        });
+        h.appendChild(more);
+      }
+    } else if (more) more.remove();
+  }
+  function mhCount(h) {
+    var fs = hdrFields(h), n = fs.filter(fieldActive).length;
+    // Reset shows only once a filter in this header is applied (2026-12-06).
+    h.querySelectorAll('.mh-k-reset').forEach(function (b) { b.classList.toggle('mh-rs-off', !!fs.length && n === 0); });
+    mhOver(h);
+    var fb = h.querySelector(':scope > .mh-fbtn'); if (!fb) return;
+    var s = fb.querySelector('.mh-fn');
+    s.textContent = n ? String(n) : ''; fb.classList.toggle('on', n > 0);
+  }
+  function mhAll() { document.querySelectorAll('.card > .card-header, .card-header').forEach(mhHeader); }
+  window.oxsHeaders = mhAll;
+  var mhQ = 0;
+  function mhSoon() { clearTimeout(mhQ); mhQ = setTimeout(mhAll, 120); }
+  document.addEventListener('change', function (e) { var h = e.target.closest && e.target.closest('.card-header.mh'); if (h) setTimeout(function () { mhCount(h); }, 0); }, true);
+  // a ticked row shows the selection buttons (Delete, Customise …)
+  document.addEventListener('change', function (e) {
+    var c = e.target.closest && e.target.matches && e.target.matches('input[type=checkbox]') && e.target.closest('.card');
+    var h = c && c.querySelector('.card-header.mh');
+    if (h) setTimeout(function () { mhOver(h); }, 60);
+  });
+
   window.oxsInitBars = initBars;
   // Pages that rebuild their content after loading (the Dashboard swaps in a
   // fresh filter bar) get the new bar folded too (2026-12-06): watch for any
@@ -519,26 +712,37 @@
     if (!window.MutationObserver || !document.body) return;
     var queued = false;
     new MutationObserver(function (muts) {
-      if (queued) return;
       for (var i = 0; i < muts.length; i++) {
         var nodes = muts[i].addedNodes;
         for (var j = 0; j < nodes.length; j++) {
           var n = nodes[j];
-          if (n.nodeType === 1 && ((n.classList && n.classList.contains('filter-bar')) || (n.querySelector && n.querySelector('.filter-bar')))) {
+          if (n.nodeType === 1 && n.matches && !n.classList.contains('mh-fbtn') && !n.classList.contains('mh-more') &&
+              (n.matches('.card-header, .gt-hdr-tools, .gtable-search-input, .dataTables_info, .ms-filter, .dr-wrap, .nav') ||
+               (n.querySelector && n.querySelector('.card-header, .gt-hdr-tools, .gtable-search-input')))) mhSoon();
+          if (!queued && n.nodeType === 1 && ((n.classList && n.classList.contains('filter-bar')) || (n.querySelector && n.querySelector('.filter-bar')))) {
             queued = true;
             setTimeout(function () { queued = false; initBars(); }, 50);
-            return;
           }
         }
       }
     }).observe(document.body, { childList: true, subtree: true });
   }
-  function start() { setTimeout(initBars, 0); watchBars(); }
+  function start() {
+    setTimeout(initBars, 0); watchBars(); mhSoon();
+    // tables set up late (after data loads) get their header done too
+    window.addEventListener('load', function () { [400, 1500, 3500, 7000].forEach(function (t) { setTimeout(mhAll, t); }); });
+    document.addEventListener('shown.bs.tab', mhSoon);
+    if (window.jQuery) window.jQuery(document).on('init.dt', mhSoon).on('draw.dt', function (e) {
+      var c = e.target.closest && e.target.closest('.card'), h = c && c.querySelector('.card-header.mh');
+      if (h) setTimeout(function () { mhOver(h); }, 60);
+    });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 
-  function filterPanel(bar) {
-    var fields = barFields(bar), sel = 0;
+  function filterPanel(bar, opts) {
+    var hdr = !!(opts && opts.fields);                     // card-header filters (2026-12-06)
+    var fields = hdr ? opts.fields : barFields(bar), sel = 0;
     body.classList.add('oxs-fp');
     body.innerHTML = '<ul class="oxf-nav"></ul><div class="oxf-pane"></div>';
     var nav = body.querySelector('.oxf-nav'), pane = body.querySelector('.oxf-pane');
@@ -681,6 +885,20 @@
       title: 'All Filters',
       reset: function () { fields.forEach(function (f) { ed(f).reset(); }); show(sel); dots(); },
       apply: function () {
+        if (hdr) {
+          // Header filters apply on change: set every value first, then fire
+          // change on each one that changed (a form that submits on change
+          // then sends all the new values at once).
+          var before = fields.map(snap);
+          fields.forEach(function (f) { if (f.ed && f.kind !== 'date') f.ed.apply(); });
+          fields.forEach(function (f, i) {
+            if (f.kind === 'date') { if (f.ed) f.ed.apply(); return; }   // the date editor fires its own change
+            if (snap(f) === before[i]) return;
+            if (f.kind === 'multi') { var b = f.el.querySelector('.ms-opt'); if (b) fire(b); } else fire(f.el);
+          });
+          if (opts.after) opts.after();
+          return;
+        }
         fields.forEach(function (f) { if (f.ed) f.ed.apply(); });
         var form = bar.tagName === 'FORM' ? bar : bar.querySelector('form');
         var row = bar.querySelector('.filter-bar-row') || bar;
