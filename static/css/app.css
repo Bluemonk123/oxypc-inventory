@@ -2017,11 +2017,12 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar .nav-history-group { display: none !important; }
   .topbar .navbar-brand { order: 1; flex: 1 1 0 !important; display: block; font-size: 1.05rem !important; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 !important; }
-  #serverStatusBadge { order: 2; font-size: 0 !important; padding: 0 .2rem !important; margin: 0 !important; flex-shrink: 0; }
+  /* ONLINE / OFFLINE spelled out next to the icon on mobile too (2026-12-07, Pankaj) */
+  #serverStatusBadge { order: 2; font-size: 12px !important; font-weight: 700; padding: 0 .3rem !important; gap: .25rem;
+    margin: 0 !important; flex-shrink: 0; white-space: nowrap; }
   #serverStatusBadge i { font-size: 15px; margin: 0 !important; }
-  #serverStatusBadge .srv-ico { width: 26px !important; height: 26px !important; margin: 0 !important; }
-  /* OFFLINE always spelled out, any screen size (2026-12-06, Pankaj) */
-  #serverStatusBadge[data-state="down"] { font-size: 12px !important; font-weight: 700; padding: 0 .45rem !important; gap: .25rem; }
+  #serverStatusBadge .srv-ico { width: 22px !important; height: 22px !important; margin: 0 !important; }
+  #serverStatusBadge[data-state="down"] { padding: 0 .45rem !important; }
   .topbar::after { content: ""; order: 5; flex-basis: 100%; height: 0; margin-top: -8px; }   /* row break */
   /* row 2 */
   #tbSearchOpen { display: none !important; }
@@ -2180,7 +2181,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
 .topbar .dash-toggle.dash-seg { position: relative; display: inline-flex; align-items: center; gap: 0; padding: 3px !important;
   border: 0 !important; border-radius: 999px; background: #eef2f7 !important; box-shadow: inset 0 0 4px #0a235033;
   text-decoration: none; margin-left: 12px; flex-shrink: 0; }
-.topbar .dash-seg .seg-o { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+.topbar .dash-seg .seg-o { display: inline-flex; align-items: center; gap: 6px; padding: .5rem .75rem; border-radius: 999px;
   font-size: 12.5px; font-weight: 600; color: #475569; line-height: 1.2; transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
 .topbar .dash-seg .seg-o i { display: block; line-height: 1; }
 .topbar .dash-seg .seg-o i::before { vertical-align: 0; display: block; }   /* icon and label on one centre line */
