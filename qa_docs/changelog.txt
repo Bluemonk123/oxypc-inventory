@@ -1,5 +1,7 @@
-4ed08cf|2026-12-07|Top bar: ONLINE/OFFLINE label on mobile, segment and status padding
+3d508e8|2026-12-07|One font everywhere: codes use Inter with equal-width digits
+c479c2d|2026-12-07|Top bar: ONLINE/OFFLINE label on mobile, segment and status padding
 ac29540|2026-12-07|Desktop view from 1180px, compact search on small desktops, Live Stages
+4ed08cf|2026-12-07|Top bar: ONLINE/OFFLINE label on mobile, segment and status padding
 b1bac6c|2026-12-07|Desktop view from 1180px, compact search on small desktops, Live Stages
 48379ac|2026-12-06|Data Fixes layout: small cards four per row, top lists show 12 rows
 41e302f|2026-12-06|Product Management pages current to today; Data Fixes card order

@@ -43,7 +43,11 @@ body.modal-open ~ #pageScrollThumb { display: none !important; }
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('/static/fonts/inter/inter-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('/static/fonts/inter/inter-latin-600-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('/static/fonts/inter/inter-latin-700-normal.woff2') format('woff2'); }
-:root { --bs-body-font-family: 'Inter', 'Segoe UI', Arial, sans-serif; --bs-font-sans-serif: 'Inter', 'Segoe UI', Arial, sans-serif; }
+:root { --bs-body-font-family: 'Inter', 'Segoe UI', Arial, sans-serif; --bs-font-sans-serif: 'Inter', 'Segoe UI', Arial, sans-serif;
+  /* One font everywhere (2026-12-07, Pankaj): codes (.font-monospace, code, kbd, pre) use Inter too,
+     with equal-width digits so numbers still line up in columns. */
+  --bs-font-monospace: 'Inter', 'Segoe UI', Arial, sans-serif; }
+.font-monospace, code, kbd, pre, samp { font-variant-numeric: tabular-nums; }
 body {
   font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
   background: var(--oxy-page-bg);
@@ -214,7 +218,7 @@ body {
 
 /* Barcode fields */
 .barcode-field {
-  font-family: 'Courier New', monospace;
+  font-family: inherit; font-variant-numeric: tabular-nums;   /* one font everywhere (2026-12-07) */
   font-size: 1rem;
   border: 2px solid #dee2e6;
   transition: border-color 0.15s;
