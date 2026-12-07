@@ -353,8 +353,8 @@ table.dataTable {
   width: 100% !important;
 }
 
-/* Responsive — phones and tablets in portrait (< 992px), phones in landscape (short touch screen) */
-@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {
+/* Responsive — mobile view up to 1179px (2026-12-07, Pankaj; was < 992px), phones in landscape (short touch screen) */
+@media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {
   #sidebar {
     position: fixed;
     top: 0;
@@ -2008,7 +2008,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
             row (X closes it).
    Both groups use display:contents so their items line up in these rows. */
 .topbar .tb-mob-ico, #tbSearchOpen, #tbSearchClose { display: none; }
-@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {   /* phones, portrait or landscape */
+@media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {   /* phones, portrait or landscape */
   .topbar { display: flex !important; flex-wrap: wrap; align-items: center; height: auto !important; min-height: 0 !important;
     padding: 10px 10px !important; row-gap: 4px; column-gap: 8px; position: sticky; }
   .topbar > .tb-left, .topbar > .tb-right { display: contents !important; }
@@ -2090,12 +2090,12 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   #tbSearchClose:hover, #tbSearchClose:active { background: color-mix(in srgb, var(--bs-danger) 18%, transparent); }
   #tbSearchWrap #tbSearch::-webkit-search-cancel-button { display: none; }
 }
-/* Top bar on tablets, 768–991px (2026-12-06, Pankaj): row 1 = menu, page title,
+/* Top bar on tablets, 768–1179px (2026-12-06, Pankaj; up to 1179 since 2026-12-07): row 1 = menu, page title,
    connection icon, Dashboard / Data switch (with labels), then Raise Ticket,
    Change Stage, bell and profile; row 2 =
    the search box across the whole width. Phones (under 768px) keep the
-   layout above; 992px and wider use the normal one-row top bar. */
-@media (min-width: 768px) and (max-width: 991.98px) {
+   layout above; 1180px and wider use the normal one-row top bar. */
+@media (min-width: 768px) and (max-width: 1179.98px) {
   /* row 1: ... connection icon (2), Dashboard / Data switch with labels (3),
      Raise Ticket + Change Stage (4), bell (5), profile (6); row break after */
   .topbar::after { order: 9; }
@@ -2119,7 +2119,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
 .oxs-acts .oxs-opt span { white-space: normal; }
 .oxs-acts .oxs-act-ic { font-size: 1.15rem; width: 1.4rem; text-align: center; color: var(--bs-primary); }
 .oxs-acts .oxs-opt.dis { opacity: .45; }
-@media (max-width: 991.98px) {
+@media (max-width: 1179.98px) {
   .card-header.mh { display: flex !important; flex-wrap: wrap !important; align-items: center !important;
     justify-content: flex-start !important; gap: 8px !important; row-gap: 8px !important; }
   .card-header.mh .mh-flat:not(.d-none):not([hidden]):not([style*="display: none"]):not([style*="display:none"]) { display: contents !important; }
@@ -2195,14 +2195,14 @@ html.dash-show-data .topbar .dash-seg .seg-data { background: var(--bs-primary);
    sets #sidebar z-index 1021 for the desktop layout, which put the overlay
    (1039) on top of the menu on phones — the menu showed dimmed and a tap on it
    only closed it. */
-@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) { #sidebar { z-index: 1045 !important; } }
+@media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) { #sidebar { z-index: 1045 !important; } }
 
 /* Phones (2026-12-04, Pankaj): nothing may make the page wider than the
    screen. A wide filter bar or table made the phone zoom the whole page out
    (and modals like Change Stage / Raise Ticket opened at that wider size).
    Filter bars wrap, tables scroll inside their own card, and the page itself
    never scrolls sideways. */
-@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {
   html, body { overflow-x: clip; max-width: 100%; }
   #page-content-wrapper, #page-content-wrapper > main, .container-fluid { min-width: 0; max-width: 100%; }
   .filter-bar, .filter-bar > .row, .filter-bar-row, .dash-hero-filters, .dash-hero .filter-bar { flex-wrap: wrap !important; }
@@ -2224,7 +2224,7 @@ html.dash-show-data .topbar .dash-seg .seg-data { background: var(--bs-primary);
 /* Card headers on phones / tablets (2026-12-05): title, search and buttons
    wrap onto new lines inside the header. A header that pushed its items to
    the right (justify-content: end) made the title run off the left edge. */
-@media (max-width: 991.98px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {
   .card-header.d-flex { justify-content: flex-start !important; }
   .card-header > * { min-width: 0; max-width: 100%; }
   .card-header > :last-child:not(:first-child) { margin-left: auto; }
@@ -2302,9 +2302,9 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
 [data-bs-theme=dark] .oxs-q, [data-bs-theme=dark] .oxs-mo { background: #2a303d; border-color: #3a4152; color: #cfd5de; }
 
 /* Phone filter bar → "Filters" + All Filters panel (mobile-sheet.js, 2026-12-05);
-   phones and tablets up to 991px (2026-12-06, Pankaj) */
+   phones and tablets up to 1179px (2026-12-06, Pankaj; 1179 since 2026-12-07) */
 .filter-bar .oxf-bar { display: none; }
-@media (max-width: 991.98px) {
+@media (max-width: 1179.98px) {
   .filter-bar.oxf .filter-bar-row { display: none !important; }
   .filter-bar.oxf .oxf-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
 }

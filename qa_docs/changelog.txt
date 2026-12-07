@@ -1,9 +1,11 @@
-b34ab55|2026-12-06|Data Fixes layout: small cards four per row, top lists show 12 rows
+b1bac6c|2026-12-07|Desktop view from 1180px, compact search on small desktops, Live Stages
+48379ac|2026-12-06|Data Fixes layout: small cards four per row, top lists show 12 rows
 41e302f|2026-12-06|Product Management pages current to today; Data Fixes card order
 81beba8|2026-12-06|Loading bar everywhere, short amounts on screen, page exports honour Pricing Export
 2e1d9f9|2026-12-06|Keep stage and location in step: Showroom rule, ReGRN repair line, CI scan fix
 87f5ddd|2026-12-06|Short entity labels everywhere: OxyPC / Renew / Deshwal
 94ba7e4|2026-12-06|Phone card headers: show bulk/reset buttons only when relevant, fixed button order
+b34ab55|2026-12-06|Data Fixes layout: small cards four per row, top lists show 12 rows
 f7540ba|2026-12-06|Product Management pages current to today; Data Fixes card order
 7430e84|2026-12-05|Tiles never cut off text; OFFLINE label on every screen; profile menu fixes
 97379fc|2026-12-05|Dashboard filters fold on phones; Dashboard/Data switch in the tablet top row

@@ -184,9 +184,9 @@ def test_returned_scrapped_scrap_for_sale_excluded_from_total_devices(app_client
         _login(app_client, username, password)
         html = app_client.get(f"/dashboard?entity={ent}", follow_redirects=True).text
         # Returned/Scrapped/Scrap for Sale callout line still shows 1 each...
-        assert "Returned: <strong>1</strong>" in html
-        assert "Scrapped: <strong>1</strong>" in html
-        assert "Scrap for Sale: <strong>1</strong>" in html
+        assert 'Returned: <strong class="text-body">1</strong>' in html
+        # Scrapped + Scrap for Sale share one "Scrap" count (2026-12-07)
+        assert 'Scrap: <strong class="text-body">2</strong>' in html
         # ...but the entity-filtered "Total Inventory" stat is exactly 1
         # (only the live IQC device), proving the 3 dead-end stages were
         # excluded from the total rather than inflating it to 4.

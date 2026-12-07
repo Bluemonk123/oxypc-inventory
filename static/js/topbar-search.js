@@ -289,7 +289,7 @@
   // leaving it empty) shrinks it back.
   var bar = wrap.closest('.topbar');
   var openBtn = document.getElementById('tbSearchOpen'), closeBtn = document.getElementById('tbSearchClose');
-  var phone = window.matchMedia('(max-width: 991.98px), (pointer: coarse) and (max-height: 500px)');
+  var phone = window.matchMedia('(max-width: 1179.98px), (pointer: coarse) and (max-height: 500px)');
   // Open in the same place (2026-12-05): the open box covers the row exactly
   // (its top and its tallest item) instead of a fixed bottom offset.
   function openAtRow() {
@@ -344,6 +344,24 @@
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && bar && bar.classList.contains('tb-search-open') && menu.hidden) hideFloat();
   });
+
+  // Small desktops, 1180–1365px (2026-12-07, Pankaj): the box sits 80px wide
+  // in the top bar so the page title has room; clicked, it widens to 240px in
+  // place and the page title gives way (ends in "…"). Esc, or leaving it
+  // empty, shrinks it back. Width rules: theme-a2.css.
+  var compact = window.matchMedia('(min-width: 1180px) and (max-width: 1365.98px)');
+  function wideOn() { if (bar && compact.matches) bar.classList.add('tb-search-wide'); }
+  function wideOff() { if (bar) bar.classList.remove('tb-search-wide'); }
+  input.addEventListener('focus', wideOn);
+  input.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (document.activeElement !== input && !input.value.trim()) wideOff();
+    }, 150);
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && bar && bar.classList.contains('tb-search-wide') && menu.hidden) { input.blur(); }   // shrinks if empty
+  });
+  (compact.addEventListener ? compact.addEventListener('change', wideOff) : compact.addListener(wideOff));
 
   // On the device page just opened from here: show its tag, ready for the next scan.
   var m = window.location.pathname.match(/^\/devices\/([^/]+)\/?$/);

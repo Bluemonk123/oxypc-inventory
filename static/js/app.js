@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
       // on a phone, a page wider than the screen (e.g. a long filter bar)
       // makes innerWidth report that wider width, so the tap toggled the
       // desktop "collapsed" class and the menu never opened (2026-12-04).
-      if (window.matchMedia('(max-width: 991.98px), (pointer: coarse) and (max-height: 500px)').matches) {
+      if (window.matchMedia('(max-width: 1179.98px), (pointer: coarse) and (max-height: 500px)').matches) {
         sidebar.classList.toggle('show');
         if (overlay) overlay.classList.toggle('show');
       } else {

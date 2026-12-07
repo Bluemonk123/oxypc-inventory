@@ -310,10 +310,10 @@
    .dash-wm-card + .dash-wm: faint watermark icon, bottom-right (2026-10-15). #}
 <div class="card border-0 shadow-sm h-100 gtable-card dash-wm-card">
   <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2">
-    {# Broadcast icon + "Live Stage Pipeline" (2026-11-03; was Device Stage
-       Pipeline with a "Live Stock Status" badge, now removed). #}
+    {# Broadcast icon + "Live Stages" (2026-12-07; was Live Stage Pipeline,
+       before that Device Stage Pipeline). #}
     <i class="bi bi-broadcast text-success"></i>
-    <span class="fw-semibold text-nowrap">Live Stage Pipeline</span>
+    <span class="fw-semibold text-nowrap">Live Stages</span>
     {# 2026-10-31: the live / moved label sits next to the heading; the
        Split buttons on the right. "Total Inventory - N" removed (the Total
        Inventory card shows it). #}
@@ -326,12 +326,14 @@
        links to All Inventories, separated by lines. Not pipeline steps and
        not in any total on this page. #}
     <div class="pipeline-side-stats ms-auto d-flex align-items-center small text-muted">
-      {% for key, label in [('returned', 'Returned'), ('scrapped', 'Scrapped'),
-                             ('scrap_for_sale', 'Scrap for Sale'), ('on_rent', 'On Rent')] %}
+      {# Scrap (2026-12-07): one count for Scrapped + Scrap for Sale. #}
+      {% for key, label, n in [('returned', 'Returned', side_counts.get('returned', 0)),
+                               ('scrapped,scrap_for_sale', 'Scrap', side_counts.get('scrapped', 0) + side_counts.get('scrap_for_sale', 0)),
+                               ('on_rent', 'On Rent', side_counts.get('on_rent', 0))] %}
       <a href="/devices?stage={{ key }}{% if f_entity %}&entity={{ f_entity | urlencode }}{% endif %}"
          class="text-decoration-none text-muted text-nowrap px-2{% if not loop.first %} border-start{% endif %}"
-         title="Open All Inventories filtered to {{ label }}">
-        {{ label }}: <strong class="text-body">{{ side_counts.get(key, 0) }}</strong>
+         title="{{ 'Scrapped + Scrap for Sale tags — open them in All Inventories' if label == 'Scrap' else 'Open All Inventories filtered to ' ~ label }}">
+        {{ label }}: <strong class="text-body">{{ n }}</strong>
       </a>
       {% endfor %}
       <span class="vr mx-2"></span>

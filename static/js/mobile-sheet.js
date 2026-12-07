@@ -14,7 +14,7 @@
  */
 (function () {
   'use strict';
-  var mq = window.matchMedia('(max-width: 991.98px)');   // phones + tablets (2026-12-06, Pankaj: up to 991, same as the phone top bar)
+  var mq = window.matchMedia('(max-width: 1179.98px)');   // mobile view up to 1179px (2026-12-07, Pankaj; was 991), same as the top bar
   function active() { return mq.matches && !document.documentElement.hasAttribute('data-no-sheet'); }
   window.oxsActive = active;
 
@@ -536,7 +536,7 @@
   // Row 1: title (one line, … when long), count, icon-only buttons, Filters
   // last. Row 2: status tabs (full width). Row 3: the table's search box.
   // The header's own filters (date range, dropdowns) move into the Filters
-  // sheet. Only roles are tagged here; app.css lays the rows out up to 991px,
+  // sheet. Only roles are tagged here; app.css lays the rows out up to 1179px,
   // so wider screens (and a tablet turned sideways) keep the normal header.
   function snap(f) {
     var el = f.el;
