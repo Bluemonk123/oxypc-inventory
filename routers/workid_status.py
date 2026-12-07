@@ -1179,8 +1179,8 @@ async def _sql_stage_tile_counts(db, full_stmt, *, stage_vals, cf, ct, exclude_a
         starts.append((did or bc, start))
     # A tag once per card for the dates (2026-12-04; was once per day).
     day_keep = _tag_day_keep((i, r[9], starts[i][0], starts[i][1],
-                              bool(r[5]) or (_is_done(r[1]) and not (w_range and r[4] and not (
-                                  w_range[0] <= r[4] <= w_range[1]))))
+                              (bool(r[5]) or _is_done(r[1])) and not (w_range and r[4] and not (
+                                  w_range[0] <= r[4] <= w_range[1])))
                              for i, r in enumerate(enriched) if r[1] != "reassigned")
     keep = _cosmetic_exit_owners((i, r[3], r[11], r[4]) for i, r in enumerate(enriched)
                                  if r[9] == "cosmetic" and r[10] is not None and r[11] is not None)
@@ -1190,6 +1190,8 @@ async def _sql_stage_tile_counts(db, full_stmt, *, stage_vals, cf, ct, exclude_a
         if g is None or st == "reassigned" or i not in day_keep:     # reassigned: counted nowhere (2026-11-20)
             continue
         _done_in = _is_done(st) and not (w_range and ca and not (w_range[0] <= ca <= w_range[1]))
+        if scr and w_range and ca and not (w_range[0] <= ca <= w_range[1]):
+            scr = None                      # scrap decided outside the range = still open then (2026-12-07)
         if grp == "cosmetic":
             t = cos_tags.setdefault(bc, [False, False])
             if _done_in:
@@ -1409,6 +1411,14 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
             done_in.append(WorkOrder.completed_at <= w_end)
             pna_in.append(DevicePNAPart.marked_at <= w_end)
             opened_in.append(func.coalesce(WorkOrder.assigned_at, WorkOrder.created_at) <= w_end)
+        # Nothing from after the range (2026-12-07, Pankaj): a WorkID opened
+        # (or PNA-marked) in the range but completed / reassigned AFTER it is
+        # left out entirely — of the table, the cards and the export alike —
+        # so no 4 / 5 Dec row shows on a 3 Dec view. Still open today = listed.
+        if w_end:
+            not_after = or_(WorkOrder.completed_at.is_(None), WorkOrder.completed_at <= w_end)
+            opened_in.append(not_after)
+            pna_in.append(not_after)
         stmt = stmt.where(or_(and_(*done_in), and_(*opened_in), exists().where(*pna_in)))
 
     # Stage filter in SQL, BEFORE the row cap (2026-10-27): same rule as the
@@ -1839,6 +1849,16 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
                 # WorkID with no date stays completed, 2026-11-20)
                 if done_at and not (w_lo <= done_at <= w_hi):
                     it["count_status"] = "in_progress"
+                    # Completed outside the range: no date shown (2026-12-07,
+                    # Pankaj) — nothing from outside the filter appears.
+                    it["completed_at"] = None
+                    it["wo_completed_at"] = None
+                    # A scrap decision made outside the range is not that
+                    # range's Scrap either (2026-12-07, Pankaj): the WorkID was
+                    # still open then, like any other completion. The decision
+                    # stays visible (scrap_later) for the export's Scrap column.
+                    if it.get("scrap"):
+                        it["scrap_later"], it["scrap"] = it["scrap"], ""
             if it.get("qc_result") and not (it.get("qc_at") and w_lo <= it["qc_at"] <= w_hi):
                 it["qc_result"] = ""      # Pass / Fail happened outside the range
     if exclude_admin:
@@ -2490,9 +2510,9 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
               + (f" ({it['reassigned_to']})" if it.get("reassigned_to") else ""))
              if it.get("reassigned_at") else ("Scrap" if it.get("scrap")
                                               else "Completed" if _count_status(it) == "completed"
-                                              else "Open (completed outside date range)" if it.get("completed_at")
+                                              else "Open (completed outside date range)" if it.get("count_status") == "in_progress" and it.get("wo_status") == "completed"
                                               else "Open")),
-            it.get("scrap") or "",
+            it.get("scrap") or it.get("scrap_later") or "",   # a later scrap decision still shows (2026-12-07)
             # Stress Result / Final QC Result (2026-10-28): each filled only on
             # its own stage's completed rows.
             ({"pass": "Pass", "fail": "Fail"}.get(it.get("qc_result") or "", "")

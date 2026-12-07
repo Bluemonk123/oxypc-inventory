@@ -45,7 +45,7 @@ async def main():
         wo("{done}", "completed", D(27, 9), D(27, 10))      # completed on the day
         wo("{pna}", "pending", D(27, 12))                   # PNA marked on the day
         wo("{idle}", "pending", D(26, 12), who="other_eng") # open, someone else's, nothing on the day
-        # PNA marked on the day, finished the day after: listed, not counted as completed that day
+        # PNA marked on the day, finished the day after: not on that day's view (2026-12-07)
         d2 = Device(id=uuid.uuid4(), barcode="{tag}X", lot_id=lot, current_stage=DeviceStage.qc_check)
         db.add(d2); await db.flush()
         db.add(WorkOrder(work_id="{late}", device_id=d2.id, barcode="{tag}X", stage="l1", status="completed",
@@ -65,9 +65,10 @@ asyncio.run(main())
         _login(app_client, u, p)
         html = app_client.get(f"/workid-status?tag={tag}&work_from=2026-10-27&work_to=2026-10-27&show_reassigned=1").text
         rows = rows_by_workid(html)
-        assert set(rows) == {done, pna, late}
+        # Finished the day after (late) is left out of the day entirely (2026-12-07)
+        assert set(rows) == {done, pna}
         # Completed counts only what was completed on the day
-        assert rows[done]["st"] == "completed" and rows[late]["st"] == "in_progress"
+        assert rows[done]["st"] == "completed"
         import re
         # L1/L2 card counts a tag once per day, its latest WorkID that day
         # (2026-11-21): {tag}'s done + PNA WorkIDs -> one tag, latest = pending.
