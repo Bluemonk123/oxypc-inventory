@@ -201,7 +201,7 @@
         <div class="value">{{ quote.quote_date.strftime('%d %B %Y') if quote.quote_date else '—' }}</div>
       </div>
       <div class="detail-item">
-        <div class="label">Valid Until</div>
+        <div class="label">Expected Close Date</div>
         <div class="value">{{ quote.valid_until.strftime('%d %B %Y') if quote.valid_until else '—' }}</div>
       </div>
     </div>
@@ -280,7 +280,7 @@
 </div>
 
 <div class="footer-note">
-  This is a computer-generated quotation. Valid until {{ quote.valid_until.strftime('%d %B %Y') if quote.valid_until else 'date stated above' }}.
+  This is a computer-generated quotation.{# "Valid until <date>" dropped (2026-12-08): that date is now the Expected Close Date #}
   For queries, please contact us with quotation number {{ quote.quote_number }}.
 </div>
 

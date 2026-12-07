@@ -37,6 +37,17 @@ class DealerQuotation(Base):
     quote_date = Column(Date, nullable=True)
     contact_type = Column(String(30), nullable=True)
     special_conditions = Column(Text, nullable=True)
+    expected_close_date = Column(Date, nullable=True)   # Expected Close Date (2026-12-08, Pankaj — approved schema change)
+    # Payments (2026-12-08, Pankaj — approved schema change): "Verify Payment" on an
+    # Approved quotation sends it to the Payments card (status pending); the Add /
+    # Verify pop-up records the Invoice/UTR number + payment date (status done).
+    payment_status       = Column(String(20), nullable=True)    # None / pending / done
+    payment_requested_by = Column(String(50), nullable=True)
+    payment_requested_at = Column(DateTime, nullable=True)
+    payment_ref          = Column(String(100), nullable=True)   # Invoice / UTR number
+    payment_date         = Column(Date, nullable=True)
+    payment_verified_by  = Column(String(50), nullable=True)
+    payment_verified_at  = Column(DateTime, nullable=True)
 
     total_quantity = Column(Integer, nullable=False, default=0)
     total_price = Column(Numeric(14, 2), nullable=False, default=0)

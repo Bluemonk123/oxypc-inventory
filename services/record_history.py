@@ -120,7 +120,7 @@ def _details(action: str, old: dict, new: dict, notes: str, names: dict, id_name
         if before and before != after:
             txt = f"{stages.get(before, before)} → {txt}"
         parts.append(txt)
-        if new.get("win_loss_reason") and after in ("won", "lost"):
+        if new.get("win_loss_reason") and after in ("won", "lost", "closed"):
             parts.append(f"reason: {new['win_loss_reason']}")
     if new.get("step"):
         parts.append(_step_label(new["step"]))

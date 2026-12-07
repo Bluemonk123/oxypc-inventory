@@ -1,0 +1,54 @@
+{# Payment pop-up (2026-12-08, Pankaj) — Dealer Detail Payments card ("Add") and
+   Accounts Dashboard Quote Records ("Verify"). Any button with class dq-pay-btn and
+   data-id / data-number / data-customer / data-amount opens it; it posts the
+   Invoice/UTR Number + Payment Date to /dealer-quotations/<id>/record-payment. #}
+<div class="modal fade" id="dqPayModal" tabindex="-1" aria-labelledby="dqPayTitle">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" id="dqPayForm" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+      <input type="hidden" name="return_to" value="{{ request.url.path }}">
+      <div class="modal-header py-2">
+        <h6 class="modal-title" id="dqPayTitle"><i class="bi bi-cash-coin me-2 text-success"></i>Record Payment</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-sm table-borderless small mb-3">
+          <tr><th class="text-muted fw-normal" style="width:1%;white-space:nowrap">Quote ID</th><td class="fw-semibold" id="dqPayNum">—</td></tr>
+          <tr><th class="text-muted fw-normal">Customer</th><td class="fw-semibold" id="dqPayCust">—</td></tr>
+          <tr><th class="text-muted fw-normal">Amount</th><td class="fw-semibold" id="dqPayAmt">—</td></tr>
+        </table>
+        <div class="mb-3">
+          <label for="dqPayRef" class="form-label small fw-semibold mb-1">Invoice / UTR Number <span class="text-danger">*</span></label>
+          <input type="text" name="payment_ref" id="dqPayRef" class="form-control form-control-sm" maxlength="100" required autocomplete="off">
+        </div>
+        <div>
+          <label for="dqPayDate" class="form-label small fw-semibold mb-1">Payment Date <span class="text-danger">*</span></label>
+          <input type="date" name="payment_date" id="dqPayDate" class="form-control form-control-sm" required>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2-circle me-1"></i>Submit</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.dq-pay-btn');
+    if (!b) return;
+    var f = document.getElementById('dqPayForm');
+    f.action = '/dealer-quotations/' + b.getAttribute('data-id') + '/record-payment';
+    document.getElementById('dqPayNum').textContent = b.getAttribute('data-number') || '—';
+    document.getElementById('dqPayCust').textContent = b.getAttribute('data-customer') || '—';
+    document.getElementById('dqPayAmt').textContent = b.getAttribute('data-amount') || '—';
+    var d = document.getElementById('dqPayDate'), today = ymd(new Date());
+    d.max = today; d.value = today;
+    document.getElementById('dqPayRef').value = '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('dqPayModal')).show();
+    setTimeout(function () { document.getElementById('dqPayRef').focus(); }, 300);
+  });
+})();
+</script>

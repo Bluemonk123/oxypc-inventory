@@ -65,10 +65,11 @@
 {% macro value_item(item) %}
                   <div class="list-group-item list-group-item-action px-3 py-1 d-flex align-items-center value-row
                               {{ 'text-muted bg-light' if not item.is_active else '' }}"
-                       data-value="{{ item.value|lower }}">
+                       data-value="{{ (item.value ~ (" " ~ item.parent if item.parent else ""))|lower }}">
                     <div class="flex-grow-1">
                       <span class="{{ 'text-decoration-line-through text-muted' if not item.is_active else '' }} small">
-                        {{ item.value }}
+                        {% if item.category == 'india_zone' %}{{ item.parent or '—' }} <i class="bi bi-arrow-right text-muted mx-1"></i> <strong>{{ item.value }}</strong>{# State -> Zone (2026-12-08) #}
+                        {% else %}{{ item.value }}{% endif %}
                       </span>
                       {% if item.description %}
                       <small class="text-muted d-block" style="font-size:.72rem">{{ item.description }}</small>
@@ -882,6 +883,9 @@ document.querySelectorAll('.global-visibility-toggle').forEach(function (sw) {
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label fw-semibold">Category</label>
+            {# Opened from a card's Add (2026-12-08, Pankaj): the category is fixed and shown as text,
+               so Product Model Names only asks for the Make (Device Brands) and the name. #}
+            <div id="addCategoryFixed" class="form-control bg-light d-none"></div>
             <select name="category" id="addCategory" class="form-select" required>
               <option value="">-- Select category --</option>
               {% for key, label, tab in categories %}
@@ -891,7 +895,8 @@ document.querySelectorAll('.global-visibility-toggle').forEach(function (sw) {
           </div>
           {# Product Model Names (2026-11-06): pick the Make first (a Device Brands value) #}
           <div class="mb-3 d-none" id="addParentWrap">
-            <label class="form-label fw-semibold">Make <span class="text-danger">*</span></label>
+            {# India Zones (2026-12-08): the same field asks for the State; options filled by syncAddParent() #}
+            <label class="form-label fw-semibold"><span id="addParentLabel">Make</span> <span class="text-danger">*</span></label>
             <select name="parent" id="addParent" class="form-select">
               <option value="">-- Select Make --</option>
               {% for b in master_options('brand') %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
@@ -928,7 +933,7 @@ document.querySelectorAll('.global-visibility-toggle').forEach(function (sw) {
         <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
         <div class="modal-body">
           <div class="mb-3 d-none" id="editParentWrap">
-            <label class="form-label fw-semibold">Make</label>
+            <label class="form-label fw-semibold" id="editParentLabel">Make</label>
             <select name="parent" id="editParent" class="form-select">
               {% for b in master_options('brand') %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
             </select>
@@ -1002,26 +1007,42 @@ function abCardsTickAll(on) {
 
 // Dropdowns whose values belong to a Make (2026-11-06): show the Make field
 const PARENT_CATS = {{ parent_categories | tojson }};
+// India Zones (2026-12-08): parent options / labels per linked dropdown (Make for
+// Product Model Names, State for India Zones)
+const PARENT_OPTS = { {% for c, pc in parent_categories.items() %}{{ c | tojson }}: {{ master_options(pc) | tojson }}{% if not loop.last %}, {% endif %}{% endfor %} };
+const PARENT_LBL = {{ (parent_labels or {}) | tojson }};
+const VALUE_LBL = {{ (value_labels or {}) | tojson }};
+function fillParent(sel, cat, blank) {
+  const lbl = PARENT_LBL[cat] || 'Make';
+  sel.innerHTML = '';
+  if (blank) sel.add(new Option('-- Select ' + lbl + ' --', ''));
+  (PARENT_OPTS[cat] || []).forEach(v => sel.add(new Option(v, v)));
+  return lbl;
+}
 function openEdit(id, value, desc, parent, category) {
   document.getElementById('editForm').action = `/admin/master/${id}/edit`;
   document.getElementById('editValue').value = value;
   document.getElementById('editDesc').value = desc;
   const linked = !!PARENT_CATS[category];
   document.getElementById('editParentWrap').classList.toggle('d-none', !linked);
-  document.getElementById('editValueLabel').textContent = linked ? 'Model Name' : 'Value';
+  document.getElementById('editValueLabel').textContent = linked ? (VALUE_LBL[category] || 'Model Name') : 'Value';
   const ps = document.getElementById('editParent');
   ps.disabled = !linked;
   if (linked) {
+    document.getElementById('editParentLabel').textContent = fillParent(ps, category, false);
     if (parent && ![...ps.options].some(o => o.value === parent)) ps.add(new Option(parent, parent));
     ps.value = parent || '';
   }
   new bootstrap.Modal(document.getElementById('editModal')).show();
 }
 function syncAddParent() {
-  const linked = !!PARENT_CATS[document.getElementById('addCategory').value];
+  const cat = document.getElementById('addCategory').value;
+  const linked = !!PARENT_CATS[cat];
   document.getElementById('addParentWrap').classList.toggle('d-none', !linked);
   const ps = document.getElementById('addParent'); ps.required = linked; ps.disabled = !linked;
-  document.getElementById('addValueLabel').textContent = linked ? 'Model Name' : 'Value';
+  if (linked) document.getElementById('addParentLabel').textContent = fillParent(ps, cat, true);
+  document.getElementById('addValueLabel').textContent = linked ? (VALUE_LBL[cat] || 'Model Name') : 'Value';
+  document.getElementById('addValue').placeholder = cat === 'india_zone' ? 'e.g. North' : (linked ? 'e.g. Latitude 5490' : 'e.g. HP, DDR4, Core i7');
 }
 document.getElementById('addCategory').addEventListener('change', syncAddParent);
 
@@ -1030,10 +1051,21 @@ function openAddInline(catKey, catLabel) {
   for (let opt of sel.options) {
     if (opt.value === catKey) { opt.selected = true; break; }
   }
+  // Fixed category (2026-12-08): no list of other categories to pick from
+  const fixed = document.getElementById('addCategoryFixed');
+  fixed.textContent = (sel.options[sel.selectedIndex] || {}).text || catLabel || catKey;
+  fixed.classList.remove('d-none');
+  sel.classList.add('d-none');
   syncAddParent();
   new bootstrap.Modal(document.getElementById('addModal')).show();
-  setTimeout(() => document.getElementById('addValue').focus(), 300);
+  const first = PARENT_CATS[catKey] ? 'addParent' : 'addValue';
+  setTimeout(() => document.getElementById(first).focus(), 300);
 }
+// The page's own "Add Value" button: the category list is back
+document.getElementById('addModal').addEventListener('hidden.bs.modal', function () {
+  document.getElementById('addCategoryFixed').classList.add('d-none');
+  document.getElementById('addCategory').classList.remove('d-none');
+});
 
 function openBulkUpload(catKey, catLabel) {
   document.getElementById('bulkModalTitle').innerHTML =

@@ -191,7 +191,7 @@ async def _stage_card_rows(db, kind, user, d_from=None, d_to=None):
                      "assigned_on": assigned_on, "age": max(age, 0) if age is not None else None,
                      "account": accounts.get(d.contact_id), "status": status_of(r),
                      "file": r.file_path if r else None, "at_stage": d.stage == stage,
-                     "can_act": (d.stage == stage or (bool(r and r.file_path) and d.stage not in ("won", "lost")))
+                     "can_act": (d.stage == stage or (bool(r and r.file_path) and d.stage not in ("won", "lost", "closed")))
                                 and (a.assigned_to == user.username or see_all(user))})
     from services.account_cells import account_cell_maps
     return rows, await account_cell_maps(db, cids), word
@@ -264,7 +264,7 @@ async def _approval_rows(db, tab, user, d_from=None, d_to=None):
                          "quote": ({"number": qt.quote_number, "url": f"/crm/quotes/{qt.id}"} if qt else None),
                          "status": status,
                          "note": st.note, "acted_by": st.acted_by, "acted_at": st.acted_at,
-                         "can_decide": status == "pending" and d.stage not in ("won", "lost")
+                         "can_decide": status == "pending" and d.stage not in ("won", "lost", "closed")
                                        and (st.assigned_to == user.username or _role(user) == "admin")})
     rows.sort(key=lambda r: (r["deal"].created_at or datetime.min, r["level"] == "Level 1"), reverse=True)
     return rows
@@ -326,7 +326,21 @@ async def _visible_by_rule(db, user):
     for tab in APPROVAL_TABS:
         if await _approval_rows(db, tab, user):  # an approval assigned to them
             out.add(tab)
+    if await _reopen_rows(db, user):             # ReOpen Requests they raised / manage (2026-12-08)
+        out.add("reopen")
     return out
+
+
+async def _reopen_rows(db, user):
+    """Deal ReOpen Request card (2026-12-08, Pankaj): pending requests, newest first.
+    Accounts users (and admin) see all; others the ones they raised or whose deal
+    they manage (Account Manager)."""
+    from models.crm import DealReopenRequest as R
+    q = select(R).where(R.status == "pending").order_by(R.requested_at.desc())
+    if not await account_user(db, user):
+        from sqlalchemy import or_ as _or
+        q = q.where(_or(R.requested_by == user.username, R.account_manager == user.username))
+    return (await db.execute(q)).scalars().all()
 
 
 @router.get("", response_class=HTMLResponse)
@@ -347,6 +361,7 @@ async def activity_board(request: Request, db: AsyncSession = Depends(get_db),
     supplier = await _deal_rows(db, "supplier", current_user, *rng["supplier"]) if "supplier" in visible else []
     customer = await _deal_rows(db, "customer", current_user, *rng["customer"]) if "customer" in visible else []
     contacts, team = (await _account_rows(db, current_user, *rng["accounts"])) if "accounts" in visible else ([], {})
+    reopen = await _reopen_rows(db, current_user) if "reopen" in visible else []   # 2026-12-08
     approvals = {t: (await _approval_rows(db, t, current_user, *rng[t]) if t in visible else []) for t in APPROVAL_TABS}
     can_vc, totals = {}, {}
     for c in contacts:
@@ -412,7 +427,7 @@ async def activity_board(request: Request, db: AsyncSession = Depends(get_db),
         "request": request, "current_user": current_user,
         "cards": [k for k in CARDS if k in visible], "qp": request.query_params,
         "tab_cards": [k for k in TAB_CARDS if k in visible], "row_cards": [k for k in ROW_CARDS if k in visible],
-        "supplier": supplier, "customer": customer, "contacts": contacts, "team": team,
+        "supplier": supplier, "customer": customer, "contacts": contacts, "team": team, "reopen": reopen,
         "approvals": approvals, "approval_tabs": APPROVAL_TABS, "stage_cards": stage_cards,
         "can_vc": can_vc, "totals": totals, "names": names, "managers": managers, "mgr_levels": mgr_levels,
         "see_all": see_all(current_user), "role_labels": ROLE_LABELS,
@@ -474,7 +489,7 @@ async def _load(db, kind, deal_id, user, reupload=False):
     a = (await db.execute(select(Step).where(Step.deal_id == deal.id, Step.step_key == k_assign))).scalar_one_or_none()
     r = (await db.execute(select(Step).where(Step.deal_id == deal.id, Step.step_key == k_report))).scalar_one_or_none()
     # A finished report moves the deal on (2026-11-11), but its Reupload stays allowed
-    _reup = reupload and r is not None and bool(r.file_path) and deal.stage not in ("won", "lost")
+    _reup = reupload and r is not None and bool(r.file_path) and deal.stage not in ("won", "lost", "closed")
     if (deal.stage != stage and not _reup) or not a or not a.assigned_to:
         return None, None, "This deal is no longer waiting here"
     if a.assigned_to != user.username and not see_all(user):

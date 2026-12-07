@@ -25,6 +25,8 @@ _KINDS = (
 def _status(stage, stage_steps, rows):
     if stage == "won":
         return "Won", "success"
+    if stage == "closed":   # final stage (2026-12-08)
+        return "Closed", "secondary"
     if stage == "lost":
         return "Lost", "danger"
     steps = stage_steps.get(stage, [])
@@ -69,7 +71,7 @@ async def latest_deal_stage(db, contact_ids) -> dict:
             rows.setdefault(s.deal_id, {})[s.step_key] = s
     for k, (d, Step, labels, stage_steps, url, num_col) in latest.items():
         text, color = _status(d.stage, stage_steps, rows.get(d.id, {}))
-        stage_label = "Closed" if d.stage in ("won", "lost") else labels.get(d.stage, (d.stage or "").replace("_", " ").title())
+        stage_label = "Closed" if d.stage in ("won", "lost", "closed") else labels.get(d.stage, (d.stage or "").replace("_", " ").title())
         out[k] = {"stage": stage_label, "status": text,
                   "color": color, "url": f"{url}{d.id}", "number": getattr(d, num_col, "")}
     return out

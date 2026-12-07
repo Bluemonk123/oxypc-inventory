@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 
 def next_stage_key(stages, stage):
-    order = [k for k, _ in stages if k not in ("won", "lost")]
+    order = [k for k, _ in stages if k not in ("won", "lost", "closed")]
     if stage not in order or stage == order[-1]:
         return None
     return order[order.index(stage) + 1]
@@ -23,12 +23,18 @@ async def all_approvals_done(db, Step, deal_id, stage, stage_steps) -> bool:
     return all(k in rows and rows[k].status == "approved" for k in keys)
 
 
+def payment_blocked(deal, new) -> bool:
+    """Won / Lost before Payment (2026-12-08, Pankaj): a deal only enters Payment
+    once it is marked Won."""
+    return new == "payment" and getattr(deal, "outcome", None) != "won"
+
+
 def advance(deal, stage, stages):
     """Move the deal from `stage` to the next one; returns (old, new) or None."""
     if deal.stage != stage or stage == "received":
         return None
     new = next_stage_key(stages, stage)
-    if not new:
+    if not new or payment_blocked(deal, new):
         return None
     old, deal.stage = deal.stage, new
     return old, new

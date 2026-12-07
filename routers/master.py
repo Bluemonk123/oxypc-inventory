@@ -80,7 +80,7 @@ ACCORDION_SECTIONS = [
     {
         "id": "dealers", "label": "Dealer Management", "icon": "bi-people",
         "cat_keys": [
-            "dealer_dealer_type", "dealer_sub_category", "dealer_state", "dealer_status",
+            "dealer_dealer_type", "dealer_sub_category", "dealer_state", "india_zone", "dealer_status",
             "call_outcome", "call_mode", "call_type",
         ],
     },
@@ -528,6 +528,7 @@ CATEGORIES = [
     ("dealer_dealer_type",  "Dealers: Dealer Type",         "dealers"),
     ("dealer_sub_category", "Dealers: Dealer Sub Category", "dealers"),
     ("dealer_state",        "Dealers: State",               "dealers"),
+    ("india_zone",          "Dealers: India Zones (State → Zone)", "dealers"),   # 2026-12-08: Dealer Management India Zone column / filter
     ("dealer_status",       "Dealers: Status",              "dealers"),
     ("call_outcome",        "Dealer Calls: Call Outcome",   "dealers"),
     ("call_mode",           "Dealer Calls: Call Mode",      "dealers"),
@@ -566,7 +567,12 @@ CATEGORIES = [
 
 # Dropdowns whose values belong to a value of another dropdown (2026-11-06):
 # category -> the category its parent comes from.
-PARENT_CATEGORIES = {"product_model_name": "brand"}
+PARENT_CATEGORIES = {"product_model_name": "brand",
+                     "india_zone": "dealer_state"}   # India Zones: each value (zone) belongs to a State (2026-12-08)
+# What the parent is called on the page / its column in the CSV files (2026-12-08)
+PARENT_LABELS = {"product_model_name": "Make", "india_zone": "State"}
+PARENT_COLS = {"product_model_name": "make", "india_zone": "state"}
+VALUE_LABELS = {"product_model_name": "Model Name", "india_zone": "Zone"}
 
 # Group by tab
 TABS = [
@@ -698,6 +704,7 @@ async def master_list(
         "grouped": grouped,
         "categories": CATEGORIES,
         "parent_categories": PARENT_CATEGORIES,
+        "parent_labels": PARENT_LABELS, "value_labels": VALUE_LABELS,
         "tabs": TABS,
         "accordion_data": accordion_data,
         "current_user": current_user,
@@ -1057,7 +1064,13 @@ async def add_master_value(
         value = space_size_unit(value)
     parent = parent.strip()[:200] or None if category in PARENT_CATEGORIES else None
     if category in PARENT_CATEGORIES and not parent:
-        return RedirectResponse(url="/admin/master?error=Select+the+Make", status_code=302)
+        return RedirectResponse(url="/admin/master?error=Select+the+" + PARENT_LABELS.get(category, "Make"), status_code=302)
+    if category == "india_zone":   # one zone per state (2026-12-08)
+        from utils.master_data import _pkey
+        for (p_,) in (await db.execute(select(MasterData.parent).where(MasterData.category == "india_zone"))).all():
+            if _pkey(p_) == _pkey(parent):
+                from urllib.parse import quote
+                return RedirectResponse(url="/admin/master?error=" + quote(f"{parent} already has a zone — edit that entry instead"), status_code=302)
     existing = await db.execute(
         select(MasterData).where(MasterData.category == category, MasterData.value == value,
                                  func.coalesce(MasterData.parent, "") == (parent or ""))
@@ -1296,7 +1309,7 @@ async def export_category_csv(category: str, db: AsyncSession = Depends(get_db),
     output = io.StringIO()
     writer = csv.writer(output)
     linked = category in PARENT_CATEGORIES        # Product Model Names: + Make (2026-11-06)
-    writer.writerow((["make"] if linked else []) + ["value", "description", "is_active", "display_order"])
+    writer.writerow(([PARENT_COLS.get(category, "make")] if linked else []) + ["value", "description", "is_active", "display_order"])
     for item in items:
         writer.writerow(([item.parent or ""] if linked else [])
                         + [item.value, item.description or "", "yes" if item.is_active else "no", item.display_order])
@@ -1312,7 +1325,13 @@ async def export_category_csv(category: str, db: AsyncSession = Depends(get_db),
 async def download_category_template(category: str, current_user: User = Depends(admin_only)):
     output = io.StringIO()
     writer = csv.writer(output)
-    if category in PARENT_CATEGORIES:
+    if category == "india_zone":   # every state with its standard zone (2026-12-08)
+        from models.master import INDIA_ZONE_DEFAULTS
+        writer.writerow(["state", "value", "description"])
+        for zone, states in INDIA_ZONE_DEFAULTS.items():
+            for st in states:
+                writer.writerow([st, zone, ""])
+    elif category in PARENT_CATEGORIES:
         writer.writerow(["make", "value", "description"])
         writer.writerow(["Lenovo", "ThinkPad T14 Gen 1", "Optional description"])
     else:
@@ -1355,7 +1374,22 @@ async def bulk_upload_category(
         if not value:
             continue
         description = (row.get("description") or "").strip() or None
-        parent = ((row.get("make") or "").strip()[:200] or None) if category in PARENT_CATEGORIES else None
+        parent = ((row.get(PARENT_COLS.get(category, "make")) or row.get("parent") or "").strip()[:200] or None) \
+            if category in PARENT_CATEGORIES else None
+        if category == "india_zone":   # one zone per state: an uploaded state replaces its zone (2026-12-08)
+            if not parent:
+                skipped += 1
+                continue
+            from utils.master_data import _pkey
+            cur = [m for m in (await db.execute(select(MasterData).where(MasterData.category == "india_zone"))).scalars().all()
+                   if _pkey(m.parent) == _pkey(parent)]
+            if cur:
+                if cur[0].value == value:
+                    skipped += 1
+                else:
+                    cur[0].value, cur[0].is_active = value, True
+                    added += 1
+                continue
 
         existing = await db.execute(
             select(MasterData).where(MasterData.category == category, MasterData.value == value,
@@ -1434,6 +1468,7 @@ async def permissions_matrix(
         # The Dropdown Config script needs this on every render (2026-11-08:
         # its absence made this Permissions page a 500).
         "parent_categories": PARENT_CATEGORIES,
+        "parent_labels": PARENT_LABELS, "value_labels": VALUE_LABELS,
         "tabs": TABS,
         "accordion_data": [],
         # Permission tab data

@@ -51,10 +51,13 @@ SOURCING_STAGES = [
     ("quote",          "Quote"),
     ("negotiation",    "Negotiations"),
     ("purchase_order", "Purchase Order"),
+    # Won / Lost decided before Payment; Closed is the final stage (2026-12-08, Pankaj).
+    # Mark WON moves the deal straight on to Payment; Mark LOST ends it at Lost.
+    ("won",            "Won"),
+    ("lost",           "Lost"),
     ("payment",        "Payment"),
     ("received",       "Stock Received"),
-    ("won",            "Closed — Won"),
-    ("lost",           "Closed — Lost"),
+    ("closed",         "Closed"),
 ]
 
 # Items shown under each stage in Stage Progress, stored per deal in
@@ -118,10 +121,12 @@ SALES_STAGES = [
     ("negotiation",    "Negotiations"),
     ("sales_order",    "Sales Order"),   # was "Invoice / Sales Order" (2026-11-11)
     # "purchase_order" removed 2026-11-01 — customer PO stage dropped from Buyer Deals
+    # Won / Lost decided before Payment; Closed is the final stage (2026-12-08, Pankaj)
+    ("won",            "Won"),
+    ("lost",           "Lost"),
     ("payment",        "Payment"),
     ("received",       "Stock Handover"),         # was "Stock Received" (2026-11-10)
-    ("won",            "Closed — Won"),
-    ("lost",           "Closed — Lost"),
+    ("closed",         "Closed"),
 ]
 
 # Items under each Buyer Deal stage (stored in crm_sales_steps), same kinds as
@@ -364,6 +369,12 @@ class CRMSourcingDeal(Base):
     # outcome
     linked_lot_id        = Column(UUID(as_uuid=True), ForeignKey("lots.id"), nullable=True)
     win_loss_reason      = Column(Text,        nullable=True)
+    # Won / Lost before Payment, then Closed (2026-12-08, Pankaj — approved schema change):
+    # outcome keeps Won / Lost after the deal is Closed; the dates record each step.
+    outcome              = Column(String(10),  nullable=True)   # won / lost
+    won_at               = Column(DateTime,    nullable=True)
+    lost_at              = Column(DateTime,    nullable=True)
+    closed_at            = Column(DateTime,    nullable=True)
     # metadata
     assigned_to          = Column(String(50),  nullable=True)
     priority             = Column(String(10),  default="medium")
@@ -453,6 +464,11 @@ class CRMSalesOpportunity(Base):
     expected_close_date= Column(Date,        nullable=True)
     estimated_value    = Column(Numeric(14, 2), nullable=True)
     win_loss_reason    = Column(Text,        nullable=True)
+    # Won / Lost before Payment, then Closed (2026-12-08, Pankaj — approved schema change)
+    outcome            = Column(String(10),  nullable=True)   # won / lost
+    won_at             = Column(DateTime,    nullable=True)
+    lost_at            = Column(DateTime,    nullable=True)
+    closed_at          = Column(DateTime,    nullable=True)
     # metadata
     assigned_to        = Column(String(50),  nullable=True)
     priority           = Column(String(10),  default="medium")
@@ -745,6 +761,7 @@ class CRMSalesOrder(Base):
     so_date       = Column(Date, default=app_now)
     payment_terms = Column(String(200), nullable=True)
     notes         = Column(Text, nullable=True)          # Notes (2026-11-23, Pankaj — approved)
+    expected_delivery_date = Column(Date, nullable=True)  # Expected Delivery Date (2026-12-08, Pankaj — approved): date reminders
     total_amount  = Column(Numeric(14, 2), default=0)
     status        = Column(String(20), nullable=False, default="open", server_default="open")  # open / cancelled
     verified      = Column(Boolean, nullable=False, default=False, server_default="false")
@@ -875,3 +892,31 @@ class CRMContactKYCItem(Base):
     note       = Column(Text, nullable=True)                   # rejection note
     checked_by = Column(String(50), nullable=True)
     checked_at = Column(DateTime, nullable=True)
+
+
+# ── Deal finished / won helpers (2026-12-08, Pankaj) ───────────────────────────
+# Finished = Lost or Closed (or "won" on deals closed before this change, when Won
+# was the last stage). Won = the outcome Won, or the old "won" stage.
+DEAL_DONE_STAGES = ("won", "lost", "closed")
+STAGE_KEYS_NOT_IN_FLOW = ("won", "lost", "closed")   # not reached by Next Stage
+
+
+def deal_is_won(d) -> bool:
+    return getattr(d, "outcome", None) == "won" or getattr(d, "stage", None) == "won"
+
+
+class DealReopenRequest(Base):
+    """ReOpen Request on a Closed Supplier / Customer Deal (2026-12-08, Pankaj —
+    approved): raised with a reason from the deal page, listed on the Activity
+    Board's "Deal ReOpen Request" card."""
+    __tablename__ = "crm_deal_reopen_requests"
+
+    id              = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    deal_kind       = Column(String(10),  nullable=False)          # supplier / customer
+    deal_id         = Column(UUID(as_uuid=True), nullable=False, index=True)
+    deal_number     = Column(String(30),  nullable=True)
+    account_manager = Column(String(50),  nullable=True)           # the deal's assigned user when raised
+    reason          = Column(Text,        nullable=False)
+    status          = Column(String(20),  nullable=False, default="pending", server_default="pending")
+    requested_by    = Column(String(50),  nullable=True)
+    requested_at    = Column(DateTime,    default=app_now)

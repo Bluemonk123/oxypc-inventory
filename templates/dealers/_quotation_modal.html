@@ -57,13 +57,19 @@
               </select>
               {% endif %}
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
               <label for="qcPaymentTerms" class="form-label small fw-semibold mb-1">Payment Terms</label>
               <input type="text" name="payment_terms" id="qcPaymentTerms" class="form-control form-control-sm" maxlength="200" placeholder="e.g. 50% advance, balance before dispatch">
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
               <label for="qcSpecial" class="form-label small fw-semibold mb-1">Special Conditions</label>
               <input type="text" name="special_conditions" id="qcSpecial" class="form-control form-control-sm" maxlength="500" placeholder="Warranty, delivery or other terms">
+            </div>
+            {# Expected Close Date (2026-12-08, Pankaj): dealer quotations' expected_close_date;
+               CRM quotes keep it in valid_until (the field once called Valid Until) #}
+            <div class="col-6 col-md-2">
+              <label for="qcCloseDate" class="form-label small fw-semibold mb-1">Expected Close Date</label>
+              <input type="date" name="expected_close_date" id="qcCloseDate" class="form-control form-control-sm">
             </div>
           </div>
 
@@ -111,14 +117,14 @@
           <div class="table-responsive">
             <table class="table table-sm mb-0 qc-items">
               <thead class="table-light">
-                <tr><th>Device Category</th><th>Make</th><th>Model Name</th><th>CPU</th><th>CPU Gen</th><th>RAM</th>
-                    <th>Storage</th><th>Grade</th><th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th>
+                <tr><th>Device Category</th><th>Make</th><th>Model Name</th><th class="qc-spec">CPU</th><th class="qc-spec">CPU Gen</th><th class="qc-spec">RAM</th>
+                    <th class="qc-spec">Storage</th><th>Grade</th><th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th>
                     <th style="width:120px">Total Price (₹)</th><th></th></tr>
               </thead>
               <tbody id="qtnItemsBody"></tbody>
               <tfoot>
                 <tr class="table-light">
-                  <th colspan="8" class="text-end">Total Quotation Price</th>
+                  <th colspan="8" class="text-end" id="qcTotLabel">Total Quotation Price</th>
                   <th id="qtnTotalQty">0</th><th></th>
                   <th id="qtnTotalPrice" class="text-end">0.00</th><th></th>
                 </tr>
@@ -200,12 +206,79 @@
     $('qtnTotalQty').textContent = q;
     $('qtnTotalPrice').textContent = oxyRs(money(t), 2);
   }
+  // ── Model Name / spec helpers (2026-12-08, Pankaj) ──
+  var SPEC_FIELDS = ['cpu', 'cpu_gen', 'ram', 'storage'];
+  var SPEC_CATS = ['allinone', 'desktop', 'laptop', 'minipc', 'tablet'];   // categories that have these specs
+  function nk(v) { return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function rowVal(tr, k) { var el = tr.querySelector('[name="' + k + '"]'); return el ? el.value : ''; }
+  function modelItems(tr) {
+    var cat = nk(rowVal(tr, 'device_category')), mk = nk(rowVal(tr, 'make'));
+    var seen = {};
+    return (DATA.models || []).filter(function (m) {
+      if (mk && nk(m.m) !== mk) return false;
+      // a model with no IQC records has no known category: still offered
+      if (cat && m.c && m.c.length && !m.c.some(function (c) { return nk(c) === cat; })) return false;
+      return true;
+    }).reduce(function (acc, m) {
+      if (seen[m.n]) return acc; seen[m.n] = 1;
+      acc.push({ value: m.n, label: mk ? m.n : m.n + (m.m ? ' — ' + m.m : '') });
+      return acc;
+    }, []);
+  }
+  function refreshModels(tr, clearMissing) {
+    var sel = tr.querySelector('select[name="model_name"]'), items = modelItems(tr), cur = sel.value;
+    // Category / Make changed to one the picked model isn't mapped to: the model is cleared
+    if (clearMissing && cur && !items.some(function (o) { return o.value === cur; })) cur = '';
+    fillSelect(sel, items, cur, '—');
+  }
+  function setSel(sel, val) {
+    if (!sel || val == null || val === '') return;
+    var o = Array.prototype.find.call(sel.options, function (x) { return x.value && nk(x.value) === nk(val); });
+    if (!o) { o = new Option(val, val); sel.add(o); }
+    sel.value = o.value;
+  }
+  // Whole columns (2026-12-08, Pankaj): CPU / CPU Gen / RAM / Storage columns show
+  // only while some line is a computer (or has no category yet).
+  function syncSpecCols() {
+    var rows = document.querySelectorAll('#qtnItemsBody tr');
+    var any = Array.prototype.some.call(rows, function (r) {
+      var c = nk(rowVal(r, 'device_category')); return !c || SPEC_CATS.indexOf(c) !== -1;
+    });
+    var tbl = document.querySelector('#quotationModal .qc-items');
+    if (tbl) tbl.classList.toggle('qc-nospec', !any);
+    var lab = document.getElementById('qcTotLabel'); if (lab) lab.colSpan = any ? 8 : 4;
+  }
+  function toggleSpecs(tr, keep) {
+    var cat = nk(rowVal(tr, 'device_category'));
+    var show = !cat || SPEC_CATS.indexOf(cat) !== -1;   // nothing picked yet: shown
+    SPEC_FIELDS.forEach(function (k) {
+      var sel = tr.querySelector('select[name="' + k + '"]');
+      if (!sel) return;
+      sel.closest('td').classList.toggle('qc-na', !show);
+      if (!show && !keep) sel.value = '';
+    });
+    syncSpecCols();
+  }
+  function autofill(tr) {
+    var name = rowVal(tr, 'model_name'); if (!name) return;
+    var mk = nk(rowVal(tr, 'make'));
+    var list = (DATA.models || []).filter(function (m) { return m.n === name; });
+    var m = list.find(function (x) { return !mk || nk(x.m) === mk; }) || list[0];
+    if (!m) return;
+    var sel = function (k) { return tr.querySelector('select[name="' + k + '"]'); };
+    if (m.m) setSel(sel('make'), m.m);
+    var cat = nk(rowVal(tr, 'device_category'));
+    if (m.c && m.c.length && (!cat || !m.c.some(function (c) { return nk(c) === cat; }))) setSel(sel('device_category'), m.c[0]);
+    toggleSpecs(tr);
+    var spec = m.s || {}, has = SPEC_CATS.indexOf(nk(rowVal(tr, 'device_category'))) !== -1 || !rowVal(tr, 'device_category');
+    if (has) SPEC_FIELDS.forEach(function (k) { if (spec[k]) setSel(sel(k), spec[k]); });
+    refreshModels(tr);
+  }
   window.qcAddRow = function (line) {
     line = line || {};
     var tr = document.createElement('tr');
     var cells = F.map(function (k) {
-      if (k === 'model_name') return '<td><input type="text" name="model_name" class="form-control form-control-sm" value="' + esc(line.model_name || '') + '" placeholder="e.g. Latitude 5490"></td>';
-      return '<td class="qc-sel"><select name="' + k + '" class="form-select form-select-sm"></select></td>';
+      return '<td class="qc-sel' + (SPEC_FIELDS.indexOf(k) !== -1 ? ' qc-spec' : '') + '"><select name="' + k + '" class="form-select form-select-sm"></select></td>';
     }).join('');
     tr.innerHTML = cells +
       '<td><input type="number" name="quantity" min="1" step="1" value="' + (line.quantity || 1) + '" class="form-control form-control-sm qcQty"></td>' +
@@ -214,23 +287,31 @@
       '<td><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove line"><i class="bi bi-trash"></i></button></td>';
     $('qtnItemsBody').appendChild(tr);
     F.forEach(function (k) {
-      if (k === 'model_name') return;
       var sel = tr.querySelector('select[name="' + k + '"]');
-      fillSelect(sel, (DATA.options[k] || []), line[k] || '', '—');
+      if (k === 'model_name') fillSelect(sel, modelItems(tr), line[k] || '', '—');
+      else fillSelect(sel, (DATA.options[k] || []), line[k] || '', '—');
       enhance(sel);
     });
+    // Model Name from Master Data "Product Model Names" (2026-12-08, Pankaj): the list
+    // follows Device Category + Make; picking a model fills Make, Category and the
+    // specs from its IQC records; CPU / CPU Gen / RAM / Storage only for computers.
+    var cs = function (k) { return tr.querySelector('select[name="' + k + '"]'); };
+    cs('device_category').addEventListener('change', function () { toggleSpecs(tr); refreshModels(tr, true); });
+    cs('make').addEventListener('change', function () { refreshModels(tr, true); });
+    cs('model_name').addEventListener('change', function () { autofill(tr); });
+    toggleSpecs(tr, true);
     var qty = tr.querySelector('.qcQty'), unit = tr.querySelector('.qcUnit'), tot = tr.querySelector('.qcTotal');
     // Unit Price and Total Price fill each other through Quantity
     unit.addEventListener('input', function () { tot.value = unit.value === '' ? '' : money((+unit.value || 0) * (+qty.value || 0)); recalc(); });
     tot.addEventListener('input', function () { unit.value = tot.value === '' ? '' : money((+tot.value || 0) / Math.max(1, +qty.value || 1)); recalc(); });
     qty.addEventListener('input', function () { if (unit.value !== '') tot.value = money((+unit.value || 0) * (+qty.value || 0)); recalc(); });
-    tr.querySelector('.btn-outline-danger').addEventListener('click', function () { tr.remove(); recalc(); });
+    tr.querySelector('.btn-outline-danger').addEventListener('click', function () { tr.remove(); recalc(); syncSpecCols(); });
     recalc();
   };
 
   function render(o) {
     $('qcQuoteDate').value = today();
-    $('qcPaymentTerms').value = ''; $('qcSpecial').value = '';
+    $('qcPaymentTerms').value = ''; $('qcSpecial').value = ''; $('qcCloseDate').value = '';
     $('qcOppId').value = o.oppId || o.linkOpp || ''; $('qcSourcingId').value = o.sourcingDealId || '';
     $('qcReturnTo').value = o.returnTo || '';
     var ct = $('qcContactType');

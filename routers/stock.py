@@ -491,7 +491,11 @@ async def create_lot(
         deal = deal_r.scalar_one_or_none()
         if deal:
             deal.linked_lot_id = lot.id
-            deal.stage = "won"
+            # 2026-12-08: a lot made from the deal = stock in -> Closed, outcome Won
+            from utils.timezone import app_now as _now
+            if not deal.outcome:
+                deal.outcome, deal.won_at = "won", _now()
+            deal.stage, deal.closed_at = "closed", _now()
 
     await db.commit()
 

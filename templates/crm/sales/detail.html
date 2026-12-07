@@ -47,7 +47,9 @@
       .sd-icon-btn:hover { color: #0a58ca; }
       .sd-remark { font-size: .72rem; color: #6c757d; font-style: italic; }
     </style>
-    {% set _sd_open = opp.stage not in ['won','lost'] %}
+    {% set _sd_open = opp.stage not in ['won','lost','closed'] %}
+    {% set _is_lost = opp.outcome == 'lost' or opp.stage == 'lost' %}{# Won / Lost before Payment (2026-12-08) #}
+    {% set _is_won = opp.outcome == 'won' or opp.stage == 'won' %}
     {% set _sd_edit = can(current_user, 'crm_sales_opp', 'edit') and _sd_open %}
     {% set _sd_upload = can(current_user, 'crm_sales_opp', 'upload') and _sd_open %}
     {% set _is_admin = current_user.role.value == 'admin' %}
@@ -78,19 +80,18 @@
     {%- endmacro %}
     {# Dark header (2026-11-06, Pankaj): app.css .sd-dark #}
     {# Closed deals (2026-11-06): "Deal Won" / "Deal Lost" on the right of a green / red header #}
-    <div class="card border-0 shadow-sm hdr-card sd-dark{% if opp.stage == 'won' %} sd-won{% elif opp.stage == 'lost' %} sd-lost{% endif %} mb-3">
+    <div class="card border-0 shadow-sm hdr-card sd-dark{% if opp.stage in ('won', 'closed') and _is_won %} sd-won{% elif _is_lost %} sd-lost{% endif %} mb-3">
       <div class="card-header bg-white border-0 fw-semibold d-flex justify-content-between align-items-center">
         <span><i class="bi bi-diagram-3 me-1"></i>Stage Progress</span>
-        {% if opp.stage == 'won' %}<span class="sd-closed-label"><i class="bi bi-trophy-fill me-1"></i>Deal Won</span>
-        {% elif opp.stage == 'lost' %}<span class="sd-closed-label"><i class="bi bi-x-circle-fill me-1"></i>Deal Lost</span>{% endif %}
+        {# Won / Lost decided before Payment; "· Closed" once closed (2026-12-08, Pankaj) #}
+        {% if _is_won %}<span class="sd-closed-label"><i class="bi bi-trophy-fill me-1"></i>Deal Won{% if opp.stage in ('won', 'closed') %} · Closed{% endif %}</span>
+        {% elif _is_lost %}<span class="sd-closed-label"><i class="bi bi-x-circle-fill me-1"></i>Deal Lost{% if opp.stage == 'closed' %} · Closed{% endif %}</span>{% endif %}
         {# Next Stage (2026-11-11): header right; gone once the deal is Won / Lost #}
         <style>.sd-dark .card-header .sd-next-btn{background:#2f80ed!important;border-color:#2f80ed!important;color:#fff!important}.sd-dark .card-header .sd-next-btn:hover{background:#1c6ad6!important}</style>
         {% if _sd_open %}
           {% if can(current_user, 'crm_sales_opp', 'edit') %}
-          {% if opp.stage == last_open_stage %}
-          <button type="button" class="btn btn-sm fw-semibold py-0 sd-next-btn" data-bs-toggle="modal" data-bs-target="#sdCloseModal">
-            <i class="bi bi-arrow-right-circle me-1"></i>Next Stage</button>
-          {% elif next_stage %}
+          {# the last stage closes with Close Deal now (2026-12-08) #}
+          {% if next_stage %}
           <form method="post" action="/crm/sales/{{ opp.id }}/next-stage" class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
             <button class="btn btn-sm fw-semibold py-0 sd-next-btn"><i class="bi bi-arrow-right-circle me-1"></i>Next Stage</button>
@@ -102,9 +103,11 @@
       <div class="card-body pt-1">
         <ol class="sd-steps mb-4">
           {% for i, (val, label) in stage_list %}
-          {% if not ((val == 'lost' and opp.stage != 'lost') or (val == 'won' and opp.stage == 'lost')) %}
+          {# Won / Lost sit before Payment (2026-12-08): a Lost deal shows Lost then Closed;
+             any other deal shows Won (done once marked) then Payment, stock, Closed. #}
+          {% if not ((val == 'lost' and not _is_lost) or (val in ('won', 'payment', 'received') and _is_lost)) %}
           {% set _state = 'done' if i < current_idx else ('current' if i == current_idx else 'upcoming') %}
-          {% if val in ('won', 'lost') and opp.stage == val %}{% set _state = 'done' %}{% endif %}
+          {% if (val == 'won' and _is_won) or (val == 'lost' and _is_lost) or (val == 'closed' and opp.stage == 'closed') %}{% set _state = 'done' %}{% endif %}
           <li class="sd-step is-{{ _state }}">
             <span class="sd-dot" aria-hidden="true"></span>
             <div class="sd-body">
@@ -194,8 +197,13 @@
                     {% endfor %}
                   </div>
                 </div>
-                {% elif val in ('won', 'lost') and opp.win_loss_reason %}
-                <div class="sd-items"><div><span class="text-muted">{{ 'Win' if val == 'won' else 'Loss' }} Reason:</span> {{ opp.win_loss_reason }}</div></div>
+                {% elif val in ('won', 'lost', 'closed') %}
+                {# Won / Lost / Closed dates (2026-12-08, Pankaj) #}
+                {% set _dt = opp.won_at if val == 'won' else (opp.lost_at if val == 'lost' else opp.closed_at) %}
+                <div class="sd-items">
+                  {% if _dt %}<div><span class="text-muted">{{ val | title }} on:</span> {{ _dt.strftime('%d-%m-%Y %H:%M') }}</div>{% endif %}
+                  {% if val in ('won', 'lost') and opp.win_loss_reason %}<div><span class="text-muted">{{ 'Win' if val == 'won' else 'Loss' }} Reason:</span> {{ opp.win_loss_reason }}</div>{% endif %}
+                </div>
                 {% endif %}
               {% endif %}
             </div>
@@ -213,15 +221,11 @@
         {# Next Stage moved to the card header, right (2026-11-11, Pankaj) #}
         {# the other buttons on one row below Next Stage (2026-11-06) #}
         <div class="d-flex gap-2 flex-nowrap align-items-center">
-        {% if quote %}
-        <a href="/crm/quotes/{{ quote.id }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-text me-1"></i>View Quote</a>
-        {% endif %}{# Create Quote button hidden (2026-10-27, Pankaj): New Quote in Quotes Generated does the same. #}
-        {% if can(current_user, 'crm_sales_opp', 'edit') %}
-        <a href="/crm/sales/{{ opp.id }}/link-sale" class="btn btn-sm btn-outline-primary">
-          <i class="bi bi-link-45deg me-1"></i>Link Sale{% if opp.linked_sale_ids %} ({{ opp.linked_sale_ids.split(',')|length }}){% endif %}
-        </a>
-        {% endif %}
-        {% if opp.stage not in ['won','lost'] %}
+        {# Quote button (View Quote) and Link Sale removed (2026-12-08, Pankaj); the Linked
+           Quote card and the Quotations table still open the quote. #}
+        {# Won / Lost only before Payment; Close Deal after Lost; ReOpen Request once Closed (2026-12-08, Pankaj) #}
+        {% set _dc_edit = can(current_user, 'crm_sales_opp', 'edit') %}
+        {% if dc.decide and _dc_edit %}
         {% if can(current_user, 'crm_sales_opp', 'edit') %}
         <form method="post" action="/crm/sales/{{ opp.id }}/stage" class="d-inline">
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
@@ -236,6 +240,16 @@
           <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle me-1"></i>Mark LOST</button>
         </form>
         {% endif %}
+        {% endif %}
+        {% if dc.close and _dc_edit %}
+        <form method="post" action="/crm/sales/{{ opp.id }}/close" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+          <button class="btn btn-sm btn-success" data-on-click="@confirm" data-confirm="Close {{ opp.opp_number }}? It moves to the final stage, Closed."><i class="bi bi-flag-fill me-1"></i>Close Deal</button>
+        </form>
+        {% endif %}
+        {% if dc.reopen %}
+        {% if dc.reopen_pending %}<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>ReOpen Requested</span>
+        {% else %}<button type="button" class="btn btn-sm fw-semibold btn-raise" data-bs-toggle="modal" data-bs-target="#dcReopenModal"><i class="bi bi-arrow-counterclockwise me-1"></i>ReOpen Request</button>{% endif %}
         {% endif %}
         </div>
         {# Won / Lost shows in the card header now (2026-11-06) #}
@@ -286,20 +300,17 @@
         </form>
       </div>
     </div>
-    <div class="modal fade" id="sdCloseModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-sm">
-        <form method="post" action="/crm/sales/{{ opp.id }}/next-stage" class="modal-content">
+    {# ReOpen Request (2026-12-08, Pankaj): a Closed deal, with a reason -> Activity Board "Deal ReOpen Request" #}
+    <div class="modal fade" id="dcReopenModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <form method="post" action="/crm/sales/{{ opp.id }}/reopen-request" class="modal-content">
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-          <div class="modal-header py-2"><h6 class="modal-title"><i class="bi bi-flag me-1"></i>Close Deal</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-header py-2"><h6 class="modal-title"><i class="bi bi-arrow-counterclockwise me-1"></i>ReOpen Request</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
           <div class="modal-body">
-            <div class="d-flex gap-3 mb-2">
-              <div class="form-check"><input class="form-check-input" type="radio" name="outcome" id="sdWon" value="won" required><label class="form-check-label" for="sdWon">Closed — Won</label></div>
-              <div class="form-check"><input class="form-check-input" type="radio" name="outcome" id="sdLost" value="lost"><label class="form-check-label" for="sdLost">Closed — Lost</label></div>
-            </div>
-            <label class="form-label small fw-semibold mb-1">Win/Loss Reason</label>
-            <input type="text" name="win_loss_reason" class="form-control form-control-sm" maxlength="500" placeholder="Optional">
+            <label for="dcReopenReason" class="form-label small fw-semibold mb-1">Reason <span class="text-danger">*</span></label>
+            <textarea name="reason" id="dcReopenReason" class="form-control form-control-sm" rows="3" maxlength="2000" required placeholder="Why this deal needs to be reopened"></textarea>
           </div>
-          <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary btn-sm">Close Deal</button></div>
+          <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary btn-sm"><i class="bi bi-send me-1"></i>Raise Request</button></div>
         </form>
       </div>
     </div>
@@ -381,7 +392,7 @@
             <div>{% if opp.buyer_type %}<span class="badge bg-light text-dark border">{{ buyer_map.get(opp.buyer_type, opp.buyer_type | replace('_',' ') | title) }}</span>{% else %}—{% endif %}</div></div>
           {# Device / Material / Grade / Qty / Est. Value now in the Pricing card (2026-11-10) #}
           <div class="col-6 col-md-3"><div class="small text-muted">Expected Close</div>
-            <div class="small {% if opp.expected_close_date and opp.expected_close_date < now.date() and opp.stage not in ['won','lost'] %}text-danger fw-semibold{% endif %}">{{ opp.expected_close_date.strftime('%d %b %Y') if opp.expected_close_date else '—' }}</div></div>
+            <div class="small {% if opp.expected_close_date and opp.expected_close_date < now.date() and opp.stage not in ['won','lost','closed'] %}text-danger fw-semibold{% endif %}">{{ opp.expected_close_date.strftime('%d %b %Y') if opp.expected_close_date else '—' }}</div></div>
           <div class="col-6 col-md-3"><div class="small text-muted">Priority</div><span class="badge bg-{{ priority_colors.get(opp.priority,'secondary') }}">{{ opp.priority | title }}</span></div>
           {# Assigned To moved to the card header (2026-11-10) #}
           {% if opp.notes %}<div class="col-12"><div class="small text-muted">Notes</div><div class="small">{{ opp.notes }}</div></div>{% endif %}
@@ -389,7 +400,7 @@
         {# Pricing (2026-11-11, Pankaj): moved into Deal Info, above Team Mapping.
            Same fields as the Add page; saving marks "Pricing Added"; a price
            change resubmits Pricing Approval. #}
-        {% set _pr_edit = can(current_user, 'crm_sales_opp', 'edit') and opp.stage not in ['won','lost'] %}
+        {% set _pr_edit = can(current_user, 'crm_sales_opp', 'edit') and opp.stage not in ['won','lost','closed'] %}
         {% set _pa = steps.get('pricing_l1') %}
         <div id="pricingCard" class="border-top mt-3 pt-3">
           <div class="d-flex justify-content-between align-items-center mb-2">

@@ -44,6 +44,11 @@
       <div class="col-md-4 text-md-end">
         <div class="small text-muted mb-1">Sales Order Date</div>
         <div class="fw-semibold mb-2">{{ so.so_date.strftime('%d %b %Y') if so.so_date else '—' }}</div>
+        {# Expected Delivery Date (2026-12-08, Pankaj): set / extend in the shared date pop-up (static/js/date-reminders.js) #}
+        <div class="small text-muted mb-1">Expected Delivery Date</div>
+        <div class="fw-semibold mb-2"><span id="soDeliveryDate" data-dr-date="sales_order:{{ so.id }}">{{ so.expected_delivery_date.strftime('%d-%m-%Y') if so.expected_delivery_date else '—' }}</span>
+          {% if so.status == 'open' and can(current_user, 'crm_sales_opp', 'edit') %}<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ms-1" data-on-click="openDateExtend" data-args-click='["sales_order", "{{ so.id }}"]' title="Set the Expected Delivery Date"><i class="bi bi-calendar-plus"></i></button>{% endif %}
+        </div>
         <div class="small text-muted mb-1">Quote</div>
         <div class="fw-semibold mb-2">{% if so.quote %}<a href="/crm/quotes/{{ so.quote.id }}" class="text-decoration-none">{{ so.quote.quote_number }}</a>{% else %}—{% endif %}</div>
         <div class="small text-muted mb-1">Created By</div>

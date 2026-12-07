@@ -143,7 +143,7 @@ async def _force_https(request: Request, call_next):
 # — see auth/action_guard.py and auth/route_actions.py.
 from auth.action_guard import action_permission_middleware as _action_perm_mw
 app.middleware("http")(_action_perm_mw)
-# Idle logout after 30 minutes without activity (Data Security Checklist E3, 2026-11-29).
+# Idle logout after 12 hours without activity (Data Security Checklist E3, 2026-11-29; 12 h since 2026-12-07).
 # Added after the guard so it runs first: an idle session is sent to login
 # before anything else looks at the request.
 from utils.idle_session import idle_middleware as _idle_mw
@@ -452,6 +452,8 @@ app.include_router(tickets_router)
 app.include_router(ticket_board_router)
 from routers.software_terms import router as software_terms_router   # Software Terms (2026-11-29)
 app.include_router(software_terms_router)
+from routers.date_reminders import router as date_reminders_router   # Date reminders (2026-12-08)
+app.include_router(date_reminders_router)
 app.include_router(settings_router)
 app.include_router(trash_router)
 app.include_router(notifications_router)
@@ -1003,6 +1005,8 @@ async def startup_event():
         from database import AsyncSessionLocal as _ASL2
         async with _ASL2() as _sess2:
             _seeded = await ensure_master_defaults(_sess2)
+            from utils.master_data import ensure_india_zones   # India Zones defaults (2026-12-08)
+            _seeded += await ensure_india_zones(_sess2)
             if _seeded:
                 print(f"  [MasterData] Seeded {_seeded} default value(s) into empty categories")
             # Ticket Board groups (2026-11-13): Support, Development, Training, Research

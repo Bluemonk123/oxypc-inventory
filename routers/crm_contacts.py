@@ -1888,6 +1888,19 @@ async def contact_profile(
         .order_by(CRMActivity.activity_date.desc()).limit(20)
     )
     activities = acts_r.scalars().all()
+    # Call Log card vs Activity Timeline (2026-12-07, Pankaj): entries logged
+    # from this page's Call Log form carry no deal and list under the form;
+    # the Timeline keeps what happened on the account's deals (stage moves…).
+    call_logs = (await db.execute(
+        select(CRMActivity)
+        .where(CRMActivity.contact_id == contact.id, CRMActivity.deal_id.is_(None))
+        .order_by(CRMActivity.activity_date.desc()).limit(20)
+    )).scalars().all()
+    timeline_acts = (await db.execute(
+        select(CRMActivity)
+        .where(CRMActivity.contact_id == contact.id, CRMActivity.deal_id.isnot(None))
+        .order_by(CRMActivity.activity_date.desc()).limit(20)
+    )).scalars().all()
 
     deals_r = await db.execute(
         select(CRMSourcingDeal)
@@ -1951,7 +1964,7 @@ async def contact_profile(
     # so the shared partial can show the supplier name without an async lazy load).
     pos_r = await db.execute(
         select(CRMPurchaseOrder)
-        .options(selectinload(CRMPurchaseOrder.contact))
+        .options(selectinload(CRMPurchaseOrder.contact), selectinload(CRMPurchaseOrder.deal))   # .deal: Opportunity column (2026-12-08)
         .where(CRMPurchaseOrder.contact_id == contact.id)
         .order_by(CRMPurchaseOrder.created_at.desc())
     )
@@ -1982,18 +1995,19 @@ async def contact_profile(
     buyer_map  = dict(BUYER_TYPES)
 
     # ── Scorecard stats ───────────────────────────────────────────────────────
+    from models.crm import deal_is_won   # Won = outcome Won or the old won stage (2026-12-08)
     scorecard = {
         "total_deals":   len(sourcing_deals),
-        "won_deals":     sum(1 for d in sourcing_deals if d.stage == "won"),
-        "lost_deals":    sum(1 for d in sourcing_deals if d.stage == "lost"),
-        "open_deals":    sum(1 for d in sourcing_deals if d.stage not in ("won", "lost")),
+        "won_deals":     sum(1 for d in sourcing_deals if deal_is_won(d)),
+        "lost_deals":    sum(1 for d in sourcing_deals if d.stage == "lost" or getattr(d, "outcome", None) == "lost"),
+        "open_deals":    sum(1 for d in sourcing_deals if d.stage not in ("won", "lost", "closed")),
         "pipeline_value": sum(float(d.our_offer_total or d.asking_price_total or 0)
-                              for d in sourcing_deals if d.stage not in ("won", "lost")),
+                              for d in sourcing_deals if d.stage not in ("won", "lost", "closed")),
         "won_value":     sum(float(d.final_price_total or d.our_offer_total or 0)
-                              for d in sourcing_deals if d.stage == "won"),
+                              for d in sourcing_deals if deal_is_won(d)),
         "total_opps":    len(sales_opps),
-        "won_opps":      sum(1 for o in sales_opps if o.stage == "won"),
-        "open_opps":     sum(1 for o in sales_opps if o.stage not in ("won", "lost")),
+        "won_opps":      sum(1 for o in sales_opps if deal_is_won(o)),
+        "open_opps":     sum(1 for o in sales_opps if o.stage not in ("won", "lost", "closed")),
         "total_activities": 0,  # filled below
         "call_count":    sum(1 for a in activities if a.activity_type == "call"),
         "whatsapp_count":sum(1 for a in activities if a.activity_type == "whatsapp"),
@@ -2008,6 +2022,26 @@ async def contact_profile(
         round(scorecard["won_deals"] / scorecard["total_deals"] * 100)
         if scorecard["total_deals"] > 0 else None
     )
+    # Scorecard dark tiles (2026-12-08, Pankaj): Deals (supplier + customer),
+    # Quotations and POs — each Open and Won / Approved.
+    _all_deals = list(sourcing_deals) + list(sales_opps)
+    scorecard["deals_open"] = sum(1 for d in _all_deals if d.stage not in ("won", "lost", "closed"))
+    scorecard["deals_won"] = sum(1 for d in _all_deals if deal_is_won(d))
+    scorecard["quotes_approved"] = sum(1 for q in quotes if q.status in ("approved", "accepted"))
+    scorecard["quotes_open"] = sum(1 for q in quotes if q.status not in ("approved", "accepted", "rejected", "expired"))
+    scorecard["pos_approved"] = sum(1 for p in purchase_orders if p.verified)   # verified by Accounts
+    scorecard["pos_open"] = sum(1 for p in purchase_orders if not p.verified and p.status != "cancelled")
+
+    # Contacts section on the Account card (2026-12-08): every person added
+    # under the account's Locations (plus legacy rows linked to the account).
+    _loc_ids = [l for (l,) in (await db.execute(
+        select(CRMContactLocation.id).where(CRMContactLocation.contact_id == contact.id))).all()]
+    _cond = CRMContactNumber.contact_id == contact.id
+    if _loc_ids:
+        _cond = _cond | CRMContactNumber.location_id.in_(_loc_ids)
+    _num_q = select(CRMContactNumber).where(_cond).order_by(
+        CRMContactNumber.location_id, CRMContactNumber.sort_order)
+    account_people = (await db.execute(_num_q)).scalars().all()
 
     _can_vc = await can_verify_credit(db, contact.id, current_user)
     _vc_tot = await credit_deal_totals(db, contact.id)
@@ -2015,11 +2049,17 @@ async def contact_profile(
     _history = await record_history(db, contact.id)
     from services.kyc_items import doc_list as _kyc_docs, status_map as _kyc_sm   # KYC list on the card (2026-11-15)
     _kyc_list = _kyc_docs(contact, (await _kyc_sm(db, [contact.id])).get(str(contact.id), {}))
+    # Call Log "Follow-up assigned to" user dropdown + names in its table (2026-12-07)
+    _users = (await db.execute(
+        select(User).where(User.status == True).order_by(User.full_name)   # noqa: E712
+    )).scalars().all()
     return templates.TemplateResponse("crm/contacts/profile.html", {
-        "history": _history, "kyc_list": _kyc_list,
+        "history": _history, "kyc_list": _kyc_list, "account_people": account_people,
+        "users": _users, "user_names": {u.username: (u.full_name or u.username) for u in _users},
         "can_verify_credit": _can_vc, "credit_totals": _vc_tot,
         "request": request, "current_user": current_user,
         "contact": contact, "activities": activities,
+        "call_logs": call_logs, "timeline_acts": timeline_acts,
         "sourcing_deals": sourcing_deals, "sales_opps": sales_opps,
         "lost_bids": lost_bids, "won_bid_lots": won_bid_lots,
         "purchase_orders": purchase_orders,

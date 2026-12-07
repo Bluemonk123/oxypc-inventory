@@ -10,6 +10,8 @@
    • Optional total row: put data-total="sum" (or "count") on the <th> of
      the columns to total; a <tfoot> row "Total" is added and kept current.
      data-total-label on the <table> changes the word.
+   • Optional card-header search + count badge: .gt2-search / .gt2-count with
+     data-for="<table id>" (2026-12-08).
    Tables filled by script call gt2Refresh(table) after filling, to redo the
    total and the sort arrows. Works without any per-page setup. */
 (function () {
@@ -100,7 +102,26 @@
     th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
     sortBy(table, idx, dir);
   });
+  // Card-header search + yellow count badge (2026-12-08, Pankaj):
+  //   <input type="search" class="gt2-search" data-for="<table id>">
+  //   <span class="badge text-bg-warning gt2-count" data-for="<table id>">N</span>
+  // The box hides rows that don't contain the text; the badge shows the rows left.
+  function count(id) {
+    var t = document.getElementById(id), n = 0;
+    if (t) rows(t).forEach(function (r) { if (!r.hidden) n++; });
+    document.querySelectorAll('.gt2-count[data-for="' + id + '"]').forEach(function (b) { b.textContent = n.toLocaleString('en-IN'); });
+  }
+  document.addEventListener('input', function (e) {
+    var i = e.target;
+    if (!i.classList || !i.classList.contains('gt2-search')) return;
+    var id = i.getAttribute('data-for'), t = document.getElementById(id);
+    if (!t) return;
+    var q = i.value.trim().toLowerCase();
+    rows(t).forEach(function (r) { r.hidden = !!q && r.textContent.toLowerCase().indexOf(q) === -1; });
+    count(id);
+  });
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('table.gtable2').forEach(total);
+    document.querySelectorAll('.gt2-count[data-for]').forEach(function (b) { count(b.getAttribute('data-for')); });
   });
 })();

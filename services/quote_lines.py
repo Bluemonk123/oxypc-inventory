@@ -219,3 +219,66 @@ async def lot_lines(db, lot, qty=None, total=None, unit=None) -> list[dict]:
         for g in lines:
             g["unit_price"], g["total_price"] = u, money(u * g["quantity"])
     return lines
+
+
+_JUNK = {"", "na", "nil", "none", "null", "0", "0gb", "notapplicable", "unknown"}   # placeholder specs on tags
+
+
+async def model_catalog(db) -> list[dict]:
+    """Model Name list for the Create Quotation modal (2026-12-08, Pankaj).
+
+    One entry per active Master Data "Product Model Names" value:
+      {"n": model name, "m": its Make (the parent), "c": device categories the
+       model's IQC records carry (most used first), "s": the most common
+       CPU / CPU Gen / RAM / Storage on those records}.
+    The categories and specs come from the tags (IQC) because the Master Data
+    entry itself only links a model to its Make. Names are matched the way the
+    Product Model Names "Reload" matches them (letters + digits, any case)."""
+    from collections import Counter, defaultdict
+    from sqlalchemy import func
+    from models.device import Device
+    from models.master import MasterData
+    from utils.model_name import model_key
+
+    masters = (await db.execute(
+        select(MasterData.value, MasterData.parent)
+        .where(MasterData.category == "product_model_name", MasterData.is_active.isnot(False))
+        .order_by(MasterData.parent, MasterData.value))).all()
+    if not masters:
+        return []
+    cols = (Device.brand, Device.model, Device.device_type, Device.sub_category, Device.cpu,
+            Device.generation, Device.ram_gb, Device.storage_gb, Device.hdd_capacity_gb, Device.grade)
+    rows = (await db.execute(
+        select(*cols, func.count()).where(Device.model.isnot(None), Device.is_trashed.isnot(True))
+        .group_by(*cols))).all()
+
+    class _D:   # a grouped row in the shape device_config() reads
+        def __init__(self, r):
+            (self.brand, self.model, self.device_type, self.sub_category, self.cpu, self.generation,
+             self.ram_gb, self.storage_gb, self.hdd_capacity_gb, self.grade) = r[:10]
+
+    keys = ("device_category", "cpu", "cpu_gen", "ram", "storage")
+    by_pair = defaultdict(lambda: {k: Counter() for k in keys})
+    by_model = defaultdict(lambda: {k: Counter() for k in keys})
+    for r in rows:
+        cfg, n = device_config(_D(r)), int(r[-1] or 0)
+        mk = model_key(r[1])
+        if not mk:
+            continue
+        for bucket in (by_pair[(model_key(r[0]), mk)], by_model[mk]):
+            for k in keys:
+                if cfg.get(k) and re.sub(r"[^a-z0-9]", "", str(cfg[k]).lower()) not in _JUNK:
+                    bucket[k][cfg[k]] += n
+    out, seen = [], set()
+    for value, parent in masters:
+        k = (model_key(parent), model_key(value))
+        if not k[1] or k in seen:
+            continue
+        seen.add(k)
+        st = by_pair.get(k) or by_model.get(k[1])
+        entry = {"n": value, "m": parent or ""}
+        if st:
+            entry["c"] = [c for c, _ in st["device_category"].most_common()]
+            entry["s"] = {kk: st[kk].most_common(1)[0][0] for kk in keys[1:] if st[kk]}
+        out.append(entry)
+    return out

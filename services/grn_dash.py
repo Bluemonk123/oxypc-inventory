@@ -42,7 +42,7 @@ async def build(db, can_price=True):
     awaiting = (await db.execute(
         select(CRMSourcingDeal, CRMContact.company_name)
         .outerjoin(CRMContact, CRMContact.id == CRMSourcingDeal.contact_id)
-        .where(CRMSourcingDeal.stage.in_(["won", "received", "payment", "purchase_order"]),
+        .where(CRMSourcingDeal.stage.in_(["won", "closed", "received", "payment", "purchase_order"]),
                or_(CRMSourcingDeal.linked_lot_id.is_(None), CRMSourcingDeal.linked_lot_id.notin_(has_grn)))
         .order_by(desc(CRMSourcingDeal.updated_at)).limit(50))).all()
 
@@ -92,7 +92,7 @@ async def build(db, can_price=True):
     deal_rows = []
     for d, contact in awaiting[:6]:
         name = d.title or (contact if isinstance(contact, str) else "") or d.deal_number or "—"
-        st = {"won": ("Won", "green"), "received": ("Received", "blue"), "payment": ("Payment", "amber"),
+        st = {"won": ("Won", "green"), "closed": ("Closed", "green"), "received": ("Received", "blue"), "payment": ("Payment", "amber"),
               "purchase_order": ("PO sent", "slate")}.get(d.stage, (d.stage or "—", "slate"))
         val = d.final_price_total or d.our_offer_total
         deal_rows.append([d.deal_number or "—", name, dw.num(d.est_quantity or 0), (dw.inr(float(val)) if val and can_price else "—"), st])

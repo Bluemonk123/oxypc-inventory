@@ -16,7 +16,7 @@
 {% import "_tiles.html" as tl %}
 {% set _pipe = ('₹' ~ ((pipeline_value) | inr)) if can(current_user, 'crm_sales_opp', 'pricing') else '—' %}
 <div class="oxt-row">
-  {{ tl.single(opps | selectattr('stage', 'ne', 'won') | selectattr('stage', 'ne', 'lost') | list | length, 'Open Opportunities', '#0aa2c0', 'bi-hourglass-split', variant='dark') }}
+  {{ tl.single(opps | selectattr('stage', 'ne', 'won') | selectattr('stage', 'ne', 'lost') | selectattr('stage', 'ne', 'closed') | list | length, 'Open Opportunities', '#0aa2c0', 'bi-hourglass-split', variant='dark') }}
   {{ tl.single(_pipe, 'Pipeline Value', '#0F7A37', 'bi-currency-rupee', variant='dark') }}
   {{ tl.single(overdue_count, 'Overdue Follow-ups', '#dc3545' if overdue_count > 0 else '#0F7A37', 'bi-alarm', variant='dark') }}
 </div>
@@ -80,7 +80,7 @@
           {% set stage_colors = {
             'lead': 'secondary', 'contacted': 'secondary', 'screening': 'info', 'quote': 'info',
             'negotiation': 'warning', 'sales_order': 'primary', 'purchase_order': 'primary',
-            'payment': 'success', 'received': 'success', 'won': 'success', 'lost': 'danger'
+            'payment': 'success', 'received': 'success', 'won': 'success', 'lost': 'danger', 'closed': 'secondary'
           } %}
           {% set priority_colors = {'low':'secondary','medium':'info','high':'warning','urgent':'danger'} %}
           <tr>

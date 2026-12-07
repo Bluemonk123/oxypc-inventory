@@ -253,6 +253,7 @@
   'quotations': ('bi-file-earmark-text', 'Quotations', approvals['quotations'] | selectattr('status', 'equalto', 'pending') | list | length),
   'partsrc': ('bi-box-seam', 'Parts Sourcing', (part_sourcing or []) | selectattr('review_status', 'equalto', 'pending') | list | length),
   'devsrc': ('bi-laptop', 'Device Sourcing', (device_sourcing or []) | selectattr('review_status', 'equalto', 'pending') | list | length),
+  'reopen': ('bi-arrow-counterclockwise', 'Deal ReOpen Request', (reopen or []) | length),
 } %}
 {# 2026-11-15 (Pankaj): tab bar = Account Verification, Pricing Approvals, Supplier
    Deals, Customer Deals, Parts Sourcing, Device Sourcing; Negotiation and
@@ -290,6 +291,31 @@
 {% elif kind == 'customer' %}
 {{ deal_table('customer', customer, 'Screening', 'Customer Deal ID', 'bi-graph-up', 'Customer Deals',
               'Customer Deals at stage Screening with someone assigned to Screening.') }}
+{% elif kind == 'reopen' %}
+{# Deal ReOpen Request (2026-12-08, Pankaj): ReOpen Requests raised on Closed deals #}
+<div class="card border-0 shadow-sm mb-4" id="ab-reopen">
+  <div class="card-header bg-transparent d-flex align-items-center gap-2">
+    <span class="fw-semibold"><i class="bi bi-arrow-counterclockwise me-1"></i>Deal ReOpen Request</span>
+    <span class="badge text-bg-warning">{{ (reopen or []) | length }}</span>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 small">
+        <thead class="table-light"><tr><th>Deal ID</th><th>Deal Type</th><th>Request Reason</th><th>Account Manager</th><th>Requestor</th><th>Raised On</th></tr></thead>
+        <tbody>
+        {% for r in reopen or [] %}
+          <tr><td class="text-nowrap"><a href="{{ '/crm/sourcing/' if r.deal_kind == 'supplier' else '/crm/sales/' }}{{ r.deal_id }}" class="fw-semibold text-decoration-none font-monospace">{{ r.deal_number or '—' }}</a></td>
+            <td>{{ 'Supplier' if r.deal_kind == 'supplier' else 'Customer' }}</td>
+            <td style="max-width:320px;white-space:normal">{{ r.reason }}</td>
+            <td>{{ names.get(r.account_manager, r.account_manager) or '—' }}</td>
+            <td>{{ names.get(r.requested_by, r.requested_by) or '—' }}</td>
+            <td class="text-nowrap">{{ r.requested_at.strftime('%d-%m-%Y %H:%M') if r.requested_at else '—' }}</td></tr>
+        {% else %}<tr><td colspan="6" class="text-center text-muted py-3">No ReOpen Requests</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% elif kind in ('partsrc', 'devsrc') %}
 {# Parts / Device Sourcing requests to verify (2026-11-15, Pankaj) — same tables as
    Procurement Board (templates/_sourcing_requests.html); Verify / Reject here. #}

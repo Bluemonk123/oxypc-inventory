@@ -28,7 +28,7 @@
                 <div class="text-truncate" style="max-width:170px" title="{{ d.title }}">{{ d.title }}</div>
                 <a href="/crm/sourcing/{{ d.id }}" class="fw-semibold text-decoration-none text-nowrap" title="Added {{ added.strftime('%d-%m-%Y') if added else '—' }}">{{ d.deal_number }}</a>
                 {# Current stage under the Deal ID (2026-11-15; Date Added column removed) #}
-                <div><span class="badge {{ 'text-bg-success' if d.stage == 'won' else 'text-bg-info' }}">{{ sd_stage_labels.get(d.stage, d.stage) }}</span></div>
+                <div><span class="badge {{ 'text-bg-success' if d.stage in ('won', 'closed') else 'text-bg-info' }}">{{ sd_stage_labels.get(d.stage, d.stage) }}</span></div>
               </td>
               <td>{{ dl.cell(sd_files.get(d.id|string, []), compact=True) }}</td>
               {% if acts %}

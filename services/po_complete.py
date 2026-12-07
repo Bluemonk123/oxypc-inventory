@@ -24,9 +24,10 @@ async def complete_po(db, po, user, request=None, via="") -> list:
     deal_old = None
     if po.deal_id:
         deal = (await db.execute(select(CRMSourcingDeal).where(CRMSourcingDeal.id == po.deal_id))).scalar_one_or_none()
-        order = [k for k, _ in SOURCING_STAGES if k not in ("won", "lost")]
+        order = [k for k, _ in SOURCING_STAGES if k not in ("won", "lost", "closed")]
         po_i = order.index("purchase_order")
-        if deal and deal.stage in order and order.index(deal.stage) <= po_i:
+        from services.stage_advance import payment_blocked   # Payment only once Won (2026-12-08)
+        if deal and deal.stage in order and order.index(deal.stage) <= po_i and not payment_blocked(deal, order[po_i + 1]):
             deal_old, deal.stage = deal.stage, order[po_i + 1]      # Purchase Order Done -> Payment
             done.append("stage")
             labels = dict(SOURCING_STAGES)

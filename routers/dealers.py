@@ -248,6 +248,11 @@ def _sub_category_filter(query, sub_category: str):
     return query
 
 
+def _zone_for(state):
+    from utils.master_data import india_zone_for
+    return india_zone_for(state)
+
+
 def _dealer_base_query(
     current_user: User,
     q: str = "", status: str = "", assigned: str = "", city: str = "",
@@ -257,7 +262,7 @@ def _dealer_base_query(
     followup_from: str = "", followup_to: str = "",
     dealer_type: str = "", sub_category: str = "",
     assign_from: str = "", assign_to: str = "", not_contacted: str = "",
-    quotes_shared: str = "",
+    quotes_shared: str = "", india_zone: str = "",
 ):
     """Builds the filtered Dealer select — shared by the page (for its count
     cards) and /dealers/data (for the paginated rows), so the two can never
@@ -268,6 +273,13 @@ def _dealer_base_query(
         base_query = base_query.where(Dealer.status == status)
     if assigned:
         base_query = base_query.where(Dealer.assigned_to == assigned)
+    # India Zone filter (2026-12-08): dealers whose State is mapped to the zone in
+    # Master Data "India Zones" (state names compared ignoring capitals / spaces).
+    if india_zone:
+        from utils.master_data import states_in_zone, _pkey
+        keys = [_pkey(st) for st in states_in_zone(india_zone)]
+        base_query = base_query.where(
+            func.lower(func.regexp_replace(func.coalesce(Dealer.state, ""), "[^a-zA-Z0-9]", "", "g")).in_(keys or ["-"]))
     elif current_user.role == UserRole.telecaller:
         # Sourcing Sales (UserRole.sales) sees every user's dealers, same as
         # admin/sales_manager — only Telecaller stays scoped to their own.
@@ -493,6 +505,7 @@ async def list_dealers(
     sub_category: str = Query(default=""),
     assign_from: str = Query(default=""), assign_to: str = Query(default=""),
     not_contacted: str = Query(default=""),
+    india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
@@ -501,7 +514,7 @@ async def list_dealers(
         current_user, q, status, assigned, city, calling_date_from, calling_date_to,
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
-        assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted,
+        assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
         quotes_shared=quotes_shared,
     )
 
@@ -540,6 +553,23 @@ async def list_dealers(
     # anything else that reads it.
     card_stats = dict(outcome_stats)
     card_stats["interested"] = _interested_total(outcome_stats)
+
+    # ── India Zone tiles (2026-12-08, Pankaj): filtered dealers per zone of their
+    # State (Master Data "India Zones"); each tile links to the India Zone filter.
+    from utils.master_data import india_zones as _izs, india_zone_for as _izf
+    zone_stats = {z: 0 for z in _izs()}
+    _unmapped = 0
+    for st, cnt in (await db.execute(
+            select(_filtered_dealers.c.state, func.count()).group_by(_filtered_dealers.c.state))).all():
+        z = _izf(st)
+        if z:
+            zone_stats[z] = zone_stats.get(z, 0) + cnt
+        else:
+            _unmapped += cnt
+    from urllib.parse import urlencode as _ue
+    _qs = [(k, v) for k, v in request.query_params.multi_items() if k not in ("india_zone", "page")]
+    zone_tiles = [(z, n, "/dealers?" + _ue(_qs + [("india_zone", z)])) for z, n in zone_stats.items()]
+    zone_unmapped = _unmapped
 
     # ── Follow-up counts — scoped to the logged-in user's own dealers unless
     # admin/Sourcing Sales (see the count across all dealers, ignoring assignment) ───
@@ -635,6 +665,8 @@ async def list_dealers(
         "assign_from": assign_from,
         "assign_to": assign_to,
         "quotes_shared": quotes_shared,
+        "india_zone": india_zone, "india_zones": __import__("utils.master_data", fromlist=["india_zones"]).india_zones(),   # 2026-12-08
+        "zone_tiles": zone_tiles, "zone_unmapped": zone_unmapped,
         "dealer_type_options": await master_values(db, "dealer_dealer_type"),
         "total_count": total_count,
         "active_count": active_count,
@@ -683,6 +715,7 @@ async def dealers_data(
     search_value: str = Query(default="", alias="search[value]"),
     assign_from: str = Query(default=""), assign_to: str = Query(default=""),
     not_contacted: str = Query(default=""),
+    india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
@@ -694,7 +727,7 @@ async def dealers_data(
         current_user, q, status, assigned, city, calling_date_from, calling_date_to,
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
-        assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted,
+        assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
         quotes_shared=quotes_shared,
     )
     # The table's own search box narrows the page's filtered set further.
@@ -738,7 +771,8 @@ async def dealers_data(
     quote_map: dict = {}
     if dealer_ids:
         for _q in (await db.execute(
-                select(DealerQuotation.dealer_id, DealerQuotation.id, DealerQuotation.quote_number, DealerQuotation.status)
+                select(DealerQuotation.dealer_id, DealerQuotation.id, DealerQuotation.quote_number, DealerQuotation.status,
+                       DealerQuotation.payment_status)
                 .where(DealerQuotation.dealer_id.in_(dealer_ids))
                 .order_by(DealerQuotation.created_at.desc()))).all():
             quote_map.setdefault(_q.dealer_id, []).append(_q)
@@ -783,11 +817,16 @@ async def dealers_data(
                 if _q.status == "approved" and _can_dl_quote:
                     _l += (f' <a href="/dealer-quotations/{_q.id}/print" target="_blank" class="text-success" '
                            f'title="Download Quote"><i class="bi bi-download"></i></a>')
+                # Payment Due (maroon) / Payment Done (green) under the quotation (2026-12-08, Pankaj)
+                if _q.payment_status == "pending":
+                    _l += '<div class="fw-semibold" style="font-size:.72rem;color:#800000">Payment Due</div>'
+                elif _q.payment_status == "done":
+                    _l += '<div class="fw-semibold" style="font-size:.72rem;color:#198754">Payment Done</div>'
                 _links.append(f'<div class="text-nowrap">{_l}</div>')
             if len(_qs) > 3:
                 _links.append(f'<a href="/dealers/{d.id}" class="text-muted text-decoration-none">+{len(_qs) - 3} more</a>')
+            # just the quotation IDs, no "Quotes Shared:" label (2026-12-08, Pankaj)
             status_cell += ('<div class="small mt-1" title="Telecalling quotations shared">'
-                            '<div class="text-success text-nowrap"><i class="bi bi-file-earmark-check me-1"></i>Quotes Shared:</div>'
                             + "".join(_links) + '</div>')
         else:
             status_cell += ('<div class="small mt-1 text-muted text-nowrap" title="No telecalling quotation shared yet">'
@@ -845,6 +884,7 @@ async def dealers_data(
             f'<span class="small">{esc(_truncate(d.address) or "—")}</span>',
             f'<span class="small">{esc(d.city or "—")}</span>',
             f'<span class="small">{esc(d.state or "—")}</span>',
+            f'<span class="small">{esc(_zone_for(d.state) or "—")}</span>',   # India Zone (2026-12-08, Master Data mapping)
             f'<span class="small">{call_date.strftime("%d-%m-%Y") if call_date else "—"}</span>',
             f'<span class="small">{rc.get("qty") if rc.get("qty") is not None else "—"}</span>',
             f'<span class="small">{esc(_truncate(rc.get("items_text", "")) or "—")}</span>',
@@ -855,6 +895,7 @@ async def dealers_data(
             f'<span class="small">{esc(rc.get("deals_in") or "—")}</span>',
             f'<span class="small">{esc(rc.get("whom_to_sell") or "—")}</span>',
             f'<span class="small">{fu_cell}</span>',
+            f'<span class="small">{d.created_at.strftime("%d-%m-%Y") if d.created_at else "—"}</span>',   # Added On (2026-12-08)
             f'<span class="small">{assigned_on_map[d.id].strftime("%d-%m-%Y") if assigned_on_map.get(d.id) else "—"}</span>',
             f'<span class="small">{assigned_cell}</span>',
             actions,
@@ -879,6 +920,7 @@ async def dealers_ids(
     search_value: str = Query(default="", alias="search[value]"),
     assign_from: str = Query(default=""), assign_to: str = Query(default=""),
     not_contacted: str = Query(default=""),
+    india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
@@ -890,7 +932,7 @@ async def dealers_ids(
         current_user, q, status, assigned, city, calling_date_from, calling_date_to,
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
-        assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted,
+        assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
         quotes_shared=quotes_shared,
     )
     base_query = _dealer_text_search(base_query, search_value)
@@ -1511,7 +1553,7 @@ async def dealers_bulk_upload_form(
 ):
     return templates.TemplateResponse("dealers/bulk_upload.html", {
         "request": request, "current_user": current_user,
-        "results": None, "error": None, "detected_cols": [],
+        "results": None, "error": request.query_params.get("error") or None, "detected_cols": [],   # Call Records upload errors come back here (2026-12-08)
     })
 
 
@@ -1891,7 +1933,7 @@ async def dealer_calls_bulk_upload(
     current_user: User = Depends(require_sales),
     _csrf: None = Depends(verify_csrf),
 ):
-    """Bulk-add DealerCall rows from CSV via the Dealer Management page.
+    """Bulk-add DealerCall rows from CSV via the Dealer Bulk Upload page (moved from Dealer Management, 2026-12-08).
 
     Each row is resolved to an existing dealer by phone (preferred) or by
     business_name (case-insensitive fallback). Rows that cannot be resolved or
@@ -1901,7 +1943,7 @@ async def dealer_calls_bulk_upload(
     form = await request.form()
     upload = form.get("file")
     if not upload or not hasattr(upload, "read"):
-        return RedirectResponse(url="/dealers?error=No+file+uploaded", status_code=302)
+        return RedirectResponse(url="/dealers/bulk-upload?error=No+file+uploaded#callRecordsUpload", status_code=302)
 
     raw = await upload.read()
     text = decode_csv_bytes(raw)
@@ -1974,7 +2016,7 @@ async def dealer_calls_bulk_upload(
         for r in reader
     ]
     if not rows:
-        return RedirectResponse(url="/dealers?error=No+rows+found+in+file", status_code=302)
+        return RedirectResponse(url="/dealers/bulk-upload?error=No+rows+found+in+file#callRecordsUpload", status_code=302)
 
     # ── Resolve dealers set-based (two IN queries, not one query per row) ───
     want_phones = {r.get("dealer_phone", "").strip() for r in rows if r.get("dealer_phone", "").strip()}
@@ -2136,7 +2178,7 @@ async def dealer_calls_bulk_upload(
             + ([f"{updated_dealers} dealer(s) updated"] if updated_dealers else [])
             + [f"{inserted} call(s) logged"]),
         "inserted": inserted, "errors": errors,
-        "back_url": "/dealers",
+        "back_url": "/dealers/bulk-upload",   # Call Records upload lives on the Bulk Upload page (2026-12-08)
     })
 
 
@@ -2397,7 +2439,14 @@ async def dealer_profile(
     )).scalars().all()
 
     today = app_now().date()
+    # Account Manager full name for the page header; full names for the Payments
+    # card's requested / verified by (2026-12-08)
+    from models.user import User as _U
+    _names = {u: (n or u) for u, n in (await db.execute(select(_U.username, _U.full_name))).all()}
+    _mgr = _names.get(dealer.assigned_to) if dealer.assigned_to else None
     return templates.TemplateResponse("dealers/profile.html", {
+        "manager_name": _mgr or dealer.assigned_to,
+        "user_names": _names,
         "request": request,
         "current_user": current_user,
         "dealer": dealer,

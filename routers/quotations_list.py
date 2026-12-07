@@ -134,8 +134,10 @@ async def quotation_modal_data(
                                                          unit=None if bid else (lot.selling_price or 0) / max(1, lot.qty or 1))]
         except Exception:
             prefill = []
+    from services.quote_lines import model_catalog   # Model Name dropdown + autofill (2026-12-08)
     return JSONResponse({"dealers": dealers, "accounts": accounts, "companies": companies,
-                         "options": options(), "prefill": prefill, "contact_id": contact_id},
+                         "options": options(), "prefill": prefill, "contact_id": contact_id,
+                         "models": await model_catalog(db)},
                         headers={"Cache-Control": "no-store"})
 
 

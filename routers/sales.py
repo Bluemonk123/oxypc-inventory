@@ -947,7 +947,7 @@ async def _ready_page(request: Request, db: AsyncSession, current_user: User, te
             .outerjoin(CRMContact, CRMSalesOpportunity.contact_id == CRMContact.id)
             .where(
                 CRMSalesOpportunity.device_type.in_(ready_device_types),
-                CRMSalesOpportunity.stage.notin_(["won", "lost"]),
+                CRMSalesOpportunity.stage.notin_(["won", "lost", "closed"]),
             )
             .order_by(CRMSalesOpportunity.priority.desc(), CRMSalesOpportunity.updated_at.desc())
             .limit(20)

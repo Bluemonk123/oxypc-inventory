@@ -536,6 +536,8 @@ ROUTE_ACTIONS = {
     ('POST', '/crm/sourcing/new'): ('crm_sourcing', 'add'),  # create_deal
     ('POST', '/crm/sourcing/{deal_id}/stage'): ('crm_sourcing', 'edit'),  # move_stage
     ('POST', '/crm/sourcing/{deal_id}/edit'): ('crm_sourcing', 'edit'),  # update_deal
+    ('POST', '/crm/sourcing/{deal_id}/close'): ('crm_sourcing', 'edit'),  # close_deal (2026-12-08): Close Deal -> final stage Closed
+    ('POST', '/crm/sourcing/{deal_id}/reopen-request'): ('crm_sourcing', 'edit'),  # reopen_request_deal (2026-12-08): ReOpen Request on a Closed deal -> Activity Board
     ('POST', '/crm/sourcing/{deal_id}/pricing'): ('crm_sourcing', 'edit'),  # save_pricing: Pricing card (2026-11-10)
     ('POST', '/crm/sourcing/{deal_id}/upload'): ('crm_sourcing', 'upload'),  # upload_documents: Upload Documents in Deal Info (2026-10-27: was edit; its button is gated on upload)
     ('POST', '/crm/sourcing/{deal_id}/steps/{step_key}/assign'): ('crm_sourcing', 'edit'),  # assign_step: Stage Progress user icon (user / approver)
@@ -557,6 +559,8 @@ ROUTE_ACTIONS = {
     ('POST', '/crm/sales/{opp_id}/steps/{step_key}/decide'): ('crm_sales_opp', 'edit'),  # decide_step: Approve / Reject
     ('POST', '/crm/sales/{opp_id}/steps/{step_key}/attach'): ('crm_sales_opp', 'upload'),  # attach_step_file: stage files + Deal Info Upload
     ('POST', '/crm/sales/{opp_id}/edit'): ('crm_sales_opp', 'edit'),  # update_opp
+    ('POST', '/crm/sales/{opp_id}/close'): ('crm_sales_opp', 'edit'),  # close_opp (2026-12-08): Close Deal -> final stage Closed
+    ('POST', '/crm/sales/{opp_id}/reopen-request'): ('crm_sales_opp', 'edit'),  # reopen_request_opp (2026-12-08): ReOpen Request on a Closed deal -> Activity Board
     ('POST', '/crm/sales/{opp_id}/pricing'): ('crm_sales_opp', 'edit'),  # save_pricing: Pricing card (2026-11-10)
     ('POST', '/crm/sales/{opp_id}/link-sale'): ('crm_sales_opp', 'edit'),  # link_sale_submit
     # ===== routers/crm_quotes.py =====
@@ -666,9 +670,12 @@ ROUTE_ACTIONS = {
     ('POST', '/admin/terms-conditions/{term_id}/delete'): ('terms_conditions', 'delete'),  # delete_term
     # ===== routers/dealer_quotations.py =====
     ('POST', '/dealers/{dealer_id}/quotations'): ('dealers', ('add', 'pricing_add')),  # create_dealer_quotation: already require_module_perm('dealers','add')
+    ('POST', '/dealer-quotations/{quotation_id}/request-payment'): (('dealers', 'quotations'), 'edit'),  # request_dealer_quotation_payment (2026-12-08): Verify Payment on an Approved quotation -> Payments card
+    ('POST', '/dealer-quotations/{quotation_id}/record-payment'): (('dealers', 'quotations', 'finance'), 'edit'),  # record_dealer_quotation_payment (2026-12-08): Invoice/UTR + Payment Date from the Payments card (Dealer Detail) or Quote Records Verify (Accounts)
     ('POST', '/dealer-quotations/{quotation_id}/status'): (('dealers', 'quotations'), 'edit'),  # set_dealer_quotation_status (2026-11-10, replaces /confirm): Negotiation / Expired from the shared quotation table
     ('POST', '/dealer-quotations/{quotation_id}/decision'): None,  # decide_dealer_quotation: Level 1 Approve / Reject on TeleSales Dashboard - gated in code by the creator's Report To hierarchy (or admin), not the matrix
     ('GET', '/dealer-quotations/{quotation_id}/print'): (('dealers', 'quotations'), 'export'),
+    ('POST', '/date-reminders/extend'): (('crm_sourcing', 'crm_sales_opp', 'crm_purchase_orders', 'crm_quotes', 'dealers', 'quotations'), 'edit'),  # reminder_extend (2026-12-08): extend Expected Close / Delivery Date from the reminder toast; the record's own module Edit is re-checked in the route
     ('POST', '/crm/sales-orders/{so_id}/notes'): ('crm_sales_opp', 'edit'),  # sales_order_notes (2026-11-23): Sales Order Notes, Customer Deals edit
     ('GET', '/crm/sales-orders/{so_id}/print'): ('crm_sales_opp', 'export'),  # print_sales_order (2026-11-10): Download column on Sales Orders (no own module key - Customer Deals export)  # print_dealer_quotation: Download "Quote" of an approved quotation
     ('POST', '/dealer-quotations/{quotation_id}/delete'): (('dealers', 'quotations'), 'delete'),  # delete_dealer_quotation: same as confirm

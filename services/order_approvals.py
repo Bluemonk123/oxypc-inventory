@@ -42,12 +42,15 @@ async def order_approval_rows(db, which, user) -> dict:
     role = getattr(user.role, "value", user.role)
     for st, d in pairs:
         status = st.status if st.status in ("approved", "rejected") else "pending"
-        if status == "pending" and d.stage in ("won", "lost"):
+        if status == "pending" and d.stage in ("won", "lost", "closed"):
             continue
         o = orders.get(d.id)
         out["pending" if status == "pending" else "done"].append({
             "deal": d, "number": getattr(d, num), "url": f"{url}{d.id}", "account": accounts.get(d.contact_id),
             "order": ({"number": getattr(o, onum), "url": f"{ourl}{o.id}"} if o else None),
+            # Accounts Dashboard Amount column + date under the Approver (2026-12-08)
+            "amount": (o.total_amount if o else None),
+            "added_at": getattr(st, "created_at", None) or d.created_at,
             "level": "Level 1" if st.step_key.endswith("l1") else "Level 2",
             "assignee": st.assigned_to, "status": status, "note": st.note,
             "acted_by": st.acted_by, "acted_at": st.acted_at,

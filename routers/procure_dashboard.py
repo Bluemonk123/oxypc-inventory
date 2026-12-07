@@ -60,7 +60,7 @@ async def procure_dashboard(
     # ── Sourcing pipeline ────────────────────────────────────────────────────
     sd_r = await db.execute(
         select(CRMSourcingDeal)
-        .where(CRMSourcingDeal.stage.notin_(["won", "lost"]))
+        .where(CRMSourcingDeal.stage.notin_(["won", "lost", "closed"]))
         .order_by(CRMSourcingDeal.created_at.desc())
     )
     open_sourcing = sd_r.scalars().all()
@@ -69,21 +69,21 @@ async def procure_dashboard(
     )
     sourcing_funnel = {}
     for stage_key, _ in SOURCING_STAGES:
-        if stage_key in ("won", "lost"):
+        if stage_key in ("won", "lost", "closed"):
             continue
         sourcing_funnel[stage_key] = sum(1 for d in open_sourcing if d.stage == stage_key)
 
     # ── Sales pipeline ───────────────────────────────────────────────────────
     so_r = await db.execute(
         select(CRMSalesOpportunity)
-        .where(CRMSalesOpportunity.stage.notin_(["won", "lost"]))
+        .where(CRMSalesOpportunity.stage.notin_(["won", "lost", "closed"]))
         .order_by(CRMSalesOpportunity.created_at.desc())
     )
     open_sales = so_r.scalars().all()
     sales_pipeline_value = sum(float(o.estimated_value or 0) for o in open_sales)
     sales_funnel = {}
     for stage_key, _ in SALES_STAGES:
-        if stage_key in ("won", "lost"):
+        if stage_key in ("won", "lost", "closed"):
             continue
         sales_funnel[stage_key] = sum(1 for o in open_sales if o.stage == stage_key)
 

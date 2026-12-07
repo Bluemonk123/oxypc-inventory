@@ -2356,3 +2356,158 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
 .oxy-amt::after { content: attr(data-s); }
 .oxy-amt-f { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Account Details card in navy (2026-12-07, Pankaj): builds on .sd-dark
+   (Stage Progress on the Deal page) for the parts only this card has. */
+.acct-dark h5, .acct-dark .text-dark { color: #fff !important; }
+.acct-dark hr { border-color: #2b5a99; opacity: 1; }
+.acct-dark .border-bottom { border-color: #1d4a8a !important; }
+.acct-dark .badge.bg-light { background: #163f7c !important; color: #dce8f7 !important; border-color: #2b5a99 !important; }
+.acct-dark .text-danger { color: #ff9a9a !important; }
+.acct-dark .text-warning { color: #ffd479 !important; }
+.acct-dark .card-body .btn-outline-secondary { color: #a9bbd6 !important; border-color: #3a5a8a !important; background: transparent !important; }
+.acct-dark .card-body .btn-outline-primary:not(:hover) { color: #cfe4ff !important; border-color: #8cc4ff !important; background: transparent !important; }
+.card.acct-dark > .card-header [class*="btn-outline-"]:not(:hover):not(:active) { background: transparent !important; color: #cfe4ff !important; border-color: #8cc4ff !important; }
+.card.acct-dark > .card-header [class*="btn-outline-"]:hover { background: #8cc4ff !important; color: #072250 !important; border-color: #8cc4ff !important; }
+
+/* A light tint per table on the Account page (2026-12-07, Pankaj): the
+   Global Secondary Table (.gtable2, the small-card table) with the same mix
+   as the light tint tile cards (.lt-tile / .oxt-tint) — an 8% wash of the
+   colour on the rows, 16% on the header, 25% for the lines, 14% on hover.
+   Leads blue, Quotations violet, Purchase Orders green, Call Log teal,
+   Lost red, Sourcing cyan. --oxy-surface follows the theme, so dark mode works. */
+.tint-leads    { --tc: #0d6efd; }
+.tint-quotes   { --tc: #6a27b8; }
+.tint-po       { --tc: #198754; }
+.tint-calls    { --tc: #20a39e; }
+.tint-lost     { --tc: #dc3545; }
+.tint-sourcing { --tc: #0aa2c0; }
+.tint-credit   { --tc: #fd7e14; }   /* Credit Notes, Dealer page (2026-12-08) */
+:is(.tint-leads, .tint-quotes, .tint-po, .tint-calls, .tint-lost, .tint-sourcing, .tint-credit) > .card-body .gtable2-wrap {
+  border-color: color-mix(in srgb, var(--tc) 25%, var(--oxy-surface)); }
+:is(.tint-leads, .tint-quotes, .tint-po, .tint-calls, .tint-lost, .tint-sourcing, .tint-credit) > .card-body table.gtable2 > thead th {
+  background: color-mix(in srgb, var(--tc) 16%, var(--oxy-surface));
+  color: color-mix(in srgb, var(--tc) 70%, var(--oxy-text-main, #212529));
+  border-bottom-color: color-mix(in srgb, var(--tc) 25%, var(--oxy-surface)); }
+:is(.tint-leads, .tint-quotes, .tint-po, .tint-calls, .tint-lost, .tint-sourcing, .tint-credit) > .card-body table.gtable2 > tbody td {
+  background: color-mix(in srgb, var(--tc) 8%, var(--oxy-surface));
+  border-bottom-color: color-mix(in srgb, var(--tc) 18%, var(--oxy-surface)); }
+:is(.tint-leads, .tint-quotes, .tint-po, .tint-calls, .tint-lost, .tint-sourcing, .tint-credit) > .card-body table.gtable2 > tbody tr:hover td {
+  background: color-mix(in srgb, var(--tc) 14%, var(--oxy-surface)); }
+:is(.tint-leads, .tint-quotes, .tint-po, .tint-calls, .tint-lost, .tint-sourcing, .tint-credit) > .card-body table.gtable2 > :is(thead th, tbody td):first-child {
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--tc) 25%, var(--oxy-surface)); }
+/* Call Log: the discussion may wrap (2 lines) instead of stretching the table. */
+table.gtable2.calllog-table td.calllog-disc { white-space: normal; min-width: 220px; max-width: 360px; }
+
+/* ── Micro transitions (2026-12-07, Pankaj) ───────────────────────────────
+   Small, quick movements on the shared parts. Uses the separate `translate`
+   and `scale` properties so it never fights Popper's / Bootstrap's own
+   `transform`, and nothing stays applied after the animation ends. */
+@keyframes oxyDropIn { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+@keyframes oxyFadeUp { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+/* 1. dropdown menus fade + slide down */
+.dropdown-menu.show { animation: oxyDropIn .12s ease-out; }
+/* 2. collapse arrows turn when the group opens (sidebar groups and cards) */
+[data-bs-toggle="collapse"] .transition-icon,
+[data-bs-toggle="collapse"] > .bi-chevron-down { display: inline-block; transition: rotate .2s ease; }
+[data-bs-toggle="collapse"][aria-expanded="true"] .transition-icon,
+[data-bs-toggle="collapse"][aria-expanded="true"] > .bi-chevron-down { rotate: 180deg; }
+/* 3. tab content fades up */
+.tab-content > .tab-pane.fade.show.active { animation: oxyFadeUp .18s ease-out; }
+/* 4. buttons: smooth colour change + a small press */
+.btn { transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out,
+       box-shadow .15s ease-in-out, scale .08s ease; }
+.btn:active:not(:disabled):not(.disabled) { scale: .97; }
+/* 5. table row hover fades in (Bootstrap draws it as an inset shadow; frozen cells use background) */
+.table > tbody > tr > * { transition: background-color .1s ease, box-shadow .1s ease; }
+
+/* Users who turn on "reduce motion" in their system settings get no animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Account Details sections (2026-12-08, Pankaj): each section title reads like a
+   sidebar section name (small caps, bold, spaced) with a bar running to the
+   section's status on the right. On the navy card. */
+.acct-sec { display:flex; align-items:center; gap:.5rem; margin:1.5rem 0 1rem;
+  font-size:.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#8ea4c4; }
+.acct-sec-name { white-space:nowrap; }
+/* thick bar like the sidebar section names (theme-a2.css .nav-section::after), 2026-12-08 */
+.acct-sec-bar { flex:1 1 auto; min-width:12px; height:.74em; border-radius:1px; background:currentColor; opacity:.4; }
+.acct-sec .badge { letter-spacing:normal; text-transform:none; font-size:.7rem; }
+.acct-sec-chip { letter-spacing:normal; text-transform:none; font-weight:600; font-size:.72rem;
+  color:#dce8f7 !important; background:#163f7c; border:1px solid #2b5a99; border-radius:.35rem; padding:.05rem .4rem; }
+.acct-mgr { font-weight:600; font-size:.75rem; }   /* Account Manager yellow badge, page header (2026-12-08) */
+.acct-dark .card-body > .acct-sec:first-child { margin-top:0; }   /* Details starts the card */
+/* Scorecard dark tiles in the narrow left column: smaller padding and counts */
+.acct-score-tiles .oxt-tile { padding:.65rem .7rem .55rem; min-height:84px; }
+.acct-score-tiles .oxt-mcount { font-size:1.05rem; font-weight:700; }
+.acct-score-tiles .oxt-wm { font-size:2.4rem; }
+/* Same spacing between every row in the Account Details sections (2026-12-08, Pankaj):
+   detail lines, contacts, KYC documents and credit lines all get one row height. */
+.acct-dark .acct-row { padding:.3rem 0; min-height:2rem; margin:0; }
+.acct-dark .acct-row:not(.d-flex) { display:flex; align-items:center; flex-wrap:wrap; }
+.acct-dark li.acct-row:not(.d-flex) { display:block; }
+.acct-dark .acct-row + .btn, .acct-dark ul + .btn { margin-top:.5rem; }
+/* Leads / Quotations / Purchase Orders on the Account page (2026-12-08, Pankaj):
+   no padding around the content — the table runs edge to edge under the header. */
+:is(.tint-leads,.tint-quotes,.tint-po,.tint-flush) > .card-body { padding:0 !important; }
+:is(.tint-leads,.tint-quotes,.tint-po,.tint-flush) > .card-body > .gtable2-wrap {
+  border:0 !important; border-radius:0 0 var(--bs-card-inner-border-radius, .5rem) var(--bs-card-inner-border-radius, .5rem); }
+:is(.tint-leads,.tint-quotes,.tint-po,.tint-flush) > .card-body > .gtable2-wrap tbody tr:last-child td { border-bottom:0; }
+:is(.tint-leads,.tint-quotes,.tint-po,.tint-flush) > .card-body > .text-muted { padding:.75rem 1rem; }
+/* …the table's own top corners square, so it meets the card edges; light grey
+   line under the card header (2026-12-08, Pankaj) */
+:is(.tint-leads,.tint-quotes,.tint-po,.tint-flush) > .card-body > .gtable2-wrap > table.gtable2 {
+  border-radius:0 0 var(--bs-card-inner-border-radius, .5rem) var(--bs-card-inner-border-radius, .5rem) !important; }
+.card:is(.tint-leads,.tint-quotes,.tint-po,.tint-flush) > .card-header { border-bottom:1px solid #dee2e6 !important; }
+/* Card header in the card's own tint (2026-12-08, Pankaj): the sky-blue header
+   didn't match the violet / green / teal tables under it. 12% wash of the
+   card colour, title in the colour, a 25% line under it. */
+.card.card:is(.tint-leads,.tint-quotes,.tint-po,.tint-calls,.tint-lost,.tint-sourcing,.tint-credit) > .card-header.card-header {   /* beats the global sky header rule */
+  background: color-mix(in srgb, var(--tc) 12%, var(--oxy-surface)) !important;
+  color: color-mix(in srgb, var(--tc) 75%, var(--oxy-text-main, #1e293b)) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--tc) 25%, var(--oxy-surface)) !important; }
+.card:is(.tint-leads,.tint-quotes,.tint-po,.tint-calls,.tint-lost,.tint-sourcing,.tint-credit) > .card-header > span.fw-semibold,
+.card:is(.tint-leads,.tint-quotes,.tint-po,.tint-calls,.tint-lost,.tint-sourcing,.tint-credit) > .card-header > span.fw-semibold .bi {
+  color: inherit !important; }
+/* Create Quotation: CPU / CPU Gen / RAM / Storage hidden on lines whose Device
+   Category isn't a computer (2026-12-08, Pankaj) — cell kept so columns line up */
+.qc-items td.qc-na > * { visibility:hidden; }
+/* …and the whole column goes when no line needs it (2026-12-08, Pankaj) */
+.qc-items.qc-nospec .qc-spec { display:none; }
+
+/* Date reminder toasts (2026-12-08, Pankaj) — static/js/date-reminders.js.
+   Top-right stack under the top bar; click opens the Extend pop-up. */
+.dr-stack { position:fixed; top:64px; right:16px; z-index:1085; display:flex; flex-direction:column; gap:.5rem;
+  width:min(360px, calc(100vw - 32px)); pointer-events:none; }
+.dr-toast { pointer-events:auto; display:flex; gap:.65rem; align-items:flex-start; padding:.65rem .75rem; cursor:pointer;
+  background:var(--oxy-surface, #fff); border:1px solid color-mix(in srgb, #fd7e14 35%, var(--oxy-surface, #fff));
+  border-left:4px solid #fd7e14; border-radius:10px; box-shadow:0 .4rem 1.2rem rgba(0,0,0,.18);
+  animation:drIn .25s ease-out; }
+.dr-toast:hover { box-shadow:0 .5rem 1.4rem rgba(0,0,0,.28); }
+.dr-toast:focus-visible { outline:2px solid #fd7e14; outline-offset:2px; }
+.dr-toast.dr-urgent { border-left-color:#dc3545; border-color:color-mix(in srgb, #dc3545 35%, var(--oxy-surface, #fff)); }
+.dr-ico { font-size:1.25rem; color:#fd7e14; line-height:1; padding-top:.1rem; }
+.dr-urgent .dr-ico { color:#dc3545; }
+.dr-body { flex:1 1 auto; min-width:0; }
+.dr-title { font-weight:700; font-size:.85rem; }
+.dr-line { font-size:.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dr-kind { font-weight:600; }
+.dr-sub { font-size:.72rem; color:var(--oxy-label, #6c757d); margin-top:.1rem; }
+.dr-x { font-size:.6rem; margin-top:.15rem; }
+.dr-details th { width:1%; }
+@keyframes drIn { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .dr-toast { animation:none; } }
+/* Accounts Dashboard Quote Records (2026-12-08, Pankaj): account / dealer name under
+   the Quote ID on one line, cut with "…" (full name on hover) */
+.acc-sub { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ReOpen Request on the deal pages (2026-12-08, Pankaj): same look as the top bar's
+   Raise Ticket button (theme-a2.css .topbar .btn-warning) */
+.btn.btn-raise { background: linear-gradient(135deg, color-mix(in srgb, #d97706 82%, #0b1220), #d97706) !important;
+  border-color: #b45309 !important; color: #fff !important; }
+.btn.btn-raise:hover, .btn.btn-raise:focus-visible { background: #b45309 !important; border-color: #b45309 !important; color: #fff !important; }
+/* Dealer Management India Zone tile of the zone being filtered (2026-12-08) */
+.oxt-tile.oxt-sel { outline: 2px solid var(--tc); outline-offset: 2px; }

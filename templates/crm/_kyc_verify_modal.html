@@ -1,0 +1,100 @@
+{# Shared Verify KYC pop-up (2026-12-07, Pankaj): the same modal on the
+   Accounts Dashboard and the Account Detail page. Expects `kyc_docs`
+   ({contact_id: services.kyc_items.doc_list rows}). Open it with a button
+   `.acc-kyc-verify` carrying data-id, data-company and, optionally,
+   data-action (where Confirm posts; default /accounts/verify-kyc/<id>). #}
+{# Verify KYC pop-up (2026-11-10, Pankaj): the Account's KYC documents with
+   View links; Cancel / Zip Download (all uploaded files) / Confirm. #}
+<div class="modal fade" id="accKycModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><form method="post" class="modal-content" id="accKycForm">
+  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-patch-check me-2"></i>Verify KYC — <span id="accKycCompany"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <table class="table table-sm align-middle mb-2">
+      <thead class="table-light"><tr><th>Document</th><th>Number</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+      <tbody id="accKycRows"></tbody>
+    </table>
+    <p class="mb-0 small text-muted" id="accKycHint">Verify or reject each document. Confirm marks this Account's KYC as verified once every document it has is verified.</p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+    {% if can(current_user, 'crm_contacts', 'export') %}<a href="#" class="btn btn-outline-primary" id="accKycZip"><i class="bi bi-file-earmark-zip me-1"></i>Zip Download</a>{% endif %}
+    <button type="submit" class="btn btn-success" id="accKycConfirm"><i class="bi bi-check-lg me-1"></i>Confirm</button>
+  </div>
+</form></div></div>
+<script type="application/json" id="accKycDocs">{{ kyc_docs | tojson }}</script>
+<script nonce="{{ csp_nonce() }}">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.acc-kyc-verify'); if (!b) return;
+  var docs = window._accKycDocs || {};   // kept for the page so per-document checks survive closing the pop-up
+  if (!window._accKycDocs) { try { docs = window._accKycDocs = JSON.parse(document.getElementById('accKycDocs').textContent || '{}'); } catch (x) {} }
+  var list = docs[b.dataset.id] || [];
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
+  document.getElementById('accKycForm').action = b.dataset.action || ('/accounts/verify-kyc/' + b.dataset.id);   // Account page posts to its own route
+  document.getElementById('accKycCompany').textContent = b.dataset.company;
+  // Per-document verify / reject (2026-11-15, Pankaj) — POST /accounts/kyc-item/<id>/<item>/<verify|reject>
+  var cid = b.dataset.id, canAct = {{ 'true' if can(current_user, 'crm_contacts', 'edit') else 'false' }};
+  var badge = function (d) {
+    if (!d.has) return '<span class="badge bg-light text-muted border">Not given</span>';
+    if (d.status === 'verified') return '<span class="badge text-bg-success">Verified</span>';
+    if (d.status === 'rejected') return '<span class="badge text-bg-danger" title="' + esc(d.note) + '">Rejected</span>' + (d.note ? '<div class="small text-danger">' + esc(d.note) + '</div>' : '');
+    return '<span class="badge text-bg-warning">Pending</span>';
+  };
+  var draw = function () {
+    document.getElementById('accKycRows').innerHTML = list.map(function (d, i) {
+      var act = '';
+      if (d.url) act += '<button type="button" class="btn btn-sm btn-outline-primary py-0" data-doc-preview="' + esc(d.url) + '" data-doc-name="' + esc(b.dataset.company + ' — ' + d.label) + '" title="Preview, download or print"><i class="bi bi-download"></i></button> ';
+      else if (d.has) act += '<span class="btn btn-sm btn-outline-secondary py-0 disabled" title="No file uploaded — only the number was entered"><i class="bi bi-download"></i></span> ';
+      if (d.has && canAct) {
+        act += '<button type="button" class="btn btn-sm btn-outline-success py-0 kyc-it" data-i="' + i + '" data-a="verify" title="Verify"' + (d.status === 'verified' ? ' disabled' : '') + '><i class="bi bi-check-lg"></i></button> '
+             + '<button type="button" class="btn btn-sm btn-outline-danger py-0 kyc-it" data-i="' + i + '" data-a="reject" title="Reject"' + (d.status === 'rejected' ? ' disabled' : '') + '><i class="bi bi-x-lg"></i></button>';
+      }
+      return '<tr><td class="fw-semibold small">' + esc(d.label) + '</td><td class="small font-monospace">' + (esc(d.number) || '<span class="text-muted">—</span>') + '</td>'
+        + '<td class="small">' + badge(d) + '</td><td class="text-end text-nowrap">' + (act || '<span class="text-muted small">—</span>') + '</td></tr>'
+        + '<tr class="kyc-rej d-none" data-i="' + i + '"><td colspan="4"><div class="input-group input-group-sm">'
+        + '<input type="text" class="form-control" maxlength="1000" placeholder="Why is ' + esc(d.label) + ' rejected? The user who added the account is notified.">'
+        + '<button type="button" class="btn btn-danger kyc-rej-send" data-i="' + i + '">Reject</button></div></td></tr>';
+    }).join('');
+    var left = list.filter(function (d) { return d.has && d.status !== 'verified'; });
+    var cb = document.getElementById('accKycConfirm');
+    cb.disabled = left.length > 0;
+    document.getElementById('accKycHint').textContent = left.length
+      ? 'Still to verify: ' + left.map(function (d) { return d.label; }).join(', ') + '. Confirm unlocks once every document is verified.'
+      : 'Every document is verified — Confirm marks this Account\'s KYC as verified.';
+  };
+  var send = function (i, action, note) {
+    var d = list[i], fd = new FormData();
+    fd.append('csrf_token', document.querySelector('#accKycForm [name=csrf_token]').value);
+    if (note) fd.append('note', note);
+    fetch('/accounts/kyc-item/' + cid + '/' + d.key + '/' + action, { method: 'POST', body: fd, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) { alert(j.error || 'Could not save'); return; }
+        d.status = j.status; d.note = j.note || '';
+        window._accKycChanged = true;
+        docs[cid] = list; draw();
+      }).catch(function () { alert('Could not save'); });
+  };
+  var rows = document.getElementById('accKycRows');
+  rows.onclick = function (ev) {
+    var t = ev.target.closest('.kyc-it, .kyc-rej-send'); if (!t) return;
+    var i = +t.dataset.i;
+    if (t.classList.contains('kyc-rej-send')) {
+      var note = rows.querySelector('.kyc-rej[data-i="' + i + '"] input').value.trim();
+      if (!note) { rows.querySelector('.kyc-rej[data-i="' + i + '"] input').focus(); return; }
+      send(i, 'reject', note); return;
+    }
+    if (t.dataset.a === 'verify') { send(i, 'verify'); return; }
+    var r = rows.querySelector('.kyc-rej[data-i="' + i + '"]');
+    r.classList.toggle('d-none'); if (!r.classList.contains('d-none')) r.querySelector('input').focus();
+  };
+  draw();
+  var zip = document.getElementById('accKycZip');
+  if (zip) {
+    var any = list.some(function (d) { return d.url; });
+    zip.href = any ? '/accounts/kyc-zip/' + b.dataset.id : '#';
+    zip.classList.toggle('disabled', !any);
+    zip.title = any ? 'Download all uploaded KYC documents' : 'No KYC documents uploaded';
+  }
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('accKycModal')).show();
+});
+</script>

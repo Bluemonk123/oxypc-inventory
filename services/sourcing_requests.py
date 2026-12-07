@@ -93,7 +93,7 @@ async def requests_context(db) -> dict:
         "estimates_by_batch": estimates_by_batch, "deal_map": deal_map, "part_map": part_map, "part_notes": part_notes,
         "prod_qty": await production_part_qty(db, part_sourcing),
         "sourcing_deals_for_close": (await db.execute(
-            select(CRMSourcingDeal).where(CRMSourcingDeal.stage.notin_(["won", "lost"]))
+            select(CRMSourcingDeal).where(CRMSourcingDeal.stage.notin_(["won", "lost", "closed"]))
             .order_by(CRMSourcingDeal.created_at.desc()))).scalars().all(),
         "sourcing_deals_for_link": (await db.execute(
             select(CRMSourcingDeal).where(CRMSourcingDeal.stage != "lost")

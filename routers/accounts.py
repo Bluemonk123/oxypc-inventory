@@ -172,6 +172,13 @@ async def accounts_index(
         .order_by(CustomerReceipt.verified_at.desc().nullslast()).limit(DONE_LIMIT)
     )).scalars().all()
     pend_qt, done_qt = await _quote_cards(db, DONE_LIMIT)
+    # Dealer quotations sent by "Verify Payment" (2026-12-08, Pankaj): Pending in
+    # Quote Records with a Verify button; verified ones under Completed.
+    from models.dealer_quotation import DealerQuotation as _DQ
+    pend_dq = (await db.execute(select(_DQ).where(_DQ.payment_status == "pending")
+                                .order_by(_DQ.payment_requested_at.desc()))).scalars().all()
+    done_dq = (await db.execute(select(_DQ).where(_DQ.payment_status == "done")
+                                .order_by(_DQ.payment_verified_at.desc().nullslast()).limit(DONE_LIMIT))).scalars().all()
     from services.deal_payments import payment_requests   # Payment stage requests (2026-11-11)
     from services.order_approvals import order_approval_rows   # PO / SO Level 1-2 (2026-11-11)
     po_appr = await order_approval_rows(db, "po", current_user)
@@ -193,6 +200,34 @@ async def accounts_index(
         await db.rollback()
     from services.kyc_items import status_map as _kyc_status_map
     _kyc_st = await _kyc_status_map(db, [c.id for c in pend_kyc])
+    # Account KYC card (2026-12-08, Pankaj): Dealer Category (Supplier / Buyer /
+    # Supplier + Buyer, or Telecaller Vendor when a Telecaller dealer is linked to
+    # the account) and Dealer Type (the account's supplier / buyer type).
+    kyc_meta = {}
+    try:
+        from models.crm import SOURCE_TYPES, BUYER_TYPES
+        from models.dealers import Dealer as _Dl
+        _kc = list(pend_kyc) + list(done_kyc)
+        _linked = {}
+        if _kc:
+            for cid, dtype in (await db.execute(select(_Dl.crm_contact_id, _Dl.dealer_type).where(
+                    _Dl.crm_contact_id.in_([c.id for c in _kc])))).all():
+                _linked.setdefault(cid, dtype)
+        _src, _buy = dict(SOURCE_TYPES), dict(BUYER_TYPES)
+        for c in _kc:
+            if c.id in _linked:
+                cat = "Telecaller Vendor"
+            else:
+                cat = {"supplier": "Supplier", "buyer": "Buyer"}.get(c.contact_type or "", "Supplier + Buyer")
+            typ = (_src.get(c.source_type, c.source_type) if c.contact_type == "supplier"
+                   else _buy.get(c.buyer_type, c.buyer_type) if c.contact_type == "buyer"
+                   else (_buy.get(c.buyer_type, c.buyer_type) or _src.get(c.source_type, c.source_type)))
+            if not typ and c.id in _linked:
+                typ = _linked[c.id]
+            kyc_meta[str(c.id)] = {"category": cat, "type": (typ or "").replace("_", " ").title() if typ and typ.islower() else (typ or "")}
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Account KYC card details failed")
     # Partner Payment card (2026-11-15, Pankaj): payments External Partners
     # submitted against won bids. Verify posts a Customer Receipt on the bid's
     # Customer Deal and moves it to Stock Handover (/partner-payments/{bid}/verify).
@@ -222,11 +257,11 @@ async def accounts_index(
         done_pp = sorted(done_pp, key=lambda r: r["pay"].verified_at or r["pay"].submitted_at, reverse=True)[:DONE_LIMIT]
     return templates.TemplateResponse("accounts/index.html", {
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets, "dash_dues": dash_dues, "today_date": app_now().date(),
-        "pend_qt": pend_qt, "done_qt": done_qt, "sp_req": sp_req, "cr_req": cr_req, "po_appr": po_appr, "so_appr": so_appr,
+        "pend_qt": pend_qt, "done_qt": done_qt, "pend_dq": pend_dq, "done_dq": done_dq, "sp_req": sp_req, "cr_req": cr_req, "po_appr": po_appr, "so_appr": so_appr,
         "payment_modes": PAYMENT_MODES,
         "pend_pp": pend_pp, "done_pp": done_pp, "show_pp": _page_enabled(current_user, "partner_payments"),
         "request": request, "current_user": current_user,
-        "pend_kyc": pend_kyc, "pend_po": pend_po, "pend_so": pend_so,
+        "pend_kyc": pend_kyc, "kyc_meta": kyc_meta, "pend_po": pend_po, "pend_so": pend_so,
         "pend_sp": pend_sp, "pend_cr": pend_cr, "user_names": user_names,
         "done_kyc": done_kyc, "done_po": done_po, "done_so": done_so,
         "done_sp": done_sp, "done_cr": done_cr, "done_limit": DONE_LIMIT,

@@ -407,3 +407,20 @@ MASTER_SEED = {
         "Motherboard", "Motherboard Parts", "Other",
     ],
 }
+
+
+# India Zones (2026-12-08, Pankaj): Master Data "India Zones" maps each Dealer State to
+# a zone (value = zone, parent = state). These defaults are added on server start while
+# the category is still empty (utils.master_data.ensure_india_zones); admins edit them
+# in Master Data. Zone name -> its states.
+INDIA_ZONE_DEFAULTS = {
+    "North": ["Delhi", "Haryana", "Punjab", "Himachal Pradesh", "Jammu and Kashmir", "Ladakh",
+              "Chandigarh", "Uttarakhand", "Uttar Pradesh", "Rajasthan"],
+    "South": ["Andhra Pradesh", "Karnataka", "Kerala", "Tamil Nadu", "Telangana", "Puducherry",
+              "Lakshadweep", "Andaman and Nicobar Islands"],
+    "East": ["Bihar", "Jharkhand", "Odisha", "West Bengal"],
+    "West": ["Gujarat", "Maharashtra", "Goa", "Dadra and Nagar Haveli and Daman and Diu"],
+    "Central": ["Madhya Pradesh", "Chhattisgarh"],
+    "North East": ["Assam", "Arunachal Pradesh", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
+                   "Sikkim", "Tripura"],
+}

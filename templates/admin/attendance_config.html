@@ -109,8 +109,9 @@
           </select>
         </div>
         <div class="mb-2">
-          <label class="form-label fw-semibold">Members</label>
-          <div class="border rounded p-2" style="max-height:260px; overflow-y:auto;">
+          <label class="form-label fw-semibold">Members <span class="text-muted small fw-normal ms-1 member-count" data-for="cg_members"></span></label>
+          <input type="search" class="form-control form-control-sm mb-2 member-search" data-list="cg_members" placeholder="Search name or username" autocomplete="off">
+          <div class="border rounded p-2" id="cg_members" style="max-height:260px; overflow-y:auto;">
             {% for u in users %}
             <div class="form-check">
               <input class="form-check-input" type="checkbox" name="members" value="{{ u.username }}" id="cm_{{ u.username }}">
@@ -152,7 +153,8 @@
           </select>
         </div>
         <div class="mb-2">
-          <label class="form-label fw-semibold">Members</label>
+          <label class="form-label fw-semibold">Members <span class="text-muted small fw-normal ms-1 member-count" data-for="eg_members"></span></label>
+          <input type="search" class="form-control form-control-sm mb-2 member-search" data-list="eg_members" placeholder="Search name or username" autocomplete="off">
           <div class="border rounded p-2" id="eg_members" style="max-height:260px; overflow-y:auto;">
             {% for u in users %}
             <div class="form-check">
@@ -183,6 +185,43 @@ egModal.addEventListener('show.bs.modal', function (e) {
   var members = (b.getAttribute('data-members') || '').split(',').filter(Boolean);
   document.querySelectorAll('.eg-member-chk').forEach(function(chk) {
     chk.checked = members.indexOf(chk.value) !== -1;
+  });
+});
+
+// Members search + selected count (2026-12-07, Pankaj)
+function mbCount(lid) {
+  var box = document.getElementById(lid), out = document.querySelector('.member-count[data-for="' + lid + '"]');
+  if (!box || !out) return;
+  var n = box.querySelectorAll('input[type=checkbox]:checked').length;
+  out.textContent = n ? '(' + n + ' selected)' : '';
+}
+function mbFilter(inp) {
+  var box = document.getElementById(inp.getAttribute('data-list'));
+  if (!box) return;
+  var q = inp.value.trim().toLowerCase(), shown = 0;
+  box.querySelectorAll('.form-check').forEach(function (row) {
+    var hit = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+    row.style.display = hit ? '' : 'none';
+    if (hit) shown++;
+  });
+  var none = box.querySelector('.member-none');
+  if (!none) {
+    none = document.createElement('div');
+    none.className = 'member-none text-muted small px-1';
+    none.textContent = 'No matching users';
+    box.appendChild(none);
+  }
+  none.style.display = shown ? 'none' : '';
+}
+document.querySelectorAll('.member-search').forEach(function (inp) {
+  var lid = inp.getAttribute('data-list');
+  inp.addEventListener('input', function () { mbFilter(inp); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  var box = document.getElementById(lid);
+  if (box) box.addEventListener('change', function () { mbCount(lid); });
+  var modal = inp.closest('.modal');
+  if (modal) modal.addEventListener('shown.bs.modal', function () {
+    inp.value = ''; mbFilter(inp); mbCount(lid);
   });
 });
 </script>

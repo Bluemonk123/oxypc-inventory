@@ -96,7 +96,7 @@ async def list_opportunities(
     result = await db.execute(query.order_by(CRMSalesOpportunity.created_at.desc()))
     opps = result.scalars().all()
 
-    open_opps = [o for o in opps if o.stage not in ("won", "lost")]
+    open_opps = [o for o in opps if o.stage not in ("won", "lost", "closed")]
     pipeline_value = sum(float(o.estimated_value or 0) for o in open_opps)
 
     now = app_now()
@@ -349,6 +349,8 @@ async def opp_detail(
 
     stage_list = list(enumerate(SALES_STAGES))
     current_idx = next((i for i, (v, _) in stage_list if v == opp.stage), 0)
+    if opp.stage == "won":   # closed under the old flow, when Won was the last stage (2026-12-08)
+        current_idx = len(stage_list) - 1
     # Stage Progress (2026-10-27, same layout as Sourcing Deals): latest
     # logged contact under Contacted, and the stage Next Stage moves to.
     last_contact = next((a for a in activities if a.activity_type != "note"), None)
@@ -360,10 +362,18 @@ async def opp_detail(
         select(User).where(User.status == True).order_by(User.full_name)  # noqa: E712
     )).scalars().all()
     user_names = {u.username: (u.full_name or u.username) for u in staff}
-    open_keys = [k for k, _ in SALES_STAGES if k not in ("won", "lost")]
+    open_keys = [k for k, _ in SALES_STAGES if k not in ("won", "lost", "closed")]
     next_stage = None
     if opp.stage in open_keys and opp.stage != open_keys[-1]:
         next_stage = open_keys[open_keys.index(opp.stage) + 1]
+    if next_stage == "payment" and opp.outcome != "won":   # Mark WON / LOST first (2026-12-08)
+        next_stage = None
+    # Won / Lost / Close Deal / ReOpen Request buttons (2026-12-08, Pankaj)
+    from services.deal_close import can_decide as _dc_dec, can_close as _dc_close, can_reopen_request as _dc_ro
+    from models.crm import DealReopenRequest as _DRR
+    dc = {"decide": _dc_dec("customer", opp), "close": _dc_close("customer", opp), "reopen": _dc_ro(opp),
+          "reopen_pending": bool((await db.execute(select(_DRR.id).where(
+              _DRR.deal_id == opp.id, _DRR.status == "pending"))).first())}
 
     from services.record_history import record_history   # History card (2026-11-09)
     _history = await record_history(db, opp.id)
@@ -387,7 +397,7 @@ async def opp_detail(
         "companies": companies,
         "next_fu": next_fu,
         "sales_stages": SALES_STAGES, "stage_list": stage_list, "current_idx": current_idx,
-        "stage_labels": dict(SALES_STAGES), "last_contact": last_contact, "next_stage": next_stage,
+        "stage_labels": dict(SALES_STAGES), "last_contact": last_contact, "next_stage": next_stage, "dc": dc,
         "last_open_stage": open_keys[-1],
         "stage_steps": SALES_STAGE_STEPS, "steps": steps, "latest_quote": latest_quote,
         "staff": staff, "user_names": user_names,
@@ -414,6 +424,17 @@ async def move_stage(
     opp = result.scalar_one_or_none()
     if not opp:
         return RedirectResponse(url="/crm/sales?error=Not+found", status_code=302)
+    # Mark WON / LOST (2026-12-08, Pankaj): decided before Payment — services/deal_close.py
+    if new_stage in ("won", "lost", "closed"):
+        from urllib.parse import quote_plus
+        if new_stage == "closed":
+            ok, msg = False, "Use Close Deal to close this deal"
+        else:
+            from services.deal_close import mark
+            ok, msg = await mark(db, "customer", opp, new_stage, current_user, win_loss_reason, request)
+            if ok:
+                await db.commit()
+        return RedirectResponse(url=f"/crm/sales/{opp_id}?{'success' if ok else 'error'}={quote_plus(msg)}", status_code=302)
     _old_stage = opp.stage
     opp.stage = new_stage
     if win_loss_reason:
@@ -432,6 +453,39 @@ async def move_stage(
                 new_value={"stage": new_stage, "win_loss_reason": opp.win_loss_reason}, request=request)
     await db.commit()
     return RedirectResponse(url=f"/crm/sales/{opp_id}?success=Stage+updated", status_code=302)
+
+
+# ── CLOSE DEAL / REOPEN REQUEST (2026-12-08, Pankaj) — services/deal_close.py ──
+
+def _sback(opp_id, msg, ok=True):
+    from urllib.parse import quote_plus
+    return RedirectResponse(url=f"/crm/sales/{opp_id}?{'success' if ok else 'error'}={quote_plus(msg)}", status_code=302)
+
+
+@router.post("/{opp_id}/close")
+async def close_opp(request: Request, opp_id: str, db: AsyncSession = Depends(get_db),
+                    current_user: User = Depends(get_current_user)):
+    from services.deal_close import close
+    opp = (await db.execute(select(CRMSalesOpportunity).where(CRMSalesOpportunity.id == opp_id))).scalar_one_or_none()
+    if not opp:
+        return RedirectResponse(url="/crm/sales?error=Not+found", status_code=302)
+    ok, msg = await close(db, "customer", opp, current_user, request)
+    if ok:
+        await db.commit()
+    return _sback(opp_id, msg, ok)
+
+
+@router.post("/{opp_id}/reopen-request")
+async def reopen_request_opp(request: Request, opp_id: str, reason: str = Form(default=""),
+                             db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    from services.deal_close import reopen_request
+    opp = (await db.execute(select(CRMSalesOpportunity).where(CRMSalesOpportunity.id == opp_id))).scalar_one_or_none()
+    if not opp:
+        return RedirectResponse(url="/crm/sales?error=Not+found", status_code=302)
+    ok, msg = await reopen_request(db, "customer", opp, current_user, reason, request)
+    if ok:
+        await db.commit()
+    return _sback(opp_id, msg, ok)
 
 
 # ── STAGE PROGRESS ITEMS (2026-10-27, same as Sourcing Deals) ────────────────
@@ -641,17 +695,18 @@ async def next_stage(
         return RedirectResponse(url="/crm/sales?error=Not+found", status_code=302)
     back = lambda m, ok=True: RedirectResponse(
         url=f"/crm/sales/{opp_id}?{'success' if ok else 'error'}={quote_plus(m)}", status_code=302)
-    order = [k for k, _ in SALES_STAGES if k not in ("won", "lost")]
-    if opp.stage in ("won", "lost"):
+    order = [k for k, _ in SALES_STAGES if k not in ("won", "lost", "closed")]
+    if opp.stage in ("won", "lost", "closed"):
         return back("Deal is already closed", ok=False)
+    # 2026-12-08 (Pankaj): Stock Handover is the last stage in the flow — Close Deal
+    # closes it; Payment is entered only once the deal is marked Won.
     if opp.stage == order[-1]:
-        if outcome not in ("won", "lost"):
-            return back("Choose Won or Lost", ok=False)
-        new = outcome
-        opp.win_loss_reason = (win_loss_reason or "").strip() or opp.win_loss_reason
-    else:
-        cur = order.index(opp.stage) if opp.stage in order else 0
-        new = order[cur + 1]
+        return back("Use Close Deal to close this deal", ok=False)
+    cur = order.index(opp.stage) if opp.stage in order else 0
+    new = order[cur + 1]
+    from services.stage_advance import payment_blocked
+    if payment_blocked(opp, new):
+        return back("Mark the deal WON (or LOST) before Payment", ok=False)
     old = opp.stage
     opp.stage = new
     labels = dict(SALES_STAGES)
@@ -659,9 +714,9 @@ async def next_stage(
     # entering a stage asks its approvals again (2026-11-11)
     from services.stage_advance import reopen_approvals
     from models.crm import SALES_STAGE_STEPS as _SSS
-    if new not in ("won", "lost") and await reopen_approvals(db, CRMSalesStep, opp.id, new, _SSS):
+    if new not in ("won", "lost", "closed") and await reopen_approvals(db, CRMSalesStep, opp.id, new, _SSS):
         text += " — its approvals reset to Pending"
-    if new in ("won", "lost") and opp.win_loss_reason:
+    if new in ("won", "lost", "closed") and opp.win_loss_reason:
         text += f" — {opp.win_loss_reason}"
     db.add(CRMActivity(contact_id=opp.contact_id, deal_id=opp.id, deal_type="sales",
                        activity_type="note", summary=text,

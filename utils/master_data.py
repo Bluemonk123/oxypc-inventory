@@ -102,6 +102,39 @@ async def ensure_master_defaults(db: AsyncSession, categories=ENSURE_SEEDED_CATE
     return added
 
 
+async def ensure_india_zones(db: AsyncSession) -> int:
+    """India Zones (2026-12-08): add INDIA_ZONE_DEFAULTS (zone, parent = state) while the
+    category has no rows. Never touches it once an admin has entries there."""
+    from sqlalchemy import func
+    from models.master import INDIA_ZONE_DEFAULTS
+    if (await db.execute(select(func.count()).select_from(MasterData)
+                         .where(MasterData.category == "india_zone"))).scalar():
+        return 0
+    n = 0
+    for zone, states in INDIA_ZONE_DEFAULTS.items():
+        for st in states:
+            db.add(MasterData(category="india_zone", value=zone, parent=st, display_order=n))
+            n += 1
+    await db.commit()
+    return n
+
+
+def india_zone_for(state) -> str:
+    """The India Zone of a state (Master Data "India Zones"), "" when not mapped."""
+    z = master_children("india_zone", state) if state else []
+    return z[0] if z else ""
+
+
+def india_zones() -> list:
+    """Zone names, in Master Data order."""
+    return master_options("india_zone")
+
+
+def states_in_zone(zone) -> list:
+    """States mapped to `zone`, as Master Data spells them."""
+    return list(_PARENT_CACHE.get("india_zone", {}).get(zone, []))
+
+
 async def add_missing_master_values(db: AsyncSession, category: str, values, reactivate: bool = False) -> list:
     """Add each value not already in the category (compared case-insensitively,
     active or not) to the end of its display order. With reactivate=True a value
@@ -142,19 +175,25 @@ async def refresh_master_cache(db: AsyncSession) -> None:
     )
     fresh: dict = {}
     children: dict = {}
+    parents: dict = {}   # {category: {value: [parents]}} — e.g. India Zone -> its states (2026-12-08)
     for category, value, parent in result.all():
         lst = fresh.setdefault(category, [])
         if value not in lst:          # a model under two Makes is listed once here
             lst.append(value)
         children.setdefault(category, {}).setdefault(_pkey(parent), []).append(value)
+        if parent:
+            parents.setdefault(category, {}).setdefault(value, []).append(parent)
     _MASTER_CACHE.clear()
     _MASTER_CACHE.update(fresh)
     _CHILD_CACHE.clear()
     _CHILD_CACHE.update(children)
+    _PARENT_CACHE.clear()
+    _PARENT_CACHE.update(parents)
 
 
 # Linked dropdowns (2026-11-06): {category: {parent key: [values]}}
 _CHILD_CACHE: dict = {}
+_PARENT_CACHE: dict = {}   # {category: {value: [parents]}} (2026-12-08)
 
 
 def _pkey(value) -> str:

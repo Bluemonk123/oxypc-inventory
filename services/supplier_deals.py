@@ -70,7 +70,8 @@ async def supplier_deal_context(db, current_user, page="inventory") -> dict:
         if ts and (rid not in added or ts > added[rid]):
             added[rid] = ts
     out["sd_added"] = {str(d.id): added.get(str(d.id)) or d.updated_at or d.created_at for d in deals}
-    out["sd_pending"] = sorted((d for d in deals if d.stage != "won"),
+    # Closed (2026-12-08) = done, like the old final "won" stage
+    out["sd_pending"] = sorted((d for d in deals if d.stage not in ("won", "closed")),
                                key=lambda d: out["sd_added"][str(d.id)] or datetime.min, reverse=True)
-    out["sd_received"] = [d for d in deals if d.stage == "won"]
+    out["sd_received"] = [d for d in deals if d.stage in ("won", "closed")]
     return out

@@ -75,7 +75,7 @@ async def list_sourcing_deals(
     deals = result.scalars().all()
 
     # pipeline value (open deals only)
-    open_deals = [d for d in deals if d.stage not in ("won", "lost")]
+    open_deals = [d for d in deals if d.stage not in ("won", "lost", "closed")]
     pipeline_value = sum(
         float(d.our_offer_total or d.asking_price_total or 0) for d in open_deals
     )
@@ -336,6 +336,8 @@ async def deal_detail(
 
     stage_list = list(enumerate(SOURCING_STAGES))
     current_idx = next((i for i, (v, _) in stage_list if v == deal.stage), 0)
+    if deal.stage == "won":   # closed under the old flow, when Won was the last stage (2026-12-08)
+        current_idx = len(stage_list) - 1
 
     # Purchase Deals — POs raised from this sourcing deal (eager-load .contact
     # for the supplier column in the shared partial).
@@ -384,10 +386,18 @@ async def deal_detail(
         select(User).where(User.status == True).order_by(User.full_name)  # noqa: E712
     )).scalars().all()
     user_names = {u.username: (u.full_name or u.username) for u in staff}
-    open_stage_keys = [k for k, _ in SOURCING_STAGES if k not in ("won", "lost")]
+    open_stage_keys = [k for k, _ in SOURCING_STAGES if k not in ("won", "lost", "closed")]
     next_stage = None
     if deal.stage in open_stage_keys and deal.stage != "received":
         next_stage = open_stage_keys[open_stage_keys.index(deal.stage) + 1]
+    if next_stage == "payment" and deal.outcome != "won":   # Mark WON / LOST first (2026-12-08)
+        next_stage = None
+    # Won / Lost / Close Deal / ReOpen Request buttons (2026-12-08, Pankaj)
+    from services.deal_close import can_decide as _dc_dec, can_close as _dc_close, can_reopen_request as _dc_ro
+    from models.crm import DealReopenRequest as _DRR
+    dc = {"decide": _dc_dec("supplier", deal), "close": _dc_close("supplier", deal), "reopen": _dc_ro(deal),
+          "reopen_pending": bool((await db.execute(select(_DRR.id).where(
+              _DRR.deal_id == deal.id, _DRR.status == "pending"))).first())}
 
     from models.company import Company
     companies = (await db.execute(
@@ -423,7 +433,7 @@ async def deal_detail(
         "stage_list": stage_list, "current_idx": current_idx,
         "stage_steps": SOURCING_STAGE_STEPS, "steps": steps,
         "last_contact": last_contact, "latest_po": latest_po,
-        "staff": staff, "user_names": user_names, "next_stage": next_stage,
+        "staff": staff, "user_names": user_names, "next_stage": next_stage, "dc": dc,
         "stage_labels": dict(SOURCING_STAGES),
         "source_map": dict(SOURCE_TYPES),
         "material_map": dict(MATERIAL_TYPES),
@@ -451,6 +461,15 @@ async def move_stage(
     deal = result.scalar_one_or_none()
     if not deal:
         return RedirectResponse(url="/crm/sourcing?error=Deal+not+found", status_code=302)
+    # Mark WON / LOST (2026-12-08, Pankaj): decided before Payment — services/deal_close.py
+    if new_stage in ("won", "lost"):
+        from services.deal_close import mark
+        ok, msg = await mark(db, "supplier", deal, new_stage, current_user, win_loss_reason, request)
+        if ok:
+            await db.commit()
+        return _back(deal_id, msg, ok=ok)
+    if new_stage == "closed":
+        return _back(deal_id, "Use Close Deal to close this deal", ok=False)
 
     _old_stage = deal.stage
     deal.stage = new_stage
@@ -488,6 +507,34 @@ async def move_stage(
                 "win_loss_reason": deal.win_loss_reason}, request=request)
     await db.commit()
     return RedirectResponse(url=f"/crm/sourcing/{deal_id}?success=Stage+updated", status_code=302)
+
+
+# ── CLOSE DEAL / REOPEN REQUEST (2026-12-08, Pankaj) — services/deal_close.py ──
+
+@router.post("/{deal_id}/close")
+async def close_deal(request: Request, deal_id: str, db: AsyncSession = Depends(get_db),
+                     current_user: User = Depends(get_current_user)):
+    from services.deal_close import close
+    deal = (await db.execute(select(CRMSourcingDeal).where(CRMSourcingDeal.id == deal_id))).scalar_one_or_none()
+    if not deal:
+        return RedirectResponse(url="/crm/sourcing?error=Deal+not+found", status_code=302)
+    ok, msg = await close(db, "supplier", deal, current_user, request)
+    if ok:
+        await db.commit()
+    return _back(deal_id, msg, ok=ok)
+
+
+@router.post("/{deal_id}/reopen-request")
+async def reopen_request_deal(request: Request, deal_id: str, reason: str = Form(default=""),
+                              db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    from services.deal_close import reopen_request
+    deal = (await db.execute(select(CRMSourcingDeal).where(CRMSourcingDeal.id == deal_id))).scalar_one_or_none()
+    if not deal:
+        return RedirectResponse(url="/crm/sourcing?error=Deal+not+found", status_code=302)
+    ok, msg = await reopen_request(db, "supplier", deal, current_user, reason, request)
+    if ok:
+        await db.commit()
+    return _back(deal_id, msg, ok=ok)
 
 
 # ── STAGE PROGRESS ACTIONS (2026-10-27) ───────────────────────────────────────
@@ -689,26 +736,27 @@ async def next_stage(
         select(CRMSourcingDeal).where(CRMSourcingDeal.id == deal_id))).scalar_one_or_none()
     if not deal:
         return RedirectResponse(url="/crm/sourcing?error=Deal+not+found", status_code=302)
-    order = [k for k, _ in SOURCING_STAGES if k not in ("won", "lost")]
-    if deal.stage in ("won", "lost"):
+    order = [k for k, _ in SOURCING_STAGES if k not in ("won", "lost", "closed")]
+    if deal.stage in ("won", "lost", "closed"):
         return _back(deal_id, "Deal is already closed", ok=False)
+    # 2026-12-08 (Pankaj): Stock Received is the last stage in the flow — Close Deal
+    # closes it; Payment is entered only once the deal is marked Won.
     if deal.stage == "received":
-        if outcome not in ("won", "lost"):
-            return _back(deal_id, "Choose Won or Lost", ok=False)
-        new = outcome
-        deal.win_loss_reason = (win_loss_reason or "").strip() or deal.win_loss_reason
-    else:
-        cur = order.index(deal.stage) if deal.stage in order else 0
-        new = order[min(cur + 1, len(order) - 1)]
+        return _back(deal_id, "Use Close Deal to close this deal", ok=False)
+    cur = order.index(deal.stage) if deal.stage in order else 0
+    new = order[min(cur + 1, len(order) - 1)]
+    from services.stage_advance import payment_blocked
+    if payment_blocked(deal, new):
+        return _back(deal_id, "Mark the deal WON (or LOST) before Payment", ok=False)
     old = deal.stage
     deal.stage = new
     labels = dict(SOURCING_STAGES)
     text = f"Stage moved to: {labels.get(new, new)}"
     # entering a stage asks its approvals again (2026-11-11)
     from services.stage_advance import reopen_approvals
-    if new not in ("won", "lost") and await reopen_approvals(db, CRMSourcingStep, deal.id, new, SOURCING_STAGE_STEPS):
+    if new not in ("won", "lost", "closed") and await reopen_approvals(db, CRMSourcingStep, deal.id, new, SOURCING_STAGE_STEPS):
         text += " — its approvals reset to Pending"
-    if new in ("won", "lost") and deal.win_loss_reason:
+    if new in ("won", "lost", "closed") and deal.win_loss_reason:
         text += f" — {deal.win_loss_reason}"
     db.add(_note(deal, current_user, text))
     await audit(db, action="CRM_SOURCING_NEXT_STAGE", user=current_user,
@@ -746,19 +794,26 @@ async def stock_receipt(
     if deal.stage != "received":
         return _ret(f"{deal.deal_number} is not at Stock Received", ok=False)
     reason = (reason or "").strip()
+    # 2026-12-08 (Pankaj): Received = stock stage done -> the deal is Closed (outcome Won);
+    # Reject = Lost (outcome Lost, ends at Lost; Close Deal closes it).
+    from utils.timezone import app_now as _now
     if decision == "received":
-        new = "won"
+        new = "closed"
         if reason:
             deal.win_loss_reason = reason
+        if not deal.outcome:
+            deal.outcome, deal.won_at = "won", _now()
+        deal.closed_at = _now()
     elif decision == "reject":
         if not reason:
             return _ret("Enter a reason to reject the deal", ok=False)
         new = "lost"
         deal.win_loss_reason = reason
+        deal.outcome, deal.lost_at = "lost", _now()
     else:
         return _ret("Choose Received or Reject", ok=False)
     old, deal.stage = deal.stage, new
-    text = ("Stock confirmed received — Closed Won" if new == "won" else "Stock rejected — Closed Lost")
+    text = ("Stock confirmed received — Deal Closed (Won)" if new == "closed" else "Stock rejected — Deal Lost")
     if reason:
         text += f" — {reason}"
     db.add(_note(deal, current_user, text))
@@ -767,7 +822,7 @@ async def stock_receipt(
                 old_value={"stage": old}, new_value={"stage": new, "win_loss_reason": deal.win_loss_reason},
                 request=request)
     await db.commit()
-    return _ret(f"{deal.deal_number} {'marked received' if new == 'won' else 'rejected'}")
+    return _ret(f"{deal.deal_number} {'marked received' if new == 'closed' else 'rejected'}")
 
 
 # ── EDIT ─────────────────────────────────────────────────────────────────────

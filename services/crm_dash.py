@@ -68,14 +68,18 @@ async def _common(db, M, val, stages, lanes, scope, can_price, deal_type, no_col
     d90 = now - timedelta(days=90)
     cond = [M.assigned_to == scope] if scope else []
     rows = (await db.execute(select(M.id, no_col, M.title, CRMContact.company_name, val, M.stage, M.assigned_to,
-                                    M.created_by, M.created_at, M.updated_at)
+                                    M.created_by, M.created_at, M.updated_at, M.outcome, M.won_at, M.lost_at)
                              .outerjoin(CRMContact, CRMContact.id == M.contact_id).where(*cond))).all()
+    # Won / Lost before Payment (2026-12-08): "won" = the outcome Won (or the old won stage),
+    # dated by won_at; "decided" = Won or Lost, dated by won_at / lost_at.
     deals = [dict(id=r[0], no=r[1] or "—", title=r[2] or "", acct=r[3] or r[2] or "—", v=float(r[4] or 0), st=r[5] or "lead",
-                  owner=r[6] or r[7] or "—", at=r[8], up=r[9]) for r in rows]
-    open_ = [d for d in deals if d["st"] not in ("won", "lost")]
-    won_m = [d for d in deals if d["st"] == "won" and d["up"] and d["up"] >= month0]
-    closed90 = [d for d in deals if d["st"] in ("won", "lost") and d["up"] and d["up"] >= d90]
-    win_rate = sum(1 for d in closed90 if d["st"] == "won") * 100 / len(closed90) if closed90 else None
+                  owner=r[6] or r[7] or "—", at=r[8], up=r[9],
+                  won=(r[10] == "won" or r[5] == "won"), lost=(r[10] == "lost" or r[5] == "lost"),
+                  wd=(r[11] or r[9]), dd=(r[11] or r[12] or r[9])) for r in rows]
+    open_ = [d for d in deals if d["st"] not in ("won", "lost", "closed")]
+    won_m = [d for d in deals if d["won"] and d["wd"] and d["wd"] >= month0]
+    closed90 = [d for d in deals if (d["won"] or d["lost"]) and d["dd"] and d["dd"] >= d90]
+    win_rate = sum(1 for d in closed90 if d["won"]) * 100 / len(closed90) if closed90 else None
     due = (await db.execute(select(func.count(CRMActivity.id), func.count(CRMActivity.id).filter(CRMActivity.next_followup < now))
                             .where(CRMActivity.deal_type == deal_type, CRMActivity.followup_done == False,  # noqa: E712
                                    CRMActivity.next_followup <= datetime.combine(now.date(), datetime.max.time()),
@@ -85,8 +89,8 @@ async def _common(db, M, val, stages, lanes, scope, can_price, deal_type, no_col
     board = []
     for name, col, sts in lanes:
         ds = [d for d in deals if d["st"] in sts]
-        if name == "Won":
-            ds = [d for d in ds if d["up"] and d["up"] >= now - timedelta(days=30)]
+        if name == "Won":   # won in the last 30 days, wherever the deal is now (2026-12-08)
+            ds = [d for d in deals if d["won"] and d["wd"] and d["wd"] >= now - timedelta(days=30)]
         ds.sort(key=lambda d: -d["v"])
         chips = [((d["acct"] or "—")[:28], " · ".join(x for x in (d["no"], money(d["v"]) if d["v"] else "") if x)) for d in ds[:2]]
         board.append((name, col, len(ds), chips))
@@ -94,13 +98,14 @@ async def _common(db, M, val, stages, lanes, scope, can_price, deal_type, no_col
     board_w = dw.lanes("Deal board", 12, board, sub="Biggest deals first in each stage · Won = last 30 days", tag=tag, tagc="green")
 
     # Conversion: deals created in the last 90 days that reached each board stage.
-    order = [s for s, _ in stages if s not in ("won", "lost")] + ["won"]
+    order = [s for s, _ in stages if s not in ("won", "lost", "closed")] + ["won"]
     idx = {s: i for i, s in enumerate(order)}
-    recent = [d for d in deals if d["at"] and d["at"] >= d90 and d["st"] in idx]
+    _key = lambda d: "won" if (d["won"] and d["st"] in ("won", "closed")) else d["st"]   # a closed won deal reached Won
+    recent = [d for d in deals if d["at"] and d["at"] >= d90 and _key(d) in idx]
     steps = []
     for name, _c, sts in lanes:
         first = min(idx[s] for s in sts if s in idx)
-        steps.append((name, sum(1 for d in recent if idx[d["st"]] >= first)))
+        steps.append((name, sum(1 for d in recent if idx[_key(d)] >= first)))
 
     mon = _months(now)
     created = {k: 0 for k in mon}
@@ -112,8 +117,8 @@ async def _common(db, M, val, stages, lanes, scope, can_price, deal_type, no_col
             k = (d["at"].year, d["at"].month)
             if k in created:
                 created[k] += 1; pipe_v[k] += d["v"]
-        if d["st"] == "won" and d["up"]:
-            k = (d["up"].year, d["up"].month)
+        if d["won"] and d["wd"]:
+            k = (d["wd"].year, d["wd"].month)
             if k in won:
                 won[k] += 1; won_v[k] += d["v"]
     return dict(now=now, deals=deals, open=open_, won_m=won_m, win_rate=win_rate, due=due, board=board_w, steps=steps,
@@ -209,7 +214,7 @@ async def build_sales(db, user, can_price):
     d90 = now - timedelta(days=90)
     lb = {}
     for d in c["deals"]:
-        if d["st"] == "won" and d["up"] and d["up"] >= d90:
+        if d["won"] and d["wd"] and d["wd"] >= d90:
             lb[d["acct"]] = lb.get(d["acct"], 0) + (d["v"] if can_price else 1)
     top = sorted(lb.items(), key=lambda kv: -kv[1])[:6]
     leader = (dw.hbars("Dealer leaderboard", 4, [(a[:18], v) for a, v in top], kind="inr" if can_price else "n", color="red", lw="120px",

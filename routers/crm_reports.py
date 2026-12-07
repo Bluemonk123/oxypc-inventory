@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from utils.timezone import app_now
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from templates_config import templates
@@ -25,9 +25,9 @@ async def crm_reports_index(
     current_user: User = Depends(get_current_user),
 ):
     total_sourcing = (await db.execute(select(func.count(CRMSourcingDeal.id)))).scalar() or 0
-    won_sourcing   = (await db.execute(select(func.count(CRMSourcingDeal.id)).where(CRMSourcingDeal.stage == "won"))).scalar() or 0
+    won_sourcing   = (await db.execute(select(func.count(CRMSourcingDeal.id)).where(or_(CRMSourcingDeal.stage == "won", CRMSourcingDeal.outcome == "won")))).scalar() or 0   # Won outcome (2026-12-08)
     total_sales    = (await db.execute(select(func.count(CRMSalesOpportunity.id)))).scalar() or 0
-    won_sales      = (await db.execute(select(func.count(CRMSalesOpportunity.id)).where(CRMSalesOpportunity.stage == "won"))).scalar() or 0
+    won_sales      = (await db.execute(select(func.count(CRMSalesOpportunity.id)).where(or_(CRMSalesOpportunity.stage == "won", CRMSalesOpportunity.outcome == "won")))).scalar() or 0   # Won outcome (2026-12-08)
     total_acts     = (await db.execute(select(func.count(CRMActivity.id)))).scalar() or 0
     return templates.TemplateResponse("crm/reports/index.html", {
         "request": request, "current_user": current_user,
@@ -83,19 +83,19 @@ async def win_loss_analysis(
     current_user: User = Depends(get_current_user),
 ):
     sourcing_rows = (await db.execute(
-        select(CRMSourcingDeal.source_type, CRMSourcingDeal.stage, func.count().label("cnt"))
-        .where(CRMSourcingDeal.stage.in_(["won", "lost"]))
-        .group_by(CRMSourcingDeal.source_type, CRMSourcingDeal.stage)
+        select(CRMSourcingDeal.source_type, func.coalesce(CRMSourcingDeal.outcome, CRMSourcingDeal.stage).label("stage"), func.count().label("cnt"))
+        .where(func.coalesce(CRMSourcingDeal.outcome, CRMSourcingDeal.stage).in_(["won", "lost"]))   # Won / Lost outcome, also once Closed (2026-12-08)
+        .group_by(CRMSourcingDeal.source_type, func.coalesce(CRMSourcingDeal.outcome, CRMSourcingDeal.stage))
     )).all()
     sales_rows = (await db.execute(
-        select(CRMSalesOpportunity.buyer_type, CRMSalesOpportunity.stage, func.count().label("cnt"))
-        .where(CRMSalesOpportunity.stage.in_(["won", "lost"]))
-        .group_by(CRMSalesOpportunity.buyer_type, CRMSalesOpportunity.stage)
+        select(CRMSalesOpportunity.buyer_type, func.coalesce(CRMSalesOpportunity.outcome, CRMSalesOpportunity.stage).label("stage"), func.count().label("cnt"))
+        .where(func.coalesce(CRMSalesOpportunity.outcome, CRMSalesOpportunity.stage).in_(["won", "lost"]))   # Won / Lost outcome, also once Closed (2026-12-08)
+        .group_by(CRMSalesOpportunity.buyer_type, func.coalesce(CRMSalesOpportunity.outcome, CRMSalesOpportunity.stage))
     )).all()
     by_user = (await db.execute(
-        select(CRMSourcingDeal.assigned_to, CRMSourcingDeal.stage, func.count().label("cnt"))
-        .where(CRMSourcingDeal.stage.in_(["won", "lost"]))
-        .group_by(CRMSourcingDeal.assigned_to, CRMSourcingDeal.stage)
+        select(CRMSourcingDeal.assigned_to, func.coalesce(CRMSourcingDeal.outcome, CRMSourcingDeal.stage).label("stage"), func.count().label("cnt"))
+        .where(func.coalesce(CRMSourcingDeal.outcome, CRMSourcingDeal.stage).in_(["won", "lost"]))   # Won / Lost outcome, also once Closed (2026-12-08)
+        .group_by(CRMSourcingDeal.assigned_to, func.coalesce(CRMSourcingDeal.outcome, CRMSourcingDeal.stage))
     )).all()
     return templates.TemplateResponse("crm/reports/win_loss.html", {
         "request": request, "current_user": current_user,

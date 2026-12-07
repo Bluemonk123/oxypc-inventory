@@ -67,6 +67,34 @@
       </div>
     </div>
 
+    {# ── Call Records upload (moved here from Dealer Management, 2026-12-08, Pankaj) ── #}
+    {% if can(current_user, 'dealers', 'upload') %}
+    <div class="card border-0 shadow-sm mt-4" id="callRecordsUpload">
+      <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-telephone-plus me-2"></i>Bulk Upload Call Records
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">
+          Upload a CSV of dealer call records. Columns are matched by header name
+          (case-insensitive) so column order does not matter. Each row must resolve to an
+          existing dealer via <code>dealer_phone</code> or <code>business_name</code> —
+          unmatched rows are skipped and reported.
+        </p>
+        {% if can(current_user, 'dealers', 'export') %}<div class="mb-3"><a href="/dealers/calls/bulk-upload-template" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-download me-1"></i>Download Sample CSV
+        </a></div>{% endif %}
+        <form method="post" action="/dealers/calls/bulk-upload" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">CSV File <span class="text-danger">*</span></label>
+            <input type="file" name="file" class="form-control" accept=".csv,text/csv" required>
+          </div>
+          <button type="submit" class="btn btn-success"><i class="bi bi-cloud-upload me-1"></i>Upload Call Records</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
     {# ── Column guide ── #}
     <div class="card border-0 shadow-sm mt-4">
       <div class="card-header bg-transparent fw-semibold small">Column Reference</div>
@@ -83,6 +111,7 @@
             <tr><td>city</td><td>No</td><td>Any city name</td></tr>
             <tr><td>state</td><td>No</td><td>State name (from Master Dropdown). Not a state? Taken from the pincode</td></tr>
             <tr><td>pincode</td><td>No</td><td>6-digit PIN code</td></tr>
+            <tr><td>india_zone</td><td>No</td><td>Not needed — set from <code>state</code> by Master Data &rarr; Dealers: India Zones (State &rarr; Zone); a zone column in the file is ignored</td></tr>
             <tr><td>dealer_type</td><td>No</td><td>A Dealer Type from Master Dropdown ({{ master_options('dealer_dealer_type') | join(', ') }}). Blank = Retail; a new type is added to the Master Dropdown</td></tr>
             <tr><td>dealer_sub_category <span class="text-muted">(or category)</span></td><td>No</td><td>Any text; new values are added to the Master Dropdown</td></tr>
             <tr><td>gst_number</td><td>No</td><td>15-char GST number</td></tr>

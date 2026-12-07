@@ -3,101 +3,107 @@
 {% block page_title %}{{ contact.company_name }}{% endblock %}
 {# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ contact.contact_code or contact.company_name }}{% endblock %}{% block record_parent %}/crm/contacts{% endblock %}{% block record_parent_label %}CRM Contacts{% endblock %}
 {% block content %}
-{# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten. #}
-<div class="d-flex justify-content-end mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="contact" data-record-id="{{ contact.id }}" data-title="{{ contact.company_name or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button></div>
+{# Account header (2026-12-08, Pankaj): moved out of the Account Details card —
+   badges on top, account name with the Account Manager next to it, Edit on the right. #}
+{% set sc = {'active':'success','inactive':'secondary','blacklisted':'danger'} %}
+{% if contact.contact_type == 'supplier' %}{% set _cat, _catc, _sub = 'Supplier', 'primary', source_map.get(contact.source_type, (contact.source_type or '')|replace('_',' ')|title) %}
+{% elif contact.contact_type == 'buyer' %}{% set _cat, _catc, _sub = 'Buyer', 'info', buyer_map.get(contact.buyer_type, (contact.buyer_type or '')|replace('_',' ')|title) %}
+{% else %}{% set _cat, _catc, _sub = 'Supplier + Buyer', 'success', '' %}{% endif %}
+{% macro sec(title, icon) %}<div class="acct-sec"><span class="acct-sec-name"><i class="bi {{ icon }} me-1"></i>{{ title }}</span><span class="acct-sec-bar"></span>{{ caller() if caller else '' }}</div>{% endmacro %}
+<div class="acct-head d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="me-auto">
+    <div class="d-flex gap-1 flex-wrap align-items-center mb-1">
+      <span class="badge bg-{{ _catc }}" title="Category">{{ _cat }}</span>
+      {% if _sub %}<span class="badge bg-light text-dark border" title="Sub Category">{{ _sub }}</span>{% endif %}
+      <span class="badge bg-{{ sc.get(contact.status,'secondary') }}" title="Status">{{ contact.status | title }}</span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <h4 class="fw-bold mb-0">{{ contact.company_name }}</h4>
+      <span class="small text-muted"><i class="bi bi-person-badge me-1"></i>Account Manager:
+        <span class="badge text-bg-warning acct-mgr">{{ user_names.get(contact.assigned_to, contact.assigned_to) if contact.assigned_to else '—' }}</span></span>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    {# Supplier / Both accounts keep Supplier Deal; Customer Deal removed (2026-12-08, Pankaj) #}
+    {% if contact.contact_type != 'buyer' and can(current_user, 'crm_sourcing', 'add') %}<a href="/crm/sourcing/new?contact_id={{ contact.id }}" class="btn btn-sm btn-outline-secondary" title="Add Supplier Deal"><i class="bi bi-plus-circle me-1"></i>Supplier Deal</a>{% endif %}
+    {% if can(current_user, 'crm_contacts', 'edit') %}<a href="/crm/contacts/{{ contact.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+  </div>
+</div>
 
 <div class="row g-4">
   <!-- Left: Contact Info -->
   <div class="col-xl-4">
     {# Account Details (2026-11-10, Pankaj): Account Info, KYC, Credit and Notes
-       merged into one card; Edit / Add Deal / Add Opp moved to the header. #}
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span class="fw-semibold text-nowrap"><i class="bi bi-person-vcard me-1 text-primary"></i>Account Details</span>
-        <div class="d-flex gap-1 flex-nowrap acct-hdr-btns ms-auto">
-          {% if can(current_user, 'crm_contacts', 'edit') %}<a href="/crm/contacts/{{ contact.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
-          {# By Account Type (2026-11-10, Pankaj): Supplier -> Supplier Deal,
-             Buyer -> Customer Deal, Both (or unset, shown as Supplier + Buyer) -> both. #}
-          {% if contact.contact_type != 'buyer' and can(current_user, 'crm_sourcing', 'add') %}<a href="/crm/sourcing/new?contact_id={{ contact.id }}" class="btn btn-sm btn-outline-secondary" title="Add Supplier Deal"><i class="bi bi-plus-circle me-1"></i>Supplier Deal</a>{% endif %}
-          {% if contact.contact_type != 'supplier' and can(current_user, 'crm_sales_opp', 'add') %}<a href="/crm/sales/new?contact_id={{ contact.id }}" class="btn btn-sm btn-outline-info" title="Add Customer Deal"><i class="bi bi-plus-circle me-1"></i>Customer Deal</a>{% endif %}
-        </div>
-      </div>
-      <style>.acct-hdr-btns .btn{padding:.2rem .45rem;white-space:nowrap}</style>
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start mb-3">
-          <div>
-            <h5 class="fw-bold mb-0">{{ contact.company_name }}</h5>
-            <code class="text-muted small">{{ contact.contact_code }}</code>
-          </div>
-          {% set sc = {'active':'success','inactive':'secondary','blacklisted':'danger'} %}
-          <span class="badge bg-{{ sc.get(contact.status,'secondary') }}">{{ contact.status | title }}</span>
-        </div>
+       merged into one card; Edit / Add Deal moved to the header. #}
+    {# Dark card (2026-12-07, Pankaj): same navy as Stage Progress on the Deal page (app.css .sd-dark / .acct-dark) #}
+    {# 2026-12-08, Pankaj: Category / Sub Category / Status badges in the header before Edit;
+       Customer Deal button removed; badges / name / Account Manager / Edit now sit above the columns; the sections
+       Details, Contacts, KYC and Credit Info, each titled like a sidebar section (.acct-sec). #}
+    <div class="card border-0 shadow-sm mb-3 hdr-card sd-dark acct-dark">
+      <div class="card-body pt-3">
+        {#- Details --#}
+        {% call sec('Details', 'bi-info-circle') %}<code class="acct-sec-chip">{{ contact.contact_code }}</code>{% endcall %}
+        {% if contact.contact_person %}<div class="acct-row small"><i class="bi bi-person me-2 text-muted"></i>{{ contact.contact_person }}</div>{% endif %}
+        {% if contact.phone %}<div class="acct-row small"><i class="bi bi-telephone me-2 text-muted"></i>{{ contact.phone }}</div>{% endif %}
+        {% if contact.whatsapp %}<div class="acct-row small"><i class="bi bi-whatsapp me-2 text-success"></i>{{ contact.whatsapp }}</div>{% endif %}
+        {% if contact.email %}<div class="acct-row small"><i class="bi bi-envelope me-2 text-muted"></i>{{ contact.email }}</div>{% endif %}
+        {% if contact.address or contact.city or contact.state %}<div class="acct-row small d-flex"><i class="bi bi-geo-alt me-2 text-muted"></i><span>{% if contact.address %}{{ contact.address }}<br>{% endif %}{{ contact.city or '' }}{% if contact.state %}{% if contact.city %}, {% endif %}{{ contact.state }}{% endif %}{% if contact.pincode %} - {{ contact.pincode }}{% endif %}</span></div>{% endif %}
+        {% if contact.gstin %}<div class="acct-row small"><i class="bi bi-file-text me-2 text-muted"></i>GST: {{ contact.gstin }}</div>{% endif %}
+        {% if contact.pan %}<div class="acct-row small"><i class="bi bi-card-text me-2 text-muted"></i>PAN: {{ contact.pan }}</div>{% endif %}
+        <div class="acct-row small"><i class="bi bi-building-gear me-2 text-muted"></i>From Entity: {{ contact.from_entity or '—' }}</div>
+        {% if contact.credit_days %}<div class="acct-row small"><i class="bi bi-calendar3 me-2 text-muted"></i>Credit Days: {{ contact.credit_days }}</div>{% endif %}
+        {% if contact.tags %}<div class="acct-row small"><i class="bi bi-tags me-2 text-muted"></i>{{ contact.tags }}</div>{% endif %}
+        {% if contact.notes %}<div class="acct-row small d-flex"><i class="bi bi-sticky me-2 text-muted"></i><span style="white-space:pre-wrap">{{ contact.notes }}</span></div>{% endif %}
 
-        {% if contact.contact_type == 'supplier' %}
-          <div class="mb-2"><span class="badge bg-primary">Supplier</span>
-          {% if contact.source_type %}<span class="badge bg-light text-dark border ms-1">{{ contact.source_type | title }}</span>{% endif %}
-          </div>
-        {% elif contact.contact_type == 'buyer' %}
-          <div class="mb-2"><span class="badge bg-info">Buyer</span>
-          {% if contact.buyer_type %}<span class="badge bg-light text-dark border ms-1">{{ contact.buyer_type | replace('_',' ') | title }}</span>{% endif %}
-          </div>
-        {% else %}
-          <div class="mb-2"><span class="badge bg-success">Supplier + Buyer</span></div>
-        {% endif %}
-
-        <hr class="my-2">
-        {% if contact.contact_person %}<div class="mb-1 small"><i class="bi bi-person me-2 text-muted"></i>{{ contact.contact_person }}</div>{% endif %}
-        {% if contact.phone %}<div class="mb-1 small"><i class="bi bi-telephone me-2 text-muted"></i>{{ contact.phone }}</div>{% endif %}
-        {% if contact.whatsapp %}<div class="mb-1 small"><i class="bi bi-whatsapp me-2 text-success"></i>{{ contact.whatsapp }}</div>{% endif %}
-        {% if contact.email %}<div class="mb-1 small"><i class="bi bi-envelope me-2 text-muted"></i>{{ contact.email }}</div>{% endif %}
-        {% if contact.city or contact.state %}<div class="mb-1 small"><i class="bi bi-geo-alt me-2 text-muted"></i>{{ contact.city or '' }}{% if contact.state %}, {{ contact.state }}{% endif %}</div>{% endif %}
-        {% if contact.gstin %}<div class="mb-1 small"><i class="bi bi-file-text me-2 text-muted"></i>GST: {{ contact.gstin }}</div>{% endif %}
-        <div class="mb-1 small"><i class="bi bi-building-gear me-2 text-muted"></i>From Entity: {{ contact.from_entity or '—' }}</div>
-        {% if contact.tags %}<div class="mb-1 small"><i class="bi bi-tags me-2 text-muted"></i>{{ contact.tags }}</div>{% endif %}
-        {# Credit Limit / Outstanding removed from Account Details (2026-11-10, Pankaj) #}
+        <!-- Contacts -->  {# lists without separator lines (2026-12-08, Pankaj) #}
+        {% call sec('Contacts', 'bi-people') %}<span class="acct-sec-chip">{{ account_people|length }}</span>{% endcall %}
+        {% if account_people %}
+        <ul class="list-unstyled small mb-0">
+          {% for p in account_people %}
+          <li class="acct-row">
+            <div class="d-flex justify-content-between gap-2"><span class="fw-semibold text-truncate">{{ p.person_name or '—' }}</span>{% if p.person_role %}<span class="badge bg-light text-dark border">{{ p.person_role }}</span>{% endif %}</div>
+            <div class="text-muted">{% if p.phone %}<i class="bi bi-telephone me-1"></i>{{ p.phone }}{% endif %}{% if p.phone and p.email %} &nbsp; {% endif %}{% if p.email %}<i class="bi bi-envelope me-1"></i>{{ p.email }}{% endif %}</div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<div class="acct-row small text-muted">No contacts added.</div>{% endif %}
 
         <!-- KYC -->
-        <hr class="my-2">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <span class="fw-semibold small"><i class="bi bi-patch-check me-1 text-primary"></i>KYC</span>
-          {% if contact.kyc_verified %}<span class="badge bg-success">Verified</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
-        </div>
+        {% call sec('KYC', 'bi-patch-check') %}{% if contact.kyc_verified %}<span class="badge bg-success">Verified</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}{% endcall %}
         {# Every KYC document with its check from Accounts and a preview (2026-11-15, Pankaj).
            Buyers don't get MSME / Directors / Vendor Form. #}
-        <ul class="list-unstyled small mb-2">
+        <ul class="list-unstyled small mb-0">
           {% for d in kyc_list or [] %}
-          <li class="d-flex align-items-center gap-2 py-1{% if not loop.last %} border-bottom{% endif %}">
+          <li class="acct-row d-flex align-items-center gap-2">
             <span class="flex-grow-1 text-truncate">{{ d.label }}{% if d.number %} <span class="text-muted font-monospace">· {{ d.number }}</span>{% endif %}
               {% if d.status == 'rejected' and d.note %}<div class="text-danger" style="font-size:.75rem">{{ d.note }}</div>{% endif %}</span>
             {% if not d.has %}<span class="badge bg-light text-muted border">Not given</span>
             {% elif d.status == 'verified' %}<span class="badge text-bg-success">Verified</span>
             {% elif d.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
-            {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+            {% else %}<span class="badge text-bg-warning">Not Verified</span>{% endif %}{# was "Pending" (2026-12-08, Pankaj) #}
             {% if d.url %}<button type="button" class="btn btn-sm btn-outline-primary py-0 px-1" data-doc-preview="{{ d.url }}" data-doc-name="{{ contact.company_name }} — {{ d.label }}" title="Preview, download or print"><i class="bi bi-download"></i></button>
-            {% else %}<span class="btn btn-sm btn-outline-secondary py-0 px-1 disabled" title="No file uploaded"><i class="bi bi-download"></i></span>{% endif %}
+            {% endif %}{# Download only when a file was submitted (2026-12-08, Pankaj) #}
           </li>
           {% endfor %}
         </ul>
         {% if contact.kyc_verified %}
-        <div class="small text-muted">Verified by {{ contact.kyc_verified_by or '—' }}{% if contact.kyc_verified_at %} on {{ contact.kyc_verified_at.strftime('%d-%m-%Y %H:%M') }}{% endif %}</div>
+        <div class="acct-row small text-muted">Verified by {{ contact.kyc_verified_by or '—' }}{% if contact.kyc_verified_at %} on {{ contact.kyc_verified_at.strftime('%d-%m-%Y %H:%M') }}{% endif %}</div>
         {% else %}
         {% if can(current_user, 'crm_contacts', 'edit') %}
-        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#verifyKycModal">
+        {# Same Verify KYC pop-up as the Accounts Dashboard (2026-12-07, Pankaj) #}
+        <button type="button" class="btn btn-sm btn-success acc-kyc-verify" data-id="{{ contact.id }}"
+                data-company="{{ contact.company_name }}" data-action="/crm/contacts/{{ contact.id }}/verify-kyc">
           <i class="bi bi-check-circle me-1"></i>Verify KYC
         </button>
         {% endif %}
         {% endif %}
 
-        <!-- Credit (Management) -->
-        <hr class="my-2">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <span class="fw-semibold small"><i class="bi bi-cash-coin me-1 text-primary"></i>Credit</span>
-          {% if contact.credit_verified %}<span class="badge bg-success">Verified</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
-        </div>
+        <!-- Credit Info (Management) -->
+        {% call sec('Credit Info', 'bi-cash-coin') %}{% if contact.credit_verified %}<span class="badge bg-success">Verified</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}{% endcall %}
         {% if contact.credit_verified %}
-        <div class="small text-muted">Verified by {{ contact.credit_verified_by or '—' }}{% if contact.credit_verified_at %} on {{ contact.credit_verified_at.strftime('%d-%m-%Y %H:%M') }}{% endif %}</div>
-        {% if contact.credit_verify_reason %}<div class="small mt-1"><span class="text-muted">Reason:</span> {{ contact.credit_verify_reason }}</div>{% endif %}
-        {% if contact.credit_old_limit is not none and can(current_user, 'crm_contacts', 'pricing') %}<div class="small"><span class="text-muted">Old limit:</span> ₹{{ (contact.credit_old_limit | amt) }} → ₹{{ ((contact.credit_limit or 0) | amt) }}</div>{% endif %}
+        <div class="acct-row small text-muted">Verified by {{ contact.credit_verified_by or '—' }}{% if contact.credit_verified_at %} on {{ contact.credit_verified_at.strftime('%d-%m-%Y %H:%M') }}{% endif %}</div>
+        {% if contact.credit_verify_reason %}<div class="acct-row small"><span class="text-muted">Reason:</span> {{ contact.credit_verify_reason }}</div>{% endif %}
+        {% if contact.credit_old_limit is not none and can(current_user, 'crm_contacts', 'pricing') %}<div class="acct-row small"><span class="text-muted">Old limit:</span> ₹{{ (contact.credit_old_limit | amt) }} → ₹{{ ((contact.credit_limit or 0) | amt) }}</div>{% endif %}
         {% else %}
         {# Verify Credit (2026-11-06): the account's mapped AVP/VP or Team Leader, or admin #}
         {% if can_verify_credit %}
@@ -108,48 +114,23 @@
                 data-vc-po="{{ credit_totals.po_total }}" data-vc-po-n="{{ credit_totals.po_count }}">
           <i class="bi bi-check-circle me-1"></i>Verify Credit
         </button>
-        {% else %}<div class="small text-muted">Verified by the account's AVP/VP or Team Leader (Map Team).</div>
+        {% else %}<div class="acct-row small text-muted">Verified by the account's AVP/VP or Team Leader (Map Team).</div>
         {% endif %}
-        {% endif %}
-
-        {% if contact.notes %}
-        <hr class="my-2">
-        <div class="fw-semibold small mb-1"><i class="bi bi-sticky me-1 text-primary"></i>Notes</div>
-        <p class="mb-0 small" style="white-space:pre-wrap">{{ contact.notes }}</p>
         {% endif %}
       </div>
     </div>
 
     <!-- Scorecard -->
+    {# 2026-12-08, Pankaj: first row three dark tiles (Deals, Quotations, POs), Activity below as before #}
+    {% import "_tiles.html" as tl %}
     <div class="card border-0 shadow-sm mb-3">
       <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-bar-chart me-1 text-primary"></i>Scorecard</div>
       <div class="card-body p-2">
-        {% if contact.contact_type in ['supplier','both'] %}
-        <div class="small fw-semibold text-muted mb-1">Sourcing</div>
-        <div class="row g-1 text-center mb-2">
-          <div class="col-3"><div class="bg-light rounded p-1"><div class="fw-bold small text-primary">{{ scorecard.total_deals }}</div><div class="small" style="font-size:.65rem">Total</div></div></div>
-          <div class="col-3"><div class="bg-light rounded p-1"><div class="fw-bold small text-warning">{{ scorecard.open_deals }}</div><div class="small" style="font-size:.65rem">Open</div></div></div>
-          <div class="col-3"><div class="bg-light rounded p-1"><div class="fw-bold small text-success">{{ scorecard.won_deals }}</div><div class="small" style="font-size:.65rem">Won</div></div></div>
-          <div class="col-3"><div class="bg-light rounded p-1"><div class="fw-bold small text-danger">{{ scorecard.lost_deals }}</div><div class="small" style="font-size:.65rem">Lost</div></div></div>
+        <div class="row g-2 mb-2 acct-score-tiles">
+          <div class="col-4">{{ tl.multi('Deals', [[(scorecard.deals_open, 'Open')], [(scorecard.deals_won, 'Won')]], '#0d6efd', icon='bi-briefcase', variant='dark') }}</div>
+          <div class="col-4">{{ tl.multi('Quotations', [[(scorecard.quotes_open, 'Open')], [(scorecard.quotes_approved, 'Approved')]], '#6a27b8', icon='bi-file-earmark-text', variant='dark') }}</div>
+          <div class="col-4">{{ tl.multi('POs', [[(scorecard.pos_open, 'Open')], [(scorecard.pos_approved, 'Approved')]], '#198754', icon='bi-receipt', variant='dark') }}</div>
         </div>
-        {% if scorecard.win_rate is not none %}
-        <div class="mb-1">
-          <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Win Rate</span><strong>{{ scorecard.win_rate }}%</strong></div>
-          <div class="progress" style="height:6px"><div class="progress-bar bg-success" style="width:{{ scorecard.win_rate }}%"></div></div>
-        </div>
-        {% endif %}
-        <div class="small text-muted mt-1">Pipeline: <strong class="text-primary">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((scorecard.pipeline_value) | amt) }}{% else %}—{% endif %}</strong> &nbsp;|&nbsp; Won: <strong class="text-success">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((scorecard.won_value) | amt) }}{% else %}—{% endif %}</strong></div>
-        <hr class="my-2">
-        {% endif %}
-        {% if contact.contact_type in ['buyer','both'] %}
-        <div class="small fw-semibold text-muted mb-1">Sales Opps</div>
-        <div class="row g-1 text-center mb-2">
-          <div class="col-4"><div class="bg-light rounded p-1"><div class="fw-bold small text-info">{{ scorecard.total_opps }}</div><div class="small" style="font-size:.65rem">Total</div></div></div>
-          <div class="col-4"><div class="bg-light rounded p-1"><div class="fw-bold small text-warning">{{ scorecard.open_opps }}</div><div class="small" style="font-size:.65rem">Open</div></div></div>
-          <div class="col-4"><div class="bg-light rounded p-1"><div class="fw-bold small text-success">{{ scorecard.won_opps }}</div><div class="small" style="font-size:.65rem">Won</div></div></div>
-        </div>
-        <hr class="my-2">
-        {% endif %}
         <div class="small fw-semibold text-muted mb-1">Activity</div>
         <div class="row g-1 text-center">
           <div class="col-3"><div class="bg-light rounded p-1"><div class="fw-bold small">{{ scorecard.total_activities }}</div><div class="small" style="font-size:.65rem">Total</div></div></div>
@@ -164,91 +145,28 @@
   <!-- Right: Activity + Deals -->
   <div class="col-xl-8">
 
-    <!-- Log Activity -->
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-plus-circle me-1 text-success"></i>Log Activity</div>
+    <!-- Leads (was Sales Opportunities; renamed 2026-12-07, Pankaj) -->
+    {% if sales_opps or contact.contact_type != 'supplier' %}
+    <div class="card border-0 shadow-sm mb-3 tint-leads">
+      {# Search box + yellow count badge next to the title, instead of the count in it (2026-12-08, Pankaj) #}
+      <div class="card-header bg-white border-0 d-flex align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-graph-up me-1 text-info"></i>Leads</span>
+        <span class="badge text-bg-warning gt2-count" data-for="acctLeadsTbl" title="Rows">{{ sales_opps|length }}</span>
+        {% if sales_opps %}<input type="search" class="form-control form-control-sm gt2-search ms-auto" data-for="acctLeadsTbl" placeholder="Search…" style="width:160px" autocomplete="off">{% endif %}
+        {% if can(current_user, 'crm_sales_opp', 'add') %}
+        <a href="/crm/sales/new?contact_id={{ contact.id }}" class="btn btn-sm btn-outline-primary{% if not sales_opps %} ms-auto{% endif %}"><i class="bi bi-plus-circle me-1"></i>Add Deal</a>{% endif %}
+      </div>
       <div class="card-body">
-        <form method="post" action="/crm/activities/log" class="row g-2">
-          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
-          <input type="hidden" name="contact_id" value="{{ contact.id }}">
-          <input type="hidden" name="redirect_to" value="/crm/contacts/{{ contact.id }}">
-          <div class="col-md-3">
-            {% set activity_type_emoji = {'call': '📞', 'whatsapp': '💬', 'visit': '🤝', 'email': '📧', 'meeting': '👥', 'note': '📝'} %}
-            <select name="activity_type" class="form-select form-select-sm">
-              {% for t in master_options('crm_activity_type') %}
-              <option value="{{ t }}">{{ activity_type_emoji.get(t, '') }} {{ t | title }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-3">
-            <select name="outcome" class="form-select form-select-sm">
-              <option value="">Outcome…</option>
-              {% for o in master_options('crm_activity_outcome') %}
-              <option value="{{ o }}">{{ o | replace('_',' ') | title }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-6">
-            <input type="text" name="summary" class="form-control form-control-sm" placeholder="What was discussed? *" required>
-          </div>
-          <div class="col-md-4">
-            <input type="datetime-local" name="next_followup" class="form-control form-control-sm" title="Next follow-up date/time">
-          </div>
-          <div class="col-md-4">
-            <input type="text" name="followup_assigned_to" class="form-control form-control-sm" placeholder="Follow-up assigned to" value="{{ current_user.username }}">
-          </div>
-          <div class="col-md-4">
-            {% if can(current_user, 'crm_contacts', 'add') %}
-            <button class="btn btn-sm btn-success w-100"><i class="bi bi-check me-1"></i>Log Activity</button>
-            {% endif %}
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Sourcing Deals -->
-    {% if sourcing_deals %}
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-white border-0 d-flex justify-content-between">
-        <span class="fw-semibold"><i class="bi bi-box-arrow-in-down me-1 text-primary"></i>Sourcing Deals ({{ sourcing_deals|length }})</span>
-        {% if can(current_user, 'crm_sourcing', 'add') %}<a href="/crm/sourcing/new?contact_id={{ contact.id }}" class="btn btn-xs btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Deal</a>{% endif %}
-      </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0">
-            <thead class="table-light"><tr><th>Deal</th><th>Stage</th><th>Qty</th><th>Value</th><th>Priority</th></tr></thead>
-            <tbody>
-              {% for d in sourcing_deals %}
-              <tr>
-                <td><a href="/crm/sourcing/{{ d.id }}" class="text-decoration-none fw-semibold small">{{ d.title[:50] }}{% if d.title|length > 50 %}…{% endif %}</a></td>
-                <td><span class="badge bg-secondary">{{ d.stage | replace('_',' ') | title }}</span></td>
-                <td class="small">{{ d.est_quantity or '—' }}</td>
-                <td class="small">{% if can(current_user, 'crm_contacts', 'pricing') %}{% if d.our_offer_total %}₹{{ ((d.our_offer_total) | amt) }}{% elif d.asking_price_total %}₹{{ ((d.asking_price_total) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
-                <td><span class="badge bg-{{ {'low':'secondary','medium':'info','high':'warning','urgent':'danger'}.get(d.priority,'secondary') }}">{{ d.priority | title }}</span></td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- Sales Opportunities -->
-    {% if sales_opps %}
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-white border-0 d-flex justify-content-between">
-        <span class="fw-semibold"><i class="bi bi-graph-up me-1 text-info"></i>Sales Opportunities ({{ sales_opps|length }})</span>
-        {% if can(current_user, 'crm_sales_opp', 'add') %}<a href="/crm/sales/new?contact_id={{ contact.id }}" class="btn btn-xs btn-outline-info btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Opp</a>{% endif %}
-      </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0">
-            <thead class="table-light"><tr><th>Opportunity</th><th>Lot Number</th><th>Stage</th><th>Qty</th><th>Value</th></tr></thead>
+        {% if sales_opps %}
+        <div class="gtable2-wrap">
+          <table class="gtable2" id="acctLeadsTbl">
+            <thead><tr><th>Opportunity ID</th><th>Opportunity</th><th>Lot Number</th><th>Stage</th><th class="text-end">Qty</th><th class="text-end">Value</th><th>Status</th></tr></thead>
             <tbody>
               {% for o in sales_opps %}
               {% set wl = won_bid_lots.get(o.id|string) %}
               <tr>
+                {# Opportunity ID first (2026-12-08, Pankaj) #}
+                <td class="small"><a href="/crm/sales/{{ o.id }}" class="text-decoration-none fw-semibold font-monospace">{{ o.opp_number }}</a></td>
                 <td><a href="/crm/sales/{{ o.id }}" class="text-decoration-none fw-semibold small">{{ o.title[:50] }}{% if o.title|length > 50 %}…{% endif %}</a></td>
                 <td class="font-monospace small">
                   {# Present only when this opportunity came from a won bid; a
@@ -258,53 +176,16 @@
                   {% else %}<span class="text-muted">—</span>{% endif %}
                 </td>
                 <td><span class="badge bg-info text-white">{{ o.stage | replace('_',' ') | title }}</span></td>
-                <td class="small">{{ o.required_qty or '—' }}</td>
-                <td class="small">{% if o.estimated_value %}{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((o.estimated_value) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+                <td class="small text-end">{{ o.required_qty or '—' }}</td>
+                <td class="small text-end">{% if o.estimated_value %}{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((o.estimated_value) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+                {# Status (2026-12-08, Pankaj): Closed once the deal is Won or Lost #}
+                <td>{% if o.stage in ('won','lost','closed') %}<span class="badge text-bg-secondary">Closed</span>{% else %}<span class="badge text-bg-info">Open</span>{% endif %}</td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- Lost Opportunities — bids this Account placed on lots awarded elsewhere -->
-    {% if lost_bids %}
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-white border-0 d-flex justify-content-between">
-        <span class="fw-semibold"><i class="bi bi-x-circle me-1 text-danger"></i>Lost Opportunities ({{ lost_bids|length }})</span>
-      </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0">
-            <thead class="table-light">
-              <tr><th>Bid ID</th><th>Lot Number</th><th>Bid Amount</th><th>Base</th><th>Placed</th></tr>
-            </thead>
-            <tbody>
-              {% for b in lost_bids %}
-              <tr>
-                <td class="font-monospace small">{{ b.bid.bid_number }}</td>
-                <td class="font-monospace small">
-                  {% if b.lot_id %}
-                  <a href="/lots/{{ b.lot_id }}" class="text-decoration-none">{{ b.lot_number }}</a>
-                  {% else %}{{ b.lot_number }}{% endif %}
-                </td>
-                <td class="small fw-semibold">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((b.bid.bid_amount) | amt) }}{% else %}—{% endif %}</td>
-                <td class="small text-muted">
-                  {% if can(current_user, 'crm_contacts', 'pricing') %}{% if b.bid.base_amount %}₹{{ ((b.bid.base_amount) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}
-                </td>
-                <td class="small text-muted">
-                  {{ b.bid.created_at.strftime('%d %b %Y') if b.bid.created_at else '—' }}
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card-footer bg-white border-0 small text-muted">
-        Bids that lost when another dealer was Marked Won on the same lot.
+        {% else %}<div class="text-muted small">No leads yet.</div>{% endif %}
       </div>
     </div>
     {% endif %}
@@ -318,21 +199,170 @@
     {% set nq_return_to = '/crm/contacts/' ~ contact.id %}
     {% set nq_perm_module = 'crm_contacts' %}
     {% set nq_won_lots = won_lots %}
+    {% set qg_title = 'Quotations' %}{% set qg_add_label = 'Add Quotation' %}{% set qg_card_class = 'tint-quotes' %}
     {% include "crm/_quotes_generated.html" %}
 
     <!-- Purchase Order section (POs where this contact is the supplier) + Add -->
-    {% set po_section_title = 'Purchase Order' %}
+    {% set po_section_title = 'Purchase Orders' %}{% set po_add_label = 'Add Purchase Order' %}{% set po_card_class = 'tint-po' %}
     {% set po_perm_module = 'crm_contacts' %}
     {% set add_po_url = '/crm/purchase-orders/new?contact_id=' ~ contact.id %}
     {% include "crm/_purchase_deals_table.html" %}
 
+    <!-- Lost Opportunities — bids this Account placed on lots awarded elsewhere -->
+    {% if lost_bids %}
+    <div class="card border-0 shadow-sm mb-3 tint-lost">
+      <div class="card-header bg-white border-0 d-flex justify-content-between">
+        <span class="fw-semibold"><i class="bi bi-x-circle me-1 text-danger"></i>Lost Opportunities ({{ lost_bids|length }})</span>
+      </div>
+      <div class="card-body">
+        <div class="gtable2-wrap">
+          <table class="gtable2">
+            <thead>
+              <tr><th>Bid ID</th><th>Lot Number</th><th class="text-end">Bid Amount</th><th class="text-end">Base</th><th>Placed</th></tr>
+            </thead>
+            <tbody>
+              {% for b in lost_bids %}
+              <tr>
+                <td class="font-monospace small">{{ b.bid.bid_number }}</td>
+                <td class="font-monospace small">
+                  {% if b.lot_id %}
+                  <a href="/lots/{{ b.lot_id }}" class="text-decoration-none">{{ b.lot_number }}</a>
+                  {% else %}{{ b.lot_number }}{% endif %}
+                </td>
+                <td class="small fw-semibold text-end">{% if can(current_user, 'crm_contacts', 'pricing') %}₹{{ ((b.bid.bid_amount) | amt) }}{% else %}—{% endif %}</td>
+                <td class="small text-muted text-end">
+                  {% if can(current_user, 'crm_contacts', 'pricing') %}{% if b.bid.base_amount %}₹{{ ((b.bid.base_amount) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}
+                </td>
+                <td class="small text-muted">
+                  {{ b.bid.created_at.strftime('%d %b %Y') if b.bid.created_at else '—' }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card-footer bg-white border-0 small text-muted pt-0">
+        Bids that lost when another dealer was Marked Won on the same lot.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Sourcing Deals -->
+    {% if sourcing_deals %}
+    <div class="card border-0 shadow-sm mb-3 tint-sourcing">
+      <div class="card-header bg-white border-0 d-flex justify-content-between">
+        <span class="fw-semibold"><i class="bi bi-box-arrow-in-down me-1 text-primary"></i>Sourcing Deals ({{ sourcing_deals|length }})</span>
+        {% if can(current_user, 'crm_sourcing', 'add') %}<a href="/crm/sourcing/new?contact_id={{ contact.id }}" class="btn btn-xs btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Deal</a>{% endif %}
+      </div>
+      <div class="card-body">
+        <div class="gtable2-wrap">
+          <table class="gtable2">
+            <thead><tr><th>Deal</th><th>Stage</th><th class="text-end">Qty</th><th class="text-end">Value</th><th>Priority</th></tr></thead>
+            <tbody>
+              {% for d in sourcing_deals %}
+              <tr>
+                <td><a href="/crm/sourcing/{{ d.id }}" class="text-decoration-none fw-semibold small">{{ d.title[:50] }}{% if d.title|length > 50 %}…{% endif %}</a></td>
+                <td><span class="badge bg-secondary">{{ d.stage | replace('_',' ') | title }}</span></td>
+                <td class="small text-end">{{ d.est_quantity or '—' }}</td>
+                <td class="small text-end">{% if can(current_user, 'crm_contacts', 'pricing') %}{% if d.our_offer_total %}₹{{ ((d.our_offer_total) | amt) }}{% elif d.asking_price_total %}₹{{ ((d.asking_price_total) | amt) }}{% else %}—{% endif %}{% else %}—{% endif %}</td>
+                <td><span class="badge bg-{{ {'low':'secondary','medium':'info','high':'warning','urgent':'danger'}.get(d.priority,'secondary') }}">{{ d.priority | title }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Call Log Activity (2026-12-07, Pankaj): what is logged here lists under the form, as a table -->
+    <div class="card border-0 shadow-sm mb-3 tint-calls">
+      <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-telephone me-1 text-success"></i>Call Log Activity ({{ call_logs|length }})</div>
+      <div class="card-body">
+        <form method="post" action="/crm/activities/log" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
+          <input type="hidden" name="contact_id" value="{{ contact.id }}">
+          <input type="hidden" name="redirect_to" value="/crm/contacts/{{ contact.id }}">
+          <div class="col-md-3">
+            {% set activity_type_emoji = {'call': '📞', 'whatsapp': '💬', 'visit': '🤝', 'email': '📧', 'meeting': '👥', 'note': '📝'} %}
+            <select name="activity_type" class="form-select form-select-sm" title="Mode">
+              {% for t in master_options('crm_activity_type') %}
+              <option value="{{ t }}">{{ activity_type_emoji.get(t, '') }} {{ t | title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select name="outcome" class="form-select form-select-sm" title="Outcome">
+              <option value="">Outcome…</option>
+              {% for o in master_options('crm_activity_outcome') %}
+              <option value="{{ o }}">{{ o | replace('_',' ') | title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <input type="text" name="summary" class="form-control form-control-sm" placeholder="What was discussed? *" required>
+          </div>
+          <div class="col-md-4">
+            <input type="datetime-local" name="next_followup" class="form-control form-control-sm" title="Next follow-up date/time">
+          </div>
+          <div class="col-md-4">
+            {# Follow-up assigned to: user list, the logged-in user picked and
+               locked (2026-12-07, Pankaj). Disabled, so nothing is posted and
+               the server records the current user. #}
+            <select class="form-select form-select-sm" title="Follow-up assigned to" disabled>
+              {% for u in users %}<option value="{{ u.username }}"{% if u.username == current_user.username %} selected{% endif %}>{{ u.full_name or u.username }}</option>{% endfor %}
+              {% if not users|selectattr('username', 'equalto', current_user.username)|list %}<option selected>{{ current_user.full_name or current_user.username }}</option>{% endif %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            {% if can(current_user, 'crm_contacts', 'add') %}
+            <button class="btn btn-sm btn-success w-100"><i class="bi bi-check me-1"></i>Log Activity</button>
+            {% endif %}
+          </div>
+        </form>
+        <div class="mt-3">
+        {% if call_logs %}
+        <div class="gtable2-wrap">
+          <table class="gtable2 calllog-table">
+            <thead><tr><th>Mode</th><th>Outcome</th><th>Discussion</th><th>Follow-up Date</th><th>Assigned To</th></tr></thead>
+            <tbody>
+              {% for act in call_logs %}
+              <tr>
+                <td class="small" data-order="{{ act.activity_type }}">
+                  {{ activity_type_emoji.get(act.activity_type, '📝') }} {{ act.activity_type | title }}
+                  <div class="text-muted" style="font-size:.72rem">{{ act.activity_date.strftime('%d %b %Y %H:%M') }} · {{ user_names.get(act.performed_by, act.performed_by) }}</div>
+                </td>
+                <td class="small">{{ act.outcome | replace('_',' ') | title if act.outcome else '—' }}</td>
+                <td class="small calllog-disc" title="{{ act.summary }}">{{ act.summary }}</td>
+                <td class="small" data-order="{{ act.next_followup.strftime('%Y-%m-%d %H:%M') if act.next_followup else '' }}">
+                  {% if act.next_followup %}<span class="{{ 'text-muted text-decoration-line-through' if act.followup_done else 'text-warning-emphasis fw-semibold' }}">{{ act.next_followup.strftime('%d %b %Y %H:%M') }}</span>{% else %}—{% endif %}
+                </td>
+                <td class="small">{% if act.next_followup %}{{ user_names.get(act.followup_assigned_to, act.followup_assigned_to) or '—' }}{% else %}—{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted small py-3">No calls logged yet.</div>
+        {% endif %}
+        </div>
+      </div>
+    </div>
+
     <!-- Activity Timeline -->
     <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-clock-history me-1 text-muted"></i>Activity Timeline</div>
+      {# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten.
+         Moved from the top of the page into this header (2026-12-08, Pankaj). #}
+      <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-clock-history me-1 text-muted"></i>Activity Timeline</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="contact" data-record-id="{{ contact.id }}" data-title="{{ contact.company_name or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button>
+      </div>
       <div class="card-body p-0">
-        {% if activities %}
+        {% if timeline_acts %}
         <div class="list-group list-group-flush">
-          {% for act in activities %}
+          {% for act in timeline_acts %}
           <div class="list-group-item border-0 border-bottom px-3 py-2">
             <div class="d-flex justify-content-between align-items-start">
               <span class="badge bg-light text-dark border me-2">
@@ -351,38 +381,28 @@
           {% endfor %}
         </div>
         {% else %}
-        <div class="text-center text-muted py-4">No activities logged yet.</div>
+        <div class="text-center text-muted py-4">No deal activity yet.</div>
         {% endif %}
       </div>
     </div>
 
+
   </div>
 </div>
 
-<!-- Verify KYC confirmation modal -->
-<div class="modal fade" id="verifyKycModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <form method="post" action="/crm/contacts/{{ contact.id }}/verify-kyc" class="modal-content">
-      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
-      <div class="modal-header">
-        <h5 class="modal-title"><i class="bi bi-patch-check me-2"></i>Verify KYC</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <p class="mb-0">Are You Sure? This marks {{ contact.company_name }}'s KYC as verified.</p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-success"><i class="bi bi-check-lg me-1"></i>Confirm</button>
-      </div>
-    </form>
-  </div>
-</div>
+<!-- Verify KYC: shared with the Accounts Dashboard (2026-12-07, Pankaj) -->
+{% set kyc_docs = {(contact.id|string): (kyc_list or [])} %}
+{% include "crm/_kyc_verify_modal.html" %}
+<script nonce="{{ csp_nonce() }}">
+// A document verified / rejected in the pop-up: refresh the KYC list on the card when it closes
+document.getElementById('accKycModal').addEventListener('hidden.bs.modal', function () {
+  if (window._accKycChanged) location.reload();
+});
+</script>
 <!-- Verify Credit modal (2026-11-06): shared with Activity Board -->
 {% include "crm/contacts/_verify_credit_modal.html" %}
 
-{# History card (2026-11-09, Pankaj) #}
-{% include "_history_card.html" %}
+{# History card removed (2026-12-07, Pankaj): the Activity Timeline covers it #}
 {% include "_doc_preview.html" %}
 {% include "_notes_history_modal.html" %}
 {% endblock %}

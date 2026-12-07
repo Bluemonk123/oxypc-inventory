@@ -68,7 +68,7 @@ async def main():
             out["active_page"] = (r.status_code, idl.COOKIE in r.cookies)
             r = await c.get("/notifications/unread-count")
             out["poll_refresh"] = idl.COOKIE in r.cookies
-        t4, j4 = tok(age_secs=4 * 3600)
+        t4, j4 = tok(age_secs=idl.IDLE_MINUTES * 60 + 3600)   # login older than the idle limit
         async with AsyncClient(transport=T, base_url="http://t") as c:
             c.cookies.set("access_token", t4)
             out["old_login_no_stamp"] = (await c.get("/dashboard")).status_code

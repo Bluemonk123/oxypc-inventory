@@ -14,19 +14,24 @@
 
    Permission module: the including page sets `nq_perm_module`; falls back
    to the candidate modules. #}
+{# qg_card_class set (Account page, 2026-12-07) -> Global Secondary Table look with the card's tint. #}
+{% set _g2 = qg_card_class is defined and qg_card_class %}
 {% set _qm = nq_perm_module if nq_perm_module is defined else ['crm_quotes', 'crm_sales_opp', 'crm_contacts'] %}
-<div class="card border-0 shadow-sm mb-3{% if qg_hdr_card %} hdr-card{% endif %}">
-  <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
-    <span class="fw-semibold"><i class="bi bi-file-earmark-ruled me-1 text-primary"></i>Quotes Generated ({{ quote_rows|length }})</span>
-    <button {% if not can(current_user, _qm, 'add') or not can(current_user, 'crm_quotes', 'pricing_add') %}hidden {% endif %}type="button" class="btn btn-sm btn-outline-primary" id="newQuoteBtn">
-      <i class="bi bi-plus-circle me-1"></i>Add Quote
+<div class="card border-0 shadow-sm mb-3{% if qg_hdr_card %} hdr-card{% endif %}{% if qg_card_class is defined and qg_card_class %} {{ qg_card_class }}{% endif %}">
+  <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center gap-2">
+    <span class="fw-semibold"><i class="bi bi-file-earmark-ruled me-1 text-primary"></i>{{ qg_title|default('Quotes Generated', true) }}{% if not _g2 %} ({{ quote_rows|length }}){% endif %}</span>
+    {# Account page: search box + yellow count badge instead of the count in the title (2026-12-08, Pankaj) #}
+    {% if _g2 %}<span class="badge text-bg-warning gt2-count" data-for="acctQuotesTbl" title="Rows">{{ quote_rows|length }}</span>{% endif %}
+    {% if _g2 %}{% if quote_rows %}<input type="search" class="form-control form-control-sm gt2-search ms-auto" data-for="acctQuotesTbl" placeholder="Search…" style="width:160px" autocomplete="off">{% endif %}{% endif %}
+    <button {% if not can(current_user, _qm, 'add') or not can(current_user, 'crm_quotes', 'pricing_add') %}hidden {% endif %}type="button" class="btn btn-sm btn-outline-primary{% if _g2 and not quote_rows %} ms-auto{% endif %}" id="newQuoteBtn">
+      <i class="bi bi-plus-circle me-1"></i>{{ qg_add_label|default('Add Quote', true) }}
     </button>
   </div>
-  <div class="card-body p-0">
+  <div class="card-body{% if not _g2 %} p-0{% endif %}">
     {% if quote_rows %}
-    <div class="table-responsive">
-      <table class="table table-sm table-hover mb-0">
-        <thead class="table-light">
+    <div class="{{ 'gtable2-wrap' if _g2 else 'table-responsive' }}">
+      <table class="{{ 'gtable2' if _g2 else 'table table-sm table-hover mb-0' }}"{% if _g2 %} id="acctQuotesTbl"{% endif %}>
+        <thead{% if not _g2 %} class="table-light"{% endif %}>
           <tr>
             {# Quotation ID first, linking to the quote (2026-11-11, Pankaj) #}
             <th>Quotation ID</th>
@@ -34,7 +39,8 @@
             <th class="text-end">Total Models</th>
             <th class="text-end">Total Quantity</th>
             <th class="text-end">Total Price</th>
-            <th class="text-center">Download</th>
+            <th class="text-center" data-nosort>Download</th>
+            {% if _g2 %}<th>Status</th>{% endif %}{# Account page (2026-12-08, Pankaj): Open / Verified #}
           </tr>
         </thead>
         <tbody>
@@ -59,13 +65,14 @@
                 <i class="bi bi-download me-1"></i>Quote
               </a>{% else %}<span class="text-muted small">—</span>{% endif %}
             </td>
+            {% if _g2 %}<td>{% if r.quote.status in ('approved','accepted') %}<span class="badge text-bg-success">Verified</span>{% else %}<span class="badge text-bg-info">Open</span>{% endif %}</td>{% endif %}
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     {% else %}
-    <div class="p-3 text-muted small">No quotes generated yet.</div>
+    <div class="{{ '' if _g2 else 'p-3 ' }}text-muted small">No quotes generated yet.</div>
     {% endif %}
   </div>
 </div>

@@ -85,7 +85,7 @@
         <div class="fw-semibold mb-2">{{ quote.from_entity or '—' }}</div>
         <div class="small text-muted mb-1">Quote Date</div>
         <div class="fw-semibold mb-2">{{ quote.quote_date.strftime('%d %b %Y') if quote.quote_date else '—' }}</div>
-        <div class="small text-muted mb-1">Valid Until</div>
+        <div class="small text-muted mb-1">Expected Close Date</div>
         {# Use the route's is_expired, not a re-derived `now.date()` comparison:
            quote_detail never passed `now`, so this line raised UndefinedError and
            500'd the whole page for any quote that had a Valid Until date. #}
@@ -204,7 +204,7 @@ Please find our quotation details:
 
 Quote No: {{ quote.quote_number }}
 Date: {{ quote.quote_date.strftime('%d %b %Y') if quote.quote_date else '' }}
-Valid Until: {{ quote.valid_until.strftime('%d %b %Y') if quote.valid_until else 'On Request' }}
+Expected Close Date: {{ quote.valid_until.strftime('%d %b %Y') if quote.valid_until else 'On Request' }}
 
 Items:
 {% for item in items %}{{ loop.index }}. {{ item.device_type }}{% if item.grade %} (Grade {{ item.grade }}){% endif %} — Qty: {{ item.quantity }} x {% if can(current_user, 'crm_quotes', 'pricing') %}Rs.{{ ((item.unit_price) | inr) }}{% else %}—{% endif %} = {% if can(current_user, 'crm_quotes', 'pricing') %}Rs.{{ ((item.total_price) | inr) }}{% else %}—{% endif %}

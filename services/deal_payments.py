@@ -75,7 +75,7 @@ async def payment_requests(db, kind) -> dict:
         payments[getattr(p, m["pay_fk"])] = p                # newest verified payment per deal
     for st, d in pairs:
         status = st.status if st.status in ("approved", "rejected") else "pending"
-        if status == "pending" and d.stage in ("won", "lost"):
+        if status == "pending" and d.stage in ("won", "lost", "closed"):
             continue
         row = {"kind": kind, "deal": d, "number": getattr(d, m["num"]), "url": f"{m['url']}{d.id}",
                "account": accounts.get(d.contact_id), "assignee": st.assigned_to, "status": status,

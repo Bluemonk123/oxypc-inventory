@@ -7,16 +7,26 @@
    Table (id quotationSharedTable, initialised by the including page): the
    hand-written "no rows" line is then left out, because the Global Table
    draws its own empty state and a colspan row breaks DataTables. #}
-<div class="card border-0 shadow-sm mb-3">
+{# qs_card_class set (Dealer Detail, 2026-12-08, Pankaj) -> Account page look: card tint,
+   Global Secondary Table edge to edge, yellow count by the title, search before Add. #}
+{% set _g2 = qs_card_class is defined and qs_card_class and not qs_global_table %}
+<div class="card border-0 shadow-sm mb-3{% if _g2 %} {{ qs_card_class }} tint-flush{% endif %}">
+  {% if _g2 %}
+  <div class="card-header bg-white border-0 d-flex align-items-center gap-2">
+    <span class="fw-semibold"><i class="bi bi-file-earmark-text me-1"></i>Quotations</span>
+    <span class="badge text-bg-warning gt2-count" data-for="dlrQuotesTbl" title="Rows">{{ quotations|length }}</span>
+    {% if quotations %}<input type="search" class="form-control form-control-sm gt2-search ms-auto" data-for="dlrQuotesTbl" placeholder="Search…" style="width:160px" autocomplete="off">{% endif %}
+  {% else %}
   <div class="card-header bg-transparent py-2 d-flex align-items-center gap-2">
     <i class="bi bi-file-earmark-text text-info"></i>
     <span class="fw-semibold small">Quotation Shared</span>
     <span class="badge bg-secondary ms-1">{{ quotations|length }}</span>
+  {% endif %}
     {# Add Quote (2026-10-27): only where the page passes the dealer list
        (Quotations page); opens the shared Create Quotation modal. #}
     {% if qtn_add_dealer is defined and can(current_user, 'dealers', 'add') and can(current_user, 'dealers', 'pricing_add') %}
     {# Dealer page (2026-11-10): Add Quotation for this dealer #}
-    <button type="button" class="btn btn-sm btn-primary ms-auto" data-hdr-primary data-on-click="openQuotationModal" data-args-click='[{{ qtn_add_dealer | tojson }}]'>
+    <button type="button" class="btn btn-sm btn-primary{% if not (_g2 and quotations) %} ms-auto{% endif %}" data-hdr-primary data-on-click="openQuotationModal" data-args-click='[{{ qtn_add_dealer | tojson }}]'>
       <i class="bi bi-plus-circle me-1"></i>Add Quotation
     </button>
     {% elif qtn_dealers is defined and can(current_user, 'dealers', 'add') %}
@@ -25,9 +35,11 @@
     </button>
     {% endif %}
   </div>
-  <div class="{{ 'card-body p-0' if qs_global_table else 'table-responsive' }}">
-    <table class="table table-hover mb-0 small"{% if qs_global_table %} id="quotationSharedTable"{% endif %}>
-      <thead class="{{ 'table-dark' if qs_global_table else 'table-light' }}">
+  {% if _g2 %}<div class="card-body">{% endif %}
+  {% if not _g2 or quotations %}
+  <div class="{{ 'card-body p-0' if qs_global_table else ('gtable2-wrap' if _g2 else 'table-responsive') }}">
+    <table class="{{ 'gtable2' if _g2 else 'table table-hover mb-0 small' }}"{% if qs_global_table %} id="quotationSharedTable"{% elif _g2 %} id="dlrQuotesTbl"{% endif %}>
+      <thead{% if not _g2 %} class="{{ 'table-dark' if qs_global_table else 'table-light' }}"{% endif %}>
         <tr>
           <th class="ps-3">Quote No</th>
           <th>Customer Name</th>
@@ -36,8 +48,8 @@
           <th>Total Quotation Price</th>
           <th>Status</th>
           <th title="Ready-for-Sale tags of the same configuration">Tags</th>
-          <th>Download</th>
-          <th>Action</th>
+          <th data-nosort>Download</th>
+          <th data-nosort>Action</th>
         </tr>
       </thead>
       <tbody>
@@ -58,6 +70,17 @@
           <td data-qt-tags="tele" data-qt-id="{{ q.id }}" data-qt-label="{{ q.quote_number }}"></td>
           <td>{{ dl.cell([{'label': 'Quote', 'url': '/dealer-quotations/' ~ q.id ~ '/print', 'newtab': True}] if q.status == 'approved' and can(current_user, _qsm, 'export') else []) }}</td>
           <td>
+            {# Verify Payment (2026-12-08, Pankaj): an Approved quotation goes to the Payments card #}
+            {% if q.status == 'approved' %}
+            {% if not q.payment_status and can(current_user, _qsm, 'edit') %}
+            <form method="post" action="/dealer-quotations/{{ q.id }}/request-payment" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+              <input type="hidden" name="return_to" value="{{ request.url.path }}">
+              <button type="submit" class="btn btn-sm btn-outline-success py-0 text-nowrap" title="Send to Payments for verification"><i class="bi bi-cash-coin me-1"></i>Verify Payment</button>
+            </form>
+            {% elif q.payment_status == 'pending' %}<span class="badge bg-warning text-dark">Payment Pending</span>
+            {% elif q.payment_status == 'done' %}<span class="badge bg-success">Payment Done</span>{% endif %}
+            {% endif %}
             <div class="btn-group btn-group-sm">
               {% if can(current_user, _qsm, 'edit') and q.status in ('added', 'negotiation') %}
               {% for ns, ic, lbl in ([('negotiation', 'bi-chat-left-dots', 'Move to Negotiation')] if q.status == 'added' else []) + [('expired', 'bi-hourglass-bottom', 'Mark Expired')] %}
@@ -86,6 +109,8 @@
       </tbody>
     </table>
   </div>
+  {% endif %}
+  {% if _g2 %}{% if not quotations %}<div class="text-muted small">No quotations shared yet.</div>{% endif %}</div>{% endif %}
 </div>
 
 <form method="post" id="qtnDeleteForm" style="display:none">

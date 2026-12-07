@@ -53,7 +53,7 @@ async def record_pricing_saved(db, Step, deal, user, prices_changed: bool) -> bo
 async def on_step_decided(db, Step, deal, step_key, decision, user) -> str | None:
     """After an approval decision. A rejected Negotiation Level 1 moves the
     deal back to Pricing Approval; returns the new stage when it moved."""
-    if step_key != "negotiation_l1" or decision != "rejected" or deal.stage in ("won", "lost"):
+    if step_key != "negotiation_l1" or decision != "rejected" or deal.stage in ("won", "lost", "closed"):
         return None
     deal.stage = "pricing_approval"
     ap = await _step(db, Step, deal.id, APPROVAL_KEY)

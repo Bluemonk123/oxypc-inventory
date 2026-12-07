@@ -38,6 +38,7 @@ AB_CARDS = [   # key, label, note, group — page order
     ("customer", "Customer Deals", "Screening assigned to the user", "tabs"),
     ("partsrc", "Parts Sourcing", "Verify / Reject parts sourcing requests", "tabs"),
     ("devsrc", "Device Sourcing", "Verify / Reject device sourcing requests", "tabs"),
+    ("reopen", "Deal ReOpen Request", "ReOpen Requests on Closed Supplier / Customer Deals (2026-12-08)", "tabs"),
     ("negotiation", "Negotiation", "Negotiation approvals assigned to the user", "row"),
     ("quotations", "Quotations", "Quotation approvals assigned to the user", "row"),
     ("inspection", "Inspection", "Inspection assigned to the user", "stage"),

@@ -7,7 +7,7 @@ supplier deals, orange = customer deals.
 """
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, func, desc
+from sqlalchemy import or_, select, func, desc
 
 from models.crm import CRMSourcingDeal, CRMSalesOpportunity, CRMContact, SOURCING_STAGES, SALES_STAGES
 from services import dash_widgets as dw
@@ -20,7 +20,7 @@ MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 
 
 
 def _cum(stages, deals_stage_counts):
-    keys = [k for k, _ in stages if k not in ("won", "lost")] + ["won"]
+    keys = [k for k, _ in stages if k not in ("won", "lost", "closed")] + ["won"]
     idx = {k: i for i, k in enumerate(keys)}
     labels = dict(stages)
     out = []
@@ -36,13 +36,15 @@ async def build(db, overdue_count, today_count, all_due, pending_parts, sp=True,
     cm = dw.inr if cp else (lambda v: "—")
     month0 = datetime(now.year, now.month, 1)
     s_open, s_open_v = (await db.execute(select(func.count(CRMSourcingDeal.id), func.sum(SVAL))
-                                         .where(CRMSourcingDeal.stage.notin_(["won", "lost"])))).one()
+                                         .where(CRMSourcingDeal.stage.notin_(["won", "lost", "closed"])))).one()
     c_open, c_open_v = (await db.execute(select(func.count(CRMSalesOpportunity.id), func.sum(CVAL))
-                                         .where(CRMSalesOpportunity.stage.notin_(["won", "lost"])))).one()
+                                         .where(CRMSalesOpportunity.stage.notin_(["won", "lost", "closed"])))).one()
     s_won, s_won_v = (await db.execute(select(func.count(CRMSourcingDeal.id), func.sum(SVAL))
-                                       .where(CRMSourcingDeal.stage == "won", CRMSourcingDeal.updated_at >= month0))).one()
+                                       .where(or_(CRMSourcingDeal.stage == "won", CRMSourcingDeal.outcome == "won"),   # Won outcome (2026-12-08)
+                                              func.coalesce(CRMSourcingDeal.won_at, CRMSourcingDeal.updated_at) >= month0))).one()
     c_won, c_won_v = (await db.execute(select(func.count(CRMSalesOpportunity.id), func.sum(CVAL))
-                                       .where(CRMSalesOpportunity.stage == "won", CRMSalesOpportunity.updated_at >= month0))).one()
+                                       .where(or_(CRMSalesOpportunity.stage == "won", CRMSalesOpportunity.outcome == "won"),   # Won outcome (2026-12-08)
+                                              func.coalesce(CRMSalesOpportunity.won_at, CRMSalesOpportunity.updated_at) >= month0))).one()
     kpis = [dw.kpi("Supplier deals open", dw.num(s_open or 0), (sm(float(s_open_v or 0)) + " pipeline") if sp else "open", True, "blue"),
             dw.kpi("Customer deals open", dw.num(c_open or 0), (cm(float(c_open_v or 0)) + " pipeline") if cp else "open", True, "orange"),
             dw.kpi("Supplier deals won", dw.num(s_won or 0), (sm(float(s_won_v or 0)) + " this month") if sp else "this month", True, "indigo"),

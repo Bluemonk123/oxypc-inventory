@@ -350,6 +350,7 @@ async def create_quote(
     create_deal:        str = Form(default=""),        # "now" / "later" (asked on the Quotes page)
     quote_date:         str = Form(default=None),
     valid_until:        str = Form(default=None),
+    expected_close_date: str = Form(default=None),   # the modal's Expected Close Date = valid_until (2026-12-08)
     payment_terms:      str = Form(default=None),
     special_conditions: str = Form(default=None),
     notes: str = Form(default=None),
@@ -387,7 +388,7 @@ async def create_quote(
         from_entity=await clean_from_entity(db, from_entity),
         contact_id=contact_id or None,
         quote_date=_d(quote_date) or date.today(),
-        valid_until=_d(valid_until),
+        valid_until=_d(valid_until or expected_close_date),
         payment_terms=payment_terms or None,
         special_conditions=special_conditions or None,
         notes=(notes or "").strip() or None,
@@ -617,7 +618,7 @@ async def quote_detail(
         ctype = (contact.contact_type if contact else "") or "buyer"
         link_kind = "supplier" if ctype == "supplier" else "buyer"
         model = CRMSourcingDeal if link_kind == "supplier" else CRMSalesOpportunity
-        dq = select(model).where(model.stage.notin_(("won", "lost")))
+        dq = select(model).where(model.stage.notin_(("won", "lost", "closed")))
         if quote.contact_id:
             dq = dq.where(model.contact_id == quote.contact_id)
         link_deals = (await db.execute(dq.order_by(model.created_at.desc()))).scalars().all()

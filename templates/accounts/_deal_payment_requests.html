@@ -14,7 +14,9 @@
 {%- if not p or (not p.payment_photo_path and not p.invoice_path) %}<span class="text-muted">—</span>{% endif %}
 {%- endmacro %}
 
-{% macro table(rows, mode, kind, return_to, verify_label='Verify', reject_label='Reject', show_amount=true, verify_hash='', reject_hash='') %}
+{% macro table(rows, mode, kind, return_to, verify_label='Verify', reject_label='Reject', show_amount=true, verify_hash='', reject_hash='', acc_layout=false) %}
+{# acc_layout (Accounts Dashboard, 2026-12-08, Pankaj): pending = Amount in place of
+   Added On, and the Approver cell shows the name with the date under it. #}
 {% set _mod = 'finance_supplier' if kind == 'supplier' else 'finance_customer' %}
 {% set _act = can(current_user, 'finance', 'edit') and can(current_user, _mod, 'edit') %}
 {% set _amt = can(current_user, _mod, 'pricing') %}
@@ -22,7 +24,8 @@
 <table class="table table-sm table-hover align-middle mb-0 small dpr-table">
   <thead class="table-light"><tr>
     <th>Deal ID</th><th>{{ _acct }}</th>
-    {% if mode == 'pending' %}<th>Added On</th><th>Approver</th>{% if show_amount %}<th class="text-end">Amount</th>{% endif %}<th class="text-end">Action</th>
+    {% if mode == 'pending' and acc_layout %}<th class="text-end">Amount</th><th>Approver</th><th class="text-end">Action</th>
+    {% elif mode == 'pending' %}<th>Added On</th><th>Approver</th>{% if show_amount %}<th class="text-end">Amount</th>{% endif %}<th class="text-end">Action</th>
     {% elif mode == 'verified' %}<th class="text-end">Amount</th><th>Document</th><th>Status</th><th>On</th>
     {% else %}<th>Status</th><th>On</th><th>Reason</th>{% endif %}
   </tr></thead>
@@ -31,10 +34,16 @@
     <tr>
       <td><a href="{{ r.url }}" class="fw-semibold text-decoration-none font-monospace">{{ r.number }}</a></td>
       <td>{% if r.account %}<a href="/crm/contacts/{{ r.account.id }}" class="text-decoration-none">{{ r.account.company_name }}</a>{% else %}—{% endif %}</td>
-      {% if mode == 'pending' %}
+      {% if mode == 'pending' and acc_layout %}
+      <td class="text-end text-nowrap">{% if _amt and r.amount %}&#8377;{{ r.amount | amt }}{% else %}—{% endif %}</td>
+      <td><div>{{ user_names.get(r.assignee, r.assignee) if user_names is defined else r.assignee }}</div><div class="text-muted">{{ r.requested_at.strftime('%d-%m-%Y') if r.requested_at else '—' }}</div></td>
+      {% endif %}
+      {% if mode == 'pending' and not acc_layout %}
       <td>{{ r.requested_at.strftime('%d-%m-%Y') if r.requested_at else '—' }}</td>
       <td>{{ user_names.get(r.assignee, r.assignee) if user_names is defined else r.assignee }}</td>
       {% if show_amount %}<td class="text-end">{% if _amt and r.amount %}&#8377;{{ r.amount | amt }}{% else %}—{% endif %}</td>{% endif %}
+      {% endif %}
+      {% if mode == 'pending' %}
       <td class="text-end text-nowrap">
         {% if _act %}
         <button type="button" class="btn btn-sm btn-success py-0 px-2 text-nowrap dpr-verify" data-action="/accounts/deal-payment/{{ kind }}/{{ r.deal.id }}/verify"

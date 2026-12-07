@@ -14,8 +14,9 @@ from database import get_db
 from models.user import User
 from models.dealers import Dealer
 from models.dealer_quotation import DealerQuotation, DealerQuotationItem
-from auth.dependencies import require_roles, verify_csrf, require_module_perm
+from auth.dependencies import require_roles, verify_csrf, require_module_perm, get_current_user
 from services.audit_engine import audit
+from utils.timezone import app_now
 from routers.company_settings import get_company_settings
 from routers.dealers import SALES_ROLES
 
@@ -123,6 +124,11 @@ async def create_dealer_quotation(
         _qdate = _dt.strptime((form.get("quote_date") or "").strip(), "%Y-%m-%d").date()
     except ValueError:
         _qdate = None
+    # Expected Close Date (2026-12-08, Pankaj): optional, yyyy-mm-dd from the modal
+    try:
+        _close = _dt.strptime((form.get("expected_close_date") or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        _close = None
 
     quotation = DealerQuotation(
         quote_number=quote_number,
@@ -143,6 +149,7 @@ async def create_dealer_quotation(
         quote_date=_qdate or app_now().date(),
         contact_type=((form.get("contact_type") or "dealer").strip() or "dealer")[:30],
         special_conditions=(form.get("special_conditions") or "").strip() or None,
+        expected_close_date=_close,
         total_quantity=total_quantity,
         total_price=total_price,
         status="added",
@@ -173,6 +180,76 @@ def _safe_back(return_to: str, default: str = "/quotations") -> str:
 def _with(url: str, key: str, msg: str) -> str:
     from urllib.parse import quote_plus
     return f"{url}{'&' if '?' in url else '?'}{key}={quote_plus(msg)}"
+
+
+# ── Payments (2026-12-08, Pankaj) ────────────────────────────────────────────
+# "Verify Payment" on an Approved quotation (Quotations page / Dealer Detail)
+# sends it to the Payments card (Dealer Detail) and Quote Records (Accounts
+# Dashboard) as Pending. The Add / Verify pop-up there records the Invoice/UTR
+# number and payment date -> Payment Done, verified by whoever submitted it.
+
+@router.post("/dealer-quotations/{quotation_id}/request-payment")
+async def request_dealer_quotation_payment(
+    request: Request,
+    quotation_id: str,
+    return_to: str = Form(default="/quotations"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_sales),
+):
+    back = _safe_back(return_to)
+    q = (await db.execute(select(DealerQuotation).where(DealerQuotation.id == quotation_id))).scalar_one_or_none()
+    if not q:
+        return RedirectResponse(url=_with(back, "error", "Quotation not found"), status_code=302)
+    if q.status != "approved":
+        return RedirectResponse(url=_with(back, "error", f"{q.quote_number} is not Approved yet"), status_code=302)
+    if q.payment_status:
+        return RedirectResponse(url=_with(back, "error", f"{q.quote_number} is already in Payments"), status_code=302)
+    q.payment_status = "pending"
+    q.payment_requested_by = current_user.username
+    q.payment_requested_at = app_now()
+    await audit(db, user=current_user, action="DEALER_QUOTATION_PAYMENT_REQUESTED",
+                table_name="dealer_quotations", record_id=str(q.id),
+                new_value={"payment_status": "pending"}, notes=f"{q.quote_number} sent to Payments", request=request)
+    await db.commit()
+    return RedirectResponse(url=_with(back, "success", f"{q.quote_number} sent to Payments for verification"),
+                            status_code=302)
+
+
+@router.post("/dealer-quotations/{quotation_id}/record-payment")
+async def record_dealer_quotation_payment(
+    request: Request,
+    quotation_id: str,
+    payment_ref: str = Form(default=""),
+    payment_date: str = Form(default=""),
+    return_to: str = Form(default="/quotations"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from datetime import datetime as _dt
+    back = _safe_back(return_to)
+    q = (await db.execute(select(DealerQuotation).where(DealerQuotation.id == quotation_id))).scalar_one_or_none()
+    if not q:
+        return RedirectResponse(url=_with(back, "error", "Quotation not found"), status_code=302)
+    if q.payment_status != "pending":
+        return RedirectResponse(url=_with(back, "error", f"{q.quote_number} has no pending payment"), status_code=302)
+    ref = (payment_ref or "").strip()[:100]
+    if not ref:
+        return RedirectResponse(url=_with(back, "error", "Enter the Invoice / UTR Number"), status_code=302)
+    try:
+        pdate = _dt.strptime((payment_date or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return RedirectResponse(url=_with(back, "error", "Enter the Payment Date"), status_code=302)
+    if pdate > app_now().date():
+        return RedirectResponse(url=_with(back, "error", "Payment Date can't be in the future"), status_code=302)
+    q.payment_ref, q.payment_date, q.payment_status = ref, pdate, "done"
+    q.payment_verified_by, q.payment_verified_at = current_user.username, app_now()
+    await audit(db, user=current_user, action="DEALER_QUOTATION_PAYMENT_VERIFIED",
+                table_name="dealer_quotations", record_id=str(q.id),
+                old_value={"payment_status": "pending"},
+                new_value={"payment_status": "done", "payment_ref": ref, "payment_date": pdate.isoformat()},
+                notes=f"{q.quote_number}: Invoice/UTR {ref}, paid {pdate.strftime('%d-%m-%Y')}", request=request)
+    await db.commit()
+    return RedirectResponse(url=_with(back, "success", f"Payment recorded for {q.quote_number}"), status_code=302)
 
 
 # ── Status (2026-11-10, Pankaj) ──────────────────────────────────────────────

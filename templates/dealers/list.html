@@ -56,9 +56,25 @@
       </select>
     </div>
 
+    {# India Zone filter (2026-12-08): dealers whose State maps to the zone (Master Data "India Zones") #}
+    <div>
+      <select name="india_zone" class="form-select form-select-sm" title="India Zone">
+        <option value="">All India Zones</option>
+        {% for z in india_zones or [] %}<option value="{{ z }}" {% if india_zone == z %}selected{% endif %}>{{ z }}</option>{% endfor %}
+      </select>
+    </div>
+
     {# Assign Date filter (2026-11-03): on the table's "Assigned On" date. #}
     <div><input type="date" name="assign_from" class="form-control form-control-sm" title="Assign Date From" data-dr-placeholder="Assign Date" value="{{ assign_from }}"></div>
     <div><input type="date" name="assign_to" class="form-control form-control-sm" title="Assign Date To" value="{{ assign_to }}"></div>
+    {# Not Contacted Yet (2026-11-03) moved here from the table's search bar (2026-12-08, Pankaj):
+       only dealers whose Status column is empty ("—"); applied with the other filters. #}
+    <div class="filter-bar-check d-flex align-items-center">
+      <div class="form-check mb-0 text-nowrap">
+        <input class="form-check-input" type="checkbox" name="not_contacted" value="1" id="dlNotContacted" {% if request.query_params.get('not_contacted') == '1' %}checked{% endif %}>
+        <label class="form-check-label small" for="dlNotContacted">Not Contacted Yet</label>
+      </div>
+    </div>
     {# Hidden on request (2026-11-10): Calling Date range, Req / Purch / Sell Qty.
        Kept as hidden inputs so a link that already carries them still filters. #}
     {% if calling_date_from %}<input type="hidden" name="calling_date_from" value="{{ calling_date_from }}">{% endif %}
@@ -91,6 +107,19 @@
   {{ tl.single(val, _lbl, color, icon, variant='dark', title_attr=tip) }}
   {% endfor %}
 </div>
+
+<!-- India Zone tiles (2026-12-08, Pankaj): tint tiles, dealers per zone of their State
+     (Master Data "India Zones", filters applied); a tile filters the list by its zone -->
+{% if zone_tiles %}
+<div class="oxt-row mb-1">
+  {% set _zc = ['#6f42c1', '#0d6efd', '#20a39e', '#fd7e14', '#d63384', '#198754', '#0aa2c0', '#6c757d'] %}
+  {% for z, n, href in zone_tiles %}
+  {{ tl.single(n, z ~ ' Zone', _zc[loop.index0 % _zc|length], 'bi-geo-alt-fill', href=href,
+               title_attr='Dealers whose State is in the ' ~ z ~ ' zone — click to filter', cls=('oxt-sel' if india_zone == z else '')) }}
+  {% endfor %}
+  {% if zone_unmapped %}{{ tl.single(zone_unmapped, 'No Zone', '#adb5bd', 'bi-question-circle', title_attr='Dealers with no State, or a State not mapped in Master Data India Zones') }}{% endif %}
+</div>
+{% endif %}
 
 <!-- Call outcome tiles — tint single-count tiles (2026-11-06, _tiles.html); based on each
      dealer's LATEST call log status (matches table below) -->
@@ -139,12 +168,7 @@
         <i class="bi bi-cloud-upload me-1"></i>Bulk Upload
       </a>
       {% endif %}
-      {% if can(current_user, 'dealers', 'upload') %}
-      <button type="button" class="btn btn-sm text-nowrap btn-outline-success" data-bs-toggle="modal"
-              data-bs-target="#callBulkUploadModal">
-        <i class="bi bi-telephone-plus me-1"></i>Bulk Upload Call Records
-      </button>
-      {% endif %}
+      {# Bulk Upload Call Records moved to the Bulk Upload page (2026-12-08, Pankaj) #}
       {% if can_manage_dealers %}
       <button {% if not can(current_user, 'dealers', 'delete') %}hidden {% endif %}type="button" id="dealerBulkDeleteBtn" class="btn btn-sm text-nowrap btn-outline-danger" disabled
               data-on-click="submitDealerBulkDelete">
@@ -180,6 +204,7 @@
             <th>Address</th>
             <th>City</th>
             <th>State</th>
+            <th>India Zone</th>{# 2026-12-08: from Master Data "India Zones" (State -> Zone) #}
             <th>Calling Date</th>
             <th>Require Quantity</th>
             <th>Interested In</th>
@@ -190,6 +215,7 @@
             <th>Indian/Imported</th>
             <th>Whom to Sale</th>
             <th>Next Followup</th>
+            <th>Added On</th>{# 2026-12-08, Pankaj: when the dealer was added #}
             <th>Assigned On</th>
             <th>Assigned</th>
             <th>Action</th>
@@ -271,35 +297,6 @@
 
 {% set qc_mode = 'dealer' %}{% include "dealers/_quotation_modal.html" %}
 {% include "dealers/_call_log_modal.html" %}
-
-<!-- Bulk Upload Call Records modal -->
-<div class="modal fade" id="callBulkUploadModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <form method="post" action="/dealers/calls/bulk-upload" enctype="multipart/form-data" class="modal-content">
-      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
-      <div class="modal-header py-2">
-        <h5 class="modal-title"><i class="bi bi-telephone-plus me-2"></i>Bulk Upload Call Records</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <p class="small text-muted mb-2">
-          Upload a CSV of dealer call records. Columns are matched by header name
-          (case-insensitive) so column order does not matter. Each row must resolve to an
-          existing dealer via <code>dealer_phone</code> or <code>business_name</code> —
-          unmatched rows are skipped and reported.
-        </p>
-        {% if can(current_user, 'dealers', 'export') %}<a href="/dealers/calls/bulk-upload-template" class="btn btn-sm btn-outline-secondary mb-3">
-          <i class="bi bi-download me-1"></i>Download Sample CSV
-        </a>{% endif %}
-        <input type="file" name="file" accept=".csv" class="form-control" required>
-      </div>
-      <div class="modal-footer py-2">
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-cloud-upload me-1"></i>Upload</button>
-      </div>
-    </form>
-  </div>
-</div>
 
 {% endblock %}
 {% block scripts %}
@@ -417,30 +414,18 @@ var dealersDt = initGlobalTable('#dealersTable', {
   processing: true,
   order: [],
   searchDelay: 400,
-  // "Not Contacted Yet" checkbox (next to the search box) adds not_contacted=1.
-  ajax: { url: '/dealers/data' + window.location.search,
-          data: function (d) { if (dealerNotContacted()) d.not_contacted = 1; } },
+  ajax: { url: '/dealers/data' + window.location.search },   // carries not_contacted=1 from the filter bar (2026-12-08)
   // With the select column present every index shifts +1 (checkbox col 0
-  // non-orderable, Assigned On col 21, Assigned col 22); without it, 20 / 21.
+  // non-orderable, Added On col 22, Assigned On col 23, Assigned col 24); without it,
+  // 21 / 22 / 23 (Added On column + India Zone after State, 2026-12-08).
   // Business Name (col 1 / 0) is at most 200px wide (2026-11-03).
-  columnDefs: [{ orderable: false, targets: {{ '[0, 21, 22]' if _has_chk else '[20, 21]' }} },
+  columnDefs: [{ orderable: false, targets: {{ '[0, 22, 23, 24]' if _has_chk else '[21, 22, 23]' }} },
                { className: 'dl-biz', targets: {{ 1 if _has_chk else 0 }} }],
 });
 
-// "Not Contacted Yet" (2026-11-03): placed before the table's search box;
-// shows only dealers whose Status column is empty ("—").
-function dealerNotContacted() { var c = document.getElementById('dlNotContacted'); return !!(c && c.checked); }
-(function () {
-  var f = gtWhere(dealersDt, '.dataTables_filter').first();
-  var wrap = $('<div class="form-check form-check-inline mb-0 me-2 align-middle">' +
-    '<input class="form-check-input" type="checkbox" id="dlNotContacted">' +
-    '<label class="form-check-label small" for="dlNotContacted">Not Contacted Yet</label></div>');
-  if (f.length) { f.css('display', 'flex').css('align-items', 'center'); f.prepend(wrap); }
-  $(document).on('change', '#dlNotContacted', function () {
-    if (typeof dealerSel !== 'undefined' && dealerSel) dealerSel.clear();   // selection follows the shown set
-    dealersDt.ajax.reload();
-  });
-})();
+// "Not Contacted Yet" (2026-11-03): now a checkbox in the filter bar (2026-12-08),
+// applied with Apply like the other filters, so it rides in the page's own query string.
+function dealerNotContacted() { return new URLSearchParams(window.location.search).get('not_contacted') === '1'; }
 function dealerIdsParams() {
   var params = new URLSearchParams(window.location.search);
   params.set('search[value]', dealersDt.search());
