@@ -1,7 +1,9 @@
-242b887|2026-12-08|Glare sweep on tile hover; assistant tag line, first message and icon hover
+d89caf9|2026-12-08|Dark theme readability, logo before hamburger, one card-title style
+083a82a|2026-12-08|Glare sweep on tile hover; assistant tag line, first message and icon hover
 1302c52|2026-12-08|OxyPC Assistant (help chatbot); Team Attendance filters on top; bell centred
 c4a13ec|2026-12-08|Sidebar Config in two columns; Serial in Data Fixes Make / Model exports
 03ef8c2|2026-12-08|Sidebar Config: drag items within or between sections; WorkID Status data view only
+242b887|2026-12-08|Glare sweep on tile hover; assistant tag line, first message and icon hover
 f81d3cf|2026-12-08|OxyPC Assistant (help chatbot); Team Attendance filters on top; bell centred
 cdb2efc|2026-12-08|Sidebar Config in two columns; Serial in Data Fixes Make / Model exports
 7159804|2026-12-08|Sidebar Config: drag items within or between sections; WorkID Status data view only

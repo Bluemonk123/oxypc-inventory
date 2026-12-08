@@ -184,3 +184,28 @@
 .oxa-fab:hover { transform: none; }
 @keyframes oxaSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .oxa-top:hover .oxa-ico path:last-child, .oxa-fab:hover .oxa-ico path:last-child { animation: none; } }
+
+/* Dark theme (2026-12-08, Pankaj): purple text was unreadable on dark, and the
+   panel picked up the black page background. Light purple for text/borders,
+   card greys for surfaces (same as dark.css). */
+[data-bs-theme="dark"] { --oxa-t: #d4b5f7; --oxa-line: #8a55cf; --oxa-tint: #2e1a45; }
+[data-bs-theme="dark"] .oxa, [data-bs-theme="dark"] .oxa-mdlg { background: #1c232c; color: #e8ecf1; }
+[data-bs-theme="dark"] .oxa-body { background: #12171d; }
+[data-bs-theme="dark"] .oxa-bot .oxa-bub { background: #1c232c; border-color: #323c49; color: #e8ecf1; }
+[data-bs-theme="dark"] .oxa-card-h { color: var(--oxa-t); }
+[data-bs-theme="dark"] .oxa-chip, [data-bs-theme="dark"] .oxa-cbtn { color: var(--oxa-t); border-color: var(--oxa-line); background: transparent; }
+[data-bs-theme="dark"] .oxa-chip:hover, [data-bs-theme="dark"] .oxa-cbtn:hover { background: var(--oxa-c2); border-color: var(--oxa-c2); color: #fff; }
+[data-bs-theme="dark"] .oxa-more, [data-bs-theme="dark"] .oxa-go:hover,
+[data-bs-theme="dark"] .oxa-file:hover { color: var(--oxa-t); border-color: var(--oxa-line); }
+[data-bs-theme="dark"] .oxa-file { background: #232c37; }
+[data-bs-theme="dark"] .oxa-badge, [data-bs-theme="dark"] .oxa-tags span { background: #343a40; color: #e8ecf1; }
+[data-bs-theme="dark"] .oxa-it.oxa-click:hover, [data-bs-theme="dark"] .oxa-more:hover { background: #3a3315; }
+[data-bs-theme="dark"] .oxa-cardbar { background: #232c37; border-color: #323c49; }
+[data-bs-theme="dark"] .oxa-foot { background: #1c232c; border-color: #323c49; }
+[data-bs-theme="dark"] .oxa-foot .form-control, [data-bs-theme="dark"] .oxa-bub .form-control,
+[data-bs-theme="dark"] .oxa-bub .form-select { background-color: #141a21; border-color: #3a4554; color: #e8ecf1; }
+[data-bs-theme="dark"] .oxa-mtable thead th { color: #e6d4fa; }
+[data-bs-theme="dark"] .oxa-mnote.oxa-deny { color: #f1aeb5; background: #3a1518; }
+[data-bs-theme="dark"] .oxa-spark-ring { fill: #1c232c; }
+[data-bs-theme="dark"] .oxa-pagebtn.oxa-dl, [data-bs-theme="dark"] .oxa-bub .btn-success { background: #1e8449; border-color: #1e8449; }
+[data-bs-theme="dark"] .oxa input[type="date"] { color-scheme: dark; }

@@ -2516,3 +2516,31 @@ table.gtable2.calllog-table td.calllog-disc { white-space: normal; min-width: 22
 .topbar button[data-on-click="openNotifPanel"] { display: inline-flex; align-items: center; justify-content: center; height: 34px; }
 .topbar button[data-on-click="openNotifPanel"] > span { display: inline-flex; align-items: center; }
 .topbar button[data-on-click="openNotifPanel"] .bi-bell::before { vertical-align: middle; display: block; }
+/* Logo before the menu button, only while the sidebar is closed (2026-12-08, Pankaj) */
+.tb-logo { display: none; align-items: center; justify-content: center; flex: none; margin-right: 6px; border-radius: 6px; }
+.tb-logo img { display: block; }
+.tb-logo:hover { opacity: .85; }
+body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
+@media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {
+  body:not(:has(#sidebar.show)) .tb-logo { display: inline-flex; order: 0; margin-right: 2px; }
+}
+
+/* Card header title, one style everywhere: plain card, card inside a tab,
+   single or many tabs (2026-12-08, Pankaj). Bare-text titles are wrapped
+   in .ch-title by app.js. No icon in the title. */
+.card > .card-header .ch-title,
+.card > .card-header .mh-title,
+.card > .card-header > :is(.fw-semibold, h5, h6, strong, .card-title):not(.badge):not(.btn),
+.card > .card-header > div:first-child > .fw-semibold:first-child:not(.badge):not(.btn),
+.card > .card-header > span:first-child:not([class]) {
+  text-transform: uppercase !important; font-weight: 500 !important; font-size: 0.875rem !important;   /* = 0.875em in a normal header; rem keeps it equal inside .small headers */
+  margin-right: 8px; margin-bottom: 0; letter-spacing: normal; line-height: inherit;
+}
+.card > .card-header > i.bi:first-child,
+.card > .card-header > div:first-child > i.bi:first-child,
+.card > .card-header > div:first-child > div:first-child > i.bi:first-child,
+.card > .card-header :is(.ch-title, .mh-title) i.bi,
+.card > .card-header > :is(.fw-semibold, h5, h6, strong, .card-title):not(.badge):not(.btn) > i.bi,
+.card > .card-header > span:first-child:not([class]) > i.bi,
+.card > .card-header > div:first-child > .fw-semibold:first-child > i.bi { display: none !important; }
+.card > .card-header :is(.ch-title, .mh-title, span:first-child:not([class])) .badge { text-transform: none; font-weight: 500; }

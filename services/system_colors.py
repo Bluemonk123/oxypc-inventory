@@ -25,21 +25,23 @@ MODE_KEY = "theme_default_mode"
 COOKIE = "oxy_theme"
 
 # (key, label, group, css variables, light default, dark default, where it is used)
+# Dark defaults lifted for readability (2026-12-08, Pankaj): page darkest, sidebar + top bar a
+# step up, cards a step above that (static/css/dark.css draws the borders between them).
 TOKENS = [
     # Brand and neutrals
     ("navy", "Bluemonk Navy", "brand", ["--brand-blue"], "#0e3a7a", "#2b5a9e",
      "Active main tab, filter-bar rule, card titles, page header band"),
-    ("sky", "Sky Blue", "brand", ["--oxy-sky"], "#d9ebf6", "#1f2c3b",
+    ("sky", "Sky Blue", "brand", ["--oxy-sky"], "#d9ebf6", "#343a40",
      "Global Card header background"),
-    ("light", "Light Colour", "brand", ["--oxy-light"], "#f0f4f8", "#20252b",
+    ("light", "Light Colour", "brand", ["--oxy-light"], "#f0f4f8", "#232b35",
      "Card header under tabs, light panels"),
-    ("page_bg", "Page background", "brand", ["--oxy-page-bg"], "#e9edf3", "#121417",
+    ("page_bg", "Page background", "brand", ["--oxy-page-bg"], "#e9edf3", "#000000",
      "Behind all content"),
-    ("surface", "Card and field background", "brand", ["--oxy-surface"], "#ffffff", "#1b1f24",
+    ("surface", "Card and field background", "brand", ["--oxy-surface"], "#ffffff", "#1c232c",
      "Cards, table rows, filter fields, topbar"),
     ("text", "Dark Colour (text)", "brand", ["--oxy-text-main"], "#1e293b", "#e4e7eb",
      "Body text, table cells, form fields"),
-    ("border", "Borders", "brand", ["--oxy-border"], "#e3e8ef", "#3a414a",
+    ("border", "Borders", "brand", ["--oxy-border"], "#e3e8ef", "#3a4554",
      "Field and card borders"),
     ("disabled", "Disabled", "brand", ["--oxy-disabled"], "#d8d8d8", "#3b4047",
      "Every disabled button"),
@@ -47,7 +49,7 @@ TOKENS = [
      "Model card bottom bar and \"+N more\" (Inventory → Model Cards)"),
     # Sidebar = the A2 design (2026-12-02): light green menu, dark forest
     # green logo bar, green hover, navy selected item (2026-12-04 defaults).
-    ("sidebar_bg", "Sidebar background", "sidebar", ["--sidebar-bg"], "#eaf5ee", "#0f1215",
+    ("sidebar_bg", "Sidebar background", "sidebar", ["--sidebar-bg"], "#eaf5ee", "#161b22",
      "Sidebar menu (the footer is a shade of it)"),
     ("sidebar_text", "Sidebar text", "sidebar", ["--sidebar-text"], "#0b1220", "#e4e7eb",
      "Sidebar links"),

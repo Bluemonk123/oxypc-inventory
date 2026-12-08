@@ -105,3 +105,33 @@ window.oxPickFirst = function () {
   }
   if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(m).show(); else alert('First click Pick This, then go ahead.');
 };
+
+/* Card header titles, one style everywhere (2026-12-08, Pankaj).
+   A title written straight inside .card-header (bare text) is wrapped in
+   <span class="ch-title"> so CSS can size it like every other title
+   (.mh-title, h5/h6, strong, .fw-semibold). Re-runs for cards added later. */
+(function () {
+  var TITLE = '.ch-title, .mh-title, :scope > :is(h5, h6, strong, .fw-semibold, .card-title), :scope > div:first-child > .fw-semibold:first-child';
+  function wrap(root) {
+    (root || document).querySelectorAll('.card > .card-header').forEach(function (h) {
+      if (h.querySelector(TITLE)) return;
+      for (var i = 0; i < h.childNodes.length; i++) {
+        var n = h.childNodes[i];
+        if (n.nodeType === 3 && n.textContent.trim()) {
+          var s = document.createElement('span'); s.className = 'ch-title';
+          h.insertBefore(s, n); s.appendChild(n); break;
+        }
+      }
+    });
+  }
+  window.oxyWrapCardTitles = wrap;
+  var queued = false;
+  function start() {
+    wrap();
+    new MutationObserver(function () {
+      if (queued) return; queued = true;
+      requestAnimationFrame(function () { queued = false; wrap(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

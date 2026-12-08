@@ -43,6 +43,7 @@
   <script nonce="{{ csp_nonce() }}">try{var _dv=new URLSearchParams(location.search).get('view')||localStorage.getItem('oxyDashView:'+location.pathname);if(_dv==='data')document.documentElement.classList.add('dash-show-data');}catch(e){}</script>
   {# System Colors (2026-11-08): Admin → Master Data → System Colors tokens, Light and Dark. #}
   <style id="systemColors">{{ system_colors_css() | safe }}</style>
+  <link rel="stylesheet" href="/static/css/dark.css?v={{ ASSET_VERSION }}">{# dark theme readability (2026-12-08) #}
   <style>
     /* Clamp long notes/remarks/comment cells to 2 lines; full text on hover (title). */
     .note-clamp { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:260px; }
@@ -1101,11 +1102,13 @@
          left (menu, history, title, connection status), right (search, bell,
          buttons, user). #}
       <div class="tb-left d-flex align-items-center min-w-0">
+      {% set _home_path = '/dashboard' if role == 'admin' else '/attendance' %}
+      {# Logo before the menu button while the sidebar is closed (2026-12-08, Pankaj): opens this user's home page #}
+      <a href="{{ _home_path }}" class="tb-logo" title="Home" aria-label="Home"><img src="/static/img/oxypc-box-dark.svg" alt="OxyPC" width="26" height="26"></a>
       <button class="btn btn-link me-2" id="sidebarToggle"><i class="bi bi-list"></i></button>
       {# Mirrors routers/auth.py's _first_landing() — where login itself drops
          each role — not routers/dashboard.py's bare "/" redirect, which sends
          admin to /devices instead and is a separate, pre-existing mismatch. #}
-      {% set _home_path = '/dashboard' if role == 'admin' else '/attendance' %}
       {% if request.url.path != _home_path %}
       <div class="nav-history-group me-2" role="group" aria-label="Page navigation history">
         <button type="button" class="nav-history-btn" id="navHistoryBack" title="Go back" aria-label="Go back" disabled>
