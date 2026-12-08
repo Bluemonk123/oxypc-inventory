@@ -43,6 +43,9 @@
         </thead>
         <tbody>
           {% for n in notifications %}
+          {% set _al = {"title": n.title, "message": n.message, "notification_type": n.notification_type or "info",
+                        "barcode": n.barcode or "", "brand": n.brand or "", "model": n.model or "", "stage": n.stage or "",
+                        "created_at": n.created_at.strftime('%d-%m-%Y %H:%M') if n.created_at else ""} %}
           <tr class="{{ 'fw-semibold' if not n.is_read else '' }}">
             <td class="ps-3 text-muted text-nowrap">
               {{ n.created_at.strftime('%d-%m-%Y %H:%M') if n.created_at else '—' }}
@@ -58,8 +61,9 @@
                 <span class="badge bg-info text-dark">Info</span>
               {% endif %}
             </td>
-            <td class="fw-semibold">{{ n.title }}</td>
-            <td>{{ n.message }}</td>
+            {# Title / message open the "Alerts Full View" modal (static/js/alerts.js, 2026-12-08) #}
+            <td class="fw-semibold" data-alert="{{ _al|tojson|forceescape }}" tabindex="0" title="Open full message"><span class="al-open">{{ n.title }}</span></td>
+            <td style="min-width:240px;max-width:460px" data-alert="{{ _al|tojson|forceescape }}" tabindex="0" title="Open full message"><div class="al-clamp">{{ n.message }}</div></td>
             <td>
               {% if n.barcode %}
                 <a href="/devices/{{ n.barcode }}" class="font-monospace text-decoration-none">{{ n.barcode }}</a>

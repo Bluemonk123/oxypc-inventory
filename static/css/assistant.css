@@ -209,3 +209,8 @@
 [data-bs-theme="dark"] .oxa-spark-ring { fill: #1c232c; }
 [data-bs-theme="dark"] .oxa-pagebtn.oxa-dl, [data-bs-theme="dark"] .oxa-bub .btn-success { background: #1e8449; border-color: #1e8449; }
 [data-bs-theme="dark"] .oxa input[type="date"] { color-scheme: dark; }
+
+/* Panel colours (2026-12-08, Pankaj): conversation area on the light purple
+   tint used by the card headers. User's own messages stay purple. */
+.oxa-body { background: var(--oxa-tint); }
+[data-bs-theme="dark"] .oxa-body { background: #1d1429; }

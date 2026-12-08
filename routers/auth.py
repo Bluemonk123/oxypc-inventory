@@ -184,6 +184,11 @@ def _mfa_page(request, mode, user, error=None, **extra):
     return resp
 
 
+def _setpw_page(why, request, user, error=None):
+    """Set-password page with the right greeting ("new" account / admin "reset")."""
+    return _mfa_page(request, "setpw", user, error, pw_reason=why)
+
+
 def _csrf_ok(request, csrf_token):
     c = request.cookies.get("csrf_token", "")
     return bool(c and csrf_token and secrets.compare_digest(c, csrf_token))
@@ -403,9 +408,10 @@ async def change_password(
 async def set_password_page(request: Request, current_user: User = Depends(get_current_user),
                             db: AsyncSession = Depends(get_db)):
     from services import password_reset as _pwr
-    if not await _pwr.is_pending(db, current_user.id):
+    why = await _pwr.reason(db, current_user.id)
+    if not why:
         return RedirectResponse(url="/dashboard", status_code=302)
-    return _mfa_page(request, "setpw", current_user)
+    return _mfa_page(request, "setpw", current_user, pw_reason=why)
 
 
 @router.post("/set-password")
@@ -414,23 +420,24 @@ async def set_password_save(request: Request, new_password: str = Form(""), conf
                             db: AsyncSession = Depends(get_db)):
     from services import password_reset as _pwr
     from utils.password_policy import password_problem
-    if not await _pwr.is_pending(db, current_user.id):
+    why = await _pwr.reason(db, current_user.id)
+    if not why:
         return RedirectResponse(url="/dashboard", status_code=302)
     if not _csrf_ok(request, csrf_token):
-        return _mfa_page(request, "setpw", current_user, "Your session form expired. Please try again.")
+        return _setpw_page(why, request, current_user, "Your session form expired. Please try again.")
     if new_password != confirm_password:
-        return _mfa_page(request, "setpw", current_user, "The two passwords do not match.")
+        return _setpw_page(why, request, current_user, "The two passwords do not match.")
     bad = password_problem(new_password, current_user.username)
     if bad:
-        return _mfa_page(request, "setpw", current_user, bad)
+        return _setpw_page(why, request, current_user, bad)
     if await verify_password_async(new_password, current_user.password_hash):
-        return _mfa_page(request, "setpw", current_user,
+        return _setpw_page(why, request, current_user,
                          "Choose a different password from the one the admin gave you.")
     await db.execute(update(User).where(User.id == current_user.id).values(
         password_hash=await hash_password_async(new_password)))
     await _pwr.clear(db, current_user.id)
     db.add(LoginLog(user_id=current_user.id, action="password_set", ip_address=request.client.host,
-                    notes="Own password set after admin reset"))
+                    notes="Own password set at first login" if why == "new" else "Own password set after admin reset"))
     await db.commit()
     from services.landing import landing_for
     landing = await landing_for(db, getattr(current_user.role, "value", None) or str(current_user.role))

@@ -95,7 +95,7 @@
 
 /* sidebar footer, notification panel, offcanvas-like panels */
 [data-bs-theme=dark] .sidebar-footer, [data-bs-theme=dark] .sidebar-footer .text-muted { color: #dbe6f5 !important; }
-[data-bs-theme=dark] #notifPanel { background: var(--dk-card) !important; color: var(--dk-text); border-left: 1px solid var(--dk-line); }
+[data-bs-theme=dark] #notifPanel { color: var(--dk-text); }
 [data-bs-theme=dark] #notifPanel .border-bottom, [data-bs-theme=dark] #notifPanel .border-top { border-color: var(--dk-line) !important; }
 
 /* inline light backgrounds written for light mode → dark surfaces */

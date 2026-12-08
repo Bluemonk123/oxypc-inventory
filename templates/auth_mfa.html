@@ -31,7 +31,7 @@
     {% if error %}<div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</div>{% endif %}
 
     {% if mode == 'setpw' %}
-    <p class="mb-3">Hi <strong>{{ full_name }}</strong>, your password was reset by an admin. Choose your own new password to continue.</p>
+    <p class="mb-3">Hi <strong>{{ full_name }}</strong>, {% if pw_reason == 'new' %}welcome! This is your first login. Choose your own password to continue.{% else %}your password was reset by an admin. Choose your own new password to continue.{% endif %}</p>
     <form method="post" action="/auth/set-password" autocomplete="off">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <label class="form-label small fw-semibold mb-1">New password</label>

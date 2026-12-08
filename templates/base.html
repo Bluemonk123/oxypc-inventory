@@ -36,6 +36,8 @@
   <link rel="stylesheet" href="/static/css/dash.css?v={{ ASSET_VERSION }}">
   <link rel="stylesheet" href="/static/css/glare.css?v={{ ASSET_VERSION }}">{# glare sweep on tiles (2026-12-08) #}
   {% if not module_hidden('assistant') %}<link rel="stylesheet" href="/static/css/assistant.css?v={{ ASSET_VERSION }}">{% endif %}{# OxyPC Assistant chatbot (2026-12-08); Global Visibility "assistant" #}
+  <link rel="stylesheet" href="/static/css/feature_intro.css?v={{ ASSET_VERSION }}">{# Feature Intro Modal (2026-12-08) #}
+  <link rel="stylesheet" href="/static/css/alerts.css?v={{ ASSET_VERSION }}">{# Alerts dropdown + full view (2026-12-08) #}
   {# A2 design (2026-12-02, Pankaj): the app-wide visual standard, loaded last. #}
   <link rel="stylesheet" href="/static/css/theme-a2.css?v={{ ASSET_VERSION }}">
   {# Option C dashboards (2026-11-14): open in the view this page was last left
@@ -1405,6 +1407,8 @@ $.extend(true, $.fn.dataTable.defaults, {
 <!-- Top-bar Search / Scan Tag Number (2026-10-24). -->
 <script src="/static/js/topbar-search.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/ms-card.js?v={{ ASSET_VERSION }}"></script>{# Model Summary card: grade tabs + header search (2026-11-17) #}
+<script src="/static/js/feature_intro.js?v={{ ASSET_VERSION }}"></script>{# Feature Intro Modal (2026-12-08) #}
+<script src="/static/js/alerts.js?v={{ ASSET_VERSION }}"></script>{# Alerts dropdown + full view (2026-12-08) #}
 {% if not module_hidden('assistant') %}<script src="/static/js/assistant.js?v={{ ASSET_VERSION }}" data-fab="{{ '0' if module_hidden('assistant_floating') else '1' }}" data-user="{{ current_user.username if current_user else '' }}"></script>{% endif %}{# OxyPC Assistant chatbot (2026-12-08) #}
 <script src="/static/js/glare.js?v={{ ASSET_VERSION }}"></script>{# glare sweep on hover, dark + tint tiles (2026-12-08) #}
 <script src="/static/js/quick-add.js?v={{ ASSET_VERSION }}"></script>{# top-bar "+" menu (2026-11-08) #}
@@ -2173,62 +2177,17 @@ window.showFlash = function (type, message) {
 })();
 </script>
 
-<!-- Notification bell slide-in panel -->
-<div id="notifPanelBackdrop" class="d-none" style="position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:2050" data-on-click="closeNotifPanel"></div>
-<div id="notifPanel" style="position:fixed;top:0;right:-320px;height:var(--full-vh);width:300px;max-width:300px;background:#fff;box-shadow:-2px 0 12px rgba(0,0,0,.15);z-index:2060;transition:right .25s ease;display:flex;flex-direction:column">
-  <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
-    <span class="fw-semibold"><i class="bi bi-bell me-2"></i>Alerts</span>
-    <button type="button" class="btn-close" data-on-click="closeNotifPanel"></button>
-  </div>
-  <div id="notifPanelBody" class="flex-grow-1 overflow-auto p-2">
-    <div class="text-center text-muted py-4 small">
-      <span class="spinner-border spinner-border-sm"></span> Loading…
-    </div>
-  </div>
+<!-- Alerts dropdown under the bell (2026-12-08, Pankaj; was a slide-in panel).
+     Filled by static/js/alerts.js from /notifications/recent; clicking an alert
+     opens the "Alerts Full View" modal. -->
+<div id="notifPanelBackdrop" class="d-none" data-on-click="closeNotifPanel"></div>
+<div id="notifPanel" role="dialog" aria-label="Alerts" aria-hidden="true">
+  <span class="np-arrow" aria-hidden="true"></span>
+  <div class="np-head"><i class="bi bi-bell"></i>Alerts <span class="np-count" id="notifPanelCount"></span>
+    <button type="button" class="btn-close" aria-label="Close" data-on-click="closeNotifPanel"></button></div>
+  <div id="notifPanelBody"></div>
+  <div class="np-foot"><a href="/notifications/alerts">View all alerts <i class="bi bi-arrow-right"></i></a></div>
 </div>
-<script nonce="{{ csp_nonce() }}">
-function esc_notif(s) {
-  return (s ?? '').toString().replace(/[&<>"']/g, function(m) {
-    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m];
-  });
-}
-function openNotifPanel() {
-  document.getElementById('notifPanel').style.right = '0';
-  document.getElementById('notifPanelBackdrop').classList.remove('d-none');
-  var body = document.getElementById('notifPanelBody');
-  body.innerHTML = '<div class="text-center text-muted py-4 small"><span class="spinner-border spinner-border-sm"></span> Loading…</div>';
-  fetch('/notifications/recent', { credentials: 'same-origin' })
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-      var badge = document.getElementById('notifBadge');
-      if (badge) badge.classList.add('d-none');
-      var sbadge = document.getElementById('sidebarNotifBadge');
-      if (sbadge) sbadge.classList.add('d-none');
-      if (!d.notifications || !d.notifications.length) {
-        body.innerHTML = '<div class="text-center text-muted py-4 small">No alerts in the last 30 days.</div>';
-        return;
-      }
-      var typeColor = { info: 'primary', success: 'success', warning: 'warning', alert: 'danger' };
-      body.innerHTML = d.notifications.map(function(n) {
-        var color = typeColor[n.notification_type] || 'secondary';
-        return '<div class="card border-0 shadow-sm mb-2">' +
-          '<div class="card-body p-2">' +
-          (n.barcode ? '<div class="small text-muted mb-1"><i class="bi bi-upc-scan me-1"></i>' + esc_notif(n.barcode) + '</div>' : '') +
-          '<div class="fw-semibold small mb-1"><span class="badge bg-' + color + ' me-1">&nbsp;</span>' + esc_notif(n.title) + '</div>' +
-          '<div class="small text-muted mb-1">' + esc_notif(n.message) + '</div>' +
-          '<div class="small text-muted">' + esc_notif(n.created_at) + '</div>' +
-          '</div></div>';
-      }).join('');
-    })
-    .catch(function() {
-      body.innerHTML = '<div class="text-center text-danger py-4 small">Could not load alerts.</div>';
-    });
-}
-function closeNotifPanel() {
-  document.getElementById('notifPanel').style.right = '-320px';
-  document.getElementById('notifPanelBackdrop').classList.add('d-none');
-}
-</script>
 <!-- Overlay page scrollbar (2026-10-27): the native page scrollbar is hidden
      in app.css, so this slim thumb floats over the right edge instead of
      taking space. Shown while scrolling or when the pointer is near the right

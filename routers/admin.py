@@ -256,8 +256,11 @@ async def create_user(
                 new_value={"username": username, "role": role, "full_name": full_name, "entity": entity,
                            "entities": extra},
                 request=request)
+    # New staff account sets their own password at first login (2026-12-08, Pankaj)
+    from services import password_reset as _pwr
+    await _pwr.mark(db, user.id, current_user.username, reason="new")
     await db.commit()
-    return RedirectResponse(url="/admin/users?success=User+created", status_code=302)
+    return RedirectResponse(url="/admin/users?success=" + "User+created.+They+will+set+their+own+password+at+first+login.", status_code=302)
 
 
 @router.get("/users/{user_id}/edit", response_class=HTMLResponse)

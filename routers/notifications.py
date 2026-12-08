@@ -141,6 +141,9 @@ async def recent_notifications(
                 "message": n.message,
                 "notification_type": n.notification_type,
                 "created_at": n.created_at.strftime("%d-%m-%Y %H:%M") if n.created_at else "",
+                # for the dropdown's short time ("2m") and the Alerts Full View (2026-12-08)
+                "ts": n.created_at.isoformat() if n.created_at else "",
+                "brand": n.brand or "", "model": n.model or "", "stage": n.stage or "",
             }
             for n in notifs
         ]

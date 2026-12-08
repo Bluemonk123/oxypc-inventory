@@ -74,19 +74,55 @@
 
   function open() { box.classList.add('oxa-open'); back.classList.add('oxa-open'); fab.classList.add('oxa-hide'); if (!body.childNodes.length) restore(); setTimeout(function () { inp.focus(); }, 30); }
   function close() { box.classList.remove('oxa-open'); back.classList.remove('oxa-open'); fab.classList.remove('oxa-hide'); }
-  fab.addEventListener('click', open);
+  // Feature Intro Modal (2026-12-08, Pankaj): 4-slide tour before the panel opens,
+  // until this user clicks "Accept and Close" (static/js/feature_intro.js).
+  var LOGO_SVG = '<svg viewBox="8 10 56 56" aria-hidden="true"><path d="M21 41 V55 L36 62 L51 55 V41 L36 48Z M36 48 V62 M21 41 L11 37 M51 41 L61 37" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 15 Q38.4 24.6 48 27 Q38.4 29.4 36 39 Q33.6 29.4 24 27 Q33.6 24.6 36 15Z" fill="#ffc107"/></svg>';
+  var SPARK_SVG = '<svg class="fi-sp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><circle cx="12" cy="12" r="10" fill="#5a0d8f"/><path d="M12 5.5 Q13.3 10.7 18.5 12 Q13.3 13.3 12 18.5 Q10.7 13.3 5.5 12 Q10.7 10.7 12 5.5Z" fill="#ffc107"/></svg>';
+  function introRow(t, m, pill, cls, link) { return '<div class="fi-row"><div><b>' + t + '</b><small>' + m + '</small></div><span class="fi-pill ' + (cls || '') + '">' + pill + '</span>' + (link ? '<i class="bi bi-box-arrow-up-right"></i>' : '') + '</div>'; }
+  var INTRO = [
+    { title: 'Meet OxyPC Assistant', text: 'Your data is one question away. Ask in plain words, any time — it answers from the app in seconds.',
+      points: ['Available 24/7', 'Plain-word questions', 'Click any answer to go deeper'],
+      visual: '<div class="fi-mk fi-chat"><div class="fi-chat-h">' + LOGO_SVG + '<div><b>OxyPC Assistant</b><small>Available 24/7</small></div></div><div class="fi-chat-b">' +
+        '<div class="fi-me">sales today</div><div class="fi-bot">' + SPARK_SVG + '<div>Sales today: <b>12 devices</b> · <b>₹4.8 Lk</b></div></div>' +
+        '<div class="fi-me">KYC of Protaiga</div><div class="fi-bot">' + SPARK_SVG + '<div>Protaiga Global Pvt Ltd · <span class="fi-pill ok">Verified</span></div></div></div></div>' },
+    { title: 'Find anything in seconds', text: 'Type a tag no., lot, quote, PO, SO, GRN, ticket or a name — the assistant finds it across the whole app.',
+      points: ['Tags, lots and documents', 'Accounts, dealers and vendors', 'Opens the right page for you'],
+      visual: '<div class="fi-mk"><div class="fi-search"><i class="bi bi-search"></i><span>ITFQ0F69F9I</span><span class="fi-cur"></span></div>' +
+        '<div class="fi-chips"><span>Tag</span><span>Lot</span><span>Quote</span><span>PO</span><span>SO</span><span>GRN</span><span>Ticket</span></div>' +
+        '<div class="fi-card"><div class="fi-ch"><i class="bi bi-upc-scan"></i> TAGS <span class="fi-cnt">3</span></div>' +
+        introRow('ITFQ0F69F9I', 'Dell · Latitude 5490', 'Ready to Sale', '', 1) + introRow('4484210526L0812', 'HP · EliteBook 830 G7', 'In Repair', '', 1) +
+        introRow('PO-DEAL-1020260001', 'Supplier deal', 'Pending', '', 1) + '</div></div>' },
+    { title: 'Your items, your access', text: 'Ask “my deals” or “my vendors”. You only see what your role allows. Show All opens the full list with search.',
+      points: ['“My …” shows your own items', 'Managers see their team', 'Permissions always apply'],
+      visual: '<div class="fi-mk"><div class="fi-me">my deals</div><div class="fi-card"><div class="fi-ch"><i class="bi bi-briefcase"></i> MY DEALS <span class="fi-cnt">14</span></div>' +
+        introRow('DEAL-0720260005', 'Protaiga Global · ₹7.0 Lk', 'Won', 'ok') + introRow('DEAL-0820260003', 'Test account · ₹600', 'Open') +
+        introRow('DEAL-0920260011', 'Renew Circuits · ₹2.4 Lk', 'Open') +
+        '<div class="fi-bar"><span class="fi-b"><i class="bi bi-list-ul"></i> Show All</span><span class="fi-b"><i class="bi bi-download"></i> Download</span></div></div>' +
+        '<div class="fi-deny"><i class="bi bi-shield-lock"></i> You don’t have rights to access this information</div></div>' },
+    { title: 'Export in one click', text: 'Say “export sales last month”, set the filters and download a CSV that opens in Excel.',
+      points: ['Any list you can open', 'Date and status filters', 'Inactive items left out unless asked'],
+      visual: '<div class="fi-mk"><div class="fi-me">export sales last month</div><div class="fi-card fi-form"><div class="fi-lbl">What to export</div><div class="fi-inp">Sales <i class="bi bi-chevron-down"></i></div>' +
+        '<div class="fi-two"><div><div class="fi-lbl">From</div><div class="fi-inp">01 Nov 2026</div></div><div><div class="fi-lbl">To</div><div class="fi-inp">30 Nov 2026</div></div></div>' +
+        '<div class="fi-dl"><i class="bi bi-download"></i> Download CSV</div></div>' +
+        '<div class="fi-xls"><i class="bi bi-file-earmark-spreadsheet"></i> sales_nov_2026.csv <small>opens in Excel</small></div></div>' }
+  ];
+  function openFromUser() {   // a user click / shortcut: tour first (if due), then the panel
+    if (!window.OxyIntro) { open(); return; }
+    OxyIntro.run('assistant', INTRO, { accent: 'forest', label: 'OxyPC Assistant — what’s new' }).then(open);
+  }
+  fab.addEventListener('click', openFromUser);
   setInterval(function () {
     var before = history.length; history = fresh(history);
     if (history.length !== before) { save(); if (!history.length) { body.textContent = ''; if (box.classList.contains('oxa-open')) send(''); } }
   }, 60000);
   var top = document.getElementById('oxaTopBtn');   // top bar button, next to the bell
   [top, document.getElementById('oxaTopBtnM')].forEach(function (b) {   // desktop (after bell) + phone (next to status)
-    if (b) { b.appendChild(logo()); b.addEventListener('click', function () { box.classList.contains('oxa-open') ? close() : open(); }); }
+    if (b) { b.appendChild(logo()); b.addEventListener('click', function () { box.classList.contains('oxa-open') ? close() : openFromUser(); }); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && modal) { closeModal(); return; }
     if (e.key === 'Escape' && box.classList.contains('oxa-open')) close();
-    if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); box.classList.contains('oxa-open') ? close() : open(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); box.classList.contains('oxa-open') ? close() : openFromUser(); }
   });
   var MORE_RX = /^(please\s+)?(show|view|see|open|display|give)\s+(me\s+)?(all|more|full|everything|the\s+rest|rest)(\s+(of\s+)?(them|these|it|records|items|list|rows|data|results))?\s*[.!?]*$/i;
   foot.addEventListener('submit', function (e) {

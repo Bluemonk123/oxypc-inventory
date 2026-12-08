@@ -456,6 +456,8 @@ from routers.date_reminders import router as date_reminders_router   # Date remi
 app.include_router(date_reminders_router)
 from routers.assistant import router as assistant_router   # OxyPC Assistant chatbot (2026-12-08)
 app.include_router(assistant_router)
+from routers.feature_intro import router as feature_intro_router   # Feature Intro Modal (2026-12-08)
+app.include_router(feature_intro_router)
 app.include_router(settings_router)
 app.include_router(trash_router)
 app.include_router(notifications_router)

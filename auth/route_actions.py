@@ -34,6 +34,8 @@ ROUTE_ACTIONS = {
     ('POST', '/care/api/v1/tickets'): None,  # create_ticket: care device-agent API
     ('POST', '/care/api/v1/diagnostics'): None,  # submit_diagnostics: care device-agent API
     ('POST', '/care/api/v1/token/rotate'): None,  # rotate_token: care device-agent API
+    # ===== routers/feature_intro.py ===== (Feature Intro Modal, 2026-12-08)
+    ('POST', '/feature-intro/{feature}/accept'): None,  # intro_accept: user's own "don't show again" flag, no business data
     # ===== routers/assistant.py ===== (OxyPC Assistant chatbot, 2026-12-08)
     ('GET', '/assistant/download'): None,  # download: attached file of a record; checks the record's module permission inside
     ('GET', '/assistant/export'): None,  # export: CSV of one list; checks that list's module 'export' tick inside

@@ -1,0 +1,43 @@
+/* Alerts dropdown under the bell + "Alerts Full View" modal (2026-12-08, Pankaj).
+   Replaces the old slide-in panel; same data (/notifications/recent). */
+#notifPanelBackdrop { position: fixed; inset: 0; z-index: 2050; background: transparent; }
+#notifPanel { position: fixed; z-index: 2060; width: 380px; max-width: calc(100vw - 16px); max-height: min(560px, calc(var(--full-vh, 100vh) - 90px));
+  display: flex; flex-direction: column; background: var(--oxy-surface, #fff); color: var(--bs-body-color);
+  border: 1px solid var(--oxy-border, #e3e8ef); border-radius: 12px; box-shadow: 0 14px 40px rgba(15, 23, 42, .22);
+  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .15s, transform .15s; }
+#notifPanel.np-open { opacity: 1; transform: none; pointer-events: auto; }
+#notifPanel .np-arrow { position: absolute; top: -7px; width: 12px; height: 12px; background: var(--oxy-surface, #fff);
+  border-left: 1px solid var(--oxy-border, #e3e8ef); border-top: 1px solid var(--oxy-border, #e3e8ef); transform: rotate(45deg); }
+.np-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--oxy-border, #e3e8ef); font-weight: 600; }
+.np-head .np-count { font-size: .7rem; font-weight: 600; background: var(--bs-secondary-bg); color: var(--bs-secondary-color); border-radius: 9px; padding: 1px 8px; }
+.np-head .btn-close { margin-left: auto; font-size: .7rem; }
+#notifPanelBody { flex: 1; overflow-y: auto; }
+.np-item { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; border: 0; background: transparent; color: inherit;
+  padding: 10px 12px; border-top: 1px solid var(--oxy-border, #eef0f3); cursor: pointer; }
+.np-item:first-child { border-top: 0; }
+.np-item:hover, .np-item:focus-visible { background: var(--bs-tertiary-bg, #f4f6fa); outline: none; }
+.np-ic { width: 32px; height: 32px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: .95rem; }
+.np-ic.t-alert { background: #dc3545; } .np-ic.t-warning { background: #e8590c; } .np-ic.t-success { background: #129042; } .np-ic.t-info { background: #0b7fa0; }
+.np-txt { flex: 1; min-width: 0; }
+.np-title { display: block; font-weight: 600; font-size: .85rem; line-height: 1.3; }
+.np-msg { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: .78rem; line-height: 1.4; color: var(--bs-secondary-color); margin-top: 2px; white-space: pre-line; }
+.np-tag { display: inline-block; margin-top: 4px; font-size: .7rem; font-family: var(--bs-font-monospace); background: var(--bs-secondary-bg); border-radius: 5px; padding: 0 6px; }
+.np-time { flex: none; font-size: .72rem; color: var(--bs-secondary-color); white-space: nowrap; padding-top: 2px; }
+.np-empty { text-align: center; color: var(--bs-secondary-color); padding: 28px 12px; font-size: .85rem; }
+.np-foot { border-top: 1px solid var(--oxy-border, #e3e8ef); text-align: center; padding: 8px; }
+.np-foot a { font-size: .82rem; font-weight: 600; text-decoration: none; }
+/* /notifications/alerts table: message up to 3 lines, title + message open the full view */
+.al-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+[data-alert] { cursor: pointer; }
+[data-alert]:hover .al-open, td[data-alert]:hover { text-decoration: underline; text-decoration-color: rgba(127, 127, 127, .5); }
+/* Alerts Full View modal */
+#alertFullView .afv-ic { width: 40px; height: 40px; font-size: 1.15rem; }
+#alertFullView .afv-msg { white-space: pre-wrap; word-break: break-word; font-size: .92rem; line-height: 1.55; }
+#alertFullView dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: .85rem; }
+#alertFullView dt { color: var(--bs-secondary-color); font-weight: 500; }
+#alertFullView dd { margin: 0; }
+[data-bs-theme=dark] #notifPanel, [data-bs-theme=dark] #notifPanel .np-arrow { background: #1c232c; border-color: #323c49; }
+[data-bs-theme=dark] .np-head, [data-bs-theme=dark] .np-foot, [data-bs-theme=dark] .np-item { border-color: #2b3139; }
+[data-bs-theme=dark] .np-item:hover { background: #3a3315; }
+@media (max-width: 575.98px) { #notifPanel { width: calc(100vw - 16px); } }
