@@ -56,7 +56,7 @@
   var box = el('div', 'oxa'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'OxyPC Assistant');
   var head = el('div', 'oxa-head');
   head.appendChild(logo());
-  var t = el('div', 'oxa-t', 'OxyPC Assistant'); t.appendChild(el('small', null, 'Find anything — tags, sales, deals, documents…')); head.appendChild(t);
+  var t = el('div', 'oxa-t', 'OxyPC Assistant'); t.appendChild(el('small', null, 'Available 24/7')); head.appendChild(t);
   function hbtn(ic, title, fn) { var b = el('button'); b.type = 'button'; b.title = title; b.appendChild(icon(ic)); b.addEventListener('click', fn); head.appendChild(b); return b; }
   hbtn('bi-arrows-angle-expand', 'Wider', function () { box.classList.toggle('oxa-wide'); });
   hbtn('bi-trash3', 'Clear chat', function () { history = []; save(); body.textContent = ''; send(''); });

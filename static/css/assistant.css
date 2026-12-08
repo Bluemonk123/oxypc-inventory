@@ -172,3 +172,15 @@
   .topbar .oxa-top-m { display: inline-flex; order: 3; margin-left: 2px; width: 32px; height: 32px; }
   .topbar .oxa-top-m .oxa-ico { width: 24px; height: 24px; }
 }
+/* top bar icon (2026-12-08, Pankaj): the dark purple look is now the default; on hover the
+   sparkle turns slowly — same on the floating button */
+.topbar .oxa-top, .topbar .oxa-top:hover { background: radial-gradient(circle at 50% 38%, var(--oxa-c2), var(--oxa-dark) 80%);
+  box-shadow: 0 2px 6px rgba(62, 8, 102, .3); transform: none; }
+.oxa-top .oxa-ico path:first-child, .oxa-top:hover .oxa-ico path:first-child { stroke: #fff; }
+.oxa-top .oxa-ico path:last-child, .oxa-top:hover .oxa-ico path:last-child { fill: #ffc107; stroke: none; }
+.oxa-ico path:last-child { transform-box: fill-box; transform-origin: 50% 50%; }
+.oxa-top:hover .oxa-ico path:last-child, .oxa-top:focus-visible .oxa-ico path:last-child,
+.oxa-fab:hover .oxa-ico path:last-child, .oxa-fab:focus-visible .oxa-ico path:last-child { animation: oxaSpin 3.2s linear infinite; }
+.oxa-fab:hover { transform: none; }
+@keyframes oxaSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .oxa-top:hover .oxa-ico path:last-child, .oxa-fab:hover .oxa-ico path:last-child { animation: none; } }

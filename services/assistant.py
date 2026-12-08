@@ -1191,9 +1191,8 @@ def help_reply(user):
     ok = [c["label"] for k, c in CATS.items() if _perm(user, c["mods"]) and not c.get("open_as")]
     chips = ["Team productivity today", "Pending approvals", "Sales today", "Tags in Ready for Sale", "Quotations this week",
              "Part requests pending", "KYC documents", "Export sales last month"]
-    return {"text": "Ask me anything about your data — type a tag number, an ID (lot, quote, PO, SO, CN, GRN, "
-                    "ticket…), a name, or a sentence like “sales of HP last week”, “returns pending”, “KYC of "
-                    "Sharma Traders” or “export tags in ready for sale”. Click any item to go deeper.",
+    return {"text": "Ask me anything about your data — tags, sales, deals, documents, an ID (lot, quote, PO, SO, CN, GRN, "
+                    "ticket…), a name, or a sentence that has a key word from above. Click any suggested item to go deeper.",
             "cards": [{"title": "I can look up", "icon": "bi-stars", "items": [], "tags": ok}], "chips": chips}
 
 

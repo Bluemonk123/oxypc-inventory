@@ -1,0 +1,7 @@
+/* Glare sweep on tiles (2026-12-08) — static/js/glare.js */
+.ox-glare-host { isolation: isolate; }
+.ox-glare { position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; mix-blend-mode: normal; }
+.ox-glare-band { position: absolute; top: 50%; left: 50%; will-change: transform; transform: translate(-50%, -50%) translateX(-10000px); }
+.ox-glare-rim { position: absolute; inset: 0; padding: 1px; border-radius: inherit;
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0); -webkit-mask-clip: content-box, border-box; -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0); mask-clip: content-box, border-box; mask-composite: exclude; }
