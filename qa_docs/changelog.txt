@@ -1,3 +1,5 @@
+cdb2efc|2026-12-08|Sidebar Config in two columns; Serial in Data Fixes Make / Model exports
+03ef8c2|2026-12-08|Sidebar Config: drag items within or between sections; WorkID Status data view only
 7159804|2026-12-08|Sidebar Config: drag items within or between sections; WorkID Status data view only
 252435a|2026-12-07|Account & Dealer pages redesign, deal close flow, payments, reminders, India Zones
 6a960d3|2026-12-07|WorkID Status: a date filter shows only what was completed within it

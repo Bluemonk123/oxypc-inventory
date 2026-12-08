@@ -2168,12 +2168,13 @@ async def _devices_csv(db, devs) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     # Tag column header "barcode" (2026-11-18, Pankaj) — same in all Data Fixes downloads.
-    w.writerow(["barcode", "Make", "Model", "Sub-Category", "CPU", "CPU Gen", "RAM (GB)", "RAM", "Storage (GB)",
+    # Serial added after Make / Model (2026-12-08, Pankaj)
+    w.writerow(["barcode", "Make", "Model", "Serial", "Sub-Category", "CPU", "CPU Gen", "RAM (GB)", "RAM", "Storage (GB)",
                 "Storage Type", "HDD (GB)", "Hard Drive", "Screen Size", "Touch", "Grade", "Current Stage",
                 "PNA", "PNA Parts", "Return", "Return Status", "Scrap", "Entity"])
     for d in devs:
         st = d.current_stage
-        w.writerow([d.barcode, d.brand or "", d.model or "", d.sub_category or "", d.cpu or "", d.generation or "",
+        w.writerow([d.barcode, d.brand or "", d.model or "", d.serial_no or "", d.sub_category or "", d.cpu or "", d.generation or "",
                     d.ram_gb if d.ram_gb is not None else "", d.total_ram_size or d.ram_summary or "",
                     d.storage_gb if d.storage_gb is not None else "", d.storage_type or "",
                     d.hdd_capacity_gb if d.hdd_capacity_gb is not None else "", d.total_hdd_size or d.hdd_summary or "",
