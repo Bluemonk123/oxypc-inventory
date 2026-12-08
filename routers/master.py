@@ -391,6 +391,12 @@ SUB_ADMIN_ROLE = "sub_admin"
 # models/role_permissions.py get_cached_module_hidden / module_hidden() in
 # templates_config.py.
 GLOBAL_VISIBILITY_MODULES = [(k, l) for k, l in SUB_ADMIN_MODULES if k != "admin_master"]
+# OxyPC Assistant on/off for everyone (2026-12-08, Pankaj): hides the top bar icon and the
+# floating button, and the assistant stops answering (routers/assistant.py).
+GLOBAL_VISIBILITY_MODULES.append(("assistant", "OxyPC Assistant (Chatbot)"))
+# …and where it shows (2026-12-08, Pankaj): sub switches under it
+GLOBAL_VISIBILITY_MODULES.append(("assistant_topbar", "Top Bar icon"))
+GLOBAL_VISIBILITY_MODULES.append(("assistant_floating", "Floating button (bottom right)"))
 GLOBAL_HIDDEN_PREFIX = "global_hidden_"
 
 

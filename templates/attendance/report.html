@@ -3,14 +3,6 @@
 {% block page_title %}Attendance Report{% endblock %}
 {% block content %}
 
-<div class="d-flex flex-wrap gap-2 mb-3">
-  {% for s, color in [('present','success'),('half_day','info'),('wfh','primary'),('absent','danger')] %}
-  <span class="badge bg-{{ color }}">{{ s | replace('_',' ') | title }}: {{ summary.get(s, 0) }}</span>
-  {% endfor %}
-  <span class="badge bg-dark">Total: {{ total }}</span>
-  <span class="badge bg-secondary">Total Hours: {{ total_hours }}h</span>
-</div>
-
 {% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/attendance/report" class="filter-bar">
   <div class="filter-bar-row">
@@ -41,6 +33,15 @@
   </div>
 </form>
 {% endcall %}</div>
+
+{# summary badges below the filter bar (2026-12-08, Pankaj) #}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for s, color in [('present','success'),('half_day','info'),('wfh','primary'),('absent','danger')] %}
+  <span class="badge bg-{{ color }}">{{ s | replace('_',' ') | title }}: {{ summary.get(s, 0) }}</span>
+  {% endfor %}
+  <span class="badge bg-dark">Total: {{ total }}</span>
+  <span class="badge bg-secondary">Total Hours: {{ total_hours }}h</span>
+</div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">

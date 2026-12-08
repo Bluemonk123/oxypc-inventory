@@ -2512,3 +2512,7 @@ table.gtable2.calllog-table td.calllog-disc { white-space: normal; min-width: 22
 .btn.btn-raise:hover, .btn.btn-raise:focus-visible { background: #b45309 !important; border-color: #b45309 !important; color: #fff !important; }
 /* Dealer Management India Zone tile of the zone being filtered (2026-12-08) */
 .oxt-tile.oxt-sel { outline: 2px solid var(--tc); outline-offset: 2px; }
+/* Top bar bell: centre the glyph vertically with the assistant icon and buttons beside it (2026-12-08) */
+.topbar button[data-on-click="openNotifPanel"] { display: inline-flex; align-items: center; justify-content: center; height: 34px; }
+.topbar button[data-on-click="openNotifPanel"] > span { display: inline-flex; align-items: center; }
+.topbar button[data-on-click="openNotifPanel"] .bi-bell::before { vertical-align: middle; display: block; }

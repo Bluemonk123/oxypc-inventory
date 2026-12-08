@@ -814,10 +814,11 @@ document.querySelectorAll('.mfa-role-toggle').forEach(function (cb) {
       </thead>
       <tbody>
         {% for mod_key, mod_label, is_hidden in global_visibility_rows %}
-        <tr>
-          <td>{{ mod_label }}</td>
+        {% set _sub = mod_key in ('assistant_topbar', 'assistant_floating') %}{# OxyPC Assistant sub switches (2026-12-08) #}
+        <tr{% if _sub %} class="gv-sub"{% endif %}>
+          <td>{% if _sub %}<span class="text-muted ps-4"><i class="bi bi-arrow-return-right me-2"></i>{{ mod_label }}</span>{% else %}{{ mod_label }}{% endif %}</td>
           <td>
-            <div class="form-check form-switch mb-0">
+            <div class="form-check form-switch mb-0{% if _sub %} ms-0{% endif %}">
               <input class="form-check-input global-visibility-toggle" type="checkbox"
                      role="switch" id="gv-{{ mod_key }}" data-module-key="{{ mod_key }}"
                      {% if not is_hidden %}checked{% endif %}>

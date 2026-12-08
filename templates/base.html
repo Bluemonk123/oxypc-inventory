@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="/static/vendor/flatpickr/flatpickr.min.css">
   <link rel="stylesheet" href="/static/css/app.css?v={{ ASSET_VERSION }}">
   <link rel="stylesheet" href="/static/css/dash.css?v={{ ASSET_VERSION }}">
+  {% if not module_hidden('assistant') %}<link rel="stylesheet" href="/static/css/assistant.css?v={{ ASSET_VERSION }}">{% endif %}{# OxyPC Assistant chatbot (2026-12-08); Global Visibility "assistant" #}
   {# A2 design (2026-12-02, Pankaj): the app-wide visual standard, loaded last. #}
   <link rel="stylesheet" href="/static/css/theme-a2.css?v={{ ASSET_VERSION }}">
   {# Option C dashboards (2026-11-14): open in the view this page was last left
@@ -1124,6 +1125,8 @@
       <span id="serverStatusBadge" class="ms-0" style="color:#6c757d" title="Live connection to the application server">
         <i class="bi bi-arrow-repeat me-1"></i>CONNECTING
       </span>
+      {# OxyPC Assistant on phones (2026-12-08, Pankaj): next to the server status; the desktop one sits after the bell #}
+      {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top oxa-top-m" id="oxaTopBtnM" title="OxyPC Assistant" aria-label="Open OxyPC Assistant"></button>{% endif %}
       </div>
       <div class="tb-right ms-auto d-flex align-items-center gap-3">
         {# Order (2026-12-04, Pankaj): search, bell, Raise Ticket, "+", Change Stage
@@ -1153,6 +1156,8 @@
             </span>
           </button>
         </div>
+        {# OxyPC Assistant (2026-12-08, Pankaj): opens the assistant side panel; icon drawn by static/js/assistant.js #}
+        {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top" id="oxaTopBtn" data-user="{{ current_user.username if current_user else '' }}" title="OxyPC Assistant (Ctrl+/)" aria-label="Open OxyPC Assistant"></button>{% endif %}
         {# Order (2026-11-22, Pankaj): bell, Raise Ticket, "+", Change Stage. #}
         <button type="button" class="btn btn-warning btn-sm fw-semibold"
                 data-bs-toggle="modal" data-bs-target="#raiseTicketModal"
@@ -1396,6 +1401,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 <!-- Top-bar Search / Scan Tag Number (2026-10-24). -->
 <script src="/static/js/topbar-search.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/ms-card.js?v={{ ASSET_VERSION }}"></script>{# Model Summary card: grade tabs + header search (2026-11-17) #}
+{% if not module_hidden('assistant') %}<script src="/static/js/assistant.js?v={{ ASSET_VERSION }}" data-fab="{{ '0' if module_hidden('assistant_floating') else '1' }}" data-user="{{ current_user.username if current_user else '' }}"></script>{% endif %}{# OxyPC Assistant chatbot (2026-12-08) #}
 <script src="/static/js/quick-add.js?v={{ ASSET_VERSION }}"></script>{# top-bar "+" menu (2026-11-08) #}
 {% block scripts %}{% endblock %}
 <script nonce="{{ csp_nonce() }}">

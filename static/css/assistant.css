@@ -1,0 +1,174 @@
+/* OxyPC Assistant — help chatbot on every page (2026-12-08) */
+/* own purple (2026-12-08, Pankaj): a bit darker than the reference image */
+:root { --oxa-c: #5a0d8f; --oxa-c2: #7a16b8; --oxa-dark: #3e0866; --oxa-tint: #f1e6fb; }
+[data-bs-theme="dark"] { --oxa-tint: #2e1546; }
+.oxa-fab { position: fixed; right: 22px; bottom: 22px; z-index: 1079; width: 54px; height: 54px; border-radius: 50%;
+  border: 0; background: radial-gradient(circle at 50% 38%, var(--oxa-c2), var(--oxa-dark) 78%); color: #fff; font-size: 1.45rem; padding: 0; box-shadow: 0 6px 18px rgba(62, 8, 102, .45);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s; }
+.oxa-fab:hover { transform: scale(1.06); }
+.oxa-fab.oxa-hide { display: none; }
+/* right-side panel over the page, full height (2026-12-08, Pankaj) */
+.oxa { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1090; width: 440px; max-width: 100vw;
+  background: var(--bs-body-bg, #fff); color: var(--bs-body-color); box-shadow: -10px 0 36px rgba(15, 23, 42, .22);
+  display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--bs-border-color); font-size: .86rem;
+  transform: translateX(105%); visibility: hidden; transition: transform .22s ease, width .2s ease, visibility 0s linear .22s; }
+.oxa.oxa-open { transform: none; visibility: visible; transition: transform .22s ease, width .2s ease; }
+.oxa.oxa-wide { width: 760px; }
+.oxa-back { position: fixed; inset: 0; z-index: 1089; background: rgba(15, 23, 42, .18); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.oxa-back.oxa-open { opacity: 1; pointer-events: auto; }
+@media (max-width: 575.98px) { .oxa, .oxa.oxa-wide { width: 100vw; border-left: 0; } .oxa-fab { right: 14px; bottom: 14px; } }
+.oxa-head { background: radial-gradient(ellipse at 50% 30%, var(--oxa-c2), var(--oxa-dark) 85%); color: #fff; padding: 12px 14px; min-height: 58px; display: flex; align-items: center; gap: 8px; }
+.oxa-head .oxa-t { font-weight: 600; font-size: .95rem; flex: 1; min-width: 0; }
+.oxa-head .oxa-t small { display: block; font-weight: 400; font-size: .72rem; opacity: .8; }
+.oxa-head button { background: transparent; border: 0; color: #fff; opacity: .85; font-size: 1.05rem; padding: 2px 6px; border-radius: 6px; }
+.oxa-head button:hover { opacity: 1; background: rgba(255, 255, 255, .12); }
+.oxa-body { flex: 1; overflow-y: auto; padding: 12px; background: var(--bs-tertiary-bg, #f4f6fa); }
+.oxa-msg { margin-bottom: 10px; display: flex; }
+.oxa-msg.oxa-me { justify-content: flex-end; }
+.oxa-bub { max-width: 92%; border-radius: 12px; padding: 8px 11px; line-height: 1.35; }
+.oxa-me .oxa-bub { background: var(--oxa-c); color: #fff; border-bottom-right-radius: 3px; }
+.oxa-bot .oxa-bub { background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color); border-bottom-left-radius: 3px; width: 92%; }
+.oxa-text { white-space: pre-wrap; }
+.oxa-card { margin-top: 8px; border: 1px solid var(--bs-border-color); border-radius: 9px; overflow: hidden; }
+.oxa-card-h { display: flex; align-items: center; gap: 6px; padding: 6px 9px; background: var(--oxa-tint);
+  font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .02em; color: var(--oxa-c); }
+.oxa-card-h .oxa-n { margin-left: auto; background: #ffc107; color: #222; border-radius: 10px; padding: 0 7px; font-size: .72rem; }
+.oxa-it { display: flex; align-items: flex-start; gap: 8px; padding: 6px 9px; border-top: 1px solid var(--bs-border-color); }
+.oxa-it.oxa-click { cursor: pointer; }
+.oxa-it.oxa-click:hover { background: var(--bs-tertiary-bg); }
+.oxa-it .oxa-l { flex: 1; min-width: 0; }
+.oxa-it .oxa-l b { font-weight: 600; word-break: break-all; }
+.oxa-it .oxa-l .oxa-s { color: var(--bs-secondary-color); font-size: .76rem; overflow: hidden; text-overflow: ellipsis; }
+.oxa-badge { font-size: .7rem; background: var(--bs-secondary-bg); border-radius: 8px; padding: 1px 7px; white-space: nowrap; }
+.oxa-go { color: var(--bs-secondary-color); font-size: .8rem; padding: 0 2px; }
+.oxa-go:hover { color: var(--oxa-c); }
+.oxa-files { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.oxa-file { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; border: 1px solid var(--bs-border-color);
+  border-radius: 6px; padding: 1px 7px; color: var(--bs-body-color); text-decoration: none; background: var(--bs-body-bg); }
+.oxa-file:hover { border-color: var(--oxa-c); color: var(--oxa-c); }
+.oxa-more { display: block; width: 100%; border: 0; border-top: 1px solid var(--bs-border-color); background: transparent;
+  padding: 5px; font-size: .76rem; color: var(--oxa-c); font-weight: 600; }
+.oxa-more:hover { background: var(--bs-tertiary-bg); }
+.oxa-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 9px; }
+.oxa-tags span { font-size: .72rem; background: var(--bs-secondary-bg); border-radius: 8px; padding: 1px 8px; }
+.oxa-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.oxa-chip { border: 1px solid var(--oxa-c); color: var(--oxa-c); background: transparent;
+  border-radius: 14px; padding: 2px 10px; font-size: .74rem; }
+.oxa-chip:hover { background: var(--oxa-c); color: #fff; }
+.oxa-det-h { display: flex; align-items: center; gap: 8px; }
+.oxa-det-h .oxa-dt { font-weight: 700; font-size: .95rem; word-break: break-all; }
+.oxa-det-h .oxa-dk { font-size: .72rem; color: var(--bs-secondary-color); }
+.oxa-facts { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; gap: 2px 10px; margin: 8px 0 2px; font-size: .8rem; }
+.oxa-facts dt { color: var(--bs-secondary-color); font-weight: 500; }
+.oxa-facts dd { margin: 0; word-break: break-word; }
+.oxa-pagebtn { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: .76rem; font-weight: 600;
+  color: #fff; background: var(--oxa-c); border-radius: 6px; padding: 3px 10px; text-decoration: none; }
+.oxa-pagebtn:hover { color: #fff; opacity: .9; }
+.oxa-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.oxa-form label { font-size: .72rem; color: var(--bs-secondary-color); display: block; margin-bottom: 1px; }
+.oxa-form .oxa-full { grid-column: 1 / -1; }
+.oxa-foot { display: flex; gap: 6px; padding: 9px; border-top: 1px solid var(--bs-border-color); background: var(--bs-body-bg); }
+.oxa-foot input { flex: 1; }
+.oxa-typing { display: inline-flex; gap: 3px; }
+.oxa-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--bs-secondary-color); animation: oxaDot 1s infinite; }
+.oxa-typing i:nth-child(2) { animation-delay: .15s; } .oxa-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes oxaDot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.oxa-pagebtn.oxa-dl { background: #198754; }
+.oxa-card > .oxa-it.oxa-s { font-size: .74rem; color: var(--bs-secondary-color); }
+.oxa-ico { display: block; }
+.oxa-fab .oxa-ico { width: 34px; height: 34px; }
+.oxa-head .oxa-ico { width: 26px; height: 26px; flex: none; }
+.oxa-foot .btn-primary { background: var(--oxa-c); border-color: var(--oxa-c); }
+.oxa-foot .form-control:focus { border-color: var(--oxa-c2); box-shadow: 0 0 0 .2rem rgba(122, 22, 184, .2); }
+/* sparkle badge overlapping each reply's top-left corner (2026-12-08, Pankaj) */
+.oxa-bot { padding-left: 8px; padding-top: 6px; }
+.oxa-bot .oxa-bub { position: relative; }
+.oxa-spark { position: absolute; top: -10px; left: -11px; width: 24px; height: 24px; line-height: 0; padding: 0; margin: 0;
+  filter: drop-shadow(0 2px 3px rgba(62, 8, 102, .35)); }
+.oxa-spark svg { display: block; width: 24px; height: 24px; max-width: none; }
+.oxa-spark-ring { fill: var(--bs-body-bg, #fff); }
+.oxa-spark-disc { fill: var(--oxa-c); }
+/* taller ask box, square send button (2026-12-08, Pankaj) */
+.oxa-foot { align-items: stretch; padding: 10px; }
+.oxa .oxa-foot input.form-control { height: 48px !important; min-height: 48px; font-size: .9rem; padding: 0 12px; border-radius: 8px; }
+.oxa .oxa-foot button.btn { width: 48px !important; height: 48px !important; min-width: 48px; flex: none; padding: 0 !important;
+  display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 1.1rem; }
+/* top bar button after the bell (2026-12-08, Pankaj) */
+.oxa-top { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; flex: none; cursor: pointer;
+  background: radial-gradient(circle at 50% 38%, var(--oxa-c2), var(--oxa-dark) 80%); box-shadow: 0 2px 6px rgba(62, 8, 102, .3);
+  display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
+.oxa-top:hover { transform: scale(1.08); }
+.oxa-top .oxa-ico { width: 23px; height: 23px; }
+@media (max-width: 767.98px) { .oxa-top { display: none; } }   /* phones keep the round button at the bottom */
+.oxa-note { text-align: center; font-size: .72rem; color: var(--bs-secondary-color); margin: 0 0 10px; }
+/* top bar: outline (unfilled) icon like the bell beside it (2026-12-08, Pankaj) */
+.oxa-top { background: transparent; box-shadow: none; width: 34px; height: 34px; border-radius: 8px; }
+.oxa-top:hover { background: var(--oxa-tint); transform: none; }
+.oxa-top .oxa-ico { width: 26px; height: 26px; }
+.oxa-top .oxa-ico path:first-child { stroke: var(--oxa-c); stroke-width: 3; }
+.oxa-top .oxa-ico path:last-child { fill: #ffc107; stroke: none; }   /* sparkle stays filled gold */
+[data-bs-theme="dark"] .oxa-top .oxa-ico path:first-child { stroke: #d9c2f2; }
+/* phones: top bar icon next to the server status, no floating button (2026-12-08, Pankaj) */
+.oxa-top-m { display: none; }
+@media (max-width: 767.98px) {
+  .oxa-top-m { display: inline-flex; order: 3; margin-left: 2px; width: 32px; height: 32px; }   /* after the server status (order 2) */
+  .oxa-top-m .oxa-ico { width: 24px; height: 24px; }
+  .oxa-fab { display: none !important; }
+}
+/* the empty toast holder (top-right, fixed) was catching taps on the phone top bar icon */
+#notifToastContainer { pointer-events: none; }
+#notifToastContainer > * { pointer-events: auto; }
+/* top bar icon (2026-12-08, Pankaj): light purple tile by default; on hover the dark purple
+   button with a white box — same look as the bottom-right button. Sparkle stays gold. */
+.oxa-top { background: var(--oxa-tint); transition: background .15s, box-shadow .15s; }
+.oxa-top:hover, .oxa-top:focus-visible { background: radial-gradient(circle at 50% 38%, var(--oxa-c2), var(--oxa-dark) 80%);
+  box-shadow: 0 2px 6px rgba(62, 8, 102, .35); }
+.oxa-top:hover .oxa-ico path:first-child, .oxa-top:focus-visible .oxa-ico path:first-child { stroke: #fff; }
+/* top bar icon same height as the Raise Ticket button (btn-sm, 30px); slim box-coloured
+   outline on the gold sparkle (2026-12-08, Pankaj) */
+.topbar .oxa-top:not(.oxa-top-m) { width: 30px; height: 30px; border-radius: 6px; }
+.topbar .oxa-top:not(.oxa-top-m) .oxa-ico { width: 23px; height: 23px; }
+.oxa-top .oxa-ico path:last-child { stroke: var(--oxa-c); stroke-width: 1.8; stroke-linejoin: round; paint-order: stroke; }
+.oxa-top:hover .oxa-ico path:last-child, .oxa-top:focus-visible .oxa-ico path:last-child { stroke: #fff; }
+/* top bar icon (2026-12-08, Pankaj): sparkle filled purple like the box lines; on hover it turns gold */
+.oxa-top .oxa-ico path:last-child { fill: var(--oxa-c); stroke: none; }
+.oxa-top:hover .oxa-ico path:last-child, .oxa-top:focus-visible .oxa-ico path:last-child { fill: #ffc107; stroke: none; }
+/* floating button: 42px rounded square, same shape as the top bar icon */
+.oxa-fab { width: 42px; height: 42px; border-radius: 9px; }
+.oxa-fab .oxa-ico { width: 30px; height: 30px; }
+/* "You don't have rights …" replies in light red (2026-12-08, Pankaj) */
+.oxa-bot .oxa-bub.oxa-deny { background: #fdecec; border-color: #f5c2c7; color: #842029; }
+[data-bs-theme="dark"] .oxa-bot .oxa-bub.oxa-deny { background: #3a1518; border-color: #6a2a30; color: #f1aeb5; }
+/* card buttons + "Show all" window (2026-12-08, Pankaj) */
+.oxa-cardbar { display: flex; gap: 6px; padding: 6px 9px; border-top: 1px solid var(--bs-border-color); background: var(--bs-tertiary-bg); }
+.oxa-cbtn { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; font-weight: 600; border-radius: 6px; padding: 3px 10px;
+  border: 1px solid var(--oxa-c); color: var(--oxa-c); background: var(--bs-body-bg); text-decoration: none; cursor: pointer; }
+.oxa-cbtn:hover { background: var(--oxa-c); color: #fff; }
+.oxa-cbtn-dl { border-color: #198754; color: #198754; }
+.oxa-cbtn-dl:hover { background: #198754; color: #fff; }
+.oxa-modal { position: fixed; inset: 0; z-index: 1100; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.oxa-mdlg { background: var(--bs-body-bg); color: var(--bs-body-color); border-radius: 12px; width: min(1100px, 100%); max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 50px rgba(15, 23, 42, .35); }
+.oxa-mhead { display: flex; align-items: center; gap: 8px; padding: 10px 14px; flex-wrap: wrap;
+  background: radial-gradient(ellipse at 50% 30%, var(--oxa-c2), var(--oxa-dark) 85%); color: #fff; }
+.oxa-mtitle { font-weight: 600; flex: 1 1 auto; display: flex; align-items: center; gap: 6px; min-width: 160px; }
+.oxa-msearch { width: 260px; max-width: 100%; }
+.oxa-mbtn { white-space: nowrap; }
+.oxa-mhead .btn-outline-secondary { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.oxa-mhead .btn-outline-secondary:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+.oxa-mbody { overflow: auto; flex: 1; }
+.oxa-mtable { font-size: .8rem; }
+.oxa-mtable thead th { position: sticky; top: 0; background: var(--oxa-tint); color: var(--oxa-dark); white-space: nowrap; z-index: 1; }
+.oxa-mtable tr.oxa-click { cursor: pointer; }
+.oxa-mnote { padding: 14px; color: var(--bs-secondary-color); }
+.oxa-mnote.oxa-deny { color: #842029; background: #fdecec; }
+.oxa-mfoot { padding: 6px 14px; font-size: .74rem; color: var(--bs-secondary-color); border-top: 1px solid var(--bs-border-color); }
+@media (max-width: 575.98px) { .oxa-msearch { width: 100%; order: 3; } }
+.oxa-mtable td { white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+/* two-row top bar (same breakpoint as app.css "Top bar on phones", up to 1180px wide):
+   the assistant icon sits next to the server status, not before the page title (2026-12-08) */
+@media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {
+  .topbar #oxaTopBtn { display: none !important; }
+  .topbar .oxa-top-m { display: inline-flex; order: 3; margin-left: 2px; width: 32px; height: 32px; }
+  .topbar .oxa-top-m .oxa-ico { width: 24px; height: 24px; }
+}
