@@ -2299,15 +2299,9 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
                               if s.value not in _no_workid]
     cosmetic_stage_choices.append((PSIQC_STAGE, PSIQC_LABEL))      # Pre-Sale IQC (2026-10-29)
 
-    # Option C dashboard (2026-11-14, Pankaj) — services/workid_dash.py
-    from services.workid_dash import build as _build_dash
-    try:
-        dash_kpis, dash_widgets = await _build_dash(db, stage_tiles)   # Pending = the cards (2026-11-27)
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception("workid dashboard failed")
-        await db.rollback()
-        dash_kpis, dash_widgets = [], []
+    # Dashboard view removed (2026-12-08, Pankaj): the page shows the Data view only,
+    # so the Option C dashboard (services/workid_dash.py) is no longer built here.
+    dash_kpis, dash_widgets = [], []
     return templates.TemplateResponse("workid_status/list.html", {
         "request": request, "current_user": current_user,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,

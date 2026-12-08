@@ -26,7 +26,7 @@ from templates_config import templates
 router = APIRouter(prefix="/admin/extra-settings", tags=["extra_settings"], dependencies=[Depends(verify_csrf)])
 
 TABS = [("system_colors", "System Colors", "bi-palette"), ("email", "Email", "bi-envelope"),
-        ("sidebar_config", "Sidebar Config", "bi-list-ul"), ("sidebar_alignment", "Sidebar Alignment", "bi-arrow-down-up"),
+        ("sidebar_config", "Sidebar Config", "bi-list-ul"),   # Sidebar Alignment merged in (2026-12-08)
         ("page_titles", "Page Title Config", "bi-layout-text-sidebar")]
 
 
@@ -73,6 +73,8 @@ async def extra_settings(request: Request, tab: str = "system_colors", db: Async
                          current_user: User = Depends(require_module_perm("extra_settings"))):
     is_admin = _role(current_user) == "admin"
     tabs = [t for t in TABS if t[0] != "email" or is_admin]
+    if tab == "sidebar_alignment":   # old tab link → merged into Sidebar Config
+        tab = "sidebar_config"
     if tab not in [t[0] for t in tabs]:
         tab = tabs[0][0]
     ctx = {"request": request, "current_user": current_user, "tabs": tabs, "tab": tab,
@@ -83,13 +85,14 @@ async def extra_settings(request: Request, tab: str = "system_colors", db: Async
     elif tab == "email":
         from routers.master import _email_ctx
         ctx.update(await _email_ctx(db))
-    elif tab == "sidebar_config":
-        ctx["items"] = await _sidebar_items(db)
-    elif tab == "page_titles":
-        ctx["modules"] = await _page_titles(db)
-    elif tab == "sidebar_alignment":
+    elif tab in ("sidebar_config", "sidebar_alignment"):
+        # Sidebar Config = the sidebar's sections with drag / drop (within or between
+        # sections) and rename, in one place (2026-12-08, Pankaj); the old Sidebar
+        # Alignment tab link opens it too.
         from services.sidebar_layout import groups
         ctx["sb_groups"] = groups()
+    elif tab == "page_titles":
+        ctx["modules"] = await _page_titles(db)
     return templates.TemplateResponse("admin/extra_settings.html", ctx)
 
 
@@ -106,7 +109,15 @@ async def save_alignment(request: Request, db: AsyncSession = Depends(get_db),
         return JSONResponse({"ok": False, "error": "Bad request"}, status_code=400)
     data = sl.current_alignment()
     if isinstance(body.get("all"), dict):
-        data = body["all"]
+        # whole layout from Sidebar Config; a group still in its default order
+        # (nothing moved in or out) is left out so it keeps following base.html
+        nodes = sl.parse()
+        data = {}
+        for g, ids in body["all"].items():
+            ids = [str(x) for x in (ids or [])]
+            default = [n["id"] for n in sorted(nodes.values(), key=lambda n: n["idx"]) if n["group"] == g]
+            if ids != default:
+                data[str(g)] = ids
     elif body.get("group"):
         data[str(body["group"])] = [str(x) for x in (body.get("order") or [])]
     clean = sl.set_alignment(data)

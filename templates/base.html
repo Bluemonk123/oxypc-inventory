@@ -156,8 +156,8 @@
 
 
       {# ── ATTENDANCE ──────────────────────────────────────────────────── #}
-      {% if has_perm(role,'attendance','enable') and not module_hidden('attendance') or has_perm(role,'attendance_report','enable') and not module_hidden('attendance_report') %}
       <li class="nav-section" data-sb="sec:ATTENDANCE" style="order: {{ sb_order('sec:ATTENDANCE') }}">ATTENDANCE</li>
+      {% if has_perm(role,'attendance','enable') and not module_hidden('attendance') or has_perm(role,'attendance_report','enable') and not module_hidden('attendance_report') %}
       {% endif %}
       {% if has_perm(role,'attendance','enable') and not module_hidden('attendance') %}
       <li data-sb="/attendance" style="order: {{ sb_order('/attendance') }}"><a href="/attendance" class="nav-link {% if request.url.path.startswith('/attendance') and 'report' not in request.url.path %}active{% endif %}">
@@ -171,8 +171,8 @@
       {% endif %}
 
       {# ── INTAKE ──────────────────────────────────────────────────────── #}
-      {% if any_perm(role,'grn','lots','iqc','grn_post_iqc','grn_records','entity_movement') %}
       <li class="nav-section" data-sb="sec:INTAKE" style="order: {{ sb_order('sec:INTAKE') }}">INTAKE</li>
+      {% if any_perm(role,'grn','lots','iqc','grn_post_iqc','grn_records','entity_movement') %}
       {% if has_perm(role,'grn','enable') and not module_hidden('grn') %}
       <li data-sb="/grn" style="order: {{ sb_order('/grn') }}"><a href="/grn" class="nav-link {% if request.url.path == '/grn' %}active{% endif %}">
         <i class="bi bi-receipt me-2"></i> {{ sidebar_label('grn', 'GRN with Invoice') }}
@@ -206,8 +206,8 @@
       {% endif %}
 
       {# ── INVENTORY ───────────────────────────────────────────────────── #}
-      {% if any_perm(role,'stock','production_manager','extended_warranty','part_estimation','credit_note','transfers','inventory_requests','model_requested','physical_audits','scrap_products') %}
       <li class="nav-section" data-sb="sec:INVENTORY" style="order: {{ sb_order('sec:INVENTORY') }}">INVENTORY</li>
+      {% if any_perm(role,'stock','production_manager','extended_warranty','part_estimation','credit_note','transfers','inventory_requests','model_requested','physical_audits','scrap_products') %}
       {% if has_perm(role,'stock','enable') and not module_hidden('stock') %}
       <li data-sb="/stock" style="order: {{ sb_order('/stock') }}"><a href="/stock" class="nav-link {% if request.url.path == '/stock' %}active{% endif %}">
         <i class="bi bi-archive me-2"></i> {{ sidebar_label('stock', 'Stock Inwards') }}
@@ -259,8 +259,8 @@
       {% endif %}
 
       {# ── REPAIR (merged with former COSMETIC REFURB section) ──────────── #}
-      {% if any_perm(role,'repair_l1','repair_l2','repair_l3','qc_check','cosmetic_received','cosmetic_cleaning','cosmetic_putty','cosmetic_dry_sanding','cosmetic_masking','cosmetic_painting','cosmetic_water_sanding','cosmetic_completed','cosmetic_finalqc','rma_devices','workid_status') %}
       <li class="nav-section" data-sb="sec:REPAIR" style="order: {{ sb_order('sec:REPAIR') }}">REPAIR</li>
+      {% if any_perm(role,'repair_l1','repair_l2','repair_l3','qc_check','cosmetic_received','cosmetic_cleaning','cosmetic_putty','cosmetic_dry_sanding','cosmetic_masking','cosmetic_painting','cosmetic_water_sanding','cosmetic_completed','cosmetic_finalqc','rma_devices','workid_status') %}
       {% endif %}
       {% if has_perm(role,'repair_l1','enable') and not module_hidden('repair_l1') %}
       <li data-sb="/repair/l1" style="order: {{ sb_order('/repair/l1') }}"><a href="/repair/l1" class="nav-link {% if '/repair/l1' in request.url.path %}active{% endif %}">
@@ -353,8 +353,8 @@
       {% endif %}
 
       {# ── STORE MANAGER ───────────────────────────────────────────────── #}
-      {% if has_perm(role,'spare_parts','enable') and not module_hidden('spare_parts') %}
       <li class="nav-section" data-sb="sec:STORE MANAGER" style="order: {{ sb_order('sec:STORE MANAGER') }}">STORE MANAGER</li>
+      {% if has_perm(role,'spare_parts','enable') and not module_hidden('spare_parts') %}
       {% if has_perm(role,'parts_dashboard','enable') and has_perm(role,'parts_dashboard','dashboard') and not module_hidden('parts_dashboard') %}{# + Dashboard View #}
       <li data-sb="/parts-dashboard" style="order: {{ sb_order('/parts-dashboard') }}"><a href="/parts-dashboard" class="nav-link {% if '/parts-dashboard' in request.url.path %}active{% endif %}">
         <i class="bi bi-speedometer2 me-2"></i> {{ sidebar_label('parts_dashboard', 'Parts Dashboard') }}
@@ -416,8 +416,8 @@
       {% endif %}
 
       {# ── CUSTOMER CARE AGENT (post-sale warranty/diagnostics/ticketing) ─ #}
-      {% if has_perm(role,'care_support','enable') and not module_hidden('care_support') %}
       <li class="nav-section" data-sb="sec:CUSTOMER CARE" style="order: {{ sb_order('sec:CUSTOMER CARE') }}">CUSTOMER CARE</li>
+      {% if has_perm(role,'care_support','enable') and not module_hidden('care_support') %}
       <li data-sb="/care-support/tickets" style="order: {{ sb_order('/care-support/tickets') }}"><a href="/care-support/tickets" class="nav-link {% if request.url.path.startswith('/care-support/tickets') %}active{% endif %}">
         <i class="bi bi-ticket-perforated me-2"></i> {{ sidebar_label('care_support', 'Ticket Queue') }}
       </a></li>
@@ -436,8 +436,8 @@
       {% endif %}
 
       {# ── CRM ─────────────────────────────────────────────────────────── #}
-      {% if any_perm(role,'crm_dashboard','crm_contacts','crm_sourcing','crm_sales_opp','crm_price_matrix','crm_purchase_orders','crm_pickups','crm_analytics','crm_assign_leads') %}
       <li class="nav-section" data-sb="sec:CRM" style="order: {{ sb_order('sec:CRM') }}">CRM</li>
+      {% if any_perm(role,'crm_dashboard','crm_contacts','crm_sourcing','crm_sales_opp','crm_price_matrix','crm_purchase_orders','crm_pickups','crm_analytics','crm_assign_leads') %}
       {% if has_perm(role,'crm_dashboard','enable') and not module_hidden('crm_dashboard') %}
       <li data-sb="/procure-dashboard" style="order: {{ sb_order('/procure-dashboard') }}"><a href="/procure-dashboard" class="nav-link {% if request.url.path == '/procure-dashboard' %}active{% endif %}">
         <i class="bi bi-cart-check me-2"></i> {{ sidebar_label('crm_dashboard', 'Procure Dashboard') }}
@@ -499,8 +499,8 @@
       {% endif %}
 
       {# ── FINANCE ─────────────────────────────────────────────────────── #}
-      {% if has_perm(role,'finance','enable') and not module_hidden('finance') or has_perm(role,'finance_supplier','enable') and not module_hidden('finance_supplier') or has_perm(role,'finance_customer','enable') and not module_hidden('finance_customer') or role == 'admin' %}
       <li class="nav-section" data-sb="sec:FINANCE" style="order: {{ sb_order('sec:FINANCE') }}">FINANCE</li>
+      {% if has_perm(role,'finance','enable') and not module_hidden('finance') or has_perm(role,'finance_supplier','enable') and not module_hidden('finance_supplier') or has_perm(role,'finance_customer','enable') and not module_hidden('finance_customer') or role == 'admin' %}
       {% endif %}
       {% if has_perm(role,'finance','enable') and not module_hidden('finance') %}
       <li data-sb="/accounts" style="order: {{ sb_order('/accounts') }}"><a href="/accounts" class="nav-link {% if request.url.path == '/accounts' %}active{% endif %}">
@@ -545,8 +545,8 @@
 
       {# ── SALES & CRM (Overdue Orders removed — now on Sales List page) ─ #}
       {# sales_coordinator added 2026-11-17: a role with only Sales Coordinator ticked got no SALES & CRM section, so no link. #}
-      {% if any_perm(role,'dealers','telecalling','quotations','model_requests','whatsapp','assign_dealer_leads','telesales_dashboard','sales_coordinator') %}
       <li class="nav-section" data-sb="sec:SALES & CRM" style="order: {{ sb_order('sec:SALES & CRM') }}">SALES & CRM</li>
+      {% if any_perm(role,'dealers','telecalling','quotations','model_requests','whatsapp','assign_dealer_leads','telesales_dashboard','sales_coordinator') %}
       {% if has_perm(role,'telesales_dashboard','enable') and not module_hidden('telesales_dashboard') %}
       <li data-sb="/telesales-dashboard" style="order: {{ sb_order('/telesales-dashboard') }}"><a href="/telesales-dashboard" class="nav-link {% if request.url.path.startswith('/telesales-dashboard') %}active{% endif %}">
         <i class="bi bi-speedometer2 me-2"></i> {{ sidebar_label('telesales_dashboard', 'TeleSales Dashboard') }}
@@ -595,8 +595,8 @@
       {# ── SELLING (2026-10-19) — every sell / sale-report / exit / return
          page in one section, moved out of Sales & CRM (and Credit Note out
          of Inventory), in the director's order. #}
-      {% if any_perm(role,'sales','ready_to_sale_parts','scrap_for_sale','sales_list','part_sales','scrap_sale_report','block_tags','gate_pass','credit_note','returns','rentals') %}
       <li class="nav-section" data-sb="sec:SELLING" style="order: {{ sb_order('sec:SELLING') }}">SELLING</li>
+      {% if any_perm(role,'sales','ready_to_sale_parts','scrap_for_sale','sales_list','part_sales','scrap_sale_report','block_tags','gate_pass','credit_note','returns','rentals') %}
       {% if has_perm(role,'sales','enable') and not module_hidden('sales') %}
       <li data-sb="/sales/ready" style="order: {{ sb_order('/sales/ready') }}"><a href="/sales/ready" class="nav-link {% if '/sales/ready' in request.url.path %}active{% endif %}">
         <i class="bi bi-check-circle me-2"></i> {{ sidebar_label('sales', 'Ready to Sale') }}
@@ -666,6 +666,7 @@
          — was one wrapper on 'trade_partner' gating the whole section, now
          each link gates on its own page-specific module key so they can be
          enabled independently. #}
+      <li class="nav-section" data-sb="sec:EXTERNAL PARTNER" style="order: {{ sb_order('sec:EXTERNAL PARTNER') }}">EXTERNAL PARTNER</li>
       {% if (has_perm(role,'trade_partner_partners','enable') and not module_hidden('trade_partner_partners'))
             or (has_perm(role,'trade_partner_listings','enable') and not module_hidden('trade_partner_listings'))
             or (has_perm(role,'trade_partner_bookings','enable') and not module_hidden('trade_partner_bookings'))
@@ -675,7 +676,6 @@
             or (has_perm(role,'trade_partner_manage_lots','enable') and not module_hidden('trade_partner_manage_lots'))
             or (has_perm(role,'trade_partner_all_deals','enable') and not module_hidden('trade_partner_all_deals'))
             or (has_perm(role,'trade_partner_bids','enable') and not module_hidden('trade_partner_bids')) %}
-      <li class="nav-section" data-sb="sec:EXTERNAL PARTNER" style="order: {{ sb_order('sec:EXTERNAL PARTNER') }}">EXTERNAL PARTNER</li>
       {% endif %}
       {% if has_perm(role,'trade_partner_partners','enable') and not module_hidden('trade_partner_partners') %}
       <li data-sb="/trade-partner/partners" style="order: {{ sb_order('/trade-partner/partners') }}"><a href="/trade-partner/partners" class="nav-link {% if request.url.path.startswith('/trade-partner/partners') %}active{% endif %}">
@@ -725,8 +725,8 @@
 
       {# ── PRODUCT MASTER (2026-10-14) — each page OFF by default for every role
          until enabled in Master Data -> Permission Matrix; admin always sees them. #}
-      {% if has_perm(role,'pm_product_master','enable') and not module_hidden('pm_product_master') or has_perm(role,'pm_pricing_calculator','enable') and not module_hidden('pm_pricing_calculator') or has_perm(role,'pm_hardware','enable') and not module_hidden('pm_hardware') or has_perm(role,'pm_spare_parts','enable') and not module_hidden('pm_spare_parts') or has_perm(role,'pm_product_pricing','enable') and not module_hidden('pm_product_pricing') %}
       <li class="nav-section" data-sb="sec:PRODUCT MASTER" style="order: {{ sb_order('sec:PRODUCT MASTER') }}">PRODUCT MASTER</li>
+      {% if has_perm(role,'pm_product_master','enable') and not module_hidden('pm_product_master') or has_perm(role,'pm_pricing_calculator','enable') and not module_hidden('pm_pricing_calculator') or has_perm(role,'pm_hardware','enable') and not module_hidden('pm_hardware') or has_perm(role,'pm_spare_parts','enable') and not module_hidden('pm_spare_parts') or has_perm(role,'pm_product_pricing','enable') and not module_hidden('pm_product_pricing') %}
       {% endif %}
       {% if has_perm(role,'pm_product_master','enable') and not module_hidden('pm_product_master') %}
       <li data-sb="/product-master" style="order: {{ sb_order('/product-master') }}"><a href="/product-master" class="nav-link {% if request.url.path == '/product-master' %}active{% endif %}">
@@ -759,8 +759,8 @@
       {# ── REPORTS ─────────────────────────────────────────────────────── #}
       {# Stock Aging / Overdue Devices / Receivables / Market Intel were moved
          out of this section into the Application Settings accordion below. #}
-      {% if has_perm(role,'reports','enable') and not module_hidden('reports') or has_perm(role,'report_sales','enable') and not module_hidden('report_sales') or has_perm(role,'report_daily_stock','enable') and not module_hidden('report_daily_stock') or has_perm(role,'report_stage','enable') and not module_hidden('report_stage') or has_perm(role,'report_bizpl','enable') and not module_hidden('report_bizpl') %}
       <li class="nav-section" data-sb="sec:REPORTS" style="order: {{ sb_order('sec:REPORTS') }}">REPORTS</li>
+      {% if has_perm(role,'reports','enable') and not module_hidden('reports') or has_perm(role,'report_sales','enable') and not module_hidden('report_sales') or has_perm(role,'report_daily_stock','enable') and not module_hidden('report_daily_stock') or has_perm(role,'report_stage','enable') and not module_hidden('report_stage') or has_perm(role,'report_bizpl','enable') and not module_hidden('report_bizpl') %}
       {% endif %}
       {% if has_perm(role,'report_bizpl','enable') and not module_hidden('report_bizpl') %}
       <li data-sb="/reports/business-pl" style="order: {{ sb_order('/reports/business-pl') }}"><a href="/reports/business-pl" class="nav-link {% if '/reports/business-pl' in request.url.path %}active{% endif %}">
@@ -805,8 +805,8 @@
              or has_explicit_perm(role, 'extra_settings')
              or has_explicit_perm(role, 'company_settings')
              or has_explicit_perm(role, 'attendance_config')) and not module_hidden('admin_settings') %}
-      {% if admin_settings_visible %}
       <li class="nav-section" data-sb="sec:ADMIN" style="order: {{ sb_order('sec:ADMIN') }}">ADMIN</li>
+      {% if admin_settings_visible %}
 
       {% set admin_settings_active = '/admin/users' in request.url.path or '/admin/master' in request.url.path or '/admin/extra-settings' in request.url.path or '/admin/company-settings' in request.url.path or '/admin/attendance-config' in request.url.path or '/admin/system/data-fixes' in request.url.path or request.url.path.startswith('/notes-history') %}
       <li class="nav-item" data-sb="#adminSettingsCollapse" style="order: {{ sb_order('#adminSettingsCollapse') }}">
@@ -1051,6 +1051,23 @@
         </div>
       </li>
     </ul>
+    {# Section headings always render now (2026-12-08, Sidebar Config drag/drop): an item
+       can be moved into any section, so a heading is hidden here when no item the
+       role can see sits under it — items are placed by CSS order, so walk that order. #}
+    <script nonce="{{ csp_nonce() }}">
+    (function () {
+      var ul = document.getElementById('sidebarMenu'); if (!ul) return;
+      var lis = Array.prototype.filter.call(ul.children, function (li) { return li.tagName === 'LI'; });
+      lis.sort(function (a, b) { return (parseInt(a.style.order, 10) || 0) - (parseInt(b.style.order, 10) || 0); });
+      var head = null, n = 0;
+      function done() { if (head) head.classList.toggle('sb-empty', !n); }   // class: theme CSS forces display:flex !important
+      lis.forEach(function (li) {
+        if (li.classList.contains('nav-section')) { done(); head = li; n = 0; }
+        else if (li.style.display !== 'none' && li.children.length) { n++; }
+      });
+      done();
+    })();
+    </script>
     <div class="sidebar-footer px-3 py-2">
       <small class="text-muted">{{ app_version() }} &bull; BlueMonk</small>
     </div>

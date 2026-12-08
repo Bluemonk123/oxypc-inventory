@@ -31,7 +31,11 @@ def _title(sec):
 
 
 def _sidebar_region(s):
-    a = s.find('<ul class="nav nav-pills flex-column mb-auto px-2"')
+    # The sidebar list is found by its id (2026-12-08): its classes changed
+    # ("flex-nowrap", no "mb-auto") and the old class lookup found nothing, so
+    # Sidebar Alignment showed no sections. The old class string stays as fallback.
+    m = re.search(r'<ul\b[^>]*\bid="sidebarMenu"', s)
+    a = m.start() if m else s.find('<ul class="nav nav-pills flex-column mb-auto px-2"')
     if a < 0:
         return "", 0
     depth = 0
@@ -115,12 +119,40 @@ def _heading_order(group):
     return n["idx"] * 1000 if n else 0
 
 
+def _top_group(g) -> bool:
+    """A group of the sidebar's own top-level list (a section or the top), not an accordion."""
+    return g == "_top" or str(g).startswith("sec:")
+
+
+def placement() -> dict:
+    """{item id: (group, position)} from the saved layout (2026-12-08): a top-level
+    item can be saved under any section; accordion items stay in their accordion."""
+    out = {}
+    for g, ids in _ALIGN.items():
+        for i, x in enumerate(ids):
+            out.setdefault(x, (g, i))
+    return out
+
+
+def group_of(nid):
+    """The group (section / accordion) an item shows under now."""
+    n = parse().get(nid)
+    if not n:
+        return None
+    p = placement().get(nid)
+    return p[0] if p else n["group"]
+
+
 def sb_order(nid: str) -> int:
     """CSS order for one sidebar <li> (Jinja global)."""
     nodes = parse()
     n = nodes.get(nid)
     if not n:
         return 0
+    # Moved / ordered in Sidebar Config (2026-12-08): its saved section + position
+    p = placement().get(nid)
+    if p and n["group"] != "_sections":
+        return _heading_order(p[0]) + 2 + 2 * p[1]
     g = n["group"]
     saved = _ALIGN.get(g)
     if not saved or g == "_sections":
@@ -156,12 +188,22 @@ def groups():
         g = nodes[nid]["group"]
         if g != "_sections" and g not in seen:
             seen.append(g)
+    # every section shows, even one whose items were all moved away (2026-12-08)
+    secs = [x for x in _ORDERED if nodes[x]["group"] == "_sections"]
+    ordered = ["_top"] if "_top" in seen else []
+    for sec in secs:
+        ordered.append(sec)
+        ordered += [g for g in seen if g.startswith("#") and nodes.get(g, {}).get("section") == sec]
+    seen = ordered + [g for g in seen if g not in ordered]
     for g in seen:
-        items = sorted((nodes[x] for x in _ORDERED if nodes[x]["group"] == g), key=lambda n: sb_order(n["id"]))
+        items = sorted((nodes[x] for x in _ORDERED if group_of(x) == g), key=lambda n: sb_order(n["id"]))
         rows = [dict(n, current=(get_cached_sidebar_label(n["key"], n["label"]) if n["key"] else n["label"]),
                      renamed=bool(n["key"]) and get_cached_sidebar_label(n["key"], n["label"]) != n["label"],
                      is_group=n["id"].startswith("#")) for n in items]
         sec = nodes[g]["section"] if g in nodes else g
+        for r in rows:   # where it lives in base.html, for "moved from" (2026-12-08)
+            r["moved"] = r["group"] != g
+            r["home"] = titles.get(r["group"], r["group"])
         out.append(dict(id=g, title=titles.get(g, g), nested=g.startswith("#"),
                         section=_title(sec[4:]) if str(sec).startswith("sec:") else "", rows=rows,
                         custom=bool(_ALIGN.get(g))))
@@ -173,7 +215,7 @@ def effective_ranks() -> dict:
     applied): top links, then each section heading and its items; an
     accordion's own items right after it."""
     nodes = parse()
-    by_order = lambda g: sorted((n for n in nodes.values() if n["group"] == g), key=lambda n: sb_order(n["id"]))  # noqa: E731
+    by_order = lambda g: sorted((n for n in nodes.values() if group_of(n["id"]) == g), key=lambda n: sb_order(n["id"]))  # noqa: E731
     flat = by_order("_top")
     for h in sorted((n for n in nodes.values() if n["group"] == "_sections"), key=lambda n: n["idx"]):
         flat += [h] + by_order(h["id"])
@@ -190,12 +232,17 @@ def set_alignment(data: dict):
     global _ALIGN
     nodes = parse()
     clean = {}
+    used = set()
     for g, ids in (data or {}).items():
         if not isinstance(ids, list):
             continue
-        ok = [i for i in ids if i in nodes and nodes[i]["group"] == g]
+        # an item stays in its own group, except a top-level item, which may go
+        # under any section (2026-12-08); each item in one group only
+        ok = [i for i in ids if i in nodes and i not in used and nodes[i]["group"] != "_sections"
+              and (nodes[i]["group"] == g or (_top_group(g) and _top_group(nodes[i]["group"]) and (g == "_top" or g in nodes)))]
         if ok:
             clean[g] = list(dict.fromkeys(ok))
+            used.update(ok)
     _ALIGN = clean
     return clean
 

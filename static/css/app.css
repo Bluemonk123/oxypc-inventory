@@ -100,6 +100,7 @@ body {
 #sidebar .nav-link:hover { background: rgba(255,255,255,0.08); color: #fff; }
 #sidebar .nav-link.active { background: var(--sidebar-active); color: #fff; }  /* sidebar kept as before (not --brand-blue) */
 
+#sidebar .nav-section.sb-empty { display: none !important; }   /* 2026-12-08 */
 .nav-section {
   color: #576d87;
   font-size: 0.7rem;

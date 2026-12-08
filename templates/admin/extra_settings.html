@@ -16,6 +16,10 @@
   .sa-item .btn-link { padding: 0 2px; line-height: 1; color: var(--bs-secondary-color); }
   .sa-card.sa-dirty { box-shadow: 0 0 0 2px var(--bs-warning); }
   .sa-sub { font-size: .74rem; color: var(--bs-secondary-color); }
+  .sa-list:empty::after { content: "Drop items here"; display: block; text-align: center; padding: 8px; font-size: .78rem;
+    color: var(--bs-secondary-color); border: 1px dashed var(--bs-border-color); border-radius: 8px; }
+  .sa-list.sa-over { background: var(--bs-primary-bg-subtle); border-radius: 8px; }
+  .sa-nested .card-header { background: var(--bs-tertiary-bg) !important; }
 </style>
 {% endblock %}
 {% block content %}
@@ -35,54 +39,6 @@
 
 {% elif tab == 'email' %}
   {% include "admin/_tab_email.html" %}
-
-{% elif tab == 'sidebar_config' %}
-  <div class="alert alert-info py-2 mb-3 small"><i class="bi bi-info-circle me-1"></i>
-    Listed like the Permission Matrix: <b>Section - current sidebar name</b>, in sidebar order. Renaming an item renames it in the sidebar and the Permission Matrix.</div>
-  <div class="card border-0 shadow-sm">
-    <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <span class="fw-semibold"><i class="bi bi-list-ul me-2"></i>Sidebar Items</span>
-      <span class="badge bg-secondary">{{ items|length }} items</span>
-    </div>
-    <div class="card-body">
-      <table class="table table-hover align-middle mb-0" id="sidebarConfigTable">
-        <thead><tr><th>Sidebar Item</th><th>Default Name</th><th>Sidebar Label</th><th>Actions</th></tr></thead>
-        <tbody>
-          {% for m in items %}
-          <tr id="row-{{ m.key }}">
-            <td class="small fw-semibold">{{ m.name }}</td>
-            <td class="small text-muted">{{ m.default_label }}</td>
-            <td>
-              <span id="label-view-{{ m.key }}" class="small">{{ m.current_label }}{% if m.is_custom %} <span class="badge bg-primary ms-1" style="font-size:0.6rem">Custom</span>{% endif %}</span>
-              <input type="text" id="label-input-{{ m.key }}" class="form-control form-control-sm d-none" value="{{ m.current_label }}" placeholder="Enter sidebar label">
-            </td>
-            <td class="text-nowrap">
-              <div id="btns-view-{{ m.key }}" class="d-flex gap-1">
-                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-on-click="startEdit" data-args-click='["label", {{ ((m.key)|string)|tojson }}]'><i class="bi bi-pencil me-1"></i>Edit</button>
-                {% if m.is_custom %}
-                <form method="post" action="/admin/sidebar-config/reset" class="d-inline">
-                  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-                  <input type="hidden" name="module_key" value="{{ m.key }}">
-                  <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Reset to default"><i class="bi bi-arrow-counterclockwise"></i></button>
-                </form>
-                {% endif %}
-              </div>
-              <div id="btns-edit-{{ m.key }}" class="d-flex gap-1 d-none">
-                <form method="post" action="/admin/sidebar-config/save" id="form-{{ m.key }}" data-field="label">
-                  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-                  <input type="hidden" name="module_key" value="{{ m.key }}">
-                  <input type="hidden" name="label" id="hidden-{{ m.key }}" value="{{ m.current_label }}">
-                  <button type="submit" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check me-1"></i>Save</button>
-                </form>
-                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-on-click="cancelEdit" data-args-click='["label", {{ ((m.key)|string)|tojson }}, {{ ((m.current_label)|string)|tojson }}]'>Cancel</button>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
 
 {% elif tab == 'page_titles' %}
   <div class="alert alert-info py-2 mb-3 small"><i class="bi bi-info-circle me-1"></i>
@@ -140,34 +96,45 @@
     </div>
   </div>
 
-{% elif tab == 'sidebar_alignment' %}
+{% elif tab == 'sidebar_config' %}
+  {# Sidebar Config = sections with drag / drop + rename (2026-12-08, Pankaj; Sidebar Alignment merged in) #}
   <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <div class="alert alert-info py-2 mb-0 small flex-grow-1"><i class="bi bi-info-circle me-1"></i>
-      Drag an item up or down (or use the arrows) to change where it shows in the sidebar, then <b>Save</b>. Items move inside their own section; each section only shows to a role when one of its items is allowed.</div>
-    {% if can_edit %}<button type="button" class="btn btn-sm btn-outline-secondary" id="saResetAll"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset all to default</button>{% endif %}
+      Cards follow the sidebar's sections. Drag an item (or use the arrows) to move it inside its section or into another section, rename it with <i class="bi bi-pencil"></i>, then <b>Save layout</b> — the sidebar updates at once. Items inside a folder stay in that folder. A section shows to a role only when it has an item that role can see.</div>
+    {% if can_edit %}
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="saResetAll"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset all to default</button>
+    <button type="button" class="btn btn-sm btn-primary" id="saSaveAll" disabled><i class="bi bi-save me-1"></i>Save layout</button>
+    {% endif %}
   </div>
   <div class="sa-grid">
     {% for g in sb_groups %}
-    <div class="card border-0 shadow-sm sa-card" data-group="{{ g.id }}">
+    <div class="card border-0 shadow-sm sa-card{% if g.nested %} sa-nested{% endif %}" data-group="{{ g.id }}" data-nested="{{ '1' if g.nested else '0' }}">
       <div class="card-header bg-transparent d-flex align-items-center gap-2 py-2">
         <div class="min-w-0">
-          <div class="fw-semibold small">{% if g.nested %}<i class="bi bi-folder2-open me-1"></i>{% endif %}{{ g.title }}</div>
-          <div class="sa-sub">{% if g.nested %}Inside {{ g.section or 'the sidebar' }}{% else %}{{ g.rows|length }} item{{ '' if g.rows|length == 1 else 's' }}{% endif %}{% if g.custom %} · custom order{% endif %}</div>
+          <div class="fw-semibold small">{% if g.nested %}<i class="bi bi-folder2-open me-1"></i>{% else %}<i class="bi bi-layout-sidebar me-1"></i>{% endif %}{{ g.title }}</div>
+          <div class="sa-sub">{% if g.nested %}Folder inside {{ g.section or 'the sidebar' }}{% else %}Section{% endif %} · <span class="sa-count">{{ g.rows|length }}</span> item(s){% if g.custom %} · custom order{% endif %}</div>
         </div>
-        {% if can_edit %}
-        <div class="ms-auto d-flex gap-1">
-          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 sa-reset" title="Default order"{% if not g.custom %} hidden{% endif %}><i class="bi bi-arrow-counterclockwise"></i></button>
-          <button type="button" class="btn btn-sm btn-primary py-0 px-2 sa-save" disabled><i class="bi bi-save me-1"></i>Save</button>
-        </div>
+        {% if can_edit and g.custom %}
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 ms-auto sa-reset" title="Put this section back to default"><i class="bi bi-arrow-counterclockwise"></i></button>
         {% endif %}
       </div>
       <ul class="sa-list">
         {% for r in g.rows %}
-        <li class="sa-item" draggable="{{ 'true' if can_edit else 'false' }}" data-id="{{ r.id }}">
+        <li class="sa-item" draggable="{{ 'true' if can_edit else 'false' }}" data-id="{{ r.id }}" data-home="{{ r.group }}">
           <i class="bi bi-grip-vertical sa-handle"></i>
-          <span class="sa-name">{% if r.is_group %}<i class="bi bi-folder2 me-1"></i>{% endif %}{% if g.nested or not g.section %}{{ r.current }}{% else %}{{ g.title }} - {{ r.current }}{% endif %}
-            {% if r.renamed %}<div class="sa-old">was {{ r.label }}</div>{% endif %}</span>
+          <span class="sa-name">
+            <span class="sa-label">{% if r.is_group %}<i class="bi bi-folder2 me-1"></i>{% endif %}<span class="sa-text">{{ r.current }}</span></span>
+            {% if r.key and can_edit %}
+            <span class="sa-edit d-none"><input type="text" class="form-control form-control-sm sa-input" value="{{ r.current }}" maxlength="80" data-key="{{ r.key }}"></span>
+            {% endif %}
+            <div class="sa-old">{% if r.renamed %}was {{ r.label }}{% endif %}{% if r.moved %}{% if r.renamed %} · {% endif %}<span class="text-warning-emphasis">moved from {{ r.home }}</span>{% endif %}</div>
+          </span>
           {% if can_edit %}
+          {% if r.key %}
+          <button type="button" class="btn btn-link btn-sm sa-ren" title="Rename"><i class="bi bi-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm sa-ren-ok d-none text-success" title="Save name"><i class="bi bi-check-lg"></i></button>
+          {% if r.renamed %}<button type="button" class="btn btn-link btn-sm sa-ren-reset" title="Default name ({{ r.label }})" data-key="{{ r.key }}"><i class="bi bi-arrow-counterclockwise"></i></button>{% endif %}
+          {% endif %}
           <button type="button" class="btn btn-link btn-sm sa-up" title="Move up"><i class="bi bi-chevron-up"></i></button>
           <button type="button" class="btn btn-link btn-sm sa-down" title="Move down"><i class="bi bi-chevron-down"></i></button>
           {% endif %}
@@ -218,53 +185,100 @@ document.querySelectorAll('.breadcrumb-toggle').forEach(function (sw) {
   });
 });
 
-// Sidebar Alignment: drag and drop inside one card, Save per card
+// Sidebar Config: drag / drop inside a section or into another section (folder
+// items stay in their folder), rename, one Save layout (2026-12-08)
 (function () {
-  var dragged = null;
+  var dragged = null, saveAll = document.getElementById('saSaveAll');
   function card(el) { return el.closest('.sa-card'); }
-  function dirty(c) { c.classList.add('sa-dirty'); var b = c.querySelector('.sa-save'); if (b) b.disabled = false; }
+  function nested(el) { return card(el).dataset.nested === '1'; }
+  function canDrop(list) { return dragged && (card(dragged) === card(list) || (!nested(dragged) && !nested(list))); }
+  function counts() { document.querySelectorAll('.sa-card').forEach(function (c) { var n = c.querySelector('.sa-count'); if (n) n.textContent = c.querySelectorAll('.sa-item').length; }); }
+  function dirty(c) { if (c) c.classList.add('sa-dirty'); if (saveAll) saveAll.disabled = false; counts(); }
   document.querySelectorAll('.sa-item[draggable="true"]').forEach(function (it) {
-    it.addEventListener('dragstart', function (e) { dragged = it; it.classList.add('sa-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.dataset.id); });
-    it.addEventListener('dragend', function () { it.classList.remove('sa-dragging'); dragged = null; });
+    it.addEventListener('dragstart', function (e) {
+      if (e.target.closest('input')) { e.preventDefault(); return; }
+      dragged = it; it.classList.add('sa-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.dataset.id);
+    });
+    it.addEventListener('dragend', function () {
+      it.classList.remove('sa-dragging'); dragged = null;
+      document.querySelectorAll('.sa-over').forEach(function (l) { l.classList.remove('sa-over'); });
+    });
   });
   document.querySelectorAll('.sa-list').forEach(function (list) {
     list.addEventListener('dragover', function (e) {
-      if (!dragged || card(dragged) !== card(list)) return;   // only inside its own section
-      e.preventDefault();
+      if (!canDrop(list)) return;
+      e.preventDefault(); list.classList.add('sa-over');
       var after = Array.prototype.find.call(list.querySelectorAll('.sa-item:not(.sa-dragging)'), function (el) {
         var r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2;
       });
+      var from = card(dragged);
       if (after) list.insertBefore(dragged, after); else list.appendChild(dragged);
+      if (from !== card(list)) dirty(from);
     });
-    list.addEventListener('drop', function (e) { if (dragged && card(dragged) === card(list)) { e.preventDefault(); dirty(card(list)); } });
+    list.addEventListener('dragleave', function () { list.classList.remove('sa-over'); });
+    list.addEventListener('drop', function (e) { if (canDrop(list)) { e.preventDefault(); list.classList.remove('sa-over'); dirty(card(list)); } });
+  });
+  function post(url, data) {
+    var body = new URLSearchParams(data); body.set('csrf_token', csrfTok());
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrfTok() }, body: body.toString() })
+      .then(function (r) { if (!r.ok || /[?&]error=/.test(r.url)) throw new Error('failed'); return r; });
+  }
+  function renameDone(it, ok) {
+    it.querySelector('.sa-label').classList.toggle('d-none', !ok);
+    it.querySelector('.sa-edit').classList.toggle('d-none', ok);
+    it.querySelector('.sa-ren').classList.toggle('d-none', !ok);
+    it.querySelector('.sa-ren-ok').classList.toggle('d-none', ok);
+    it.draggable = ok;
+  }
+  function saveName(it) {
+    var inp = it.querySelector('.sa-input'), v = inp.value.trim();
+    if (!v) { toast('Enter a name', true); return; }
+    post('/admin/sidebar-config/save', { module_key: inp.dataset.key, label: v }).then(function () {
+      it.querySelector('.sa-text').textContent = v; renameDone(it, true);
+      toast('Name saved — the sidebar shows it on the next page');
+    }).catch(function () { toast('Could not save the name', true); });
+  }
+  document.addEventListener('keydown', function (e) {
+    var inp = e.target.closest && e.target.closest('.sa-input'); if (!inp) return;
+    if (e.key === 'Enter') { e.preventDefault(); saveName(inp.closest('.sa-item')); }
+    if (e.key === 'Escape') { inp.value = inp.closest('.sa-item').querySelector('.sa-text').textContent; renameDone(inp.closest('.sa-item'), true); }
   });
   document.addEventListener('click', function (e) {
-    var up = e.target.closest('.sa-up'), dn = e.target.closest('.sa-down');
+    var t = e.target;
+    var up = t.closest('.sa-up'), dn = t.closest('.sa-down');
     if (up || dn) {
       var it = (up || dn).closest('.sa-item');
       if (up && it.previousElementSibling) it.parentNode.insertBefore(it, it.previousElementSibling);
       if (dn && it.nextElementSibling) it.parentNode.insertBefore(it.nextElementSibling, it);
       dirty(card(it)); return;
     }
-    var sv = e.target.closest('.sa-save'), rs = e.target.closest('.sa-reset');
-    if (sv || rs) {
-      var c = card(sv || rs), g = c.dataset.group;
-      var order = Array.prototype.map.call(c.querySelectorAll('.sa-item'), function (x) { return x.dataset.id; });
-      (sv || rs).disabled = true;
-      fetch('/admin/extra-settings/sidebar-alignment/' + (sv ? 'save' : 'reset'), {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfTok() },
-        body: JSON.stringify(sv ? { group: g, order: order } : { group: g })
-      }).then(function (r) { return r.json(); }).then(function (d) {
-        if (!d.ok) throw new Error(d.error || 'failed');
-        if (rs) { location.reload(); return; }
-        c.classList.remove('sa-dirty'); var r2 = c.querySelector('.sa-reset'); if (r2) r2.hidden = false;
-        toast('Sidebar order saved — refresh any page to see it');
-      }).catch(function (err) { (sv || rs).disabled = false; toast('Could not save: ' + err.message, true); });
+    if (t.closest('.sa-ren')) { var i1 = t.closest('.sa-item'); renameDone(i1, false); i1.querySelector('.sa-input').focus(); return; }
+    if (t.closest('.sa-ren-ok')) { saveName(t.closest('.sa-item')); return; }
+    var rr = t.closest('.sa-ren-reset');
+    if (rr) { post('/admin/sidebar-config/reset', { module_key: rr.dataset.key }).then(function () { location.reload(); }).catch(function () { toast('Could not reset the name', true); }); return; }
+    var rs = t.closest('.sa-reset');
+    if (rs) {
+      rs.disabled = true;
+      fetch('/admin/extra-settings/sidebar-alignment/reset', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfTok() }, body: JSON.stringify({ group: card(rs).dataset.group }) })
+        .then(function () { location.reload(); });
     }
   });
-  var all = document.getElementById('saResetAll');
-  if (all) all.addEventListener('click', function () {
-    if (!confirm('Put every section back to the default order?')) return;
+  if (saveAll) saveAll.addEventListener('click', function () {
+    var all = {};
+    document.querySelectorAll('.sa-card').forEach(function (c) {
+      all[c.dataset.group] = Array.prototype.map.call(c.querySelectorAll('.sa-item'), function (x) { return x.dataset.id; });
+    });
+    saveAll.disabled = true;
+    fetch('/admin/extra-settings/sidebar-alignment/save', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfTok() }, body: JSON.stringify({ all: all })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) throw new Error(d.error || 'failed');
+      location.href = '/admin/extra-settings?tab=sidebar_config&success=' + encodeURIComponent('Sidebar layout saved');
+    }).catch(function (err) { saveAll.disabled = false; toast('Could not save: ' + err.message, true); });
+  });
+  var resetAll = document.getElementById('saResetAll');
+  if (resetAll) resetAll.addEventListener('click', function () {
+    if (!confirm('Put every section back to the default order and place?')) return;
     fetch('/admin/extra-settings/sidebar-alignment/reset', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfTok() }, body: '{}' })
       .then(function () { location.reload(); });
   });

@@ -66,6 +66,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 #sidebar .nav-link { padding-top: 5px !important; padding-bottom: 5px !important; border-radius: 8px; margin-right: 18px; }
 #sidebar .nav-section { display: flex !important; align-items: center; gap: 10px; margin: 0 !important;
   padding: 1.4rem .9rem 0.75rem .75rem !important; line-height: 1 !important; font-weight: 600 !important; letter-spacing: .06em; }
+#sidebar .nav-section.sb-empty { display: none !important; }   /* section with no item for this role (2026-12-08) */
 #sidebar .nav-section::before { content: none !important; display: none !important; border: 0 !important; }
 #sidebar .nav-section::after { content: ""; flex: 1 1 auto; height: 0.74em; border-radius: 1px;   /* same height as the capital letters of the section name (2026-12-02) */ background: currentColor; opacity: .4; }
 /* bar = section name colour at 40%, light + dark (2026-12-03) */

@@ -27,7 +27,8 @@
 {% import "_dash.html" as dash %}
 <style>.wid-team-key{font-size:.82rem;opacity:.85;white-space:nowrap;align-self:flex-start;margin-top:.35rem}</style>
 <div class="dash">
-{% call dash.hero('WorkID Status', '', 'Every open work ID, how old it is, and whether it will make its deadline', view_data=True,
+{# Data view only (2026-12-08, Pankaj): no Dashboard | Data switch, no dashboard body #}
+{% call dash.hero('WorkID Status', '', 'Every open work ID, how old it is, and whether it will make its deadline', view_data=False,
                    actions=('<span class="wid-team-key" title="Each card: members who marked attendance / members who worked on that stage\'s tags / all members — in your Entity"><i class="bi bi-person-fill"></i> - Attendance/Worked/Total</span>' | safe)) %}
 <form method="get" action="/workid-status" class="filter-bar" id="widFilterForm">
   <div class="filter-bar-row">
@@ -91,10 +92,7 @@
   </div>
 </form>
 {% endcall %}
-<div class="dash-body">
-  {% if dash_kpis %}{{ dash.kpis(dash_kpis) }}{{ dash.grid(dash_widgets) }}{% endif %}
-</div>
-<div class="dash-data">
+<div class="dash-data dash-always">
 <div class="oxt-row" id="widTiles">
   {# Open / Closed WorkIDs tiles hidden (2026-10-24); Total Scrap and Total
      Customer Return added. Total Scrap ignores the Scrap Type filter. #}

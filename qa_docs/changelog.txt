@@ -1,8 +1,10 @@
-022d4e3|2026-12-07|Account & Dealer pages redesign, deal close flow, payments, reminders, India Zones
+7159804|2026-12-08|Sidebar Config: drag items within or between sections; WorkID Status data view only
+252435a|2026-12-07|Account & Dealer pages redesign, deal close flow, payments, reminders, India Zones
 6a960d3|2026-12-07|WorkID Status: a date filter shows only what was completed within it
 f5a93c6|2026-12-07|One font everywhere: codes use Inter with equal-width digits
 c479c2d|2026-12-07|Top bar: ONLINE/OFFLINE label on mobile, segment and status padding
 ac29540|2026-12-07|Desktop view from 1180px, compact search on small desktops, Live Stages
+022d4e3|2026-12-07|Account & Dealer pages redesign, deal close flow, payments, reminders, India Zones
 4d86959|2026-12-07|WorkID Status: a date filter shows only what was completed within it
 3d508e8|2026-12-07|One font everywhere: codes use Inter with equal-width digits
 4ed08cf|2026-12-07|Top bar: ONLINE/OFFLINE label on mobile, segment and status padding
