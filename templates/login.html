@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/login-fx.css?v={{ ASSET_VERSION }}">{# card animation (2026-12-09) #}
   <link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">
   <style>
@@ -154,6 +155,16 @@
     (function () {
       var f = document.getElementById('loginForm'), card = f.closest('.login-card'),
           btn = document.getElementById('loginBtn'), label = btn.innerHTML, busy = false;
+      /* Sign in in the background (2026-12-09, Pankaj): on success the card
+         dissolves into light (static/js/login-fx.js) before the app opens; a
+         wrong password shows its message here without reloading the page. */
+      function done() { busy = false; card.classList.remove('is-loading'); btn.disabled = false; btn.innerHTML = label; }
+      function showError(msg) {
+        var body = card.querySelector('.login-body'), al = body.querySelector('.alert-danger');
+        if (!al) { al = document.createElement('div'); al.className = 'alert alert-danger py-2 mb-3'; body.insertBefore(al, body.firstChild); }
+        al.innerHTML = '<i class="bi bi-exclamation-circle me-2"></i>'; al.appendChild(document.createTextNode(msg));
+        pw.value = ''; pw.focus();
+      }
       f.addEventListener('submit', function (e) {
         if (busy) { e.preventDefault(); return; }
         var m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
@@ -161,6 +172,28 @@
         busy = true; card.classList.add('is-loading');
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Signing in…';
+        if (!window.fetch || !window.loginFx || f.dataset.plain) return;   // plain form post
+        e.preventDefault();
+        fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', redirect: 'follow' })
+          .then(function (r) {
+            var path = ''; try { path = new URL(r.url).pathname; } catch (x) {}
+            if (r.redirected && path !== '/auth/login') {     // signed in (or on to the 2-step code)
+              var name = (f.elements['username'].value || '').trim();
+              card.classList.remove('is-loading');
+              return window.loginFx.outro(path.indexOf('/auth/mfa') === 0 ? '' : name).then(function () { location.replace(r.url); });
+            }
+            return r.text().then(function (html) {
+              var msg = 'Sign-in failed. Please try again.';
+              if (r.status === 429) msg = 'Too many sign-in attempts. Please wait a minute and try again.';
+              try {
+                var d = new DOMParser().parseFromString(html, 'text/html'), al = d.querySelector('.login-body .alert-danger');
+                if (al) msg = al.textContent.trim();
+                var tok = d.querySelector('input[name="csrf_token"]'); if (tok) f.elements['csrf_token'].value = tok.value;
+              } catch (x) {}
+              done(); showError(msg);
+            });
+          })
+          .catch(function () { f.dataset.plain = '1'; done(); f.requestSubmit ? f.requestSubmit() : f.submit(); });
       });
       var pw = document.getElementById('loginPw'), tg = document.getElementById('pwToggle'), caps = document.getElementById('capsWarn');
       tg.addEventListener('click', function () {
@@ -178,6 +211,7 @@
       });
     })();
     </script>
+    <script src="/static/js/login-fx.js?v={{ ASSET_VERSION }}"></script>
     {# Trade Partners sign in on their own page — separate accounts and session (2026-11-11 PM, option B) #}
     <div class="d-flex align-items-center my-3 text-muted small"><hr class="flex-grow-1 my-0"><span class="px-2">or</span><hr class="flex-grow-1 my-0"></div>
     <a href="/partner/login" class="btn btn-outline-primary w-100 py-2 fw-semibold"><i class="bi bi-shop me-2"></i>Trade Partner Login</a>

@@ -1,10 +1,12 @@
-10532d4|2026-12-09|Dealer Leads, Lead Detail layout, Daily Stock speed, Dealer table fix
+bf22720|2026-12-09|Login card animation, app loading screen on launch, responsive stock card
+6304bbf|2026-12-09|Dealer Leads, Lead Detail layout, Daily Stock speed, Dealer table fix
 ad4f80a|2026-12-09|Installed app: "Update available" prompt after a new release
 f7eb229|2026-12-09|Parts Manager speed + in-place edit; shrinking card-header search
 526eb96|2026-12-09|Models: Card | Table switch, Grade filter, Location column, tidier header
 e707130|2026-12-09|Top-bar search box 120px with placeholder on small desktops
 64d7e50|2026-12-09|Bulk Change Entities on User Management; phone app loading screen
 8f17800|2026-12-09|Installable "Inventory Lifecycle" phone app (PWA)
+10532d4|2026-12-09|Dealer Leads, Lead Detail layout, Daily Stock speed, Dealer table fix
 665bcb2|2026-12-09|Installed app: "Update available" prompt after a new release
 1c563b3|2026-12-09|Parts Manager speed + in-place edit; shrinking card-header search
 f129274|2026-12-09|Models: Card | Table switch, Grade filter, Location column, tidier header
