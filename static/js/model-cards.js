@@ -80,13 +80,16 @@
     return 'Blocked for / assigned to:\n' + lines.join('\n');
   }
   // Section grade tabs: "All <count>" then one per grade (ms-gtabs look).
-  function drawTabs(tabs, cur) {
-    var ul = document.getElementById('mcdGTabs');
-    ul.innerHTML = tabs.map(function (t) {
-      return '<li class="nav-item"><button type="button" class="nav-link py-1 px-3 ms-gtab' + (t.grade ? ' mcd-tab ' + gcls(t.grade) : '') + (t.grade === cur ? ' active' : '') +
-        '" data-grade="' + esc(t.grade) + '">' + esc(t.label) + ' <span class="badge rounded-pill ms-1">' + fmt(t.n) + '</span></button></li>';
+  function drawTabs(tabs, cur) {   // Grade filter menu in the header (2026-12-09; was floating tabs)
+    var menu = document.getElementById('mcdGradeMenu'), btn = document.getElementById('mcdGradeBtn');
+    if (!menu) return;
+    menu.innerHTML = tabs.map(function (t) {
+      return '<li><button type="button" class="dropdown-item' + (t.grade === cur ? ' active' : '') + '" data-grade-pick="' + esc(t.grade) + '">' +
+        '<i class="bi bi-check2"></i>' + (t.grade ? '<span class="mcd-gdot ' + gcls(t.grade) + '"></span>' : '') +
+        '<span class="flex-grow-1">' + esc(t.grade ? t.label : 'All Grades') + '</span><b>' + fmt(t.n) + '</b></button></li>';
     }).join('');
-    ul.classList.toggle('d-none', !tabs.length);
+    btn.textContent = cur ? 'Grade ' + cur : 'Grade';
+    btn.classList.toggle('mcd-on', !!cur);
   }
   function gradeBar(g, t) {
     return '<div class="mcd-gb">' + gkeys(g).map(function (k) {
@@ -110,9 +113,10 @@
     var rows = variantRows(i), sum = rows.reduce(function (s, r) { return s + r.n; }, 0);
     // On the grid the rows sit in .mcd-vbox and fitCard() decides how many
     // fit beside the grade column (2026-11-18); the pop-up shows them all.
-    var list = '<div class="mcd-vl"><div class="mcd-hcell mcd-vh"><span>' + (c.sel ? 'Grade ' + c.sel + ' · variants' : 'Variants') + '</span><b>' + fmt(sum) + '</b></div>' +
-      (full ? rowsHtml(i, rows, rows.length) : '<div class="mcd-vbox"><div class="mcd-vrows">' + rowsHtml(i, rows, 3) + '</div></div>') + '</div>';
-    return '<div class="mcd-card" data-card="' + i + '"><div class="mcd-hd"><i class="bi ' + esc(c.icon) + ' mcd-cat" aria-hidden="true"></i>' +
+    var list = '<div class="mcd-vl' + (full ? ' mcd-vl-full' : '') + '"><div class="mcd-hcell mcd-vh"><span>' + (c.sel ? 'Grade ' + c.sel + ' · variants' : 'Variants') + '</span>' +
+      (full ? '<span class="mcd-loc mcd-loc-h">Location</span>' : '') + '<b>' + fmt(sum) + '</b></div>' +
+      (full ? rowsHtml(i, rows, rows.length, true) : '<div class="mcd-vbox"><div class="mcd-vrows">' + rowsHtml(i, rows, 3) + '</div></div>') + '</div>';
+    return '<div class="mcd-card" data-card="' + i + '"><div class="mcd-hd"' + (full ? '' : ' title="View all variants"') + '><i class="bi ' + esc(c.icon) + ' mcd-cat" aria-hidden="true"></i>' +
       (c.kind === 'lot'
         ? '<div class="mcd-mk" title="Lot ' + esc((c.lots || []).join(', ')) + '">' + lotsLine(c.lots) + '</div>'
         : '<div class="mcd-mk">' + esc(c.make) + ' · ' + esc(c.category) + '</div><div class="mcd-nm" title="' + esc(c.model).replace(/"/g, '&quot;') + '">' + esc(c.model) + '</div>') +
@@ -124,14 +128,29 @@
   }
   function variantRows(i) {
     var c = S.cards[i];
-    return c.variants.map(function (v, j) { return { j: j, label: v.label, n: c.sel ? (v.grades[c.sel] || 0) : v.total }; })
+    return c.variants.map(function (v, j) { return { j: j, label: v.label, n: c.sel ? (v.grades[c.sel] || 0) : v.total, locs: locsOf(v, c.sel) }; })
       .filter(function (r) { return r.n > 0; }).sort(function (a, b) { return b.n - a.n; });   // zero hidden
   }
+  // Showroom / TRC Floor counts of a variant (all grades, or the picked one) — 2026-12-09
+  var LOCS = ['Showroom', 'TRC Floor'];
+  function locsOf(v, sel) {
+    var out = {}, lg = v.locs_g || {};
+    Object.keys(lg).forEach(function (g) {
+      if (sel && g !== sel) return;
+      Object.keys(lg[g]).forEach(function (k) { out[k] = (out[k] || 0) + lg[g][k]; });
+    });
+    return out;
+  }
+  function locHtml(l) {
+    var parts = LOCS.filter(function (k) { return l && l[k]; }).map(function (k) { return '<span>' + esc(k) + ' <b>' + fmt(l[k]) + '</b></span>'; });
+    return '<span class="mcd-loc">' + (parts.length ? parts.join('<i>\u00b7</i>') : '<span class="text-muted">\u2014</span>') + '</span>';
+  }
   // Up to `fit` rows: all rows if they fit, else fit-1 rows + "+N more".
-  function rowsHtml(i, rows, fit) {
+  // full (the pop-up): every row, with the Location column before the count.
+  function rowsHtml(i, rows, fit, full) {
     var vis = rows.length <= fit ? rows : rows.slice(0, Math.max(1, fit - 1)), extra = rows.length - vis.length;
     return vis.map(function (r) {
-      return '<div class="mcd-vrow" data-i="' + i + '" data-j="' + r.j + '" title="' + esc(r.label) + ' — open these ' + fmt(r.n) + ' tags"><span>' + esc(r.label) + '</span><b>' + fmt(r.n) + '</b></div>';
+      return '<div class="mcd-vrow" data-i="' + i + '" data-j="' + r.j + '" title="' + esc(r.label) + ' — open these ' + fmt(r.n) + ' tags"><span>' + esc(r.label) + '</span>' + (full ? locHtml(r.locs) : '') + '<b>' + fmt(r.n) + '</b></div>';
     }).join('') + (extra > 0 ? '<div class="mcd-vrow mcd-more" data-more="' + i + '">+' + extra + ' more</div>' : '');
   }
   // Dynamic variant count (2026-11-18, Pankaj): as many rows as fit in the
@@ -141,9 +160,28 @@
   function fitCard(el) {
     var box = el.querySelector('.mcd-vbox'); if (!box) return;
     var i = +el.dataset.card, fit = Math.max(1, Math.floor((box.clientHeight + 1) / ROW_H));
-    if (+box.dataset.fit === fit) return;
-    box.dataset.fit = fit;
-    box.firstChild.innerHTML = rowsHtml(i, variantRows(i), fit);
+    if (+box.dataset.fit !== fit) {
+      box.dataset.fit = fit;
+      box.firstChild.innerHTML = rowsHtml(i, variantRows(i), fit);
+    }
+    alignGrades(el);
+  }
+  // Grade blocks line up with the variant rows (2026-12-09, Pankaj): each grade
+  // gets a whole number of rows, in proportion to its count (at least one), so
+  // every grade boundary falls on a row line. With fewer rows than grades the
+  // blocks keep sharing the height evenly.
+  function alignGrades(el) {
+    var cells = el.querySelectorAll('.mcd-gs .mcd-gc'), R = el.querySelectorAll('.mcd-vl .mcd-vrow').length, G = cells.length;
+    cells.forEach(function (c) { c.style.flex = ''; });
+    if (!G || R < G) return;
+    var nums = [].map.call(cells, function (c) { return +(c.lastElementChild.textContent.replace(/[^0-9]/g, '')) || 0; });
+    var tot = nums.reduce(function (a, b) { return a + b; }, 0) || G;
+    var spare = R - G, share = nums.map(function (n) { return spare * (tot ? n / tot : 1 / G); });
+    var rows = share.map(function (x) { return 1 + Math.floor(x); });
+    var left = R - rows.reduce(function (a, b) { return a + b; }, 0);
+    share.map(function (x, k) { return [x - Math.floor(x), k]; }).sort(function (a, b) { return b[0] - a[0]; })
+      .slice(0, left).forEach(function (p) { rows[p[1]]++; });
+    cells.forEach(function (c, k) { c.style.flex = (k === G - 1 ? '1 0 ' : '0 0 ') + (rows[k] * ROW_H) + 'px'; });
   }
   function fitAll() { grid.querySelectorAll('.mcd-card').forEach(fitCard); }
   var fitTimer;
@@ -165,7 +203,7 @@
   function redrawCard(i) {
     var el = grid.querySelector('[data-card="' + i + '"]');
     if (el) { el.outerHTML = cardHtml(i, false); requestAnimationFrame(fitAll); }   // its row's height can change
-    if (modal.kind === 'card' && modal.idx === i) document.getElementById('mcdModalBody').innerHTML = cardHtml(i, true);
+    if (modal.kind === 'card' && modal.idx === i) { var mb = document.getElementById('mcdModalBody'); mb.innerHTML = cardHtml(i, true); alignGrades(mb); }
   }
 
   function openModal(kind, title, bodyHtml, footHtml, wide) {
@@ -234,9 +272,11 @@
     if ((t = e.target.closest('[data-g]')) && root.contains(t)) {
       var c = S.cards[+t.dataset.i]; c.sel = c.sel === t.dataset.g ? '' : t.dataset.g; redrawCard(+t.dataset.i); return;
     }
-    if ((t = e.target.closest('[data-more]'))) {
-      var i = +t.dataset.more; modal.idx = i;
-      openModal('card', cardName(S.cards[i]) + ' · all variants', cardHtml(i, true), '', false); return;
+    // "+N more" or the card header (model name, total) opens the all-variants pop-up (header: 2026-12-09, Pankaj)
+    if ((t = e.target.closest('[data-more]')) || ((t = e.target.closest('.mcd-hd')) && grid.contains(t))) {
+      var i = t.dataset.more != null ? +t.dataset.more : +t.closest('.mcd-card').dataset.card; modal.idx = i;
+      openModal('card', cardName(S.cards[i]) + ' · all variants', cardHtml(i, true), '', false);
+      alignGrades(document.getElementById('mcdModalBody')); return;
     }
     if ((t = e.target.closest('.mcd-vrow[data-j]'))) { openTags(+t.dataset.i, +t.dataset.j); return; }
     if ((t = e.target.closest('#mcdExportAll'))) {
@@ -307,6 +347,19 @@
   filters.addEventListener('click', function (e) { if (e.target.closest('.ms-all, .ms-none')) setTimeout(soon, 0); });
   document.getElementById('mcdAvail').addEventListener('change', soon);
   document.getElementById('mcdSort').addEventListener('change', soon);
+  // Grade menu (2026-12-09): writes #mcdGrade and reloads.
+  root.addEventListener('click', function (e) {
+    var it = e.target.closest('.mcd-grade [data-grade-pick]'); if (!it) return;
+    var h = document.getElementById('mcdGrade');
+    if (h.value !== it.dataset.gradePick) { h.value = it.dataset.gradePick; load(false); }
+  });
+  // Sort menu (2026-12-09): picks the hidden select's value and ticks the item.
+  root.addEventListener('click', function (e) {
+    var it = e.target.closest('.mcd-sort [data-sort]'); if (!it) return;
+    var sel = document.getElementById('mcdSort');
+    root.querySelectorAll('.mcd-sort [data-sort]').forEach(function (b) { b.classList.toggle('active', b === it); });
+    if (sel.value !== it.dataset.sort) { sel.value = it.dataset.sort; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
   document.getElementById('mcdSearch').addEventListener('input', soon);
   load(false);
 })();

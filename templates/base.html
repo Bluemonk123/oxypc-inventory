@@ -1417,7 +1417,8 @@ $.extend(true, $.fn.dataTable.defaults, {
 <script src="/static/js/ms-card.js?v={{ ASSET_VERSION }}"></script>{# Model Summary card: grade tabs + header search (2026-11-17) #}
 <script src="/static/js/feature_intro.js?v={{ ASSET_VERSION }}"></script>{# Feature Intro Modal (2026-12-08) #}
 <script src="/static/js/alerts.js?v={{ ASSET_VERSION }}"></script>
-<script src="/static/js/pwa.js?v={{ ASSET_VERSION }}"></script>{# installable app (2026-12-09) #}{# Alerts dropdown + full view (2026-12-08) #}
+<script src="/static/js/pwa.js?v={{ ASSET_VERSION }}"></script>{# installable app (2026-12-09) #}
+<script src="/static/js/model-view-switch.js?v={{ ASSET_VERSION }}"></script>{# Models: Card | Table switch (2026-12-09) #}{# Alerts dropdown + full view (2026-12-08) #}
 {% if not module_hidden('assistant') %}<script src="/static/js/assistant.js?v={{ ASSET_VERSION }}" data-fab="{{ '0' if module_hidden('assistant_floating') else '1' }}" data-user="{{ current_user.username if current_user else '' }}"></script>{% endif %}{# OxyPC Assistant chatbot (2026-12-08) #}
 <script src="/static/js/glare.js?v={{ ASSET_VERSION }}"></script>{# glare sweep on hover, dark + tint tiles (2026-12-08) #}
 <script src="/static/js/quick-add.js?v={{ ASSET_VERSION }}"></script>{# top-bar "+" menu (2026-11-08) #}

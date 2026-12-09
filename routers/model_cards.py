@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from auth.dependencies import get_current_user
 from database import get_db
 from models.device import Device, DeviceStage
-from models.location import StorageLocation, ZONE_LABELS
+from models.location import StorageLocation, ZONE_LABELS, ZoneType
 from models.lot import Lot
 from models.user import User
 
@@ -108,6 +108,10 @@ _COLS = (Device.brand, Device.model, Device.device_type, Device.sub_category, De
          Device.grade)
 
 
+# Locations shown in the all-variants pop-up's Location column (2026-12-09, Pankaj)
+_LOC_SHOWN = {ZoneType.showroom: "Showroom", ZoneType.workshop: "TRC Floor"}
+
+
 def _base_select(*cols):
     return (select(*cols).select_from(Device).join(Lot, Device.lot_id == Lot.id)
             .outerjoin(StorageLocation, Device.location_id == StorageLocation.id))
@@ -149,7 +153,7 @@ async def _models(db, scope: str, qp) -> list:
     applied yet. Shared by /data and /barcodes. One card per Make + Model, or
     per As-Is sub-lot on Ready for Sale - Lots."""
     lots = scope == "lots"
-    cols = _COLS + ((Lot.lot_number, Device.sub_lot_number) if lots else ())
+    cols = _COLS + ((Lot.lot_number, Device.sub_lot_number) if lots else ()) + (StorageLocation.zone,)
     # Blocked = a Block Tags hold or assigned to a user (Availability rule).
     held = or_(Device.is_blocked.is_(True), Device.assigned_to_user_id.isnot(None))
     # Grouped in SQL on the raw columns, folded in Python (labels need _ms_key2).
@@ -179,8 +183,14 @@ async def _models(db, scope: str, qp) -> list:
         m["cats"][cat] = m["cats"].get(cat, 0) + n
         v = _row_variant(r, lots)
         vv = m["variants"].setdefault(v, {"key": list(v), "label": _row_variant_label(v), "total": 0, "grades": {},
-                                          "blocked": 0, "blk_g": {}})
+                                          "blocked": 0, "blk_g": {}, "locs_g": {}})
         vv["total"] += n
+        # Location column in the all-variants pop-up (2026-12-09): Showroom /
+        # TRC Floor counts per grade, so a picked grade narrows them too.
+        loc = _LOC_SHOWN.get(r.zone)
+        if loc:
+            lg = vv["locs_g"].setdefault(gr, {})
+            lg[loc] = lg.get(loc, 0) + n
         vv["grades"][gr] = vv["grades"].get(gr, 0) + n
         vv["blocked"] += int(r.blocked or 0)
         vv["blk_g"][gr] = vv["blk_g"].get(gr, 0) + int(r.blocked or 0)
@@ -240,14 +250,15 @@ async def model_cards_data(request: Request, db: AsyncSession = Depends(get_db),
             n = m["grades"].get(pick, 0)
             if not n:
                 continue
-            vs = [{"key": v["key"], "label": v["label"], "total": v["grades"][pick], "grades": {pick: v["grades"][pick]}}
+            vs = [{"key": v["key"], "label": v["label"], "total": v["grades"][pick], "grades": {pick: v["grades"][pick]},
+                   "locs_g": {pick: v.get("locs_g", {}).get(pick, {})}}
                   for v in m["variants"] if v["grades"].get(pick)]
             narrowed.append(dict(m, total=n, blocked=m["blk_g"].get(pick, 0), grades={pick: n},
                                  variants=sorted(vs, key=lambda v: -v["total"])))
         out = narrowed
     for m in out:
         m.pop("blk_g", None)
-        m["variants"] = [{k: v[k] for k in ("key", "label", "total", "grades")} for v in m["variants"]]
+        m["variants"] = [{k: v.get(k, {}) for k in ("key", "label", "total", "grades", "locs_g")} for v in m["variants"]]
     sort = qp.get("sort", "stock")
     if sort == "a":
         out.sort(key=lambda m: (-m["grades"].get("A", 0), -m["total"]))

@@ -34,18 +34,35 @@
     <div class="d-flex align-items-center gap-2 flex-nowrap gt-hdr-left">
       <span class="fw-semibold">{{ 'As-Is Lots' if scope == 'lots' else 'Models' }}</span>
       <div class="d-flex align-items-center flex-nowrap gap-2 gt-hdr-tools">
-        <input type="search" id="mcdSearch" class="form-control form-control-sm gtable-search-input" placeholder="Scan/Type here" title="Make, Model, CPU, Gen, RAM, Storage{{ ', Lot / Sub-Lot' if scope == 'lots' }} — e.g. 8gb 256" autocomplete="off">
+        {#- Search (2026-12-09, Pankaj): shrinks to the space left; clicked, it widens over the filters. -#}
+        <div class="mcd-sw"><input type="search" id="mcdSearch" class="form-control form-control-sm gtable-search-input" placeholder="Scan/Type here" title="Make, Model, CPU, Gen, RAM, Storage{{ ', Lot / Sub-Lot' if scope == 'lots' }} — e.g. 8gb 256" autocomplete="off"></div>
         <span class="badge bg-warning text-dark mcd-count-badge" id="mcdCount" title="Tags"></span>
       </div>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end mcd-filters">
-      <select id="mcdSort" class="form-select form-select-sm" style="width:auto" title="Sort">
-        <option value="stock">Sort: Most in stock</option>
-        <option value="a">Sort: Most grade A</option>
-        <option value="az">Sort: A–Z</option>
+      {#- Sort (2026-12-09, Pankaj): the button just says "Sort"; the menu lists the
+          orders, the picked one ticked. The hidden select keeps the value for model-cards.js. -#}
+      <select id="mcdSort" class="d-none" aria-hidden="true" tabindex="-1">
+        <option value="stock">Most in stock</option>
+        <option value="a">Most grade A</option>
+        <option value="az">A–Z</option>
       </select>
+      <div class="dropdown mcd-sort">
+        <button type="button" class="form-select form-select-sm text-start" data-bs-toggle="dropdown" aria-expanded="false" title="Sort" id="mcdSortBtn">Sort</button>
+        <ul class="dropdown-menu" aria-labelledby="mcdSortBtn">
+          <li><button type="button" class="dropdown-item active" data-sort="stock"><i class="bi bi-check2"></i>Most in stock</button></li>
+          <li><button type="button" class="dropdown-item" data-sort="a"><i class="bi bi-check2"></i>Most grade A</button></li>
+          <li><button type="button" class="dropdown-item" data-sort="az"><i class="bi bi-check2"></i>A–Z</button></li>
+        </ul>
+      </div>
       {{ ms.multiselect_inline('mc_entity', 'Entity', entity_options, entity_default) }}
       {{ ms.multiselect_inline('mc_dtype', 'Device', dtype_options, '') }}
+      {#- Grade (2026-12-09, Pankaj): was the floating "All" button at the bottom left.
+          One grade at a time, with counts; model-cards.js fills the menu. -#}
+      <div class="dropdown mcd-grade">
+        <button type="button" class="form-select form-select-sm text-start" data-bs-toggle="dropdown" aria-expanded="false" title="Grade" id="mcdGradeBtn">Grade</button>
+        <ul class="dropdown-menu" aria-labelledby="mcdGradeBtn" id="mcdGradeMenu"></ul>
+      </div>
       {# Make filter hidden (2026-12-02, Pankaj): the search box already finds makes. Kept in the
          page (hidden) because model-cards.js reads its value. #}
       <div class="d-none">{{ ms.multiselect_inline('mc_make', 'Make', make_options, '') }}</div>
@@ -65,15 +82,12 @@
     </div>
   </div>
   <div class="card-body p-0">
-    {# Grade tabs (2026-11-18): All <count>, then one per grade; drawn by model-cards.js
-       (ms-card.js writes the picked grade into #mcdGrade and fires ms:change). #}
+    {# Picked grade (the Grade filter in the header writes it, 2026-12-09). #}
     <input type="hidden" id="mcdGrade" value="">
-    <ul class="nav nav-pills ms-gtabs px-3 pt-3 gap-1" id="mcdGTabs" data-hidden="mcdGrade" data-tabfloat="sticky"></ul>
+
     <div class="mcd-grid" id="mcdGrid"></div>
     <div class="mcd-empty d-none" id="mcdEmpty">No models match these filters.</div>
     <div class="mcd-lm"><button type="button" id="mcdMore" class="d-none"><i class="bi bi-chevron-double-down me-1"></i>Load more</button></div>
-    {# Grade tabs as one floating "All" button at the bottom left (2026-12-04, Pankaj) #}
-    <div class="mcd-tabfloat-slot"></div>
   </div>
 </div>
 {# Pop-up: a card expanded ("+N more"), or a variant's tags. #}
