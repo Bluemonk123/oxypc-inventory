@@ -1,4 +1,4 @@
-/* Inventory Lifecycle app — minimal service worker (2026-12-09, Pankaj).
+/* Inventory Lifecycle app — minimal service worker (2026-12-09, Pankaj; v2).
  * Makes the web app installable on phones (no Play Store). Deliberately NO
  * caching: stock, prices and stages must always be live. Served from /sw.js so
  * its scope is the whole app (the Trade Partner and Telecalling apps keep their

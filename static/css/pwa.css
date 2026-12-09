@@ -18,3 +18,8 @@
 [data-bs-theme=dark] .pwa-ios { background: #232c37; }
 [data-bs-theme=dark] .pwa-btns button { background: transparent; border-color: #2f6b45; color: #6fd99a; }
 [data-bs-theme=dark] .pwa-btns .pwa-go { background: #129042; color: #fff; }
+/* "Update available" sheet in the installed app (2026-12-09) */
+.pwa-upd .pwa-row b { color: #1f6fd1; }
+.pwa-upd .pwa-go { background: #1f6fd1 !important; border-color: #1f6fd1 !important; }
+.pwa-upd .pwa-later { color: #1f6fd1 !important; border-color: #c9dcf5 !important; }
+@media (min-width: 768px) { .pwa-sheet.pwa-upd { left: auto; right: 20px; margin: 0; width: 400px; } }

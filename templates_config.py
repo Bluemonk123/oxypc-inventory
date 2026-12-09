@@ -95,6 +95,24 @@ try:
 except (OSError, ValueError):
     ASSET_VERSION = "1"
 templates.env.globals["ASSET_VERSION"] = ASSET_VERSION
+
+# App build id (2026-12-09, installed-app "Update" prompt): the newest change
+# time of the app's code files at start-up. Every deploy that changes a file
+# gives a new id; the installed app compares it with /app-version and offers
+# "Update" when they differ.
+def _app_build() -> str:
+    newest = 0.0
+    for sub in ("routers", "services", "templates", "static/js", "static/css", "models", "utils", "auth"):
+        for root, _dirs, files in os.walk(os.path.join(BASE_DIR, sub)):
+            for f in files:
+                if f.endswith((".py", ".html", ".js", ".css")):
+                    try:
+                        newest = max(newest, os.path.getmtime(os.path.join(root, f)))
+                    except OSError:
+                        pass
+    return str(int(newest)) if newest else ASSET_VERSION
+APP_BUILD = _app_build()
+templates.env.globals["APP_BUILD"] = APP_BUILD
 from config import WHATSAPP_ENABLED as _WA_ON
 templates.env.globals["whatsapp_enabled"] = _WA_ON   # WhatsApp features off unless OXYPC_WHATSAPP_ENABLED=1 (2026-11-29)
 

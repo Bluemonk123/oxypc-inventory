@@ -9,6 +9,51 @@
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {}); });
   }
+  // ── "Update available" in the installed app (2026-12-09, Pankaj) ──
+  // The page knows the build it was loaded with (<meta name="oxy-build">);
+  // every few minutes and whenever the app comes back to the screen it asks
+  // /app-version. A newer build shows an Update sheet; Update refreshes the
+  // app onto the new version (no reinstall). Later hides it for 30 minutes.
+  (function () {
+    var meta = document.querySelector('meta[name="oxy-build"]'), mine = meta && meta.content;
+    var inApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (!mine || !(inApp || /[?&]pwa_update_test=1/.test(location.search))) return;
+    var LATER = 'oxy_upd_later', shown = false;
+    function snoozed() { try { return Date.now() - (+sessionStorage.getItem(LATER) || 0) < 30 * 60000; } catch (e) { return false; } }
+    function sheetUpd() {
+      if (shown || document.querySelector('.pwa-sheet')) return;
+      shown = true;
+      var s = document.createElement('div'); s.className = 'pwa-sheet pwa-upd'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'Update available');
+      s.innerHTML = '<div class="pwa-row"><img src="/static/app/icon-192.png" alt=""><div><b>Update available</b>' +
+        '<span>A new version of Inventory Lifecycle is ready. Update now to get the latest changes.</span></div></div>' +
+        '<div class="pwa-btns"><button type="button" class="pwa-later">Later</button><button type="button" class="pwa-go"><i class="bi bi-arrow-repeat me-1"></i>Update</button></div>';
+      s.querySelector('.pwa-later').addEventListener('click', function () {
+        try { sessionStorage.setItem(LATER, String(Date.now())); } catch (e) {}
+        s.classList.remove('pwa-in'); setTimeout(function () { s.remove(); shown = false; }, 300);
+      });
+      s.querySelector('.pwa-go').addEventListener('click', function () {
+        var b = this; b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Updating…';
+        var go = function () { location.reload(); };
+        if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }).then(go, go);
+        else go();
+      });
+      document.body.appendChild(s);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { s.classList.add('pwa-in'); }); });
+    }
+    function check() {
+      if (document.hidden || snoozed() || shown) return;
+      fetch('/app-version', { cache: 'no-store', credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.build && d.build !== mine) sheetUpd(); })
+        .catch(function () {});
+    }
+    setInterval(check, 5 * 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    window.addEventListener('online', check);
+    setTimeout(check, 4000);
+    window.oxyUpdatePreview = sheetUpd;   // for screenshots / testing
+  })();
+
   var KEY = 'oxy_pwa_later', DAYS = 14, IOS_DONE = 'oxy_pwa_ios_done';
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;

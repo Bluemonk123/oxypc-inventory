@@ -8,7 +8,7 @@ would limit it to /static). Public on purpose: the login page registers it too.
 import os
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from config import BASE_DIR
 
@@ -20,3 +20,12 @@ async def service_worker():
     return FileResponse(os.path.join(BASE_DIR, "static", "app", "sw.js"),
                         media_type="application/javascript",
                         headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@router.get("/app-version", include_in_schema=False)
+async def app_version():
+    """Current build id (templates_config.APP_BUILD). The installed app polls it
+    and shows "Update" when it differs from the build its page was loaded with.
+    Public: just a number, no data."""
+    from templates_config import APP_BUILD
+    return JSONResponse({"build": APP_BUILD}, headers={"Cache-Control": "no-store"})
