@@ -2321,9 +2321,10 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
 .oxs-body.oxs-fp { display: flex; padding: 0; border-top: 1px solid #eceff3; overflow: hidden; }
 .oxf-nav { list-style: none; margin: 0; padding: 4px 0; width: 38%; flex: none; overflow-y: auto; border-right: 1px solid #eceff3; background: #fafbfc; }
 .oxf-nav li { position: relative; padding: 15px 10px 15px 24px; font-size: 15px; color: #1d2330; cursor: pointer; line-height: 1.25; }
-.oxf-nav li.has::before { content: ""; position: absolute; left: 11px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #1a56db; }
-.oxf-nav li.on { color: #1a56db; font-weight: 600; background: #fff; }
-.oxf-nav li.on::after { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: #1a56db; }
+.oxf-nav li.has::before { content: ""; position: absolute; left: 11px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--bs-primary, #1a56db); }
+/* light tint of System Colors "Primary" (2026-12-09, Pankaj) */
+.oxf-nav li.on { color: var(--bs-primary, #1a56db); font-weight: 600; background: color-mix(in srgb, var(--bs-primary, #1a56db) 10%, var(--oxy-surface, #fff)); }
+.oxf-nav li.on::after { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: var(--bs-primary, #1a56db); }
 .oxf-pane { flex: 1; min-width: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 0 16px; }
 .oxf-h { padding: 14px 16px 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7482; }
 .oxf-pane .oxs-search { margin: 0 12px 8px; }
@@ -2343,7 +2344,7 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
 .oxf-pane .oxs-months { padding: 4px 12px 8px; gap: 8px; }
 [data-bs-theme=dark] .oxf-nav { background: #1a1e28; border-color: #2e3442; }
 [data-bs-theme=dark] .oxf-nav li { color: #cfd5de; }
-[data-bs-theme=dark] .oxf-nav li.on { background: #1f2430; }
+[data-bs-theme=dark] .oxf-nav li.on { background: color-mix(in srgb, var(--bs-primary, #3d8bfd) 18%, var(--oxy-surface, #1c232c)); }
 [data-bs-theme=dark] .oxf-text input { background: #2a303d; border-color: #3a4152; color: #e6e9ef; }
 /* Multi-select: ticked options shown first, a line under the last one (2026-12-05) */
 .ms-filter .dropdown-menu .ms-sel-last, .dropdown-menu .form-check.ms-sel-last { border-bottom: 1px solid var(--oxy-border, #dee2e6); padding-bottom: .35rem; margin-bottom: .35rem; }
@@ -2589,6 +2590,7 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 /* Models card header, one line on every page (2026-12-09, Pankaj): the search
    box shrinks to the space left and, clicked, widens over the filters (like the
    top bar's); tighter gaps; Sort and Grade are menus with a tick. */
+@media (min-width: 1180px) {   /* laptop / desktop only; phones and tablets keep the .mh header (2026-12-09 fix) */
 #mcd > .card-header { flex-wrap: nowrap !important; gap: 8px !important; }
 #mcd > .card-header .gt-hdr-left { flex: 0 0 auto !important; flex-wrap: nowrap !important; gap: 6px !important; }
 #mcd > .card-header .gt-hdr-left > .fw-semibold { flex: none; }
@@ -2601,6 +2603,7 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 #mcd > .card-header .mcd-filters { flex: 0 1 auto !important; gap: 4px !important; }
 #mcd > .card-header .mcd-filters { flex: 1 1 auto !important; min-width: 0; }
 #mcd > .card-header .mcd-filters > :is(.dropdown, .ms-filter, select, div) { min-width: 58px; }
+}
 .mcd-grade .dropdown-menu { min-width: 190px; }
 .mcd-grade .dropdown-item { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
 .mcd-grade .dropdown-item i { visibility: hidden; }
@@ -2613,7 +2616,7 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 .mcd-gdot.mcd-g-D { background: var(--mcd-D); } .mcd-gdot.mcd-g-E { background: var(--mcd-E); } .mcd-gdot.mcd-g-Scrap { background: var(--mcd-Scrap); }
 .mcd-grade .form-select.mcd-on { border-color: var(--brand-blue, #0e3a7a); color: var(--brand-blue, #0e3a7a); font-weight: 600; }
 .mcd-sort .form-select, .mcd-grade .form-select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card#mcd > .card-header .mcd-filters > .dropdown.mcd-sort, .card#mcd > .card-header .mcd-filters > .dropdown.mcd-grade { flex: none !important; flex-shrink: 0 !important; min-width: 0; }
+@media (min-width: 1180px) { .card#mcd > .card-header .mcd-filters > .dropdown.mcd-sort, .card#mcd > .card-header .mcd-filters > .dropdown.mcd-grade { flex: none !important; flex-shrink: 0 !important; min-width: 0; } }
 #mcd .mcd-sort .form-select, #mcd .mcd-grade .form-select { width: auto; min-width: 0; padding-left: .6rem; padding-right: 1.9rem; background-position: right .5rem center; }
 
 /* Card-header table search, every page (2026-12-09, Pankaj): the box shrinks to
@@ -2631,3 +2634,55 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
     position: relative; z-index: 6; box-shadow: 0 4px 14px rgba(15, 23, 42, .18), 0 0 0 .2rem rgba(13, 202, 240, .25) !important; }
   .card > .card-header :is(.gt-hdr-right, form, .d-flex):has(> :is(.ms-filter, .ss-filter, .dr-wrap, select.form-select, .dropdown)) { gap: .3rem !important; column-gap: .3rem !important; }
 }
+
+/* Phones / tablets (2026-12-09, Pankaj): All Tags entity badges beside the
+   title; Models — Grade lives in the Filters sheet, Sort sits before the
+   Filters button. Laptops keep the Grade menu and hide the select. */
+@media (min-width: 1180px) { #mcd .mcd-grade-sel { display: none !important; } }
+@media (max-width: 1179.98px) {
+  .card-header.mh #entityBadgeArea { order: 2 !important; flex: none !important; width: auto !important; gap: 4px !important; }
+  #mcd > .card-header.mh .mcd-grade { display: none !important; }
+  #mcd > .card-header.mh .mcd-sort { order: 5; flex: none; }
+  #mcd > .card-header.mh .mcd-sort .form-select { height: 34px; display: inline-flex; align-items: center; width: auto; padding-right: 1.9rem; }
+}
+@media (max-width: 1179.98px) {
+  /* All Tags: the short title stays whole beside the count and entity badges */
+  .card-header.mh:has(#entityBadgeArea) .mh-title { flex: none !important; margin-right: 0 !important; }
+  /* badges take whatever room is left in row 1 and scroll sideways if it is not enough */
+  .card-header.mh #entityBadgeArea { flex: 1 1 0 !important; min-width: 0; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+  .card-header.mh #entityBadgeArea::-webkit-scrollbar { display: none; }
+  .card-header.mh #entityBadgeArea > * { flex: none; }
+  .card-header.mh #entityBadgeArea { justify-content: flex-start !important; }
+  .card-header.mh #entityBadges .badge { font-size: 11px; padding: .3em .45em; }
+  .card-header.mh #entityBadgeArea #entityBadges { flex: none !important; flex-wrap: nowrap !important; justify-content: flex-start !important; max-width: none !important; }
+  .card-header.mh:has(#entityBadgeArea)::after { content: ""; order: 20; flex: 0 0 100%; height: 0; }   /* search always starts row 2 */
+  /* Models: Card | Table switch right after the title */
+  #mcd > .card-header.mh .mh-title { flex: 0 1 auto !important; }
+  #mcd > .card-header.mh .mv-seg { order: 1; flex: none; margin-right: 0; }
+  #mcd > .card-header.mh .mcd-sort { margin-left: auto; }
+  /* Model table headers: the Card | Table switch also sits right after the title */
+  .card-header.mh:has(> * .mv-seg) .mh-title { margin-right: 0 !important; flex: 0 1 auto !important; }
+  .card-header.mh .mv-seg { order: 1 !important; flex: none; }
+  .card-header.mh .mv-seg { margin-right: 0 !important; }
+  .card-header.mh:has(> * .mv-seg):not(#mcd > *) .mh-count { margin-right: auto !important; }
+  .card-header.mh .mv-seg .mv-o { padding: .25rem .5rem; font-size: 11.5px; }
+  #mcd > .card-header.mh .mv-seg .mv-o { padding: .25rem .5rem; font-size: 11.5px; }
+  /* Sort as an icon button, same size as the Filters button beside it */
+  #mcd > .card-header.mh .mcd-sort { width: auto !important; min-width: 0 !important; }
+  #mcd > .card-header.mh .mh-fbtn { margin-left: 0 !important; }
+  #mcd > .card-header.mh .mcd-sort .form-select { width: 31px !important; height: 31px; padding: 0 !important; background-image: none !important;
+    font-size: 0 !important; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--bs-primary) !important; color: var(--bs-primary) !important; border-radius: 8px; background-color: #fff; }
+  #mcd > .card-header.mh .mcd-sort .form-select::before { content: "\F575"; font-family: bootstrap-icons; font-size: 1rem; line-height: 1; }
+}
+
+/* Light details card (2026-12-09, Pankaj): Lead Detail's left card — same sections
+   and row spacing as the navy .acct-dark card, on the light theme. */
+.acct-light .card-body > .acct-sec:first-child { margin-top:0; }
+.acct-light .acct-sec { color: color-mix(in srgb, var(--oxy-text-main, #1e293b) 60%, transparent); }   /* System Colors: Dark Colour (text) */
+.acct-light .acct-sec-chip { color: var(--brand-blue, #0e3a7a) !important; background: color-mix(in srgb, var(--brand-blue, #0e3a7a) 9%, var(--oxy-surface, #fff));
+  border-color: color-mix(in srgb, var(--brand-blue, #0e3a7a) 28%, var(--oxy-surface, #fff)); }   /* System Colors: Bluemonk Navy */
+.acct-light .acct-row { padding:.3rem 0; min-height:2rem; margin:0; border-bottom:1px solid var(--oxy-border, #e3e8ef); }   /* System Colors: Borders */
+.acct-light .acct-row:last-child, .acct-light .acct-row:has(+ .acct-sec) { border-bottom:0; }
+.acct-light .acct-row:not(.d-flex) { display:flex; align-items:center; flex-wrap:wrap; }
+.acct-light .acct-row .text-muted { color: color-mix(in srgb, var(--oxy-text-main, #1e293b) 62%, transparent) !important; }
+[data-bs-theme=dark] .acct-light .acct-sec-chip { color: #cfe4ff !important; background: color-mix(in srgb, var(--brand-blue, #2b5a9e) 30%, var(--oxy-surface, #1c232c)); border-color: color-mix(in srgb, var(--brand-blue, #2b5a9e) 55%, var(--oxy-surface, #1c232c)); }

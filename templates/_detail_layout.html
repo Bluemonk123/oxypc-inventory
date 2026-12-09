@@ -1,0 +1,8 @@
+{# Detail page layout macros (2026-12-09, Pankaj): the Lead Detail look — header
+   with badges / title / buttons, a light details card on the left (sections with
+   label : value rows) and tinted tables on the right. Used by Telecaller
+   Quotation, CRM Quote, Purchase Order and Sales Order detail pages.
+   {% from "_detail_layout.html" import sec, kv %} #}
+{% macro sec(title, icon) %}<div class="acct-sec"><span class="acct-sec-name"><i class="bi {{ icon }} me-1"></i>{{ title }}</span><span class="acct-sec-bar"></span>{{ caller() if caller else '' }}</div>{% endmacro %}
+{% macro kv(label) %}<div class="acct-row small d-flex justify-content-between align-items-center gap-3"><span class="text-muted text-nowrap">{{ label }}</span><span class="fw-semibold text-end">{{ caller() }}</span></div>{% endmacro %}
+{% macro line(icon) %}<div class="acct-row small d-flex"><i class="bi {{ icon }} me-2 text-muted"></i><span>{{ caller() }}</span></div>{% endmacro %}

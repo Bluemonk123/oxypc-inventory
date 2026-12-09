@@ -88,6 +88,18 @@
                   <div class="small"><strong>Address:</strong> <span id="qcPAddress">—</span></div>
                   <div class="small"><strong>GSTIN:</strong> <span id="qcPGstin">—</span></div>
                   <div class="invalid-feedback d-block small d-none" id="qcPartyErr">Pick who this quotation is for.</div>
+                  {# Lead (2026-12-09, Pankaj): a dealer can have several leads. New lead makes
+                     LD-TELE-<MMYYYY><NNNN>; Existing lead lists this dealer's open leads. #}
+                  <div class="d-none mt-2 pt-2 border-top" id="qcLeadRow">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                      <span class="small fw-semibold">Lead:</span>
+                      <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="lead_mode" id="qcLeadNew" value="new" checked><label class="form-check-label small" for="qcLeadNew">New lead</label></div>
+                      <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="lead_mode" id="qcLeadOld" value="existing"><label class="form-check-label small" for="qcLeadOld">Existing lead</label></div>
+                      <select name="lead_id" id="qcLeadSel" class="form-select form-select-sm d-none" style="width:auto;min-width:200px" aria-label="Open lead of this dealer"></select>
+                    </div>
+                    <div class="small text-muted mt-1 d-none" id="qcLeadNone">This dealer has no open lead, so a new lead will be created.</div>
+                    <div class="invalid-feedback d-block small d-none" id="qcLeadErr">Pick an open lead, or choose New lead.</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -183,11 +195,37 @@
     f.action = !id ? '' : (t === 'dealer' ? '/dealers/' + id + '/quotations' : '/crm/quotes/new');
     $('qcPartyErr').classList.add('d-none');
   }
+  // Lead (2026-12-09): open leads of the picked dealer
+  function syncLeadMode() {
+    var old = $('qcLeadOld').checked;
+    $('qcLeadSel').classList.toggle('d-none', !old);
+    $('qcLeadErr').classList.add('d-none');
+  }
+  var leadReq = 0;
+  function loadLeads() {
+    var t = $('qcContactType').value, id = $('qcParty').value, row = $('qcLeadRow');
+    $('qcLeadNew').checked = true; $('qcLeadSel').innerHTML = ''; syncLeadMode();
+    if (t !== 'dealer' || !id) { row.classList.add('d-none'); return; }
+    row.classList.remove('d-none');
+    $('qcLeadOld').disabled = true; $('qcLeadNone').classList.add('d-none');
+    var my = ++leadReq;
+    fetch('/dealers/' + encodeURIComponent(id) + '/open-leads', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : { leads: [] }; })
+      .then(function (d) {
+        if (my !== leadReq) return;
+        var list = (d && d.leads) || [];
+        fillSelect($('qcLeadSel'), list.map(function (l) { return { value: l.id, label: l.number }; }), list.length === 1 ? list[0].id : '', '— Select lead —');
+        $('qcLeadOld').disabled = !list.length;
+        $('qcLeadNone').classList.toggle('d-none', !!list.length);
+      })
+      .catch(function () {});
+  }
   function setPartyOptions(selected) {
     var list = partyList();
     fillSelect($('qcParty'), list.map(function (p) { return { value: p.id, label: p.name + (p.phone ? ' — ' + p.phone : '') }; }),
                selected, $('qcContactType').value === 'dealer' ? '— Select dealer —' : '— Select account —');
     showParty();
+    loadLeads();
   }
   function showCompany() {
     var c = DATA.companies.find(function (x) { return x.id === $('qcCompany').value; });
@@ -347,10 +385,15 @@
   document.addEventListener('DOMContentLoaded', function () {
     $('qcContactType').addEventListener('change', function () { setPartyOptions(''); });
     $('qcParty').addEventListener('change', showParty);
+    $('qcParty').addEventListener('change', loadLeads);
+    $('qcContactType').addEventListener('change', loadLeads);
+    $('qcLeadNew').addEventListener('change', syncLeadMode);
+    $('qcLeadOld').addEventListener('change', syncLeadMode);
     $('qcCompany').addEventListener('change', showCompany);
     $('quotationForm').addEventListener('submit', function (e) {
       var ok = true;
       if (!$('qcParty').value) { $('qcPartyErr').classList.remove('d-none'); ok = false; }
+      if ($('qcContactType').value === 'dealer' && $('qcLeadOld').checked && !$('qcLeadSel').value) { $('qcLeadErr').classList.remove('d-none'); ok = false; }
       var lines = Array.prototype.filter.call(document.querySelectorAll('#qtnItemsBody tr'), function (tr) {
         return F.some(function (k) { var el = tr.querySelector('[name="' + k + '"]'); return el && el.value; });
       });

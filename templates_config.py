@@ -637,3 +637,20 @@ def _dash_aware_template_response(*args, **kwargs):
 
 
 templates.TemplateResponse = _dash_aware_template_response
+
+
+# Models tab first (2026-12-09, Pankaj): on All Inventories and Ready for Sale
+# Tags / Lots the Models tab opens first for everyone except the floor roles
+# (L1/L2, L3/L4, Stress, Cosmetic, Final QC, Pre-Sale, RMA, Counter Sales),
+# who keep the tag list first. Matched on the role name, so custom roles such
+# as "iqc_and_l1l2repair" or "qc_or_stress" follow their work.
+import re as _re_mf
+_FLOOR_ROLE_RX = _re_mf.compile(r"(^|_)(l[1-4]|l1l2|l3l4|l1l2repair)(_|$|repair)|stress|cosmetic|final_?qc|^qc_inspector$|pre_?sale|(^|_)rma(_|$)|counter_sales")
+
+
+def models_first(user) -> bool:
+    role = str(getattr(getattr(user, "role", None), "value", getattr(user, "role", "")) or "").lower()
+    return bool(role) and not _FLOOR_ROLE_RX.search(role)
+
+
+templates.env.globals["models_first"] = models_first

@@ -1,105 +1,113 @@
 {% extends "base.html" %}
+{% from "_detail_layout.html" import sec, kv, line %}
 {% block title %}PO {{ po.po_number }} — OxyPC{% endblock %}
 {% block page_title %}Purchase Order: {{ po.po_number }}{% endblock %}
 {# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ po.po_number }}{% endblock %}{% block record_parent %}/crm/purchase-orders{% endblock %}{% block record_parent_label %}Purchase Orders{% endblock %}
 {% block content %}
-{# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten. #}
-<div class="d-flex justify-content-end mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="purchase_order" data-record-id="{{ po.id }}" data-title="{{ po.po_number or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button></div>
-{# Purchase Order detail (2026-11-10, Pankaj): same layout as Quotation Detail —
-   header card (number, status, Accounts verification, Print / Issue, back to
-   the Supplier Deal), supplier on the left, dates / amounts on the right;
-   Delivery & Notes; Line Items; History. #}
+{# Purchase Order detail in the Lead Detail layout (2026-12-09, Pankaj): header (badges,
+   supplier, buttons), light details card on the left, Line Items / Notes / History
+   on the right. #}
 {% set _price = can(current_user, 'crm_purchase_orders', 'pricing') %}
 {% set sc = {'draft':'secondary','issued':'primary','acknowledged':'info','received':'success','cancelled':'danger'} %}
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span class="fw-semibold"><i class="bi bi-file-earmark-text me-2"></i>Purchase Order Detail</span>
-    <div class="d-flex gap-2 flex-wrap align-items-center">
-      {# Issue PO = Issue + Accounts Verify + Purchase Order stage Done (2026-11-11) #}
-      {% if can_edit and po.status != 'cancelled' and (po.status == 'draft' or not po.verified) and can(current_user, 'crm_purchase_orders', 'edit') %}
-      <form action="/crm/purchase-orders/{{ po.id }}/issue" method="post" class="mb-0">
-        <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
-        <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-send me-1"></i>Issue PO</button>
-      </form>
-      {% endif %}
-      {% if can(current_user, 'crm_purchase_orders', 'export') %}<a href="/crm/purchase-orders/{{ po.id }}/print" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer me-1"></i>Print PO</a>{% endif %}
-      <a href="/crm/purchase-orders" class="btn btn-sm btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>All Purchase Orders</a>
-      {% if po.deal %}
-      <a href="/crm/sourcing/{{ po.deal.id }}" class="btn btn-sm btn-primary" data-hdr-primary><i class="bi bi-arrow-left me-1"></i>Supplier Deal {{ po.deal.deal_number }}</a>
-      {% endif %}
+<div class="acct-head d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="me-auto">
+    <div class="d-flex gap-1 flex-wrap align-items-center mb-1">
+      <span class="badge bg-dark font-monospace" title="PO No">{{ po.po_number }}</span>
+      <span class="badge bg-{{ sc.get(po.status,'secondary') }}" title="Status">{{ (po.status or 'draft') | title }}</span>
+      {% if po.verified %}<span class="badge bg-success" title="Verified by Accounts"><i class="bi bi-patch-check me-1"></i>Accounts Verified</span>
+      {% else %}<span class="badge bg-warning text-dark" title="Awaiting Accounts verification">Accounts Pending</span>{% endif %}
     </div>
+    <h4 class="fw-bold mb-0">{% if po.contact %}<a href="/crm/contacts/{{ po.contact.id }}" class="text-reset text-decoration-none" title="Open account">{{ po.contact.company_name }}</a>{% else %}{{ po.po_number }}{% endif %}</h4>
   </div>
-  <div class="card-body">
-    <div class="row align-items-start g-3">
-      <div class="col-md-8">
-        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
-          <h5 class="mb-0 fw-bold font-monospace">{{ po.po_number }}</h5>
-          <span class="badge bg-{{ sc.get(po.status,'secondary') }} fs-6">{{ (po.status or 'draft') | title }}</span>
-          {% if po.verified %}<span class="badge bg-success" title="Verified by Accounts"><i class="bi bi-patch-check me-1"></i>Accounts Verified</span>
-          {% else %}<span class="badge bg-warning text-dark" title="Awaiting Accounts verification">Accounts Pending</span>{% endif %}
-        </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    {# Issue PO = Issue + Accounts Verify + Purchase Order stage Done (2026-11-11) #}
+    {% if can_edit and po.status != 'cancelled' and (po.status == 'draft' or not po.verified) and can(current_user, 'crm_purchase_orders', 'edit') %}
+    <form action="/crm/purchase-orders/{{ po.id }}/issue" method="post" class="mb-0">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
+      <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-send me-1"></i>Issue PO</button>
+    </form>
+    {% endif %}
+    {% if can(current_user, 'crm_purchase_orders', 'export') %}<a href="/crm/purchase-orders/{{ po.id }}/print" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer me-1"></i>Print PO</a>{% endif %}
+    {# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten. #}
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="purchase_order" data-record-id="{{ po.id }}" data-title="{{ po.po_number or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button>
+    <a href="/crm/purchase-orders" class="btn btn-sm btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>All Purchase Orders</a>
+    {% if po.deal %}
+    <a href="/crm/sourcing/{{ po.deal.id }}" class="btn btn-sm btn-primary" data-hdr-primary><i class="bi bi-arrow-left me-1"></i>Supplier Deal {{ po.deal.deal_number }}</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card border-0 shadow-sm mb-3 hdr-card acct-light">
+      <div class="card-body pt-3">
+        {% call sec('Purchase Order', 'bi-file-earmark-text') %}<code class="acct-sec-chip">{{ po.po_number }}</code>{% endcall %}
+        {% call kv('Status') %}{{ (po.status or 'draft') | title }}{% endcall %}
+        {% call kv('From Entity') %}{{ po.from_entity or '—' }}{% endcall %}
+        {% call kv('PO Date') %}{{ po.po_date.strftime('%d-%m-%Y') if po.po_date else '—' }}{% endcall %}
+        {% call kv('Expected Delivery') %}{{ po.expected_delivery_date.strftime('%d-%m-%Y') if po.expected_delivery_date else '—' }}{% endcall %}
+        {% if po.payment_terms %}{% call kv('Payment Terms') %}{{ po.payment_terms }}{% endcall %}{% endif %}
+        {% if _price and po.advance_amount %}{% call kv('Advance') %}₹{{ po.advance_amount | amt }}{% endcall %}{% endif %}
+        {% call kv('Total Amount') %}{% if _price %}<span class="text-success">₹{{ (po.total_amount or 0) | amt }}</span>{% else %}—{% endif %}{% endcall %}
+        {% if po.issued_by %}{% call kv('Issued') %}{{ po.issued_by }}{% if po.issued_at %}<div class="small text-muted fw-normal">{{ po.issued_at.strftime('%d-%m-%Y %H:%M') }}</div>{% endif %}{% endcall %}{% endif %}
+        {% if po.verified and po.verified_by %}{% call kv('Verified') %}{{ po.verified_by }}{% if po.verified_at %}<div class="small text-muted fw-normal">{{ po.verified_at.strftime('%d-%m-%Y %H:%M') }}</div>{% endif %}{% endcall %}{% endif %}
+        {% if po.deal %}{% call kv('Supplier Deal') %}<a href="/crm/sourcing/{{ po.deal.id }}" class="text-decoration-none">{{ po.deal.deal_number }}</a>{% endcall %}{% endif %}
+
+        {% call sec('Details', 'bi-info-circle') %}{% if po.contact and po.contact.contact_code %}<code class="acct-sec-chip">{{ po.contact.contact_code }}</code>{% endif %}{% endcall %}
         {% if po.contact %}
-        <div class="mb-1"><i class="bi bi-building me-2 text-muted"></i>
-          <a href="/crm/contacts/{{ po.contact.id }}" class="fw-semibold text-decoration-none">{{ po.contact.company_name }}</a>
-          {% if po.contact.contact_person %}<span class="text-muted small ms-1">· {{ po.contact.contact_person }}</span>{% endif %}
+        {% call line('bi-building') %}<a href="/crm/contacts/{{ po.contact.id }}" class="text-decoration-none fw-semibold">{{ po.contact.company_name }}</a>{% endcall %}
+        {% if po.contact.contact_person %}{% call line('bi-person') %}{{ po.contact.contact_person }}{% endcall %}{% endif %}
+        {% if po.contact.phone %}{% call line('bi-telephone') %}{{ po.contact.phone }}{% endcall %}{% endif %}
+        {% if po.contact.email %}{% call line('bi-envelope') %}{{ po.contact.email }}{% endcall %}{% endif %}
+        {% else %}<div class="acct-row small text-muted">No supplier linked.</div>{% endif %}
+        {% if po.supplier_gstin %}{% call line('bi-receipt') %}GSTIN: {{ po.supplier_gstin }}{% endcall %}{% endif %}
+        {% if po.delivery_address %}{% call line('bi-geo-alt') %}Deliver to: {{ po.delivery_address }}{% if po.delivery_city or po.delivery_state or po.delivery_pincode %}, {{ [po.delivery_city, po.delivery_state, po.delivery_pincode] | select | join(' - ') }}{% endif %}{% endcall %}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="card border-0 shadow-sm mb-3 tint-po tint-flush">
+      <div class="card-header bg-white border-0 d-flex align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-list-ul me-1"></i>Line Items</span>
+        <span class="badge text-bg-warning" title="Rows">{{ po.line_items|length }}</span>
+      </div>
+      <div class="card-body">
+        {% if po.line_items %}
+        <div class="gtable2-wrap">
+          <table class="gtable2" id="poItemsTbl">
+            <thead><tr><th>#</th><th>Item Name</th><th>Description</th><th>PO Category</th><th>Lot No</th><th class="text-end">Qty</th>
+              {% if _price %}<th class="text-end">Unit Price</th><th class="text-end">Total</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for item in po.line_items %}
+              <tr>
+                <td class="small">{{ loop.index }}</td>
+                <td class="small fw-semibold">{{ item.item_name or '—' }}</td>
+                <td class="small">{{ item.description or '—' }}</td>
+                <td class="small">{{ item.po_category or '—' }}</td>
+                <td class="small">{{ item.lot_number or '—' }}</td>
+                <td class="small text-end">{{ item.quantity }}</td>
+                {% if _price %}<td class="small text-end">₹{{ (item.unit_price or 0) | amt(2) }}</td><td class="small text-end fw-semibold">₹{{ (item.total_price or 0) | amt(2) }}</td>{% endif %}
+              </tr>
+              {% endfor %}
+            </tbody>
+            {% if _price %}<tfoot><tr class="fw-semibold"><td class="small" colspan="7">Grand Total</td><td class="small text-end text-success">₹{{ (po.total_amount or 0) | amt(2) }}</td></tr></tfoot>{% endif %}
+          </table>
         </div>
-        {% if po.contact.phone %}<div class="small text-muted mb-1"><i class="bi bi-telephone me-2"></i>{{ po.contact.phone }}</div>{% endif %}
-        {% if po.contact.email %}<div class="small text-muted mb-1"><i class="bi bi-envelope me-2"></i>{{ po.contact.email }}</div>{% endif %}
-        {% else %}<div class="text-muted small">No supplier linked.</div>{% endif %}
-        {% if po.supplier_gstin %}<div class="small text-muted mb-1"><i class="bi bi-receipt me-2"></i>GSTIN: {{ po.supplier_gstin }}</div>{% endif %}
-        {% if po.delivery_address %}<div class="small text-muted mb-1"><i class="bi bi-geo-alt me-2"></i>Deliver to: {{ po.delivery_address }}{% if po.delivery_city or po.delivery_state or po.delivery_pincode %}, {{ [po.delivery_city, po.delivery_state, po.delivery_pincode] | select | join(' - ') }}{% endif %}</div>{% endif %}
-        {% if po.issued_by %}<div class="small text-muted mt-2">Issued by {{ po.issued_by }}{% if po.issued_at %} on {{ po.issued_at.strftime('%d %b %Y %H:%M') }}{% endif %}</div>{% endif %}
-        {% if po.verified and po.verified_by %}<div class="small text-muted">Verified by {{ po.verified_by }}{% if po.verified_at %} on {{ po.verified_at.strftime('%d-%m-%Y %H:%M') }}{% endif %}</div>{% endif %}
-      </div>
-      <div class="col-md-4 text-md-end">
-        <div class="small text-muted mb-1">From Entity</div>
-        <div class="fw-semibold mb-2">{{ po.from_entity or '—' }}</div>
-        <div class="small text-muted mb-1">PO Date</div>
-        <div class="fw-semibold mb-2">{{ po.po_date.strftime('%d %b %Y') if po.po_date else '—' }}</div>
-        <div class="small text-muted mb-1">Expected Delivery</div>
-        <div class="fw-semibold mb-2">{{ po.expected_delivery_date.strftime('%d %b %Y') if po.expected_delivery_date else '—' }}</div>
-        {% if po.payment_terms %}<div class="small text-muted">Payment: {{ po.payment_terms }}</div>{% endif %}
-        {% if _price %}
-        {% if po.advance_amount %}<div class="small text-muted mt-2">Advance: ₹{{ po.advance_amount | amt }}</div>{% endif %}
-        <div class="small text-muted mt-2">Total Amount</div><div class="fw-bold text-success fs-5">₹{{ (po.total_amount or 0) | amt }}</div>
-        {% endif %}
+        {% else %}<div class="text-muted small p-3">No line items.</div>{% endif %}
       </div>
     </div>
-    {% if po.notes %}<hr class="my-2"><div class="small"><span class="text-muted">Notes:</span> <span style="white-space:pre-wrap">{{ po.notes }}</span></div>{% endif %}
-  </div>
-</div>
 
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-list-ul me-1 text-primary"></i>Line Items</div>
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-bordered mb-0">
-        <thead class="table-light"><tr><th style="width:50px">#</th><th>Item Name</th><th>Description</th><th>PO Category</th><th>Lot No</th><th class="text-center">Qty</th>
-          {% if _price %}<th class="text-end">Unit Price</th><th class="text-end">Total</th>{% endif %}</tr></thead>
-        <tbody>
-          {% for item in po.line_items %}
-          <tr>
-            <td>{{ loop.index }}</td>
-            <td class="fw-semibold">{{ item.item_name or '—' }}</td>
-            <td>{{ item.description or '—' }}</td>
-            <td>{{ item.po_category or '—' }}</td>
-            <td>{{ item.lot_number or '—' }}</td>
-            <td class="text-center">{{ item.quantity }}</td>
-            {% if _price %}<td class="text-end">₹{{ (item.unit_price or 0) | amt(2) }}</td><td class="text-end fw-semibold">₹{{ (item.total_price or 0) | amt(2) }}</td>{% endif %}
-          </tr>
-          {% else %}
-          <tr><td colspan="8" class="text-center text-muted py-3">No line items.</td></tr>
-          {% endfor %}
-        </tbody>
-        {% if po.line_items and _price %}
-        <tfoot class="table-light"><tr><td colspan="7" class="text-end fw-bold">Grand Total</td><td class="text-end fw-bold text-success">₹{{ (po.total_amount or 0) | amt(2) }}</td></tr></tfoot>
-        {% endif %}
-      </table>
+    {% if po.notes %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white border-0"><span class="fw-semibold"><i class="bi bi-journal-text me-1"></i>Notes</span></div>
+      <div class="card-body small" style="white-space:pre-wrap">{{ po.notes }}</div>
     </div>
+    {% endif %}
+
+    {# History card (2026-11-09, Pankaj) #}
+    {% include "_history_card.html" %}
   </div>
 </div>
-
-{# History card (2026-11-09, Pankaj) #}
-{% include "_history_card.html" %}
 {% include "_notes_history_modal.html" %}
 {% endblock %}

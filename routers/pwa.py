@@ -29,3 +29,12 @@ async def app_version():
     Public: just a number, no data."""
     from templates_config import APP_BUILD
     return JSONResponse({"build": APP_BUILD}, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/app-start", include_in_schema=False)
+async def app_start():
+    """Installed app start page (2026-12-09): the Inventory Lifecycle loading
+    screen (logo, name, green bar) shows at once and stays until the user's home
+    page has loaded ("/" sends them there, or to the login page)."""
+    return FileResponse(os.path.join(BASE_DIR, "static", "app", "start.html"),
+                        media_type="text/html", headers={"Cache-Control": "no-cache"})

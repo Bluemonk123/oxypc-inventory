@@ -41,8 +41,9 @@
     <table class="{{ 'gtable2' if _g2 else 'table table-hover mb-0 small' }}"{% if qs_global_table %} id="quotationSharedTable"{% elif _g2 %} id="dlrQuotesTbl"{% endif %}>
       <thead{% if not _g2 %} class="{{ 'table-dark' if qs_global_table else 'table-light' }}"{% endif %}>
         <tr>
+          {% if _g2 %}<th class="ps-3">Lead ID</th>{% endif %}{# Dealer Detail only (2026-12-09) #}
           <th class="ps-3">Quote No</th>
-          <th>Customer Name</th>
+          <th>{{ 'Dealer Name' if _g2 else 'Customer Name' }}</th>{# Dealer Detail says Dealer Name (2026-12-09) #}
           <th>Customer Type</th>
           <th>Total Quantity</th>
           <th>Total Quotation Price</th>
@@ -58,6 +59,7 @@
            (Level 1 on TeleSales Dashboard, by the creator's Report To) or Expired.
            Download shows the Quote once Approved. #}
         <tr>
+          {% if _g2 %}<td class="ps-3 small">{% if q.lead %}<a href="/telecaller-leads/{{ q.lead.id }}" class="text-decoration-none fw-semibold font-monospace" title="Open lead">{{ q.lead.lead_number }}</a>{% else %}—{% endif %}</td>{% endif %}
           <td class="ps-3 font-monospace small"><a href="/dealer-quotations/{{ q.id }}" class="text-decoration-none fw-semibold" title="Open quotation">{{ q.quote_number }}</a></td>
           <td>{{ q.customer_name }}</td>
           <td><span class="badge bg-secondary">{{ (q.customer_type or '—') | title }}</span></td>

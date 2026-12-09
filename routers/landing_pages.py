@@ -131,6 +131,7 @@ NAV_PAGE_TITLES = [
     ("gate_pass",            "Gate Pass",                     "Gate Pass",                     "/gate-pass"),
     ("returns",              "Returns",                       "Process Return",                "/returns"),
     ("dealers",              "Dealers",                       "Dealers",                       "/dealers"),
+    ("telecaller_leads",     "Telecaller Lead",               "Telecaller Lead",               "/telecaller-leads"),
     ("telecalling",          "Telecalling",                   "Telecalling",                   "/telecalling"),
     ("quotations",           "Quotations",                    "Quotations",                    "/quotations"),
     ("model_requests",       "Model Requests",                "Model Requests",                "/model-requests"),

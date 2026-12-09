@@ -4,6 +4,7 @@ from sqlalchemy import Date, Column, String, DateTime, ForeignKey, Text, Numeric
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from database import Base
+from models.dealer_lead import DealerLead  # noqa: F401  (relationship target)
 
 
 class DealerQuotation(Base):
@@ -38,6 +39,8 @@ class DealerQuotation(Base):
     contact_type = Column(String(30), nullable=True)
     special_conditions = Column(Text, nullable=True)
     expected_close_date = Column(Date, nullable=True)   # Expected Close Date (2026-12-08, Pankaj — approved schema change)
+    # Lead (2026-12-09, Pankaj — approved schema change): models/dealer_lead.py
+    lead_id = Column(UUID(as_uuid=True), ForeignKey("dealer_leads.id"), nullable=True, index=True)
     # Payments (2026-12-08, Pankaj — approved schema change): "Verify Payment" on an
     # Approved quotation sends it to the Payments card (status pending); the Add /
     # Verify pop-up records the Invoice/UTR number + payment date (status done).
@@ -59,6 +62,7 @@ class DealerQuotation(Base):
     confirmed_at = Column(DateTime, nullable=True)
 
     dealer = relationship("Dealer")
+    lead = relationship("DealerLead", lazy="joined")   # joined: read in templates without an extra await
     items = relationship("DealerQuotationItem", back_populates="quotation",
                           cascade="all, delete-orphan", order_by="DealerQuotationItem.sort_order")
 

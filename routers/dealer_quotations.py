@@ -6,7 +6,7 @@ items, never trusted from the client."""
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import RedirectResponse, HTMLResponse
+from fastapi.responses import RedirectResponse, HTMLResponse, JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
@@ -130,6 +130,22 @@ async def create_dealer_quotation(
     except ValueError:
         _close = None
 
+    # Lead (2026-12-09, Pankaj): "New lead" makes LD-TELE-<MMYYYY><NNNN> for this
+    # dealer; "Existing lead" must be an open lead of the same dealer.
+    from services.dealer_leads import next_lead_number, open_leads
+    from models.dealer_lead import DealerLead
+    _lead = None
+    if (form.get("lead_mode") or "new").strip() == "existing":
+        _lid = (form.get("lead_id") or "").strip()
+        _lead = next((l for l in await open_leads(db, dealer.id) if str(l.id) == _lid), None)
+        if _lead is None:
+            return RedirectResponse(url=_with(back, "error", "Pick an open lead of this dealer, or choose New lead"), status_code=302)
+    else:
+        _lead = DealerLead(lead_number=await next_lead_number(db, app_now().date()), dealer_id=dealer.id,
+                           created_by=current_user.username)
+        db.add(_lead)
+        await db.flush()
+
     quotation = DealerQuotation(
         quote_number=quote_number,
         dealer_id=dealer.id,
@@ -150,6 +166,7 @@ async def create_dealer_quotation(
         contact_type=((form.get("contact_type") or "dealer").strip() or "dealer")[:30],
         special_conditions=(form.get("special_conditions") or "").strip() or None,
         expected_close_date=_close,
+        lead_id=_lead.id,
         total_quantity=total_quantity,
         total_price=total_price,
         status="added",
@@ -164,11 +181,28 @@ async def create_dealer_quotation(
     await audit(
         db, user=current_user, action="DEALER_QUOTATION_CREATED",
         table_name="dealer_quotations", record_id=str(quotation.id),
-        new_value={"dealer_id": str(dealer.id), "total_quantity": total_quantity, "total_price": str(total_price)},
+        new_value={"dealer_id": str(dealer.id), "lead": _lead.lead_number, "total_quantity": total_quantity, "total_price": str(total_price)},
         request=request,
     )
     await db.commit()
     return RedirectResponse(url=f"{back}?success=Quotation+{quote_number}+created", status_code=302)
+
+
+@router.get("/dealers/{dealer_id}/open-leads")
+async def dealer_open_leads(
+    dealer_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_sales),
+):
+    """Open leads of a dealer for the Create Quotation "Existing lead" dropdown
+    (2026-12-09). Read-only."""
+    import uuid as _uuid
+    try:
+        _uuid.UUID(str(dealer_id))
+    except ValueError:
+        return JSONResponse({"leads": []})
+    from services.dealer_leads import open_leads
+    return JSONResponse({"leads": [{"id": str(l.id), "number": l.lead_number} for l in await open_leads(db, dealer_id)]})
 
 
 def _safe_back(return_to: str, default: str = "/quotations") -> str:

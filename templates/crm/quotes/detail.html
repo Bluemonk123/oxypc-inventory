@@ -1,164 +1,124 @@
 {% extends "base.html" %}
+{% from "_detail_layout.html" import sec, kv, line %}
 {% block title %}{{ quote.quote_number }} — Quote — OxyPC{% endblock %}
 {% block page_title %}Quote {{ quote.quote_number }}{% endblock %}
 {# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ quote.quote_number }}{% endblock %}{% block record_parent %}/crm/quotes{% endblock %}{% block record_parent_label %}Quotes{% endblock %}
 {% block content %}
-{# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten. #}
-<div class="d-flex justify-content-end mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="quotation" data-record-id="{{ quote.id }}" data-title="{{ quote.quote_number or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button></div>
-
 {% set status_colors = QUOTE_STATUS_COLORS %}
-
-<!-- Quote Header (2026-11-10, Pankaj): global card with a "Quotation Detail"
-     header that holds Edit, Print and the deal button (status change is
-     beside the status badge)
-     (Buyer / Sourcing Deal is the primary button, last). -->
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span class="fw-semibold"><i class="bi bi-file-earmark-text me-2"></i>Quotation Detail</span>
-    <div class="d-flex gap-2 flex-wrap align-items-center">
-      {# Edit Quote (2026-11-11): the New Quote form, prefilled; Approved / Rejected quotes are final #}
-      {% if can(current_user, 'crm_quotes', 'edit') %}
-      {% if quote.status in ('approved', 'rejected') %}
-      <span title="An {{ quote.status }} quote cannot be edited"><button class="btn btn-sm btn-outline-secondary" disabled><i class="bi bi-pencil me-1"></i>Edit Quote</button></span>
-      {% else %}
-      <a href="/crm/quotes/{{ quote.id }}/edit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit Quote</a>
-      {% endif %}
-      {% endif %}
-      {% if can(current_user, 'crm_quotes', 'export') %}<a href="/crm/quotes/{{ quote.id }}/print" class="btn btn-sm btn-outline-primary" target="_blank">
-        <i class="bi bi-printer me-1"></i>Print Quote
-      </a>{% endif %}
-      {# Quote document, made on add and refreshed on edit (2026-11-11) #}
-      {% if can(current_user, 'crm_quotes', 'export') %}<a href="/crm/quotes/{{ quote.id }}/download" class="btn btn-sm btn-outline-success">
-        <i class="bi bi-download me-1"></i>Download Quote
-      </a>{% endif %}
-      {% if opp %}
-      <a href="/crm/sales/{{ opp.id }}" class="btn btn-sm btn-primary" data-hdr-primary>
-        <i class="bi bi-arrow-left me-1"></i>Buyer Deal {{ opp.opp_number }}
-      </a>
-      {% elif sdeal %}
-      <a href="/crm/sourcing/{{ sdeal.id }}" class="btn btn-sm btn-primary" data-hdr-primary>
-        <i class="bi bi-arrow-left me-1"></i>Sourcing Deal {{ sdeal.deal_number }}
-      </a>
-      {% else %}
-      <span class="badge bg-secondary">Not linked</span>
-      {% if can(current_user, 'crm_quotes', 'edit') %}
-      <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#linkDealModal" data-hdr-primary>
-        <i class="bi bi-link-45deg me-1"></i>Link to Deal
-      </button>
-      {% endif %}
-      <a href="/crm/quotes" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>All Quotes
-      </a>
-      {% endif %}
+{% set _qprice = can(current_user, 'crm_quotes', 'pricing') %}
+{# Quote detail in the Lead Detail layout (2026-12-09, Pankaj): header (badges, account,
+   buttons — status change beside them), light details card on the left, Line Items /
+   Notes / Special Conditions / History on the right. #}
+<div class="acct-head d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="me-auto">
+    <div class="d-flex gap-1 flex-wrap align-items-center mb-1">
+      <span class="badge bg-dark font-monospace" title="Quote No">{{ quote.quote_number }}</span>
+      <span class="badge bg-{{ status_colors.get(quote.status,'secondary') }}" title="Status">{{ quote.status | title }}</span>
+      {% if is_expired %}<span class="badge bg-danger" title="Expected Close Date has passed">Expired</span>{% endif %}
+      {% if not opp and not sdeal %}<span class="badge bg-secondary">Not linked</span>{% endif %}
     </div>
+    <h4 class="fw-bold mb-0">{% if contact %}<a href="/crm/contacts/{{ contact.id }}" class="text-reset text-decoration-none" title="Open account">{{ contact.company_name }}</a>{% else %}{{ quote.quote_number }}{% endif %}</h4>
   </div>
-  <div class="card-body">
-    <div class="row align-items-start">
-      <div class="col-md-8">
-        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
-          <h5 class="mb-0 fw-bold">{{ quote.quote_number }}</h5>
-          <span class="badge bg-{{ status_colors.get(quote.status,'secondary') }} fs-6">{{ quote.status | title }}</span>
-          {# Status change sits beside the badge (2026-11-10, Pankaj). #}
-          {% if can(current_user, 'crm_quotes', 'edit') %}
-          <form method="post" action="/crm/quotes/{{ quote.id }}/status" class="d-flex gap-2 align-items-center mb-0 ms-2">
-            <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
-            <select name="new_status" class="form-select form-select-sm" style="width:auto" title="Change status">
-              {% for val, lbl in QUOTE_STATUSES %}
-              <option value="{{ val }}" {% if quote.status==val %}selected{% endif %}>{{ lbl }}</option>
-              {% endfor %}
-            </select>
-            <button class="btn btn-sm btn-warning text-dark flex-shrink-0"><i class="bi bi-check me-1"></i>Update</button>
-          </form>
-          {% endif %}
-        </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    {% if can(current_user, 'crm_quotes', 'edit') %}
+    <form method="post" action="/crm/quotes/{{ quote.id }}/status" class="d-flex gap-2 align-items-center mb-0">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
+      <select name="new_status" class="form-select form-select-sm" style="width:auto" title="Change status" aria-label="Change status">
+        {% for val, lbl in QUOTE_STATUSES %}
+        <option value="{{ val }}" {% if quote.status==val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-sm btn-warning text-dark flex-shrink-0"><i class="bi bi-check me-1"></i>Update</button>
+    </form>
+    {# Edit Quote (2026-11-11): the New Quote form, prefilled; Approved / Rejected quotes are final #}
+    {% if quote.status in ('approved', 'rejected') %}
+    <span title="An {{ quote.status }} quote cannot be edited"><button class="btn btn-sm btn-outline-secondary" disabled><i class="bi bi-pencil me-1"></i>Edit Quote</button></span>
+    {% else %}
+    <a href="/crm/quotes/{{ quote.id }}/edit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit Quote</a>
+    {% endif %}
+    {% endif %}
+    {% if can(current_user, 'crm_quotes', 'export') %}
+    <a href="/crm/quotes/{{ quote.id }}/print" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-printer me-1"></i>Print Quote</a>
+    <a href="/crm/quotes/{{ quote.id }}/download" class="btn btn-sm btn-outline-success"><i class="bi bi-download me-1"></i>Download Quote</a>
+    {% endif %}
+    {# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten. #}
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="quotation" data-record-id="{{ quote.id }}" data-title="{{ quote.quote_number or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button>
+    {% if opp %}
+    <a href="/crm/sales/{{ opp.id }}" class="btn btn-sm btn-primary" data-hdr-primary><i class="bi bi-arrow-left me-1"></i>Buyer Deal {{ opp.opp_number }}</a>
+    {% elif sdeal %}
+    <a href="/crm/sourcing/{{ sdeal.id }}" class="btn btn-sm btn-primary" data-hdr-primary><i class="bi bi-arrow-left me-1"></i>Sourcing Deal {{ sdeal.deal_number }}</a>
+    {% else %}
+    {% if can(current_user, 'crm_quotes', 'edit') %}
+    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#linkDealModal" data-hdr-primary><i class="bi bi-link-45deg me-1"></i>Link to Deal</button>
+    {% endif %}
+    <a href="/crm/quotes" class="btn btn-sm btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>All Quotes</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card border-0 shadow-sm mb-3 hdr-card acct-light">
+      <div class="card-body pt-3">
+        {% call sec('Quote', 'bi-file-earmark-text') %}<code class="acct-sec-chip">{{ quote.quote_number }}</code>{% endcall %}
+        {% call kv('Status') %}{{ quote.status | title }}{% endcall %}
+        {% call kv('From Entity') %}{{ quote.from_entity or '—' }}{% endcall %}
+        {% call kv('Quote Date') %}{{ quote.quote_date.strftime('%d-%m-%Y') if quote.quote_date else '—' }}{% endcall %}
+        {# Use the route's is_expired (quote_detail never passes `now`). #}
+        {% call kv('Expected Close Date') %}<span class="{% if is_expired %}text-danger{% endif %}">{{ quote.valid_until.strftime('%d-%m-%Y') if quote.valid_until else '—' }}</span>{% endcall %}
+        {% if quote.payment_terms %}{% call kv('Payment Terms') %}{{ quote.payment_terms }}{% endcall %}{% endif %}
+        {% call kv('Grand Total') %}{{ ('₹' ~ ((quote.total_amount or 0) | amt)) if _qprice else '—' }}{% endcall %}
+        {% call kv('Deal') %}{% if opp %}<a href="/crm/sales/{{ opp.id }}" class="text-decoration-none">{{ opp.opp_number }}</a>{% elif sdeal %}<a href="/crm/sourcing/{{ sdeal.id }}" class="text-decoration-none">{{ sdeal.deal_number }}</a>{% else %}Not linked{% endif %}{% endcall %}
+
         {% if contact %}
-        <div class="mb-1"><i class="bi bi-building me-2 text-muted"></i>
-          <a href="/crm/contacts/{{ contact.id }}" class="fw-semibold text-decoration-none">{{ contact.company_name }}</a>
-          {% if contact.contact_person %}<span class="text-muted small ms-1">· {{ contact.contact_person }}</span>{% endif %}
-        </div>
-        {% if contact.phone %}<div class="small text-muted mb-1"><i class="bi bi-telephone me-2"></i>{{ contact.phone }}</div>{% endif %}
-        {% if contact.email %}<div class="small text-muted mb-1"><i class="bi bi-envelope me-2"></i>{{ contact.email }}</div>{% endif %}
-        {% endif %}
-      </div>
-      <div class="col-md-4 text-md-end">
-        <div class="small text-muted mb-1">From Entity</div>
-        <div class="fw-semibold mb-2">{{ quote.from_entity or '—' }}</div>
-        <div class="small text-muted mb-1">Quote Date</div>
-        <div class="fw-semibold mb-2">{{ quote.quote_date.strftime('%d %b %Y') if quote.quote_date else '—' }}</div>
-        <div class="small text-muted mb-1">Expected Close Date</div>
-        {# Use the route's is_expired, not a re-derived `now.date()` comparison:
-           quote_detail never passed `now`, so this line raised UndefinedError and
-           500'd the whole page for any quote that had a Valid Until date. #}
-        <div class="fw-semibold {% if is_expired %}text-danger{% endif %}">
-          {{ quote.valid_until.strftime('%d %b %Y') if quote.valid_until else '—' }}
-        </div>
-        {% if quote.payment_terms %}
-        <div class="small text-muted mt-2">Payment: {{ quote.payment_terms }}</div>
+        {% call sec('Details', 'bi-info-circle') %}{% if contact.contact_code %}<code class="acct-sec-chip">{{ contact.contact_code }}</code>{% endif %}{% endcall %}
+        {% call line('bi-building') %}<a href="/crm/contacts/{{ contact.id }}" class="text-decoration-none fw-semibold">{{ contact.company_name }}</a>{% endcall %}
+        {% if contact.contact_person %}{% call line('bi-person') %}{{ contact.contact_person }}{% endcall %}{% endif %}
+        {% if contact.phone %}{% call line('bi-telephone') %}{{ contact.phone }}{% endcall %}{% endif %}
+        {% if contact.email %}{% call line('bi-envelope') %}{{ contact.email }}{% endcall %}{% endif %}
+        {% if contact.gstin %}{% call line('bi-receipt') %}GSTIN: {{ contact.gstin }}{% endcall %}{% endif %}
         {% endif %}
       </div>
     </div>
   </div>
-</div>
 
-<!-- Line Items -->
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-list-ul me-1 text-primary"></i>Line Items</div>
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-bordered mb-0">
-        <thead class="table-light">
-          <tr>
-            <th style="width:50px">#</th>
-            <th>Device Type</th>
-            <th>Material</th>
-            <th>Grade</th>
-            <th>PO Category</th>
-            <th class="text-center">Qty</th>
-            {% if can(current_user, 'crm_quotes', 'pricing') %}
-            <th class="text-end">Unit Price</th>
-            <th class="text-end">Total</th>
+  <div class="col-xl-8">
+    <div class="card border-0 shadow-sm mb-3 tint-quotes tint-flush">
+      <div class="card-header bg-white border-0 d-flex align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-list-ul me-1"></i>Line Items</span>
+        <span class="badge text-bg-warning" title="Rows">{{ items|length }}</span>
+      </div>
+      <div class="card-body">
+        {% set _specs = items | selectattr('specs_note') | list %}
+        {% set grade_colors = {'A':'success','B':'info','C':'warning','D':'secondary','Scrap':'danger','As-Is':'secondary','Mix':'primary'} %}
+        {% if items %}
+        <div class="gtable2-wrap">
+          <table class="gtable2" id="cqItemsTbl">
+            <thead><tr><th>#</th><th>Device Type</th><th>Material</th><th>Grade</th><th>PO Category</th><th class="text-end">Qty</th>
+              {% if _qprice %}<th class="text-end">Unit Price</th><th class="text-end">Total</th>{% endif %}
+              {% if _specs %}<th>Specs / Notes</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for item in items %}
+              <tr>
+                <td class="small text-muted">{{ loop.index }}</td>
+                <td class="small">{{ item.device_type or '—' }}</td>
+                <td class="small">{{ item.material_type | replace('_',' ') | title if item.material_type else '—' }}</td>
+                <td class="small">{% if item.grade %}<span class="badge bg-{{ grade_colors.get(item.grade,'secondary') }}">{{ item.grade }}</span>{% else %}—{% endif %}</td>
+                <td class="small">{{ item.po_category or '—' }}</td>
+                <td class="small text-end">{{ item.quantity }}</td>
+                {% if _qprice %}<td class="small text-end">₹{{ ((item.unit_price) | amt) }}</td><td class="small text-end fw-semibold">₹{{ ((item.total_price) | amt) }}</td>{% endif %}
+                {% if _specs %}<td class="small text-muted">{{ item.specs_note or '' }}</td>{% endif %}
+              </tr>
+              {% endfor %}
+            </tbody>
+            {% if quote.total_amount and _qprice %}
+            <tfoot><tr class="fw-semibold"><td class="small" colspan="6">Grand Total</td><td></td><td class="small text-end text-success">₹{{ ((quote.total_amount) | amt) }}</td>{% if _specs %}<td></td>{% endif %}</tr></tfoot>
             {% endif %}
-            {% if items | selectattr('specs_note') | list %}
-            <th>Specs / Notes</th>
-            {% endif %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for item in items %}
-          {% set grade_colors = {'A':'success','B':'info','C':'warning','D':'secondary','Scrap':'danger','As-Is':'secondary','Mix':'primary'} %}
-          <tr>
-            <td class="text-muted">{{ loop.index }}</td>
-            <td>{{ item.device_type or '—' }}</td>
-            <td>{{ item.material_type | replace('_',' ') | title if item.material_type else '—' }}</td>
-            <td>{% if item.grade %}<span class="badge bg-{{ grade_colors.get(item.grade,'secondary') }}">{{ item.grade }}</span>{% else %}—{% endif %}</td>
-            <td>{{ item.po_category or '—' }}</td>
-            <td class="text-center">{{ item.quantity }}</td>
-            {% if can(current_user, 'crm_quotes', 'pricing') %}
-            <td class="text-end">₹{{ ((item.unit_price) | amt) }}</td>
-            <td class="text-end fw-semibold">₹{{ ((item.total_price) | amt) }}</td>
-            {% endif %}
-            {% if items | selectattr('specs_note') | list %}
-            <td class="small text-muted">{{ item.specs_note or '' }}</td>
-            {% endif %}
-          </tr>
-          {% else %}
-          <tr><td colspan="8" class="text-center text-muted py-3">No line items.</td></tr>
-          {% endfor %}
-        </tbody>
-        {% if quote.total_amount and can(current_user, 'crm_quotes', 'pricing') %}
-        <tfoot>
-          <tr class="table-light">
-            <td colspan="6" class="text-end fw-bold">Grand Total</td>
-            <td></td>
-            <td class="text-end fw-bold fs-5 text-success">₹{{ ((quote.total_amount) | amt) }}</td>
-            {% if items | selectattr('specs_note') | list %}<td></td>{% endif %}
-          </tr>
-        </tfoot>
-        {% endif %}
-      </table>
+          </table>
+        </div>
+        {% else %}<div class="text-muted small p-3">No line items.</div>{% endif %}
+      </div>
     </div>
-  </div>
-</div>
 
 <!-- Notes (2026-11-23) -->
 {% if quote.notes %}
@@ -177,6 +137,11 @@
   </div>
 </div>
 {% endif %}
+
+    {# History card (2026-11-09, Pankaj) #}
+    {% include "_history_card.html" %}
+  </div>
+</div>
 
 {# WhatsApp integration removed — WA Share Modal disabled
 <!-- WA Share Modal -->
@@ -250,7 +215,5 @@ OxyPC Team</textarea>
 </form></div></div>
 {% endif %}
 
-{# History card (2026-11-09, Pankaj) #}
-{% include "_history_card.html" %}
 {% include "_notes_history_modal.html" %}
 {% endblock %}

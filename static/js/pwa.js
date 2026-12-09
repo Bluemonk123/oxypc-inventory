@@ -9,6 +9,36 @@
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {}); });
   }
+  // ── Refresh on return (2026-12-09, Pankaj) ──
+  // In the installed app, coming back after 15 seconds or more in another app
+  // reloads the page for the latest data, behind the Inventory Lifecycle
+  // loading screen. Skipped while something is being typed or a pop-up is open,
+  // so nothing unsaved is lost.
+  (function () {
+    var inApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (!inApp && !/[?&]pwa_resume_test=1/.test(location.search)) return;
+    var hiddenAt = 0, dirty = false, AWAY_MS = /[?&]pwa_resume_test=1/.test(location.search) ? 0 : 15000;
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.closest && !e.target.closest('.gtable-search-input, input[type=search], #tbSearch')) dirty = true;
+    }, true);
+    document.addEventListener('submit', function () { dirty = false; }, true);
+    window.oxyPwaSplash = function () {
+      if (document.querySelector('.pwa-splash')) return;
+      var d = document.createElement('div'); d.className = 'pwa-splash'; d.setAttribute('role', 'status');
+      d.innerHTML = '<div class="bg"></div><div class="c"><span class="logo"><svg width="64" height="64" xmlns="http://www.w3.org/2000/svg" viewBox="7 7 50 50"> <!-- OxyPC box logo, C2 Round, no tile, full detail. Dark version: green box, white symbols. For dark backgrounds (Dark #212529, Navy, near-black). --> <defs><clipPath id="oxyBoxdark0"><path d="M28.06 11.17Q32 9 35.94 11.17L48.06 17.83Q52 20 52 24.50L52 39.50Q52 44 48.06 46.17L35.94 52.83Q32 55 28.06 52.83L15.94 46.17Q12 44 12 39.50L12 24.50Q12 20 15.94 17.83Z"/></clipPath></defs> <g clip-path="url(#oxyBoxdark0)"> <path d="M32 9l20 11v24L32 55 12 44V20z" fill="#129042"/> <path d="M12 20l20 11 20-11L32 9z" fill="#54BA48"/> <path d="M32 31v24l20-11V20z" fill="#0B6B30"/> <g transform="matrix(1 .55 0 1 0 0)"><g transform="translate(22 24) scale(.85) translate(-22 -24)"><rect x="15.5" y="18" width="13" height="9" rx="1" fill="none" stroke="#ffffff" stroke-width="2.2"/><path d="M14 30h16" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/></g></g> <g transform="matrix(20 -11 0 24 32 31)"><g transform="translate(0.07 0.008) scale(0.92)"><path d="M.30 .24h.36q.04 0 .04 .04v.10h.10l.10 .14v.20q0 .03-.03 .03H.30q-.03 0-.03-.03V.27q0-.03 .03-.03z" fill="#ffffff"/><path d="M.73 .42h.06l.07 .10h-.13z" fill="#0B6B30"/><circle cx=".40" cy=".70" r=".12" fill="#0B6B30"/><circle cx=".40" cy=".70" r=".085" fill="#ffffff"/><circle cx=".79" cy=".70" r=".12" fill="#0B6B30"/><circle cx=".79" cy=".70" r=".085" fill="#ffffff"/><path d="M.14 .36h.12M.06 .48h.20" stroke="#ffffff" stroke-width=".055" stroke-linecap="round"/></g></g> <path d="M25 21.4L29.5 23.88L39 18.65" fill="none" stroke="#0B6B30" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/> <path d="M25 20L29.5 22.48L39 17.25" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/> </g> </svg></span>' +
+        '<h1>Inventory Lifecycle</h1><div class="bar"><span></span></div><p>Loading\u2026</p></div>';
+      document.body.appendChild(d);
+    };
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (!hiddenAt || Date.now() - hiddenAt < AWAY_MS) return;
+      hiddenAt = 0;
+      if (dirty || document.querySelector('.modal.show, .fi-wrap, .oxa.oxa-open')) return;
+      window.oxyPwaSplash();
+      setTimeout(function () { location.reload(); }, 50);
+    });
+  })();
+
   // ── "Update available" in the installed app (2026-12-09, Pankaj) ──
   // The page knows the build it was loaded with (<meta name="oxy-build">);
   // every few minutes and whenever the app comes back to the screen it asks

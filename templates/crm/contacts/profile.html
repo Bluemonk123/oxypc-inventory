@@ -19,8 +19,6 @@
     </div>
     <div class="d-flex flex-wrap align-items-center gap-3">
       <h4 class="fw-bold mb-0">{{ contact.company_name }}</h4>
-      <span class="small text-muted"><i class="bi bi-person-badge me-1"></i>Account Manager:
-        <span class="badge text-bg-warning acct-mgr">{{ user_names.get(contact.assigned_to, contact.assigned_to) if contact.assigned_to else '—' }}</span></span>
     </div>
   </div>
   <div class="d-flex gap-2">
@@ -43,6 +41,7 @@
       <div class="card-body pt-3">
         {#- Details --#}
         {% call sec('Details', 'bi-info-circle') %}<code class="acct-sec-chip">{{ contact.contact_code }}</code>{% endcall %}
+        <div class="acct-row small d-flex justify-content-between align-items-center"><span class="text-muted"><i class="bi bi-person-badge me-2"></i>Account Manager</span><span class="badge text-bg-warning acct-mgr">{{ user_names.get(contact.assigned_to, contact.assigned_to) if contact.assigned_to else '—' }}</span></div>{# moved here from the page header (2026-12-09, Pankaj) #}
         {% if contact.contact_person %}<div class="acct-row small"><i class="bi bi-person me-2 text-muted"></i>{{ contact.contact_person }}</div>{% endif %}
         {% if contact.phone %}<div class="acct-row small"><i class="bi bi-telephone me-2 text-muted"></i>{{ contact.phone }}</div>{% endif %}
         {% if contact.whatsapp %}<div class="acct-row small"><i class="bi bi-whatsapp me-2 text-success"></i>{{ contact.whatsapp }}</div>{% endif %}

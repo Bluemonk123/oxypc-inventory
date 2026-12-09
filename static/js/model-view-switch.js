@@ -78,6 +78,28 @@
       else { cardBtn.classList.remove('active'); cardBtn.setAttribute('aria-selected', 'false'); }
     });
     if (tablePane.classList.contains('active')) cardBtn.classList.add('active');
+
+    // Models tab first (2026-12-09, Pankaj): for non-floor roles (body
+    // data-models-first, templates_config.models_first) the Models tab moves to
+    // the front and opens on load, unless this browser tab already remembers
+    // another tab of the page (All Inventories keeps the last-open tab).
+    if (document.body.dataset.modelsFirst === '1') {
+      var myLi = cardBtn.closest('li'), ul = myLi && myLi.parentElement;
+      if (ul && ul.firstElementChild !== myLi) ul.insertBefore(myLi, ul.firstElementChild);
+      // The remembered tab (All Inventories) only counts when the page reloads
+      // itself — a filter Apply / an action on the same page; opening the page
+      // from the menu or a link always lands on Models.
+      var samePage = false;
+      try { samePage = !!document.referrer && new URL(document.referrer).pathname === location.pathname; } catch (e) {}
+      try { var nav = performance.getEntriesByType('navigation')[0]; if (nav && nav.type === 'reload') samePage = true; } catch (e) {}
+      var remembered = null;
+      if (samePage && pair[0] === '#invCardsTab') { try { remembered = sessionStorage.getItem('devicesInvTab'); } catch (e) {} }
+      if (!remembered) show(pref());
+      else if (remembered !== pair[0] && remembered !== pair[1]) {
+        var rb = document.querySelector('[data-bs-toggle="tab"][data-bs-target="' + remembered + '"]');
+        if (rb) bootstrap.Tab.getOrCreateInstance(rb).show();
+      }
+    }
   }
   function start() { PAIRS.forEach(init); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

@@ -70,11 +70,13 @@ def test_no_prompt_before_6am(app_client, make_user, monkeypatch):  # noqa: F811
     assert app_client.get("/attendance/prompt-status").json()["show"] is True      # from 6:00 AM
 
 
-def test_no_modal_without_login_flag(app_client, make_user):  # noqa: F811
+def test_modal_without_login_flag(app_client, make_user):  # noqa: F811
+    """2026-12-09: a session carried over from yesterday (no att_prompt cookie)
+    must still be asked; the server's prompt-status decides."""
     user, pw = make_user("sales")
     _login(app_client, user, pw)
     app_client.cookies.delete("att_prompt")
-    assert 'id="attPromptModal"' not in app_client.get("/attendance").text
+    assert 'id="attPromptModal"' in app_client.get("/attendance").text
 
 
 def test_next_only_same_site():

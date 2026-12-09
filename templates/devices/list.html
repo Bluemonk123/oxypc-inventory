@@ -151,7 +151,7 @@
      Results Header above — instead the table's own action buttons live
      here, since they act only on this table. #}
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span class="fw-semibold"><i class="bi bi-hdd-stack me-2"></i>All Tags Inventory</span>
+    <span class="fw-semibold"><i class="bi bi-hdd-stack me-2"></i>All Tags</span>
     <div class="d-flex gap-2">
       <button {% if not can(current_user, 'devices', 'delete') %}hidden {% endif %}type="button" id="bulkDeleteBtn" class="btn btn-sm btn-outline-danger" disabled
               data-on-click="submitBulkTrash" title="Move selected devices to Trash">

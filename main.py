@@ -311,6 +311,7 @@ from routers.part_estimation import router as part_estimation_router
 from routers.rentals import router as rentals_router
 from routers.pre_sale_iqc import router as pre_sale_iqc_router
 from routers.sales_coordinator import router as sales_coordinator_router
+from routers.telecaller_leads import router as telecaller_leads_router
 from routers.model_cards import router as model_cards_router
 from routers.system_health import router as system_health_router, record_startup as _record_schema_startup
 from routers.extended_warranty import router as extended_warranty_router
@@ -412,6 +413,7 @@ app.include_router(part_estimation_router)
 app.include_router(rentals_router)
 app.include_router(pre_sale_iqc_router)
 app.include_router(sales_coordinator_router)   # Sales Coordinator (2026-11-14)
+app.include_router(telecaller_leads_router)    # Telecaller Lead (2026-12-09)
 app.include_router(model_cards_router)   # Model cards (2026-11-18)
 app.include_router(system_health_router)   # /admin/system/health (2026-10-22)
 from routers.notes_history import router as notes_history_router
@@ -764,6 +766,17 @@ async def startup_event():
         print("  [Master] parent column + unique index ready")
     except Exception as _mpe:
         print(f"  [Master] Could not add master_data.parent / its unique index: {_mpe}")
+
+    # ── Dealer Leads (2026-12-09): existing quotations each get a lead ─────────
+    try:
+        from database import AsyncSessionLocal as _ASLdl
+        from services.dealer_leads import backfill_leads as _bfl
+        async with _ASLdl() as _sess_dl:
+            _n = await _bfl(_sess_dl)
+        if _n:
+            print(f"  [Leads] {_n} existing quotations given a lead")
+    except Exception as _dle:
+        print(f"  [Leads] Could not backfill dealer leads: {_dle}")
 
     # ── Warm permission cache from DB ─────────────────────────────────────────
     try:

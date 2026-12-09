@@ -89,6 +89,13 @@
         '<span class="flex-grow-1">' + esc(t.grade ? t.label : 'All Grades') + '</span><b>' + fmt(t.n) + '</b></button></li>';
     }).join('');
     btn.textContent = cur ? 'Grade ' + cur : 'Grade';
+    var sel = document.getElementById('mcdGradeSel');
+    if (sel) {
+      sel.innerHTML = tabs.map(function (t) {
+        return '<option value="' + esc(t.grade) + '"' + (t.grade === cur ? ' selected' : '') + '>' + esc(t.grade ? t.label : 'All Grades') + ' (' + fmt(t.n) + ')</option>';
+      }).join('') || '<option value="">All Grades</option>';
+      sel.value = cur || '';
+    }
     btn.classList.toggle('mcd-on', !!cur);
   }
   function gradeBar(g, t) {
@@ -347,6 +354,10 @@
   filters.addEventListener('click', function (e) { if (e.target.closest('.ms-all, .ms-none')) setTimeout(soon, 0); });
   document.getElementById('mcdAvail').addEventListener('change', soon);
   document.getElementById('mcdSort').addEventListener('change', soon);
+  var gsel = document.getElementById('mcdGradeSel');
+  if (gsel) gsel.addEventListener('change', function () {
+    var h = document.getElementById('mcdGrade'); if (h.value !== gsel.value) { h.value = gsel.value; load(false); }
+  });
   // Grade menu (2026-12-09): writes #mcdGrade and reloads.
   root.addEventListener('click', function (e) {
     var it = e.target.closest('.mcd-grade [data-grade-pick]'); if (!it) return;

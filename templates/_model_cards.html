@@ -42,7 +42,7 @@
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end mcd-filters">
       {#- Sort (2026-12-09, Pankaj): the button just says "Sort"; the menu lists the
           orders, the picked one ticked. The hidden select keeps the value for model-cards.js. -#}
-      <select id="mcdSort" class="d-none" aria-hidden="true" tabindex="-1">
+      <select id="mcdSort" class="d-none" aria-hidden="true" tabindex="-1" data-no-sheet>
         <option value="stock">Most in stock</option>
         <option value="a">Most grade A</option>
         <option value="az">A–Z</option>
@@ -63,9 +63,12 @@
         <button type="button" class="form-select form-select-sm text-start" data-bs-toggle="dropdown" aria-expanded="false" title="Grade" id="mcdGradeBtn">Grade</button>
         <ul class="dropdown-menu" aria-labelledby="mcdGradeBtn" id="mcdGradeMenu"></ul>
       </div>
+      {#- Phones / tablets: Grade as a plain select, so it sits in the Filters sheet
+          with the other filters (the menu above is the laptop one). -#}
+      <label for="mcdGradeSel" class="visually-hidden">Grade</label><select id="mcdGradeSel" class="form-select form-select-sm mcd-grade-sel" title="Grade" aria-label="Grade"><option value="">All Grades</option></select>
       {# Make filter hidden (2026-12-02, Pankaj): the search box already finds makes. Kept in the
          page (hidden) because model-cards.js reads its value. #}
-      <div class="d-none">{{ ms.multiselect_inline('mc_make', 'Make', make_options, '') }}</div>
+      <div class="d-none" data-no-sheet>{{ ms.multiselect_inline('mc_make', 'Make', make_options, '') }}</div>
       {% if inventory %}
       {{ ms.multiselect_inline('mc_touch', 'Touch', [('touch', 'Touch (T)'), ('non_touch', 'Non-Touch (NT)')], '') }}
       {{ ms.multiselect_inline('mc_stock', 'Stocks', [('finish_good', 'Finish Good'), ('as_is', 'As-Is'), ('in_progress', 'In Progress')], '') }}

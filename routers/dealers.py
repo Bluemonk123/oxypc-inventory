@@ -280,7 +280,9 @@ def _dealer_base_query(
         keys = [_pkey(st) for st in states_in_zone(india_zone)]
         base_query = base_query.where(
             func.lower(func.regexp_replace(func.coalesce(Dealer.state, ""), "[^a-zA-Z0-9]", "", "g")).in_(keys or ["-"]))
-    elif current_user.role == UserRole.telecaller:
+    # 2026-12-09: was an "elif" of the India Zone filter, so a Telecaller who
+    # picked a zone saw every dealer in it. The role scope always applies.
+    if current_user.role == UserRole.telecaller:
         # Sourcing Sales (UserRole.sales) sees every user's dealers, same as
         # admin/sales_manager — only Telecaller stays scoped to their own.
         base_query = base_query.where(Dealer.assigned_to == current_user.username)
@@ -2401,7 +2403,13 @@ async def dealer_profile(
     dealer = result.scalar_one_or_none()
     if not dealer:
         return RedirectResponse(url="/dealers?error=Dealer+not+found", status_code=302)
+    return await dealer_page_response(request, db, current_user, dealer)
 
+
+async def dealer_page_response(request, db, current_user, dealer, lead=None):
+    """Dealer Detail page; with `lead` it is the Lead Detail page (2026-12-09,
+    Pankaj): same page, quotations / payments narrowed to that lead, the lead's
+    facts at the top of the navy card and no Lead card (routers/telecaller_leads.py)."""
     calls_result = await db.execute(
         select(DealerCall).where(DealerCall.dealer_id == dealer.id)
         .order_by(DealerCall.call_date.desc()).limit(20)
@@ -2437,6 +2445,39 @@ async def dealer_profile(
         select(DealerQuotation).where(DealerQuotation.dealer_id == dealer.id)
         .order_by(DealerQuotation.created_at.desc())
     )).scalars().all()
+    if lead is not None:
+        quotations = [q for q in quotations if q.lead_id == lead.id]
+
+    # Lead card (2026-12-09, Pankaj): one row per lead of this dealer, newest first
+    from models.dealer_lead import DealerLead, lead_state
+    _leads = (await db.execute(select(DealerLead).where(DealerLead.dealer_id == dealer.id)
+                               .order_by(DealerLead.created_at.desc()))).scalars().all()
+    _by_lead = {}
+    for _q in quotations:
+        if _q.lead_id:
+            _by_lead.setdefault(_q.lead_id, []).append(_q)
+    _last_call = calls[0] if calls else None
+    # One row per quotation (2026-12-09, Pankaj): each quotation's amount and
+    # payment can be checked on its own; rows of the same lead sit together.
+    lead_rows = []
+    for _l in _leads:
+        _qs = sorted(_by_lead.get(_l.id, []), key=lambda q: q.created_at or app_now(), reverse=True)
+        _state = lead_state(_qs)
+        for _i, _q in enumerate(_qs or [None]):
+            _pd = None
+            if _q is not None and _q.payment_status:
+                _pd = _q.payment_date if (_q.payment_status == "done" and _q.payment_date) else _q.payment_requested_at
+            lead_rows.append({"lead": _l, "state": _state, "q": _q, "pay_date": _pd,
+                              "first": _i == 0, "n": len(_qs)})
+    lead_count = len(_leads)
+    lead_info = None
+    if lead is not None:
+        _qs = list(quotations)   # newest first
+        _paid = [q for q in _qs if q.payment_status]
+        _pay = max(_paid, key=lambda q: q.payment_verified_at or q.payment_requested_at or q.created_at or app_now()) if _paid else None
+        lead_info = {"state": lead_state(_qs), "latest": _qs[0] if _qs else None, "pay": _pay,
+                     "pay_date": (_pay.payment_date if _pay and _pay.payment_status == "done" and _pay.payment_date
+                                  else (_pay.payment_requested_at if _pay else None))}
 
     today = app_now().date()
     # Account Manager full name for the page header; full names for the Payments
@@ -2459,6 +2500,11 @@ async def dealer_profile(
         "credit_notes": credit_notes,
         "open_orders": open_orders,
         "quotations": quotations,
+        "lead_rows": lead_rows,
+        "lead_count": lead_count,
+        "last_call": _last_call,
+        "lead": lead,
+        "lead_info": lead_info,
         "company_settings": await get_company_settings(db),
     })
 

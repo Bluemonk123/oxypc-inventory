@@ -39,7 +39,17 @@ LOCKOUT_MINUTES = 15
 
 
 @router.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request, error: str = None):
+async def login_page(request: Request, error: str = None, db: AsyncSession = Depends(get_db)):
+    # Still signed in (2026-12-09, installed phone app): opening the app or the
+    # login page with a live session goes straight to the user's home page
+    # instead of asking for the password again.
+    if not error and request.cookies.get("access_token"):
+        try:
+            _u = await get_current_user(request, db)
+            from services.landing import landing_for
+            return RedirectResponse(url=await landing_for(db, getattr(_u.role, "value", None) or str(_u.role)), status_code=302)
+        except Exception:
+            pass
     # Pre-issue a csrf_token cookie so the login form CSRF check works before session exists.
     # Reuse the browser's existing token (2026-11-15): issuing a new one on every
     # GET meant another tab, or a background request bounced to this page after
@@ -148,7 +158,12 @@ async def _start_session(db, request, user, note=None, response=None):
         response = RedirectResponse(url=landing, status_code=302)
     _max_age = ACCESS_TOKEN_EXPIRE_MINUTES * 60
     _expires_epoch = int(time.time()) + _max_age
-    response.set_cookie("access_token", token, httponly=True, samesite="strict",
+    # SameSite=Lax for the login cookie (2026-12-09): the installed phone app
+    # opens like a link from outside the site, and a Strict cookie is not sent
+    # on that first page, so every app launch asked for the password even within
+    # the session. Lax still keeps it off cross-site form posts, and every
+    # change also needs the CSRF token.
+    response.set_cookie("access_token", token, httponly=True, samesite="lax",
                         max_age=_max_age, secure=COOKIE_SECURE)
     response.set_cookie("csrf_token", csrf_tok, httponly=False, samesite="strict",
                         max_age=_max_age, secure=COOKIE_SECURE)
@@ -466,7 +481,7 @@ async def extend_session(
     _expires_epoch = int(time.time()) + _max_age
 
     response = JSONResponse({"ok": True})
-    response.set_cookie("access_token", token, httponly=True, samesite="strict", max_age=_max_age, secure=COOKIE_SECURE)
+    response.set_cookie("access_token", token, httponly=True, samesite="lax", max_age=_max_age, secure=COOKIE_SECURE)
     response.set_cookie("csrf_token", csrf_tok, httponly=False, samesite="strict", max_age=_max_age, secure=COOKIE_SECURE)
     response.set_cookie("session_expires", str(_expires_epoch), httponly=False,
                         samesite="strict", max_age=_max_age, secure=COOKIE_SECURE)

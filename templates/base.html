@@ -119,7 +119,7 @@
   <script nonce="{{ csp_nonce() }}">window.OXY_PRICE_EXPORT = {{ 'true' if can(current_user, price_module, 'pricing_export') else 'false' }};</script>
   {% endif %}
 </head>
-<body data-username="{{ current_user.username|default('anon', true) }}">
+<body data-username="{{ current_user.username|default('anon', true) }}"{% if current_user is defined and current_user and models_first(current_user) %} data-models-first="1"{% endif %}>
 {% include "_staging_banner.html" %}
 <div id="sidebar-overlay"></div>
 <div class="d-flex" id="wrapper">
@@ -560,7 +560,7 @@
       {# ── SALES & CRM (Overdue Orders removed — now on Sales List page) ─ #}
       {# sales_coordinator added 2026-11-17: a role with only Sales Coordinator ticked got no SALES & CRM section, so no link. #}
       <li class="nav-section" data-sb="sec:SALES & CRM" style="order: {{ sb_order('sec:SALES & CRM') }}">SALES & CRM</li>
-      {% if any_perm(role,'dealers','telecalling','quotations','model_requests','whatsapp','assign_dealer_leads','telesales_dashboard','sales_coordinator') %}
+      {% if any_perm(role,'dealers','telecaller_leads','telecalling','quotations','model_requests','whatsapp','assign_dealer_leads','telesales_dashboard','sales_coordinator') %}
       {% if has_perm(role,'telesales_dashboard','enable') and not module_hidden('telesales_dashboard') %}
       <li data-sb="/telesales-dashboard" style="order: {{ sb_order('/telesales-dashboard') }}"><a href="/telesales-dashboard" class="nav-link {% if request.url.path.startswith('/telesales-dashboard') %}active{% endif %}">
         <i class="bi bi-speedometer2 me-2"></i> {{ sidebar_label('telesales_dashboard', 'TeleSales Dashboard') }}
@@ -569,6 +569,12 @@
       {% if has_perm(role,'dealers','enable') and not module_hidden('dealers') %}
       <li data-sb="/dealers" style="order: {{ sb_order('/dealers') }}"><a href="/dealers" class="nav-link {% if request.url.path.startswith('/dealers') and '/dealers/overdue' not in request.url.path %}active{% endif %}">
         <i class="bi bi-building me-2"></i> {{ sidebar_label('dealers', 'Dealers') }}
+      </a></li>
+      {% endif %}
+      {# Telecaller Lead (2026-12-09, Pankaj): OFF for every role until ticked in the Permission Matrix. #}
+      {% if has_perm(role,'telecaller_leads','enable') and not module_hidden('telecaller_leads') %}
+      <li data-sb="/telecaller-leads" style="order: {{ sb_order('/telecaller-leads') }}"><a href="/telecaller-leads" class="nav-link {% if request.url.path.startswith('/telecaller-leads') %}active{% endif %}">
+        <i class="bi bi-graph-up-arrow me-2"></i> {{ sidebar_label('telecaller_leads', 'Telecaller Lead') }}
       </a></li>
       {% endif %}
       {% if has_perm(role,'telecalling','enable') and not module_hidden('telecalling') %}
@@ -2286,7 +2292,11 @@ window.showFlash = function (type, message) {
    until checked in. Active from 6:00 AM to midnight for anyone who has not
    submitted today (/attendance/prompt-status); after 6:00 PM the check-in is
    recorded as Absent and the modal says so. Before 6:00 AM nothing happens. #}
-{% if current_user is defined and current_user and request.cookies.get('att_prompt') %}
+{# 2026-12-09 (Pankaj): no longer depends on the att_prompt login cookie. That
+   cookie lasted 12 h and was SameSite=Strict, so a user still signed in from
+   the day before (sessions last 24 h), or opening the installed phone app,
+   got no prompt. Now every page asks the server, which decides. #}
+{% if current_user is defined and current_user %}
 <div class="modal fade" id="attPromptModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">

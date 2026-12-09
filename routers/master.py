@@ -214,6 +214,7 @@ PERM_MODULES = [
     ("partner_payments",     "Partner Payments"),
     ("returns",              "Returns"),
     ("dealers",              "Dealers"),
+    ("telecaller_leads",     "Telecaller Lead"),     # OFF by default (DEFAULT_DISABLED_MODULES), 2026-12-09
     ("telecalling",          "Telecalling"),
     ("quotations",           "Quotations"),
     ("model_requests",       "Model Requests"),

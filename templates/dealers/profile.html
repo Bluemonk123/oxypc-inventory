@@ -1,7 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ dealer.business_name }} — OxyPC{% endblock %}
-{% block page_title %}{{ dealer.business_name }}{% endblock %}
-{# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ dealer.dealer_code or dealer.business_name }}{% endblock %}{% block record_parent %}/dealers{% endblock %}{% block record_parent_label %}Dealer Management{% endblock %}
+{# Lead Detail (2026-12-09, Pankaj): this page also shows one lead (`lead` set) — the
+   dealer's details plus that lead's quotations and payments, with the lead's own facts
+   at the top of the navy card instead of the Lead card. #}
+{% block title %}{{ lead.lead_number if lead else dealer.business_name }} — OxyPC{% endblock %}
+{% block page_title %}{{ lead.lead_number if lead else dealer.business_name }}{% endblock %}
+{# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ lead.lead_number if lead else (dealer.dealer_code or dealer.business_name) }}{% endblock %}{% block record_parent %}{{ '/telecaller-leads' if lead else '/dealers' }}{% endblock %}{% block record_parent_label %}{{ 'Telecaller Lead' if lead else 'Dealer Management' }}{% endblock %}
 {% block content %}
 {# Dealer Detail redesigned like the Account page (2026-12-08, Pankaj): header above the
    columns (badges, name + Account Manager, buttons on the right), a navy details card
@@ -13,14 +16,15 @@
 <div class="acct-head d-flex flex-wrap align-items-center gap-2 mb-3">
   <div class="me-auto">
     <div class="d-flex gap-1 flex-wrap align-items-center mb-1">
+      {% if lead %}{% set _ls = {'open': ('primary', 'Open'), 'won': ('success', 'Won'), 'lost': ('danger', 'Lost')}.get(lead_info.state) %}
+      <span class="badge bg-dark font-monospace" title="Lead ID">{{ lead.lead_number }}</span>
+      <span class="badge bg-{{ _ls[0] }}" title="Lead status">{{ _ls[1] }}</span>{% endif %}
       {% if _dtype %}<span class="badge bg-info" title="Category">{{ _dtype }}</span>{% endif %}
       {% if dealer.dealer_sub_category %}<span class="badge bg-light text-dark border" title="Sub Category">{{ dealer.dealer_sub_category }}</span>{% endif %}
       <span class="badge bg-{{ sc.get(dealer.status,'secondary') }}" title="Status">{{ (dealer.status or '') | title }}</span>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-3">
-      <h4 class="fw-bold mb-0">{{ dealer.business_name }}</h4>
-      <span class="small text-muted"><i class="bi bi-person-badge me-1"></i>Account Manager:
-        <span class="badge text-bg-warning acct-mgr">{{ manager_name or 'Unassigned' }}</span></span>
+      <h4 class="fw-bold mb-0">{% if lead %}<a href="/dealers/{{ dealer.id }}" class="text-reset text-decoration-none" title="Open dealer">{{ dealer.business_name }}</a>{% else %}{{ dealer.business_name }}{% endif %}</h4>
     </div>
   </div>
   <div class="d-flex gap-2 flex-wrap">
@@ -34,10 +38,26 @@
 <div class="row g-4">
   <!-- Left: Dealer Info -->
   <div class="col-xl-4">
-    <div class="card border-0 shadow-sm mb-3 hdr-card sd-dark acct-dark">
+    {# Lead Detail uses the light card (2026-12-09, Pankaj); Dealer Detail stays navy #}
+    <div class="card border-0 shadow-sm mb-3 hdr-card {{ 'acct-light' if lead else 'sd-dark acct-dark' }}">
       <div class="card-body pt-3">
+        {% if lead %}
+        {#- Lead (Lead Detail page) --#}
+        {% set li = lead_info %}{% set lq = li.latest %}
+        {% call sec('Lead', 'bi-graph-up') %}<code class="acct-sec-chip">{{ lead.lead_number }}</code>{% endcall %}
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Status</span><span class="fw-semibold">{{ {'open':'Open','won':'Won','lost':'Lost'}[li.state] }}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Lead Owner</span><span class="fw-semibold">{{ manager_name or 'Unassigned' }}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Quotations</span><span class="fw-semibold">{{ quotations|length }}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Latest Amount</span><span class="fw-semibold">{% if lq and _can_price %}₹{{ ((lq.total_price or 0) | amt) }}{% else %}—{% endif %}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Latest Quotation</span><span class="fw-semibold">{% if lq %}<a href="/dealer-quotations/{{ lq.id }}" class="text-reset font-monospace">{{ lq.quote_number }}</a> · {{ (lq.status or '') | title }}{% else %}—{% endif %}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Payment</span><span class="fw-semibold">{% if li.pay %}{{ 'Done' if li.pay.payment_status == 'done' else 'Pending' }}{% if li.pay_date %} · {{ li.pay_date.strftime('%d-%m-%Y') }}{% endif %}{% else %}—{% endif %}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Call Status</span><span class="fw-semibold">{% if last_call %}{{ (last_call.call_outcome or 'Logged') | replace('_', ' ') | title }}{% if last_call.call_date %} · {{ last_call.call_date.strftime('%d-%m-%Y') }}{% endif %}{% else %}—{% endif %}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Expected Closure</span><span class="fw-semibold">{{ lq.expected_close_date.strftime('%d-%m-%Y') if lq and lq.expected_close_date else '—' }}</span></div>
+        <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Created</span><span class="fw-semibold">{{ lead.created_at.strftime('%d-%m-%Y') if lead.created_at else '—' }}{% if lead.created_by %} · {{ user_names.get(lead.created_by, lead.created_by) }}{% endif %}</span></div>
+        {% endif %}
         {#- Details --#}
         {% call sec('Details', 'bi-info-circle') %}<code class="acct-sec-chip">{{ dealer.dealer_code }}</code>{% endcall %}
+        <div class="acct-row small d-flex justify-content-between align-items-center"><span class="text-muted"><i class="bi bi-person-badge me-2"></i>Account Manager</span><span class="badge text-bg-warning acct-mgr">{{ manager_name or 'Unassigned' }}</span></div>{# moved here from the page header (2026-12-09, Pankaj) #}
         <div class="acct-row small"><i class="bi bi-person me-2 text-muted"></i>{{ dealer.contact_person or '—' }}</div>
         <div class="acct-row small"><i class="bi bi-telephone me-2 text-muted"></i>{{ dealer.phone or '—' }}</div>
         {% if dealer.whatsapp_number %}<div class="acct-row small"><i class="bi bi-whatsapp me-2 text-success"></i>{{ dealer.whatsapp_number }}</div>{% endif %}
@@ -49,6 +69,7 @@
         {% if dealer.preferred_categories %}<div class="acct-row small"><i class="bi bi-star me-2 text-muted"></i>Prefers: {{ dealer.preferred_categories }}</div>{% endif %}
         {% if dealer.notes %}<div class="acct-row small d-flex"><i class="bi bi-sticky me-2 text-muted"></i><span style="white-space:pre-wrap">{{ dealer.notes }}</span></div>{% endif %}
 
+        {% if not lead %}{# Lead Detail: no Sales Summary (2026-12-09, Pankaj) #}
         {#- Sales Summary --#}
         {% call sec('Sales Summary', 'bi-graph-up-arrow') %}{% if outstanding_live > 0 %}<span class="badge text-bg-danger">Outstanding</span>{% else %}<span class="badge bg-success">Clear</span>{% endif %}{% endcall %}
         <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Last Sale</span><span class="fw-semibold">{% if dealer.last_sale_date %}{{ dealer.last_sale_date.strftime('%d-%m-%Y') }}{% else %}Never{% endif %}</span></div>
@@ -56,6 +77,7 @@
         <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Total Purchases</span><span class="fw-semibold">{% if _can_price %}₹{{ ((dealer.total_purchases or 0) | amt) }}{% else %}—{% endif %}</span></div>
         <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Outstanding</span><span class="fw-semibold{% if outstanding_live > 0 %} text-danger{% endif %}">{% if _can_price %}₹{{ ((outstanding_live) | amt) }}{% else %}—{% endif %}</span></div>
         <div class="acct-row small d-flex justify-content-between"><span class="text-muted">Credit Limit</span><span class="fw-semibold">{% if _can_price %}₹{{ ((dealer.credit_limit or 0) | amt) }}{% else %}—{% endif %}</span></div>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -259,11 +281,12 @@
         {% if pay_rows %}
         <div class="gtable2-wrap">
           <table class="gtable2" id="dlrPayTbl">
-            <thead><tr><th>Quote ID</th><th>Customer Name</th><th class="text-end">Amount</th><th>Invoice No</th><th>Payment Request</th><th>Payment Status</th><th>Payment Verified By</th></tr></thead>
+            <thead><tr><th>Lead ID</th><th>Quote ID</th><th>Dealer Name</th><th class="text-end">Amount</th><th>Invoice No</th><th>Payment Request</th><th>Payment Status</th><th>Payment Verified By</th></tr></thead>
             <tbody>
               {% for q in pay_rows %}
               {% set _amt = ('₹' ~ ((q.total_price or 0) | amt)) if _can_price else '—' %}
               <tr>
+                <td class="small">{% if q.lead %}<a href="/telecaller-leads/{{ q.lead.id }}" class="text-decoration-none fw-semibold font-monospace" title="Open lead">{{ q.lead.lead_number }}</a>{% else %}—{% endif %}</td>
                 <td class="small"><a href="/dealer-quotations/{{ q.id }}" class="text-decoration-none fw-semibold font-monospace">{{ q.quote_number }}</a></td>
                 <td class="small">{{ q.customer_name }}</td>
                 <td class="small text-end">{{ _amt }}</td>
@@ -285,6 +308,45 @@
       </div>
     </div>
     {% include "dealers/_payment_modal.html" %}
+    {# Lead card (2026-12-09, Pankaj): one row per quotation, grouped by lead, so each
+       quotation's amount and payment can be checked. Call Status is the dealer's latest
+       call; Lead Owner = assigned user; Expected Closure = the quotation's close date. #}
+    {% if not lead %}
+    {% set _lst = {'open': ('primary', 'Open'), 'won': ('success', 'Won'), 'lost': ('danger', 'Lost')} %}
+    {% set _qst = {'added':'secondary','negotiation':'warning','approved':'success','rejected':'danger','expired':'dark'} %}
+    <div class="card border-0 shadow-sm mb-3 tint-leads tint-flush">
+      <div class="card-header bg-white border-0 d-flex align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-graph-up me-1"></i>Lead</span>
+        <span class="badge text-bg-warning" title="Leads">{{ lead_count }}</span>
+        {% if lead_rows %}<input type="search" class="form-control form-control-sm gt2-search ms-auto" data-for="dlrLeadTbl" placeholder="Search…" style="width:160px" autocomplete="off">{% endif %}
+      </div>
+      <div class="card-body">
+        {% if lead_rows %}
+        <div class="gtable2-wrap">
+          <table class="gtable2" id="dlrLeadTbl">
+            <thead><tr><th>Lead ID</th><th>Dealer Name</th><th class="text-end">Amount</th><th>Call Status</th><th>Quotation Status</th><th>Payment Status</th><th>Lead Owner</th><th>Expected Closure</th></tr></thead>
+            <tbody>
+              {% for r in lead_rows %}
+              {% set q = r.q %}{% set st = _lst.get(r.state) %}
+              <tr{% if r.first and not loop.first %} class="dl-lead-start"{% endif %}>
+                <td class="small" data-order="{{ r.lead.lead_number }}"><div><a href="/telecaller-leads/{{ r.lead.id }}" class="text-decoration-none fw-semibold font-monospace" title="Open lead">{{ r.lead.lead_number }}</a></div>{% if r.first %}<span class="badge bg-{{ st[0] }}-subtle text-{{ st[0] }}-emphasis">{{ st[1] }}</span>{% if r.n > 1 %} <span class="small text-muted">{{ r.n }} quotations</span>{% endif %}{% endif %}</td>
+                <td class="small">{{ dealer.business_name }}</td>
+                <td class="small text-end">{% if q %}{{ ('₹' ~ ((q.total_price or 0) | amt)) if _can_price else '—' }}{% else %}—{% endif %}</td>
+                <td class="small" data-order="{{ last_call.call_date.strftime('%Y-%m-%d %H:%M') if last_call and last_call.call_date else '' }}">{% if last_call %}<div class="fw-semibold">{{ (last_call.call_outcome or 'Logged') | replace('_', ' ') | title }}</div><div class="text-muted">{{ last_call.call_date.strftime('%d-%m-%Y') if last_call.call_date else '' }}</div>{% else %}—{% endif %}</td>
+                <td class="small">{% if q %}<div><a href="/dealer-quotations/{{ q.id }}" class="text-decoration-none fw-semibold font-monospace">{{ q.quote_number }}</a></div><span class="badge bg-{{ _qst.get(q.status, 'secondary') }}">{{ (q.status or '') | title }}</span>{% else %}—{% endif %}</td>
+                <td class="small" data-order="{{ r.pay_date.strftime('%Y-%m-%d') if r.pay_date else '' }}">{% if q and q.payment_status %}<div>{% if q.payment_status == 'done' %}<span class="badge bg-success">Payment Done</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}</div><div class="text-muted">{{ r.pay_date.strftime('%d-%m-%Y') if r.pay_date else '' }}</div>{% else %}—{% endif %}</td>
+                <td class="small">{{ manager_name or 'Unassigned' }}</td>
+                <td class="small" data-order="{{ q.expected_close_date.strftime('%Y-%m-%d') if q and q.expected_close_date else '' }}">{{ q.expected_close_date.strftime('%d-%m-%Y') if q and q.expected_close_date else '—' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<div class="text-muted small">No leads yet. A lead is created with the dealer's first quotation.</div>{% endif %}
+      </div>
+    </div>
+    <style>#dlrLeadTbl tr.dl-lead-start > td { border-top: 2px solid var(--bs-border-color); }</style>
+    {% endif %}
 
     <!-- WhatsApp Message History — integration removed, card disabled
     <div class="card border-0 shadow-sm mt-3">

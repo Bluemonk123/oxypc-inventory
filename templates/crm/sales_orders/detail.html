@@ -1,96 +1,95 @@
 {% extends "base.html" %}
+{% from "_detail_layout.html" import sec, kv, line %}
 {% block title %}{{ so.so_number }} — Sales Order{% endblock %}
 {% block page_title %}Sales Order {{ so.so_number }}{% endblock %}
 {# Page name "<list page name> > <record id>" (2026-11-10): see base.html #}{% block record_id %}{{ so.so_number }}{% endblock %}{% block record_parent %}/crm/sales-orders{% endblock %}{% block record_parent_label %}Sales Orders{% endblock %}
 {% block content %}
-{# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten. #}
-<div class="d-flex justify-content-end mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="sales_order" data-record-id="{{ so.id }}" data-title="{{ so.so_number or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button></div>
-{# Sales Order detail (2026-11-10, Pankaj): same layout as Quotation Detail —
-   header card (number, status, Accounts verification, Print, back to the deal),
-   buyer on the left, dates / links on the right; Line Items; History. #}
+{# Sales Order detail in the Lead Detail layout (2026-12-09, Pankaj): header (badges,
+   buyer, buttons), light details card on the left, Line Items / Notes / History
+   on the right. #}
 {% set _price = can(current_user, 'crm_quotes', 'pricing') %}
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span class="fw-semibold"><i class="bi bi-receipt me-2"></i>Sales Order Detail</span>
-    <div class="d-flex gap-2 flex-wrap align-items-center">
-      {% if can(current_user, 'crm_sales_opp', 'export') %}<a href="/crm/sales-orders/{{ so.id }}/print" class="btn btn-sm btn-outline-primary" target="_blank">
-        <i class="bi bi-printer me-1"></i>Print Sales Order</a>{% endif %}
-      <a href="/crm/sales-orders" class="btn btn-sm btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>All Sales Orders</a>
-      {% if so.deal %}
-      <a href="/crm/sales/{{ so.deal.id }}" class="btn btn-sm btn-primary" data-hdr-primary><i class="bi bi-arrow-left me-1"></i>Customer Deal {{ so.deal.opp_number }}</a>
-      {% endif %}
+<div class="acct-head d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="me-auto">
+    <div class="d-flex gap-1 flex-wrap align-items-center mb-1">
+      <span class="badge bg-dark font-monospace" title="Sales Order No">{{ so.so_number }}</span>
+      <span class="badge bg-{{ 'secondary' if so.status == 'cancelled' else 'primary' }}" title="Status">{{ (so.status or 'open') | title }}</span>
+      {% if so.verified %}<span class="badge bg-success" title="Verified by Accounts"><i class="bi bi-patch-check me-1"></i>Accounts Verified</span>
+      {% else %}<span class="badge bg-warning text-dark" title="Awaiting Accounts verification">Accounts Pending</span>{% endif %}
     </div>
+    <h4 class="fw-bold mb-0">{% if so.contact %}<a href="/crm/contacts/{{ so.contact.id }}" class="text-reset text-decoration-none" title="Open account">{{ so.contact.company_name }}</a>{% else %}{{ so.so_number }}{% endif %}</h4>
   </div>
-  <div class="card-body">
-    <div class="row align-items-start g-3">
-      <div class="col-md-8">
-        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
-          <h5 class="mb-0 fw-bold font-monospace">{{ so.so_number }}</h5>
-          <span class="badge bg-{{ 'secondary' if so.status == 'cancelled' else 'primary' }} fs-6">{{ (so.status or 'open') | title }}</span>
-          {% if so.verified %}<span class="badge bg-success" title="Verified by Accounts"><i class="bi bi-patch-check me-1"></i>Accounts Verified</span>
-          {% else %}<span class="badge bg-warning text-dark" title="Awaiting Accounts verification">Accounts Pending</span>{% endif %}
-        </div>
-        {% if so.contact %}
-        <div class="mb-1"><i class="bi bi-building me-2 text-muted"></i>
-          <a href="/crm/contacts/{{ so.contact.id }}" class="fw-semibold text-decoration-none">{{ so.contact.company_name }}</a>
-          {% if so.contact.contact_person %}<span class="text-muted small ms-1">· {{ so.contact.contact_person }}</span>{% endif %}
-        </div>
-        {% if so.contact.phone %}<div class="small text-muted mb-1"><i class="bi bi-telephone me-2"></i>{{ so.contact.phone }}</div>{% endif %}
-        {% if so.contact.email %}<div class="small text-muted mb-1"><i class="bi bi-envelope me-2"></i>{{ so.contact.email }}</div>{% endif %}
-        {% if so.contact.gstin %}<div class="small text-muted mb-1"><i class="bi bi-receipt me-2"></i>GSTIN: {{ so.contact.gstin }}</div>{% endif %}
-        {% else %}<div class="text-muted small">No buyer linked.</div>{% endif %}
-        {% if so.verified and so.verified_by %}<div class="small text-muted mt-2">Verified by {{ so.verified_by }}{% if so.verified_at %} on {{ so.verified_at.strftime('%d-%m-%Y %H:%M') }}{% endif %}</div>{% endif %}
-      </div>
-      <div class="col-md-4 text-md-end">
-        <div class="small text-muted mb-1">Sales Order Date</div>
-        <div class="fw-semibold mb-2">{{ so.so_date.strftime('%d %b %Y') if so.so_date else '—' }}</div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    {% if can(current_user, 'crm_sales_opp', 'export') %}<a href="/crm/sales-orders/{{ so.id }}/print" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-printer me-1"></i>Print Sales Order</a>{% endif %}
+    {# Notes History (2026-11-23, Pankaj): every note on this record, never overwritten. #}
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-notes-history data-record-type="sales_order" data-record-id="{{ so.id }}" data-title="{{ so.so_number or '' }}"><i class="bi bi-journal-text me-1"></i>Notes History</button>
+    <a href="/crm/sales-orders" class="btn btn-sm btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>All Sales Orders</a>
+    {% if so.deal %}
+    <a href="/crm/sales/{{ so.deal.id }}" class="btn btn-sm btn-primary" data-hdr-primary><i class="bi bi-arrow-left me-1"></i>Customer Deal {{ so.deal.opp_number }}</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card border-0 shadow-sm mb-3 hdr-card acct-light">
+      <div class="card-body pt-3">
+        {% call sec('Sales Order', 'bi-receipt') %}<code class="acct-sec-chip">{{ so.so_number }}</code>{% endcall %}
+        {% call kv('Status') %}{{ (so.status or 'open') | title }}{% endcall %}
+        {% call kv('Sales Order Date') %}{{ so.so_date.strftime('%d-%m-%Y') if so.so_date else '—' }}{% endcall %}
         {# Expected Delivery Date (2026-12-08, Pankaj): set / extend in the shared date pop-up (static/js/date-reminders.js) #}
-        <div class="small text-muted mb-1">Expected Delivery Date</div>
-        <div class="fw-semibold mb-2"><span id="soDeliveryDate" data-dr-date="sales_order:{{ so.id }}">{{ so.expected_delivery_date.strftime('%d-%m-%Y') if so.expected_delivery_date else '—' }}</span>
-          {% if so.status == 'open' and can(current_user, 'crm_sales_opp', 'edit') %}<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ms-1" data-on-click="openDateExtend" data-args-click='["sales_order", "{{ so.id }}"]' title="Set the Expected Delivery Date"><i class="bi bi-calendar-plus"></i></button>{% endif %}
-        </div>
-        <div class="small text-muted mb-1">Quote</div>
-        <div class="fw-semibold mb-2">{% if so.quote %}<a href="/crm/quotes/{{ so.quote.id }}" class="text-decoration-none">{{ so.quote.quote_number }}</a>{% else %}—{% endif %}</div>
-        <div class="small text-muted mb-1">Created By</div>
-        <div class="fw-semibold mb-2">{{ so.created_by or '—' }}</div>
-        {% if so.payment_terms %}<div class="small text-muted">Payment: {{ so.payment_terms }}</div>{% endif %}
-        {% if _price %}<div class="small text-muted mt-2">Grand Total</div><div class="fw-bold text-success fs-5">₹{{ (so.total_amount or 0) | amt }}</div>{% endif %}
+        {% call kv('Expected Delivery') %}<span id="soDeliveryDate" data-dr-date="sales_order:{{ so.id }}">{{ so.expected_delivery_date.strftime('%d-%m-%Y') if so.expected_delivery_date else '—' }}</span>{% if so.status == 'open' and can(current_user, 'crm_sales_opp', 'edit') %}<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ms-1" data-on-click="openDateExtend" data-args-click='["sales_order", "{{ so.id }}"]' title="Set the Expected Delivery Date" aria-label="Set the Expected Delivery Date"><i class="bi bi-calendar-plus"></i></button>{% endif %}{% endcall %}
+        {% call kv('Quote') %}{% if so.quote %}<a href="/crm/quotes/{{ so.quote.id }}" class="text-decoration-none">{{ so.quote.quote_number }}</a>{% else %}—{% endif %}{% endcall %}
+        {% if so.payment_terms %}{% call kv('Payment Terms') %}{{ so.payment_terms }}{% endcall %}{% endif %}
+        {% call kv('Grand Total') %}{% if _price %}<span class="text-success">₹{{ (so.total_amount or 0) | amt }}</span>{% else %}—{% endif %}{% endcall %}
+        {% call kv('Created By') %}{{ so.created_by or '—' }}{% endcall %}
+        {% if so.verified and so.verified_by %}{% call kv('Verified') %}{{ so.verified_by }}{% if so.verified_at %}<div class="small text-muted fw-normal">{{ so.verified_at.strftime('%d-%m-%Y %H:%M') }}</div>{% endif %}{% endcall %}{% endif %}
+        {% if so.deal %}{% call kv('Customer Deal') %}<a href="/crm/sales/{{ so.deal.id }}" class="text-decoration-none">{{ so.deal.opp_number }}</a>{% endcall %}{% endif %}
+
+        {% call sec('Details', 'bi-info-circle') %}{% if so.contact and so.contact.contact_code %}<code class="acct-sec-chip">{{ so.contact.contact_code }}</code>{% endif %}{% endcall %}
+        {% if so.contact %}
+        {% call line('bi-building') %}<a href="/crm/contacts/{{ so.contact.id }}" class="text-decoration-none fw-semibold">{{ so.contact.company_name }}</a>{% endcall %}
+        {% if so.contact.contact_person %}{% call line('bi-person') %}{{ so.contact.contact_person }}{% endcall %}{% endif %}
+        {% if so.contact.phone %}{% call line('bi-telephone') %}{{ so.contact.phone }}{% endcall %}{% endif %}
+        {% if so.contact.email %}{% call line('bi-envelope') %}{{ so.contact.email }}{% endcall %}{% endif %}
+        {% if so.contact.gstin %}{% call line('bi-receipt') %}GSTIN: {{ so.contact.gstin }}{% endcall %}{% endif %}
+        {% else %}<div class="acct-row small text-muted">No buyer linked.</div>{% endif %}
       </div>
     </div>
   </div>
-</div>
 
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-list-ul me-1 text-primary"></i>Line Items</div>
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-bordered mb-0">
-        <thead class="table-light"><tr><th style="width:50px">#</th><th>Device Type</th><th>Material</th><th>Grade</th><th>PO Category</th><th class="text-center">Qty</th>
-          {% if _price %}<th class="text-end">Unit Price</th><th class="text-end">Total</th>{% endif %}</tr></thead>
-        <tbody>
-          {% for it in so.items %}
-          <tr>
-            <td>{{ it.line_number }}</td>
-            <td>{{ it.device_type }}{% if it.specs_note %}<div class="small text-muted">{{ it.specs_note }}</div>{% endif %}</td>
-            <td>{{ material_map.get(it.material_type, it.material_type or '—') }}</td>
-            <td>{{ it.grade or '—' }}</td>
-            <td>{{ it.po_category or '—' }}</td>
-            <td class="text-center">{{ it.quantity }}</td>
-            {% if _price %}<td class="text-end">₹{{ (it.unit_price or 0) | amt }}</td><td class="text-end fw-semibold">₹{{ (it.total_price or 0) | amt }}</td>{% endif %}
-          </tr>
-          {% else %}
-          <tr><td colspan="8" class="text-center text-muted py-3">No line items.</td></tr>
-          {% endfor %}
-        </tbody>
-        {% if _price and so.items %}
-        <tfoot class="table-light"><tr><td colspan="7" class="text-end fw-bold">Grand Total</td><td class="text-end fw-bold text-success">₹{{ (so.total_amount or 0) | amt }}</td></tr></tfoot>
-        {% endif %}
-      </table>
+  <div class="col-xl-8">
+    <div class="card border-0 shadow-sm mb-3 tint-quotes tint-flush">
+      <div class="card-header bg-white border-0 d-flex align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-list-ul me-1"></i>Line Items</span>
+        <span class="badge text-bg-warning" title="Rows">{{ so.items|length }}</span>
+      </div>
+      <div class="card-body">
+        {% if so.items %}
+        <div class="gtable2-wrap">
+          <table class="gtable2" id="soItemsTbl">
+            <thead><tr><th>#</th><th>Device Type</th><th>Material</th><th>Grade</th><th>PO Category</th><th class="text-end">Qty</th>
+              {% if _price %}<th class="text-end">Unit Price</th><th class="text-end">Total</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for it in so.items %}
+              <tr>
+                <td class="small">{{ it.line_number }}</td>
+                <td class="small">{{ it.device_type }}{% if it.specs_note %}<div class="small text-muted">{{ it.specs_note }}</div>{% endif %}</td>
+                <td class="small">{{ material_map.get(it.material_type, it.material_type or '—') }}</td>
+                <td class="small">{{ it.grade or '—' }}</td>
+                <td class="small">{{ it.po_category or '—' }}</td>
+                <td class="small text-end">{{ it.quantity }}</td>
+                {% if _price %}<td class="small text-end">₹{{ (it.unit_price or 0) | amt }}</td><td class="small text-end fw-semibold">₹{{ (it.total_price or 0) | amt }}</td>{% endif %}
+              </tr>
+              {% endfor %}
+            </tbody>
+            {% if _price %}<tfoot><tr class="fw-semibold"><td class="small" colspan="7">Grand Total</td><td class="small text-end text-success">₹{{ (so.total_amount or 0) | amt }}</td></tr></tfoot>{% endif %}
+          </table>
+        </div>
+        {% else %}<div class="text-muted small p-3">No line items.</div>{% endif %}
+      </div>
     </div>
-  </div>
-</div>
 
-{# Notes (2026-11-23, Pankaj): editable; every change kept in Notes History. #}
+    {# Notes (2026-11-23, Pankaj): editable; every change kept in Notes History. #}
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-header bg-white border-0 fw-semibold"><i class="bi bi-journal-text me-1 text-muted"></i>Notes</div>
   <div class="card-body">
@@ -106,6 +105,8 @@
     {% endif %}
   </div>
 </div>
-{% include "_history_card.html" %}
+    {% include "_history_card.html" %}
+  </div>
+</div>
 {% include "_notes_history_modal.html" %}
 {% endblock %}

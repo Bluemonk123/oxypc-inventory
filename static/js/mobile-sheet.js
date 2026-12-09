@@ -573,7 +573,8 @@
       var lab = f.kind === 'multi' ? (el.getAttribute('data-label') || el.getAttribute('title') || (el.querySelector('[data-bs-toggle]') || {}).title || '') :
                 f.kind === 'date' ? (el.getAttribute('title') || (el._dr && !el._dr.single ? 'Date range' : 'Date')) :
                 f.kind === 'check' ? (((f.box.querySelector('label') || {}).textContent) || '') : '';
-      f.label = (lab || fieldTitle(f.kind === 'multi' || f.kind === 'date' ? (el.querySelector('input, button') || el) : el, f.kind === 'multi' ? 'Filter' : '')).replace(/\s+/g, ' ').trim();
+      // a single-select wrapped in .ss-filter takes its name from the <select> itself (its label / title) — 2026-12-09
+      f.label = (lab || fieldTitle(f.kind === 'multi' || f.kind === 'date' ? (el.querySelector('input, button') || el) : (f.kind === 'select' ? f.el : el), f.kind === 'multi' ? 'Filter' : '')).replace(/\s+/g, ' ').trim();
       if (f.kind === 'multi' && (f.label === 'Select' || !f.label)) {
         var b0 = el.querySelector('[data-bs-toggle]'); f.label = ((b0 && b0.textContent) || 'Filter').replace(/\s+/g, ' ').replace(/^All\s+/i, '').trim();
       }

@@ -834,6 +834,23 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
     };
   }
 
+  // Short server-side requests (2026-12-09): DataTables sends columns[i][data|name|
+  // searchable|orderable|search][...] for every column — on a 26-column table
+  // (Dealer Management) that made a ~6 KB URL, which production's HTTP/2 proxy
+  // refused (ERR_HTTP2_PROTOCOL_ERROR / CONNECTION_CLOSED), so the rows never
+  // drew. No endpoint reads columns[...] (sorting uses order[0][column]), so it
+  // is dropped; a table that needs it passes gtKeepColumns: true.
+  if (merged.serverSide && merged.ajax && typeof merged.ajax !== 'function' && !merged.gtKeepColumns) {
+    if (typeof merged.ajax === 'string') merged.ajax = { url: merged.ajax };
+    var gtCallerData = merged.ajax.data;
+    merged.ajax.data = function (d, settings) {
+      delete d.columns;
+      if (typeof gtCallerData === 'function') { var r = gtCallerData(d, settings); if (r !== undefined) return r; }
+      else if (gtCallerData && typeof gtCallerData === 'object') $.extend(d, gtCallerData);
+      return d;
+    };
+  }
+  delete merged.gtKeepColumns;
   var dt = $table.DataTable(merged);
 
   // Toolbar layout (2026-12-03, Pankaj), every Global Table:

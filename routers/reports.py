@@ -230,7 +230,22 @@ def _stock_reconstruction_sql(exclude_admin: bool, as_of_param: str = "as_of") -
         admin_filter = ""
     return f"""
         SELECT DISTINCT ON (ev.device_id) ev.device_id, ev.to_stage
-        FROM (
+        FROM ({_events_sql(exclude_admin)}) ev
+        WHERE ev.ev_at <= :{as_of_param}
+        ORDER BY ev.device_id, ev.ev_at DESC, ev.moved_at DESC
+    """
+
+
+def _events_sql(exclude_admin: bool) -> str:
+    """Every stage movement with its effective time ev_at (see
+    _stock_reconstruction_sql's docstring for the back-dated-sale rule)."""
+    admin_join = "LEFT JOIN users u ON u.username = sm.moved_by" if exclude_admin else ""
+    if exclude_admin:
+        excluded_list = ", ".join(f"'{u}'" for u in _EXCLUDED_DAILY_STOCK_USERNAMES)
+        admin_filter = f"AND COALESCE(u.role, '') != 'admin' AND sm.moved_by NOT IN ({excluded_list})"
+    else:
+        admin_filter = ""
+    return f"""
             SELECT sm.device_id, sm.to_stage, sm.moved_at,
                    CASE WHEN sm.to_stage = 'sold' AND sl.sold_at IS NOT NULL AND sl.sold_at < sm.moved_at
                         THEN GREATEST(sl.sold_at,
@@ -243,9 +258,6 @@ def _stock_reconstruction_sql(exclude_admin: bool, as_of_param: str = "as_of") -
                               AND sl.sale_number = substring(sm.notes from 'SALE-[0-9]+')
             WHERE 1 = 1
             {admin_filter}
-        ) ev
-        WHERE ev.ev_at <= :{as_of_param}
-        ORDER BY ev.device_id, ev.ev_at DESC, ev.moved_at DESC
     """
 
 
@@ -264,7 +276,7 @@ def _stock_scope_sql(exclude_admin: bool, open_param: str | None) -> str:
     # Deactivated / trashed tags are not stock anywhere else in the app (All
     # Inventory, Dashboard), so they are not counted here at any date either
     # (2026-10-07: 1,482 of them made Daily Stock 1.8k higher than All Inventory).
-    clause = f"AND latest.to_stage NOT IN ({not_stock}) AND d.is_active AND NOT d.is_trashed"
+    clause = f"AND latest.to_stage NOT IN ({not_stock}) AND {_live_scope_sql()}"
     if open_param:
         clause += f"""
         AND latest.device_id IN (
@@ -272,9 +284,19 @@ def _stock_scope_sql(exclude_admin: bool, open_param: str | None) -> str:
             FROM ({_stock_reconstruction_sql(exclude_admin, open_param)}) o
             JOIN devices od ON od.id = o.device_id
             WHERE o.to_stage NOT IN ({not_stock})
-              AND od.is_active AND NOT od.is_trashed
+              AND {_live_scope_sql('od')}
               AND (od.trashed_at IS NULL OR od.trashed_at > :{open_param}))"""
     return clause
+
+
+def _live_scope_sql(d: str = "d") -> str:
+    """What counts as stock at all (2026-12-09, Pankaj): not deactivated, not
+    trashed, not in a trashed lot, and not of an entity switched off in
+    Master Data. Applied at every date, like All Inventory."""
+    return (f"{d}.is_active IS NOT FALSE AND {d}.is_trashed IS NOT TRUE"
+            f" AND ({d}.lot_id IS NULL OR {d}.lot_id NOT IN (SELECT id FROM lots WHERE is_trashed IS TRUE))"
+            f" AND ({d}.entity IS NULL OR {d}.entity NOT IN ("
+            f"SELECT value FROM master_data WHERE category = 'entity' AND is_active IS FALSE))")
 
 
 def _bind(as_of: datetime, open_as_of: datetime | None) -> dict:
@@ -335,13 +357,13 @@ async def _sold_in_day(db: AsyncSession, day_start: datetime, day_end: datetime,
         SELECT count(*)
         FROM ({_stock_reconstruction_sql(exclude_admin)}) latest
         JOIN devices d ON d.id = latest.device_id
-        WHERE latest.to_stage = 'sold' AND {live_tag_sql('d', trash=False)}
+        WHERE latest.to_stage = 'sold' AND {live_tag_sql('d', trash=False)} AND {_live_scope_sql()}
           AND latest.device_id IN (
               SELECT o.device_id
               FROM ({_stock_reconstruction_sql(exclude_admin, "open_as_of")}) o
               JOIN devices od ON od.id = o.device_id
               WHERE o.to_stage NOT IN ({not_stock})
-                AND od.is_active AND NOT od.is_trashed
+                AND {_live_scope_sql('od')}
                 AND (od.trashed_at IS NULL OR od.trashed_at > :open_as_of))
         {_entity_filter_clause(entities)}
     """), _ent_params({"as_of": day_end, "open_as_of": day_start}, entities))).scalar() or 0
@@ -405,6 +427,114 @@ async def _stock_by_zone_as_of(db: AsyncSession, as_of: datetime, exclude_admin:
     return {(r[0], r[1]): r[2] for r in rows}
 
 
+# ── One-pass Daily Stock snapshot (2026-12-09, Pankaj: page + exports faster) ──
+# Before: every number re-ran the full stage-history reconstruction (the page 5
+# times, the Daily Report workbook 12 times). Now one query reads the history
+# once and gives, for every tag in stock at the day's opening, its stage at
+# opening and at closing; Opening / Closing / Sold / tag lists / zones all come
+# from those rows. Past days are cached for 10 minutes (their history no longer
+# changes), today for 20 seconds (page -> export in quick succession).
+_SNAP_CACHE: dict = {}
+_SNAP_KINDS = ("counts", "tags", "zones", "full")
+
+
+async def _day_snapshot(db: AsyncSession, day, exclude_admin: bool = False,
+                        entities: list | None = None, kind: str = "counts") -> list:
+    """Rows for tags in stock at 00:00 of `day` (same rules as _stock_as_of +
+    _stock_scope_sql). Columns by kind:
+      counts: open_stage, close_stage, close_ok, n
+      zones:  open_stage, close_stage, close_ok, zone_open, zone_close, n
+      tags:   open_stage, close_stage, close_ok, open_rank, close_rank, bc_rank,
+              barcode, category, make, model, cpu, ram, storage, grade, entity
+      full:   tags columns + zone_open, zone_close
+    close_ok = the tag was not trashed by the closing time."""
+    import time as _time
+    assert kind in _SNAP_KINDS
+    key = (day, bool(exclude_admin), tuple(sorted(entities or [])), kind)
+    hit = _SNAP_CACHE.get(key)
+    now = _time.monotonic()
+    if hit and hit[0] > now:
+        return hit[1]
+    day_start = datetime.combine(day, datetime.min.time())
+    day_end = day_start + timedelta(days=1)
+    not_stock = ", ".join(f"'{x}'" for x in _NOT_STOCK_STAGES)
+    zones = kind in ("zones", "full")
+    detail = kind in ("tags", "full")
+    zone_cte = """,
+        locz AS (
+            SELECT dll.device_id,
+                   (array_agg(sl.zone ORDER BY dll.logged_at DESC))[1] AS zone_close,
+                   (array_agg(sl.zone ORDER BY dll.logged_at DESC) FILTER (WHERE dll.logged_at <= :open_as_of))[1] AS zone_open
+            FROM device_location_logs dll JOIN storage_locations sl ON sl.id = dll.location_id
+            WHERE dll.logged_at <= :as_of AND dll.location_id IS NOT NULL
+            GROUP BY dll.device_id)""" if zones else ""
+    zone_cols = (", COALESCE(locz.zone_open::text, cur_sl.zone::text, 'unassigned') AS zone_open"
+                 ", COALESCE(locz.zone_close::text, cur_sl.zone::text, 'unassigned') AS zone_close") if zones else ""
+    zone_join = ("LEFT JOIN locz ON locz.device_id = d.id "
+                 "LEFT JOIN storage_locations cur_sl ON cur_sl.id = d.location_id") if zones else ""
+    detail_cols = """,
+               array_position(enum_range(NULL::devicestage), oc.open_stage) AS open_rank,
+               array_position(enum_range(NULL::devicestage), oc.close_stage) AS close_rank,
+               row_number() OVER (ORDER BY d.barcode) AS bc_rank,
+               d.barcode, COALESCE(d.device_type, d.sub_category) AS category,
+               d.brand, d.model, d.cpu,
+               CASE WHEN d.ram_gb IS NOT NULL THEN d.ram_gb || ' GB' END AS ram,
+               CASE WHEN d.storage_gb IS NOT NULL
+                    THEN d.storage_gb || ' GB' || COALESCE(' ' || d.storage_type, '') END AS storage,
+               d.grade::text AS grade, d.entity""" if detail else ""
+    close_ok = "(d.trashed_at IS NULL OR d.trashed_at > :as_of)"
+    if detail:
+        select_list = f"oc.open_stage::text, oc.close_stage::text, {close_ok}{detail_cols}{zone_cols}"
+        tail = ""
+    else:
+        select_list = f"oc.open_stage::text, oc.close_stage::text, {close_ok} AS close_ok{zone_cols}, count(*)"
+        tail = "GROUP BY 1, 2, 3" + (", 4, 5" if zones else "")
+    sql = f"""
+        WITH oc AS (
+            -- latest stage at closing and at opening, per tag, in one grouped pass
+            SELECT ev.device_id,
+                   (array_agg(ev.to_stage ORDER BY ev.ev_at DESC, ev.moved_at DESC))[1] AS close_stage,
+                   (array_agg(ev.to_stage ORDER BY ev.ev_at DESC, ev.moved_at DESC)
+                        FILTER (WHERE ev.ev_at <= :open_as_of))[1] AS open_stage
+            FROM ({_events_sql(exclude_admin)}) ev
+            WHERE ev.ev_at <= :as_of
+            GROUP BY ev.device_id
+        ){zone_cte}
+        SELECT {select_list}
+        FROM oc
+        JOIN devices d ON d.id = oc.device_id
+        {zone_join}
+        WHERE oc.open_stage IS NOT NULL AND oc.open_stage::text NOT IN ({not_stock})
+          AND (d.trashed_at IS NULL OR d.trashed_at > :open_as_of)
+          AND {live_tag_sql('d', trash=False)} AND {_live_scope_sql()}
+          {_entity_filter_clause(entities)}
+        {tail}
+    """
+    rows = [tuple(r) for r in (await db.execute(sa_text(sql), _ent_params(
+        {"as_of": day_end, "open_as_of": day_start}, entities))).all()]
+    ttl = 20 if day >= app_now().date() else 600
+    if len(_SNAP_CACHE) > 24:
+        _SNAP_CACHE.clear()
+    _SNAP_CACHE[key] = (now + ttl, rows)
+    return rows
+
+
+def _in_close(close_stage, close_ok) -> bool:
+    return bool(close_ok) and close_stage not in _NOT_STOCK_STAGES
+
+
+def _counts_from(rows) -> tuple:
+    """(opening by stage, closing by stage, sold) from counts rows."""
+    opening, closing, sold = defaultdict(int), defaultdict(int), 0
+    for o, c, ok, n in rows:
+        opening[o] += n
+        if _in_close(c, ok):
+            closing[c] += n
+        if c == "sold":
+            sold += n
+    return dict(opening), dict(closing), sold
+
+
 def _parse_daily_stock_date(date: str) -> "datetime.date":
     try:
         return datetime.strptime(date.strip(), "%Y-%m-%d").date() if date.strip() else app_now().date()
@@ -440,21 +570,9 @@ async def daily_stock_report(
     day_end = day_start + timedelta(days=1)  # exclusive boundary == start of next day
     entities = _parse_multi(entity)
 
-    # Page speed (2026-12-05): the three counts are independent read-only
-    # queries (about 1 s each), so they run at the same time, each on its own
-    # connection, instead of one after another.
-    import asyncio
-    from database import AsyncSessionLocal
-
-    async def _on_own_session(fn, *a, **kw):
-        async with AsyncSessionLocal() as s:
-            return await fn(s, *a, **kw)
-
-    opening_counts, closing_counts, sold_today = await asyncio.gather(
-        _on_own_session(_stock_as_of, day_start, exclude_admin, entities),
-        _on_own_session(_stock_as_of, day_end, exclude_admin, entities, open_as_of=day_start),
-        _on_own_session(_sold_in_day, day_start, day_end, exclude_admin, entities),
-    )
+    # Page speed (2026-12-09): one pass over the stage history (_day_snapshot)
+    opening_counts, closing_counts, sold_today = _counts_from(
+        await _day_snapshot(db, day, exclude_admin, entities, "counts"))
 
     rows = []
     total_open = total_close = 0
@@ -489,16 +607,17 @@ async def daily_stock_report(
 
 
 async def build_overall_csv(db: AsyncSession, day, exclude_admin: bool = False,
-                            entities: list | None = None) -> str:
+                            entities: list | None = None, _rows: list | None = None) -> str:
     """The on-screen table as-is (Stage/Opening/Closing/Net), with the
     Report Date repeated on every row — same convention as every other
     export in this app (e.g. Block Tags), so the file is self-describing
     even once detached from the page it came from. Shared by the on-demand
     export below and the 9 PM Daily Report generator (services/daily_stock_reports)."""
-    day_start = datetime.combine(day, datetime.min.time())
-    day_end = day_start + timedelta(days=1)
-    opening_counts = await _stock_as_of(db, day_start, exclude_admin, entities)
-    closing_counts = await _stock_as_of(db, day_end, exclude_admin, entities, open_as_of=day_start)
+    if _rows is None:
+        _rows = await _day_snapshot(db, day, exclude_admin, entities, "counts")
+    else:   # full rows (Daily Report workbook): to counts rows
+        _rows = [(r[0], r[1], r[2], 1) for r in _rows]
+    opening_counts, closing_counts, _sold = _counts_from(_rows)
 
     output = io.StringIO()
     writer = csv.writer(output)
@@ -515,14 +634,14 @@ async def build_overall_csv(db: AsyncSession, day, exclude_admin: bool = False,
 
 
 async def build_tags_csv(db: AsyncSession, day, exclude_admin: bool = False,
-                         entities: list | None = None) -> str:
+                         entities: list | None = None, _rows: list | None = None) -> str:
     """Same Opening/Closing reconstruction as the page, but one row per tag
     instead of a count per stage — the actual Tag Numbers behind each
     number in the Overall export."""
-    day_start = datetime.combine(day, datetime.min.time())
-    day_end = day_start + timedelta(days=1)
-    opening_tags = await _stock_tags_as_of(db, day_start, exclude_admin, entities)
-    closing_tags = await _stock_tags_as_of(db, day_end, exclude_admin, entities, open_as_of=day_start)
+    rows = _rows if _rows is not None else await _day_snapshot(db, day, exclude_admin, entities, "tags")
+    # (stage, barcode, *details) per snapshot, in the old order: stage (enum order), barcode
+    opening_tags = [(r[0], *r[6:15]) for r in sorted(rows, key=lambda r: (r[3], r[5]))]
+    closing_tags = [(r[1], *r[6:15]) for r in sorted(rows, key=lambda r: (r[4], r[5])) if _in_close(r[1], r[2])]
 
     output = io.StringIO()
     writer = csv.writer(output)
@@ -536,14 +655,19 @@ async def build_tags_csv(db: AsyncSession, day, exclude_admin: bool = False,
 
 
 async def build_location_csv(db: AsyncSession, day, exclude_admin: bool = False,
-                             entities: list | None = None) -> str:
+                             entities: list | None = None, _rows: list | None = None) -> str:
     """The on-screen table split out by Zone — one row per (Stage, Zone)
     that held any stock that day, instead of one row per Stage. See
     _stock_by_zone_as_of for how Zone is resolved at a historical cutoff."""
-    day_start = datetime.combine(day, datetime.min.time())
-    day_end = day_start + timedelta(days=1)
-    opening_counts = await _stock_by_zone_as_of(db, day_start, exclude_admin, entities)
-    closing_counts = await _stock_by_zone_as_of(db, day_end, exclude_admin, entities, open_as_of=day_start)
+    if _rows is None:
+        zrows = await _day_snapshot(db, day, exclude_admin, entities, "zones")
+    else:   # full rows: zone columns are the last two
+        zrows = [(r[0], r[1], r[2], r[-2], r[-1], 1) for r in _rows]
+    opening_counts, closing_counts = defaultdict(int), defaultdict(int)
+    for o, c, ok, zo, zc, n in zrows:
+        opening_counts[(o, zo)] += n
+        if _in_close(c, ok):
+            closing_counts[(c, zc)] += n
 
     keys = sorted(set(opening_counts) | set(closing_counts))
     output = io.StringIO()
@@ -560,10 +684,16 @@ async def build_location_csv(db: AsyncSession, day, exclude_admin: bool = False,
     return output.getvalue()
 
 
+# X-Export-Raw (2026-12-09): these files already use the export format (ISO
+# dates, whole numbers; checked identical after normalising), so the global
+# export middleware skips re-reading them — it took ~9 s on the workbook.
+_RAW = {"X-Export-Raw": "1"}
+
+
 def _csv_response(text: str, filename: str) -> StreamingResponse:
     return Response(
         content=text.encode(), media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={filename}"},
+        headers={"Content-Disposition": f"attachment; filename={filename}", **_RAW},
     )
 
 
@@ -636,6 +766,9 @@ def _daily_report_xlsx(csv_by_kind: dict) -> bytes:
         date_col = header.index("Report Date") if "Report Date" in header else None
         num_cols = {i for i, h in enumerate(header) if h in _DS_NUMERIC}
         widths = [len(h) for h in header]
+        # 2026-12-09: row number counted here — ws.max_row scans every cell, so
+        # reading it per row made a 29k-tag workbook take ~80 s.
+        row_no = 1
         for r in rows[1:]:
             out = []
             for i, v in enumerate(r):
@@ -650,8 +783,9 @@ def _daily_report_xlsx(csv_by_kind: dict) -> bytes:
                 if i < len(widths):
                     widths[i] = max(widths[i], len(str(v)))
             ws.append(out)
+            row_no += 1
             if date_col is not None:
-                ws.cell(row=ws.max_row, column=date_col + 1).number_format = "yyyy-mm-dd"
+                ws.cell(row=row_no, column=date_col + 1).number_format = "yyyy-mm-dd"
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = ws.dimensions
         for i, w in enumerate(widths, start=1):
@@ -665,7 +799,7 @@ def _xlsx_response(data: bytes, filename: str) -> Response:
     return Response(
         content=data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename={filename}"},
+        headers={"Content-Disposition": f"attachment; filename={filename}", **_RAW},
     )
 
 
@@ -681,10 +815,13 @@ async def daily_stock_export_daily_report(
     entity / admin filter, one sheet each."""
     day = _parse_daily_stock_date(date)
     ents = _parse_multi(entity)
-    data = _daily_report_xlsx({
-        "overall": await build_overall_csv(db, day, exclude_admin, ents),
-        "tags": await build_tags_csv(db, day, exclude_admin, ents),
-        "location": await build_location_csv(db, day, exclude_admin, ents),
+    full = await _day_snapshot(db, day, exclude_admin, ents, "full")   # one pass for all three sheets
+    import asyncio as _aio
+    # the workbook is CPU work: built in a worker thread so other users' pages don't wait
+    data = await _aio.to_thread(_daily_report_xlsx, {
+        "overall": await build_overall_csv(db, day, exclude_admin, ents, _rows=full),
+        "tags": await build_tags_csv(db, day, exclude_admin, ents, _rows=full),
+        "location": await build_location_csv(db, day, exclude_admin, ents, _rows=full),
     })
     return _xlsx_response(data, f"daily_report_{day.isoformat()}.xlsx")
 
@@ -702,7 +839,8 @@ async def daily_stock_saved_workbook(
         if path is None:
             raise HTTPException(status_code=404, detail="Report not found")
         texts[kind] = path.read_text(encoding="utf-8")
-    return _xlsx_response(_daily_report_xlsx(texts), f"daily_report_{report_date}.xlsx")
+    import asyncio as _aio
+    return _xlsx_response(await _aio.to_thread(_daily_report_xlsx, texts), f"daily_report_{report_date}.xlsx")
 
 
 @router.get("/daily-stock/report/{report_date}/{kind}")

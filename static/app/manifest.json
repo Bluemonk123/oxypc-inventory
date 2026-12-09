@@ -3,7 +3,7 @@
   "short_name": "Inventory Lifecycle",
   "description": "Inventory Lifecycle by OxyPC — devices, repairs, deals and sales in one app.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/app-start",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
