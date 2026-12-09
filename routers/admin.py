@@ -188,6 +188,7 @@ async def list_users(
         "show_inactive_filter": show_inactive_on,
         "today_login_count": today_login_count,
         "users_by_username": users_by_username,
+        "entity_options": await _entity_options(db),   # Bulk Change Entities modal (2026-12-09)
     })
 
 
@@ -417,6 +418,49 @@ async def bulk_deactivate_users(
     if skipped:
         msg += f" ({skipped} skipped: your own account or already inactive)"
     return RedirectResponse(url="/admin/users?success=" + quote_plus(msg), status_code=302)
+
+
+@router.post("/users/bulk-entities")
+async def bulk_change_entities(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Bulk Change Entities (2026-12-09, Pankaj) for the users ticked on the list.
+    One simple rule: every selected user ends up with
+      Primary Entity    = the one picked, or their own if "Keep current" is left,
+      Additional Entities = exactly the ticked ones (none ticked = none).
+    Only Master Data entities are accepted. One USER_UPDATED audit row per
+    changed user."""
+    form = await request.form()
+    ids = [i for i in dict.fromkeys(form.getlist("user_ids")) if i]
+    opts = await _entity_options(db)
+    picked = [e for e in dict.fromkeys((x or "").strip() for x in form.getlist("entities")) if e in opts]
+    primary = (form.get("primary") or "").strip()
+    back = "/admin/users"
+    if not ids:
+        return RedirectResponse(url=back + "?error=" + quote_plus("Select at least one user"), status_code=302)
+    if primary and primary not in opts:
+        return RedirectResponse(url=back + "?error=" + quote_plus("Pick a valid Primary Entity"), status_code=302)
+
+    users = (await db.execute(select(User).where(User.id.in_(ids)))).scalars().all()
+    changed = 0
+    for u in users:
+        prim = primary or (u.entity or "")
+        extra = [e for e in picked if e.lower() != prim.lower()]
+        new_entities = ",".join(extra) or None
+        if prim == (u.entity or "") and new_entities == (u.entities or None):
+            continue
+        old = {"entity": u.entity, "entities": u.entities}
+        u.entity, u.entities = prim or u.entity, new_entities
+        await audit(db, action="USER_UPDATED", user=current_user, table_name="users", record_id=str(u.id),
+                    old_value=old, new_value={"entity": u.entity, "entities": u.entities, "via": "bulk_entities"})
+        changed += 1
+    await db.commit()
+    msg = f"Entities updated for {changed} user{'s' if changed != 1 else ''}"
+    if len(users) - changed:
+        msg += f" ({len(users) - changed} already matched)"
+    return RedirectResponse(url=back + "?success=" + quote_plus(msg), status_code=302)
 
 
 @router.post("/users/{user_id}/reset-password")
