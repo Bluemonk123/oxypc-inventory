@@ -1,0 +1,20 @@
+/* "Install OxyPC Inventory" sheet for phones and tablets (2026-12-09, Pankaj) */
+.pwa-sheet { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 2100;
+  max-width: 440px; margin: 0 auto; background: #fff; color: #1f2937; border-radius: 16px; box-shadow: 0 16px 40px rgba(15, 23, 42, .28);
+  padding: 14px 14px 12px; font-family: Inter, system-ui, sans-serif; transform: translateY(140%); transition: transform .3s ease; }
+.pwa-sheet.pwa-in { transform: none; }
+.pwa-row { display: flex; gap: 12px; align-items: center; }
+.pwa-row img { width: 52px; height: 52px; border-radius: 12px; flex: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.pwa-row b { display: block; font-size: 16px; color: #129042; }
+.pwa-row span { display: block; font-size: 13px; color: #4b5563; line-height: 1.4; margin-top: 2px; }
+.pwa-x { margin-left: auto; align-self: flex-start; border: 0; background: transparent; color: #6b7280; font-size: 20px; line-height: 1; padding: 2px 4px; }
+.pwa-ios { margin-top: 10px; font-size: 13px; color: #374151; background: #f3f7f4; border-radius: 10px; padding: 9px 11px; line-height: 1.5; }
+.pwa-ios i { color: #1f6fd1; }
+.pwa-btns { display: flex; gap: 8px; margin-top: 12px; }
+.pwa-btns button { flex: 1; border-radius: 10px; padding: 10px; font-size: 15px; font-weight: 600; border: 1px solid #c7e3cf; background: #fff; color: #129042; }
+.pwa-btns .pwa-go { background: #129042; border-color: #129042; color: #fff; }
+[data-bs-theme=dark] .pwa-sheet { background: #1c232c; color: #e8ecf1; }
+[data-bs-theme=dark] .pwa-row span, [data-bs-theme=dark] .pwa-ios { color: #c3ccd8; }
+[data-bs-theme=dark] .pwa-ios { background: #232c37; }
+[data-bs-theme=dark] .pwa-btns button { background: transparent; border-color: #2f6b45; color: #6fd99a; }
+[data-bs-theme=dark] .pwa-btns .pwa-go { background: #129042; color: #fff; }

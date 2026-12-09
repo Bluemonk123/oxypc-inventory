@@ -76,6 +76,14 @@
     }
   </style>
   <script src="/static/js/csp-actions.js"></script>
+  <link rel="manifest" href="/static/app/manifest.json">{# installable app (2026-12-09) #}
+  <meta name="theme-color" content="#129042">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Inventory Lifecycle">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/static/app/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/css/pwa.css?v={{ ASSET_VERSION }}">
 </head>
 <body>
 {% include "_staging_banner.html" %}
@@ -271,5 +279,6 @@
   });
 })();
 </script>
+<script src="/static/js/pwa.js?v={{ ASSET_VERSION }}"></script>{# installable app (2026-12-09) #}
 </body>
 </html>

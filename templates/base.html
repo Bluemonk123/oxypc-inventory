@@ -98,6 +98,14 @@
     .srv-ico { width:2em; height:2em; margin-right:.3em; }
   </style>
   <link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
+  <link rel="manifest" href="/static/app/manifest.json">{# installable app (2026-12-09) #}
+  <meta name="theme-color" content="#129042">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Inventory Lifecycle">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/static/app/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/css/pwa.css?v={{ ASSET_VERSION }}">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">
   {% block head %}{% endblock %}
   <script src="/static/js/csp-actions.js?v={{ ASSET_VERSION }}"></script>
@@ -1408,7 +1416,8 @@ $.extend(true, $.fn.dataTable.defaults, {
 <script src="/static/js/topbar-search.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/ms-card.js?v={{ ASSET_VERSION }}"></script>{# Model Summary card: grade tabs + header search (2026-11-17) #}
 <script src="/static/js/feature_intro.js?v={{ ASSET_VERSION }}"></script>{# Feature Intro Modal (2026-12-08) #}
-<script src="/static/js/alerts.js?v={{ ASSET_VERSION }}"></script>{# Alerts dropdown + full view (2026-12-08) #}
+<script src="/static/js/alerts.js?v={{ ASSET_VERSION }}"></script>
+<script src="/static/js/pwa.js?v={{ ASSET_VERSION }}"></script>{# installable app (2026-12-09) #}{# Alerts dropdown + full view (2026-12-08) #}
 {% if not module_hidden('assistant') %}<script src="/static/js/assistant.js?v={{ ASSET_VERSION }}" data-fab="{{ '0' if module_hidden('assistant_floating') else '1' }}" data-user="{{ current_user.username if current_user else '' }}"></script>{% endif %}{# OxyPC Assistant chatbot (2026-12-08) #}
 <script src="/static/js/glare.js?v={{ ASSET_VERSION }}"></script>{# glare sweep on hover, dark + tint tiles (2026-12-08) #}
 <script src="/static/js/quick-add.js?v={{ ASSET_VERSION }}"></script>{# top-bar "+" menu (2026-11-08) #}

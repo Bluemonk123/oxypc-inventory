@@ -458,6 +458,8 @@ from routers.assistant import router as assistant_router   # OxyPC Assistant cha
 app.include_router(assistant_router)
 from routers.feature_intro import router as feature_intro_router   # Feature Intro Modal (2026-12-08)
 app.include_router(feature_intro_router)
+from routers.pwa import router as pwa_router   # installable app / PWA (2026-12-09)
+app.include_router(pwa_router)
 app.include_router(settings_router)
 app.include_router(trash_router)
 app.include_router(notifications_router)

@@ -1,0 +1,63 @@
+/* Installable Inventory Lifecycle app (2026-12-09, Pankaj): registers /sw.js and,
+   on phones and tablets, offers "Install Inventory Lifecycle".
+   Android / Chrome: the browser's install prompt behind our Install button.
+   iPhone / iPad (Safari): no prompt exists, so we show how to Add to Home Screen.
+   "Not now" hides it for 14 days on this device; iPhone "Got it" for 180 days
+   (Safari can't tell whether the app is already on the home screen).
+   Never shown inside the installed app, nor when Chrome reports it installed. */
+(function () {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {}); });
+  }
+  var KEY = 'oxy_pwa_later', DAYS = 14, IOS_DONE = 'oxy_pwa_ios_done';
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+  var iosSafari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|Line\//.test(ua);
+  function later() { try { var t = +localStorage.getItem(KEY); return t && Date.now() - t < DAYS * 864e5; } catch (e) { return false; } }
+  function iosDone() { try { var t = +localStorage.getItem(IOS_DONE); return t && Date.now() - t < 180 * 864e5; } catch (e) { return false; } }
+  if (standalone || !touch || later()) return;
+
+  var deferred = null, sheet = null;
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function hide(remember) {
+    if (remember) { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
+    if (sheet) { sheet.classList.remove('pwa-in'); var s = sheet; setTimeout(function () { s.remove(); }, 300); sheet = null; }
+  }
+  function show(iosMode) {
+    if (sheet) return;
+    sheet = el('div', 'pwa-sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Install Inventory Lifecycle');
+    var row = el('div', 'pwa-row'), img = el('img'); img.src = '/static/app/icon-192.png'; img.alt = '';
+    var tx = el('div'); tx.appendChild(el('b', null, 'Install Inventory Lifecycle'));
+    tx.appendChild(el('span', null, 'Add the app to your home screen — opens full screen, one tap away.'));
+    var x = el('button', 'pwa-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Not now');
+    x.addEventListener('click', function () { hide(true); });
+    row.appendChild(img); row.appendChild(tx); row.appendChild(x); sheet.appendChild(row);
+    var btns = el('div', 'pwa-btns'), no = el('button', null, 'Not now'); no.type = 'button';
+    no.addEventListener('click', function () { hide(true); });
+    if (iosMode) {
+      var how = el('div', 'pwa-ios');
+      how.innerHTML = 'Tap <i class="bi bi-box-arrow-up"></i> <b>Share</b> at the bottom of Safari, then <b>Add to Home Screen</b> <i class="bi bi-plus-square"></i>.';
+      sheet.appendChild(how);
+      var ok = el('button', 'pwa-go', 'Got it'); ok.type = 'button';
+      ok.addEventListener('click', function () { try { localStorage.setItem(IOS_DONE, String(Date.now())); } catch (e) {} hide(false); });
+      btns.appendChild(no); btns.appendChild(ok);
+    } else {
+      var go = el('button', 'pwa-go', 'Install'); go.type = 'button';
+      go.addEventListener('click', function () {
+        if (!deferred) { hide(false); return; }
+        deferred.prompt();
+        deferred.userChoice.then(function (c) { hide(c && c.outcome !== 'accepted'); }).catch(function () { hide(false); });
+        deferred = null;
+      });
+      btns.appendChild(no); btns.appendChild(go);
+    }
+    sheet.appendChild(btns); document.body.appendChild(sheet);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { sheet && sheet.classList.add('pwa-in'); }); });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; setTimeout(function () { show(false); }, 1200); });
+  window.addEventListener('appinstalled', function () { hide(false); });
+  if (iosSafari && !iosDone()) window.addEventListener('load', function () { setTimeout(function () { show(true); }, 1500); });
+  window.oxyPwaPreview = show;   // for screenshots / testing
+})();
