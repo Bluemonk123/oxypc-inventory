@@ -1,5 +1,7 @@
-0b38ded|2026-12-09|Bulk Change Entities on User Management; phone app loading screen
+10586b6|2026-12-09|Top-bar search box 120px with placeholder on small desktops
+64d7e50|2026-12-09|Bulk Change Entities on User Management; phone app loading screen
 8f17800|2026-12-09|Installable "Inventory Lifecycle" phone app (PWA)
+0b38ded|2026-12-09|Bulk Change Entities on User Management; phone app loading screen
 2ade552|2026-12-09|Installable "Inventory Lifecycle" phone app (PWA)
 1fdadf4|2026-12-08|Feature Intro Modal, chatbot tour, alerts dropdown, first-login password
 9fd0eb7|2026-12-08|Dark theme readability, logo before hamburger, one card-title style

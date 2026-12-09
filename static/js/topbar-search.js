@@ -345,7 +345,7 @@
     if (e.key === 'Escape' && bar && bar.classList.contains('tb-search-open') && menu.hidden) hideFloat();
   });
 
-  // Small desktops, 1180–1365px (2026-12-07, Pankaj): the box sits 80px wide
+  // Small desktops, 1180–1365px (2026-12-07, Pankaj): the box sits 120px wide
   // in the top bar so the page title has room; clicked, it widens to 240px in
   // place and the page title gives way (ends in "…"). Esc, or leaving it
   // empty, shrinks it back. Width rules: theme-a2.css.

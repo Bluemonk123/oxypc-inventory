@@ -281,12 +281,13 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   #tbSearchWrap { width: 220px !important; max-width: 220px !important; }
   .topbar .tb-right { gap: .75rem !important; }
 }
-/* Small desktops, 1180–1365px (2026-12-07, Pankaj): the search box is 80px in
-   the top bar (room for the page title); clicked, it widens to 240px in place
-   and the page title gives way with "…" (static/js/topbar-search.js). */
+/* Small desktops, 1180–1365px (2026-12-07, Pankaj): the search box is 120px in
+   the top bar (was 80px; 2026-12-09) with its placeholder visible (cut with
+   "…"); clicked, it widens to 240px in place and the page title gives way
+   with "…" (static/js/topbar-search.js). */
 @media (min-width: 1180px) and (max-width: 1365.98px) {
-  #tbSearchWrap { width: 80px !important; max-width: 80px !important; transition: width .18s ease, max-width .18s ease; }
-  .topbar:not(.tb-search-wide) #tbSearchWrap #tbSearch::placeholder { color: transparent !important; opacity: 0 !important; }
+  #tbSearchWrap { width: 120px !important; max-width: 120px !important; transition: width .18s ease, max-width .18s ease; }
+  #tbSearchWrap #tbSearch { text-overflow: ellipsis; }
   .topbar.tb-search-wide #tbSearchWrap { width: 240px !important; max-width: 240px !important; }
   .topbar .tb-right { gap: .5rem !important; }
   /* ONLINE shows as the cloud icon only, like mobile; OFFLINE stays spelled out */
