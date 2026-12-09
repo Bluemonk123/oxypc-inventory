@@ -95,6 +95,7 @@ NAV_PAGE_TITLES = [
     ("credit_note",          "Credit Note",                    "Credit Note",                    "/credit-note"),
     ("scrap_products",       "Scrap Products",                "Scrap Products",                "/scrap-products"),
     ("transfers",            "Move Device",                   "Move Device",                   "/transfers"),
+    ("line_item_master",     "Line Item Master",              "Line Item Master",              "/line-item-master"),
     ("repair_l1",            "L1 Repair",                     "L1 Repair",                     "/repair/l1"),
     ("repair_l2",            "L2 Repair",                     "L2 Repair",                     "/repair/l2"),
     ("repair_l3",            "L3 Repair",                     "L3 Repair",                     "/repair/l3"),

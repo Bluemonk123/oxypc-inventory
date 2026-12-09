@@ -326,21 +326,20 @@ async def _visible_by_rule(db, user):
     for tab in APPROVAL_TABS:
         if await _approval_rows(db, tab, user):  # an approval assigned to them
             out.add(tab)
-    if await _reopen_rows(db, user):             # ReOpen Requests they raised / manage (2026-12-08)
+    from services.deal_close import can_decide_reopen
+    if can_decide_reopen(user):                  # ReOpen Requests: CTO / CEO / VP / GM / Admin only (2026-12-10)
         out.add("reopen")
     return out
 
 
 async def _reopen_rows(db, user):
     """Deal ReOpen Request card (2026-12-08, Pankaj): pending requests, newest first.
-    Accounts users (and admin) see all; others the ones they raised or whose deal
-    they manage (Account Manager)."""
+    Shown only to the deciders — designation CTO / CEO / VP / GM, or Admin (2026-12-10)."""
     from models.crm import DealReopenRequest as R
-    q = select(R).where(R.status == "pending").order_by(R.requested_at.desc())
-    if not await account_user(db, user):
-        from sqlalchemy import or_ as _or
-        q = q.where(_or(R.requested_by == user.username, R.account_manager == user.username))
-    return (await db.execute(q)).scalars().all()
+    from services.deal_close import can_decide_reopen
+    if not can_decide_reopen(user):
+        return []
+    return (await db.execute(select(R).where(R.status == "pending").order_by(R.requested_at.desc()))).scalars().all()
 
 
 @router.get("", response_class=HTMLResponse)
@@ -634,6 +633,27 @@ async def map_manager(contact_id: str, request: Request, executive_id: str = For
     await db.commit()
     nm = by_id[owner].full_name or by_id[owner].username
     return _back("accounts", f"Team mapped for {contact.company_name} — Account Manager {nm}")
+
+
+@router.post("/reopen/{req_id}/{action}")
+async def decide_reopen_request(req_id: str, action: str, request: Request,
+                                db: AsyncSession = Depends(get_db),
+                                current_user: User = Depends(get_current_user)):
+    """Approve / Reject a Deal ReOpen Request (2026-12-10, Pankaj): CTO / CEO / VP / GM
+    designation or Admin. Approve = back to Quote with its approvals Pending."""
+    import uuid as _u
+    from urllib.parse import quote_plus as _qp
+    from models.crm import DealReopenRequest
+    from services.deal_close import decide_reopen
+    try:
+        r = await db.get(DealReopenRequest, _u.UUID(req_id))
+    except ValueError:
+        r = None
+    form = await request.form()
+    ok, msg = await decide_reopen(db, r, action, current_user, (form.get("note") or "")[:1000], request)
+    if ok:
+        await db.commit()
+    return RedirectResponse(url="/activity-board?" + ("success=" if ok else "error=") + _qp(msg) + "#ab-reopen", status_code=302)
 
 
 @router.post("/sourcing/{kind}/{req_id}/{action}")

@@ -135,9 +135,22 @@ async def quotation_modal_data(
         except Exception:
             prefill = []
     from services.quote_lines import model_catalog   # Model Name dropdown + autofill (2026-12-08)
+    # Line Item Master (2026-12-09, Pankaj): CRM quotation lines pick a Product / Service /
+    # Solution Name; Telecaller quotations keep the spec columns.
+    line_items = {"product": [], "service": [], "solution": []}
+    try:
+        from models.line_item_master import LineItemMaster
+        from routers.line_item_master import sync_products
+        await sync_products(db, current_user)
+        for r in (await db.execute(select(LineItemMaster).where(LineItemMaster.is_active.isnot(False))
+                                   .order_by(LineItemMaster.name))).scalars().all():
+            if r.item_kind in line_items:
+                line_items[r.item_kind].append({"id": str(r.id), "name": r.name, "category": r.category or ""})
+    except Exception:
+        pass
     return JSONResponse({"dealers": dealers, "accounts": accounts, "companies": companies,
                          "options": options(), "prefill": prefill, "contact_id": contact_id,
-                         "models": await model_catalog(db)},
+                         "models": await model_catalog(db), "line_items": line_items},
                         headers={"Cache-Control": "no-store"})
 
 

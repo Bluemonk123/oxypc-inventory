@@ -45,6 +45,23 @@
         <input type="date" name="expected_close_date" class="form-control"
           value="{{ opp.expected_close_date.strftime('%Y-%m-%d') if opp and opp.expected_close_date else '' }}">
       </div>
+      {# GTM + OEM (2026-12-09, Pankaj): GTM from Master Data "crm_gtm", OEM from Device Brands #}
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">GTM</label>
+        <select name="gtm" class="form-select">
+          <option value="">—</option>
+          {% for v in master_options('crm_gtm') %}<option value="{{ v }}" {% if opp and opp.gtm == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          {% if opp and opp.gtm and opp.gtm not in master_options('crm_gtm') %}<option value="{{ opp.gtm }}" selected>{{ opp.gtm }}</option>{% endif %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">OEM</label>
+        <select name="oem" class="form-select">
+          <option value="">—</option>
+          {% for v in master_options('brand') %}<option value="{{ v }}" {% if opp and opp.oem == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          {% if opp and opp.oem and opp.oem not in master_options('brand') %}<option value="{{ opp.oem }}" selected>{{ opp.oem }}</option>{% endif %}
+        </select>
+      </div>
     </div>
   </div>
 </div>

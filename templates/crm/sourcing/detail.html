@@ -464,6 +464,9 @@
             <div class="small text-muted">Priority</div>
             <span class="badge bg-{{ priority_colors.get(deal.priority,'secondary') }}">{{ deal.priority | title }}</span>
           </div>
+          {# GTM + OEM (2026-12-09, Pankaj) #}
+          <div class="col-6 col-md-3"><div class="small text-muted">GTM</div><div class="fw-semibold">{{ deal.gtm or '—' }}</div></div>
+          <div class="col-6 col-md-3"><div class="small text-muted">OEM</div><div class="fw-semibold">{{ deal.oem or '—' }}</div></div>
           {# Assigned To moved to the card header (2026-11-10) #}
           {% if deal.notes %}
           <div class="col-12">

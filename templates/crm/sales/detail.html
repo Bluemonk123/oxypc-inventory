@@ -394,6 +394,9 @@
           <div class="col-6 col-md-3"><div class="small text-muted">Expected Close</div>
             <div class="small {% if opp.expected_close_date and opp.expected_close_date < now.date() and opp.stage not in ['won','lost','closed'] %}text-danger fw-semibold{% endif %}">{{ opp.expected_close_date.strftime('%d %b %Y') if opp.expected_close_date else '—' }}</div></div>
           <div class="col-6 col-md-3"><div class="small text-muted">Priority</div><span class="badge bg-{{ priority_colors.get(opp.priority,'secondary') }}">{{ opp.priority | title }}</span></div>
+          {# GTM + OEM (2026-12-09, Pankaj) #}
+          <div class="col-6 col-md-3"><div class="small text-muted">GTM</div><div class="fw-semibold">{{ opp.gtm or '—' }}</div></div>
+          <div class="col-6 col-md-3"><div class="small text-muted">OEM</div><div class="fw-semibold">{{ opp.oem or '—' }}</div></div>
           {# Assigned To moved to the card header (2026-11-10) #}
           {% if opp.notes %}<div class="col-12"><div class="small text-muted">Notes</div><div class="small">{{ opp.notes }}</div></div>{% endif %}
         </div>

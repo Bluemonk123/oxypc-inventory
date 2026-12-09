@@ -279,6 +279,7 @@ ROUTE_ACTIONS = {
     ('POST', '/part-sourcing/{sr_id}/close'): ('spare_parts', 'edit'),  # close_sourcing: Parts Manager list / Procure dashboard
     ('POST', '/part-sourcing/{sr_id}/link-deal'): ('crm_dashboard', 'edit'),  # link_sourcing_deal: Procurement Board Link Deal (2026-11-15)
     ('POST', '/procure-dashboard/device-sourcing/{request_id}/link-deal'): ('crm_dashboard', 'edit'),  # link_device_sourcing_deal: Device Sourcing Link Deal (2026-11-15)
+    ('POST', '/activity-board/reopen/{req_id}/{action}'): None,  # decide_reopen_request: gated by designation (CTO / CEO / VP / GM) or Admin in services/deal_close.can_decide_reopen (2026-12-10)
     ('POST', '/activity-board/sourcing/{kind}/{req_id}/{action}'): ('activity_board', 'edit'),  # review_sourcing_request: Verify / Reject on Activity Board (2026-11-15)
     ('POST', '/part-sourcing/{sr_id}/verify'): ('spare_parts', 'edit'),  # verify_sourcing
     ('POST', '/part-sourcing/{sr_id}/confirm'): ('spare_parts', 'edit'),  # confirm_production_sourcing
@@ -675,6 +676,11 @@ ROUTE_ACTIONS = {
     ('POST', '/admin/terms-conditions/{term_id}/toggle'): ('terms_conditions', 'edit'),  # toggle_term
     ('POST', '/admin/terms-conditions/{term_id}/delete'): ('terms_conditions', 'delete'),  # delete_term
     # ===== routers/dealer_quotations.py =====
+    # ===== routers/line_item_master.py (2026-12-09) =====
+    ('POST', '/line-item-master/save'): ('line_item_master', ('add', 'edit')),  # save_line_item: add a Service/Solution Name, or edit any row (checked inside)
+    ('POST', '/line-item-master/add-product'): ('line_item_master', ('add', 'edit')),  # add_product: add a Product Name, or edit one (item_id; Edit checked inside); updates Product Master too
+    ('POST', '/line-item-master/{item_id}/toggle'): ('line_item_master', 'edit'),  # toggle_line_item: Active / Inactive = edit
+    ('POST', '/line-item-master/{item_id}/delete'): ('line_item_master', 'delete'),  # delete_line_item
     ('POST', '/dealers/{dealer_id}/quotations'): ('dealers', ('add', 'pricing_add')),  # create_dealer_quotation: already require_module_perm('dealers','add')
     ('POST', '/dealer-quotations/{quotation_id}/request-payment'): (('dealers', 'quotations'), 'edit'),  # request_dealer_quotation_payment (2026-12-08): Verify Payment on an Approved quotation -> Payments card
     ('POST', '/dealer-quotations/{quotation_id}/record-payment'): (('dealers', 'quotations', 'finance'), 'edit'),  # record_dealer_quotation_payment (2026-12-08): Invoice/UTR + Payment Date from the Payments card (Dealer Detail) or Quote Records Verify (Accounts)

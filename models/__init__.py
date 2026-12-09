@@ -73,3 +73,4 @@ from .as_is_lot_price import AsIsLotPrice
 # Rentals (2026-10-22)
 from .rental import RentalRecord, RentalItem
 from .dealer_lead import DealerLead  # Dealer Leads (2026-12-09)
+from .line_item_master import LineItemMaster  # Line Item Master (2026-12-09)

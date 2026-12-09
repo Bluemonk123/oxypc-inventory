@@ -137,3 +137,83 @@ async def reopen_request(db, kind, deal, user, reason, request=None):
     await audit(db, action="CRM_DEAL_REOPEN_REQUESTED", user=user, table_name="crm_deal_reopen_requests",
                 record_id=str(r.id), new_value={"deal": number, "kind": kind, "reason": reason[:500]}, request=request)
     return True, f"ReOpen Request raised for {number}"
+
+
+# ── ReOpen Request decision (2026-12-10, Pankaj) ─────────────────────────────
+# Only users whose designation is CTO, CEO, VP or GM, or the Admin role, see the
+# Activity Board's Deal ReOpen Request card and may Approve / Reject. Approve
+# sends the deal back to the Quote stage with its Quote approvals Pending (Won /
+# Lost / Closed cleared). Reject needs a reason. The request row keeps the
+# decision in `status`; who decided and why are in the deal's Activity Log and
+# the audit log (no schema change).
+REOPEN_DESIGNATIONS = {"cto", "ceo", "vp", "gm"}
+
+
+def can_decide_reopen(user) -> bool:
+    role = str(getattr(getattr(user, "role", None), "value", getattr(user, "role", "")) or "").lower()
+    if role == "admin":
+        return True
+    return (getattr(user, "designation", None) or "").strip().lower() in REOPEN_DESIGNATIONS
+
+
+async def decide_reopen(db, req, decision, user, note="", request=None):
+    from sqlalchemy import select
+    from models.crm import CRMSourcingDeal, CRMSalesOpportunity
+    from models.user import User
+    from services.audit_engine import audit
+    if not can_decide_reopen(user):
+        return False, "Only CTO, CEO, VP, GM or Admin can decide ReOpen Requests"
+    if req is None or req.status != "pending":
+        return False, "This ReOpen Request is no longer pending"
+    note = (note or "").strip()
+    if decision == "reject" and not note:
+        return False, "Enter the reason for rejecting"
+    kind = req.deal_kind if req.deal_kind in KINDS else "customer"
+    Model = CRMSourcingDeal if kind == "supplier" else CRMSalesOpportunity
+    deal = (await db.execute(select(Model).where(Model.id == req.deal_id))).scalar_one_or_none()
+    if deal is None:
+        return False, "The deal no longer exists"
+    number = getattr(deal, KINDS[kind]["number"])
+    if decision == "approve":
+        if deal.stage != "closed":
+            return False, f"{number} is no longer Closed"
+        _stg, stage_steps, Step = _stages(kind)
+        old = {"stage": deal.stage, "outcome": deal.outcome}
+        deal.stage = "quote"
+        deal.outcome = None
+        deal.won_at = deal.lost_at = deal.closed_at = None
+        keys = [k for k, _l, t in stage_steps.get("quote", []) if t == "approval"]
+        if keys:
+            for s in (await db.execute(select(Step).where(Step.deal_id == deal.id, Step.step_key.in_(keys)))).scalars().all():
+                s.status, s.note, s.acted_by, s.acted_at = "pending", None, None, None
+        req.status = "approved"
+        db.add(_note(kind, deal, user, "ReOpen Request approved — deal back to Quote (approvals pending)"
+                     + (f": {note[:300]}" if note else "")))
+        await audit(db, action="CRM_DEAL_REOPENED", user=user, table_name=KINDS[kind]["table"], record_id=str(deal.id),
+                    old_value=old, new_value={"stage": "quote", "request": str(req.id), "note": note[:500] or None},
+                    request=request)
+        msg = f"{number} reopened — back to Quote"
+    elif decision == "reject":
+        req.status = "rejected"
+        db.add(_note(kind, deal, user, f"ReOpen Request rejected — {note[:300]}"))
+        await audit(db, action="CRM_DEAL_REOPEN_REJECTED", user=user, table_name="crm_deal_reopen_requests",
+                    record_id=str(req.id), new_value={"deal": number, "reason": note[:500]}, request=request)
+        msg = f"ReOpen Request for {number} rejected"
+    else:
+        return False, "Unknown decision"
+    # tell the requester and the Account Manager
+    try:
+        from services.notifications import create_notification
+        who = {u for u in (req.requested_by, req.account_manager) if u and u != user.username}
+        if who:
+            for u in (await db.execute(select(User).where(User.username.in_(who)))).scalars().all():
+                await create_notification(
+                    db, user_id=u.id, copies=False,
+                    title=("Deal reopened" if decision == "approve" else "ReOpen Request rejected"),
+                    message=(f"{number} was reopened by {user.full_name or user.username} and is back at Quote."
+                             if decision == "approve" else
+                             f"{user.full_name or user.username} rejected the ReOpen Request for {number}: {note[:200]}"),
+                    notification_type=("success" if decision == "approve" else "warning"))
+    except Exception:
+        pass
+    return True, msg

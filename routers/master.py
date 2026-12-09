@@ -89,6 +89,7 @@ ACCORDION_SECTIONS = [
         "cat_keys": [
             "crm_source_type", "crm_material_type", "crm_buyer_type",
             "crm_priority", "crm_activity_type", "crm_activity_outcome", "crm_credit_days",
+            "crm_gtm", "service_category", "solution_category",   # 2026-12-09: Deal GTM, Line Item Master
         ],
     },
     {
@@ -137,6 +138,7 @@ PERM_MODULES = [
     ("credit_note",          "Credit Note"),
     ("scrap_products",       "Scrap Products"),
     ("transfers",            "Move Device"),
+    ("line_item_master",     "Line Item Master"),    # OFF by default (DEFAULT_DISABLED_MODULES), 2026-12-09
     # ── REPAIR ─────────────────────────────────────────────────────
     ("repair_l1",            "L1 Repair"),
     ("repair_l2",            "L2 Repair"),
@@ -548,6 +550,9 @@ CATEGORIES = [
     ("crm_activity_type",   "CRM: Activity Type",           "crm"),
     ("crm_activity_outcome","CRM: Activity Outcome",        "crm"),
     ("crm_credit_days",     "CRM: Credit Days (Accounts)",  "crm"),
+    ("crm_gtm",             "CRM: GTM (Deals)",             "crm"),          # 2026-12-09
+    ("service_category",    "Line Item Master: Service Category",  "crm"),   # 2026-12-09
+    ("solution_category",   "Line Item Master: Solution Category", "crm"),   # 2026-12-09
     ("crm_person_role",     "CRM: Person Role (Accounts)",  "crm"),   # 2026-12-02: Account Create/Edit, Location Mapping, Upload Teams
     # ── WhatsApp / Market / Attendance / QA ───────────────────────
     ("whatsapp_message_type", "WhatsApp: Message Type",     "other_modules"),

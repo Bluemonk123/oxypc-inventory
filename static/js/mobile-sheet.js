@@ -150,6 +150,10 @@
 
   function fieldTitle(el, fallback) {
     var t = '';
+    // Rows-per-page picker (the DataTables length menu):
+    // its label wraps the option list, so name it "Page View" (2026-12-09, Pankaj).
+    if (el.tagName === 'SELECT' && (el.closest('.dataTables_length, .dt-length, .gt-length, .pg-size') ||
+        /_length$|pagesize|page_size|perpage|per_page/i.test((el.name || '') + ' ' + (el.id || '')))) return 'Page View';
     if (el.id) { var l = document.querySelector('label[for="' + el.id + '"]'); if (l) t = l.textContent; }
     if (!t) { var lab = el.closest('label'); if (lab) t = lab.textContent; }
     if (!t) {

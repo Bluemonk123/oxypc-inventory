@@ -1,6 +1,6 @@
 /* Login card animation (2026-12-09, Pankaj) — see static/css/login-fx.css.
-   window.loginFx.intro()  : on load, sparkles converge while the card forms
-   window.loginFx.outro(n) : card dissolves into rising sparkles, "Welcome"; resolves when done */
+   window.loginFx.intro()  : on load, tiny sparkles fall in while the card forms top-down
+   window.loginFx.outro(n) : card dissolves top-down into falling sparkles, "Welcome"; resolves when done */
 (function () {
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var card = document.querySelector('.login-card'), logo = document.querySelector('.login-logo');
@@ -22,7 +22,7 @@
       var x = p.x0 + (p.x1 - p.x0) * e, y = p.y0 + (p.y1 - p.y0) * e;
       var a = p.fadeIn ? Math.min(1, t * 3) * (1 - Math.max(0, t - .75) * 4) : (1 - t);
       ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = p.c;
-      ctx.shadowColor = p.c; ctx.shadowBlur = 8;
+      ctx.shadowColor = p.c; ctx.shadowBlur = 3;
       ctx.beginPath(); ctx.arc(x, y, p.r * (p.fadeIn ? 1 : 1 - t * .5), 0, 6.283); ctx.fill();
     });
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
@@ -36,12 +36,12 @@
     card.classList.add('lfx-in'); if (logo) logo.classList.add('lfx-in');
     card.addEventListener('animationend', function f(e) { if (e.target === card) { card.classList.remove('lfx-in'); card.removeEventListener('animationend', f); } });
     canvas();
-    var r = card.getBoundingClientRect(), now = performance.now(), n = Math.min(140, Math.round(r.width * r.height / 1800));
+    var r = card.getBoundingClientRect(), now = performance.now(), n = Math.min(260, Math.round(r.width * r.height / 900));
     for (var i = 0; i < n; i++) {
       var tx = r.left + Math.random() * r.width, ty = r.top + Math.random() * r.height;
       var ang = Math.random() * 6.283, dist = 120 + Math.random() * 260;
-      parts.push({ x0: tx + Math.cos(ang) * dist, y0: ty + Math.sin(ang) * dist - 60, x1: tx, y1: ty, r: .8 + Math.random() * 1.8,
-                   c: COLORS[i % COLORS.length], t0: now + Math.random() * 350, dur: 700 + Math.random() * 500, ease: easeOut, fadeIn: true });
+      parts.push({ x0: tx + Math.cos(ang) * dist, y0: ty - 80 - Math.random() * 220, x1: tx, y1: ty, r: .35 + Math.random() * .55,
+                   c: COLORS[i % COLORS.length], t0: now + (ty - r.top) / r.height * 450 + Math.random() * 150, dur: 700 + Math.random() * 500, ease: easeOut, fadeIn: true });
     }
     run();
   }
@@ -51,11 +51,11 @@
       if (!card) return done();
       if (reduce) { card.classList.add('lfx-out'); return setTimeout(done, 200); }
       canvas();
-      var r = card.getBoundingClientRect(), now = performance.now(), n = Math.min(260, Math.round(r.width * r.height / 900));
+      var r = card.getBoundingClientRect(), now = performance.now(), n = Math.min(420, Math.round(r.width * r.height / 550));
       for (var i = 0; i < n; i++) {
-        var fy = Math.random();                       // 0 = bottom of the card
-        var x = r.left + Math.random() * r.width, y = r.bottom - fy * r.height;
-        parts.push({ x0: x, y0: y, x1: x + (Math.random() - .5) * 140, y1: y - 160 - Math.random() * 260, r: .8 + Math.random() * 2.2,
+        var fy = Math.random();                       // 0 = top of the card (dissolves top-down)
+        var x = r.left + Math.random() * r.width, y = r.top + fy * r.height;
+        parts.push({ x0: x, y0: y, x1: x + (Math.random() - .5) * 120, y1: y + 140 + Math.random() * 240, r: .35 + Math.random() * .65,
                      c: COLORS[i % COLORS.length], t0: now + fy * 700 + Math.random() * 120, dur: 900 + Math.random() * 700, ease: easeIn, fadeIn: false });
       }
       run();

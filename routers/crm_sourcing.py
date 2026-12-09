@@ -202,6 +202,8 @@ async def create_deal(
     our_offer_unit:      str = Form(default=None),
     payment_advance_pct: str = Form(default=None),   # field removed from the form 2026-11-10; kept if absent
     expected_close_date: str = Form(default=""),     # Expected Close Date (2026-11-10)
+    gtm: str = Form(default=""),                     # GTM (2026-12-09): Master Data "crm_gtm"
+    oem: str = Form(default=""),                     # OEM (2026-12-09): Master Data Device Brands
     payment_terms:       str = Form(default=None),
     priority:            str = Form(default="medium"),
     assigned_to:         str = Form(default=None),
@@ -258,6 +260,8 @@ async def create_deal(
         our_offer_total=our_total,
         payment_advance_pct=_i(payment_advance_pct) or 0,
         expected_close_date=_close_date(expected_close_date),
+        gtm=(gtm or "").strip()[:100] or None,
+        oem=(oem or "").strip()[:100] or None,
         payment_terms=payment_terms or None,
         priority=priority,
         assigned_to=assigned_to or current_user.username,
@@ -869,6 +873,8 @@ async def update_deal(
     our_offer_total:     str = Form(default=None),
     payment_advance_pct: str = Form(default=None),   # field removed from the form 2026-11-10; kept if absent
     expected_close_date: str = Form(default=""),     # Expected Close Date (2026-11-10)
+    gtm: str = Form(default=""),                     # GTM (2026-12-09): Master Data "crm_gtm"
+    oem: str = Form(default=""),                     # OEM (2026-12-09): Master Data Device Brands
     payment_terms:       str = Form(default=None),
     priority:            str = Form(default="medium"),
     assigned_to:         str = Form(default=None),
@@ -920,6 +926,8 @@ async def update_deal(
     if payment_advance_pct is not None:
         deal.payment_advance_pct = _i(payment_advance_pct) or 0
     deal.expected_close_date = _close_date(expected_close_date)
+    deal.gtm = (gtm or "").strip()[:100] or None
+    deal.oem = (oem or "").strip()[:100] or None
     deal.payment_terms = payment_terms or None
     deal.priority = priority
     deal.assigned_to = assigned_to

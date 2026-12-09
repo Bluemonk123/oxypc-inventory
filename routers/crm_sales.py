@@ -203,6 +203,8 @@ async def create_opp(
     budget_per_unit:     str = Form(default=None),
     estimated_value:     str = Form(default=None),
     expected_close_date: str = Form(default=None),
+    gtm: str = Form(default=""),                     # GTM (2026-12-09): Master Data "crm_gtm"
+    oem: str = Form(default=""),                     # OEM (2026-12-09): Master Data Device Brands
     priority:            str = Form(default="medium"),
     assigned_to:         str = Form(default=None),
     notes:               str = Form(default=None),
@@ -256,6 +258,8 @@ async def create_opp(
         budget_per_unit=bpu,
         estimated_value=est,
         expected_close_date=_d(expected_close_date),
+        gtm=(gtm or "").strip()[:100] or None,
+        oem=(oem or "").strip()[:100] or None,
         priority=priority,
         assigned_to=assigned_to or current_user.username,
         notes=notes or None,
@@ -771,6 +775,8 @@ async def update_opp(
     budget_per_unit:     str = Form(default=None),
     estimated_value:     str = Form(default=None),
     expected_close_date: str = Form(default=None),
+    gtm: str = Form(default=""),                     # GTM (2026-12-09): Master Data "crm_gtm"
+    oem: str = Form(default=""),                     # OEM (2026-12-09): Master Data Device Brands
     priority:            str = Form(default="medium"),
     assigned_to:         str = Form(default=None),
     notes:               str = Form(default=None),
@@ -821,6 +827,8 @@ async def update_opp(
     if not _pu(current_user, 'crm_sales_opp', estimated_value):
         opp.estimated_value = _n(estimated_value)
     opp.expected_close_date = _d(expected_close_date)
+    opp.gtm = (gtm or "").strip()[:100] or None
+    opp.oem = (oem or "").strip()[:100] or None
     opp.priority = priority
     opp.assigned_to = assigned_to
     opp.notes = notes or None

@@ -82,6 +82,44 @@
     window.addEventListener('online', check);
     setTimeout(check, 4000);
     window.oxyUpdatePreview = sheetUpd;   // for screenshots / testing
+
+    // "Updated to the latest version" (2026-12-09, Pankaj): the app refreshes
+    // itself on launch and when you come back to it, so a new release usually
+    // arrives without the Update sheet. When the build changed since the last
+    // time this app was open, a short message says so.
+    var SEEN = 'oxy_build_seen', prev = null;
+    try { prev = localStorage.getItem(SEEN); localStorage.setItem(SEEN, mine); } catch (e) {}
+    function toast(html, ms) {
+      var t = document.createElement('div'); t.className = 'pwa-toast'; t.setAttribute('role', 'status'); t.innerHTML = html;
+      document.body.appendChild(t);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('pwa-in'); }); });
+      setTimeout(function () { t.classList.remove('pwa-in'); setTimeout(function () { t.remove(); }, 400); }, ms || 3500);
+    }
+    if (prev && prev !== mine) setTimeout(function () {
+      toast('<i class="bi bi-check-circle-fill"></i><span>Updated to the latest version</span>');
+    }, 700);
+    window.oxyUpdatedPreview = function () { toast('<i class="bi bi-check-circle-fill"></i><span>Updated to the latest version</span>'); };
+
+    // New app icon on iPhone / iPad (2026-12-09): iOS keeps the icon from when
+    // the app was added, so after an icon change it tells the user once how to
+    // get it. Bump ICON_VER whenever static/app/apple-touch-icon.png changes.
+    var ICON_VER = '2026-12-09', ICON_KEY = 'oxy_icon_seen';
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && 'ontouchend' in document);
+    var iconSeen = null; try { iconSeen = localStorage.getItem(ICON_KEY); } catch (e) {}
+    if (isIOS && (inApp || /[?&]pwa_update_test=1/.test(location.search)) && iconSeen !== ICON_VER) setTimeout(function iconNote() {
+      // wait while a pop-up (e.g. attendance) or another sheet is open
+      if (document.querySelector('.pwa-sheet, .modal.show')) return setTimeout(iconNote, 4000);
+      var s = document.createElement('div'); s.className = 'pwa-sheet pwa-upd'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'New app icon');
+      s.innerHTML = '<div class="pwa-row"><img src="/static/app/apple-touch-icon.png" alt=""><div><b>New app icon</b>' +
+        '<span>iPhone keeps the old icon until the app is added again. To get the new one: press and hold the app on your Home Screen \u2192 Remove App, then open this site in Safari \u2192 Share \u2192 Add to Home Screen. Skip this if the icon already looks like this one.</span></div></div>' +
+        '<div class="pwa-btns"><button type="button" class="pwa-go">Got it</button></div>';
+      s.querySelector('.pwa-go').addEventListener('click', function () {
+        try { localStorage.setItem(ICON_KEY, ICON_VER); } catch (e) {}
+        s.classList.remove('pwa-in'); setTimeout(function () { s.remove(); }, 300);
+      });
+      document.body.appendChild(s);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { s.classList.add('pwa-in'); }); });
+    }, 2500);
   })();
 
   var KEY = 'oxy_pwa_later', DAYS = 14, IOS_DONE = 'oxy_pwa_ios_done';

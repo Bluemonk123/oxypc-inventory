@@ -414,6 +414,60 @@ async def create_quote(
     from services.quote_lines import read_lines, title_of, spec_note
     _form = await request.form()
     _new = read_lines(_form) if (_form.getlist("device_category") or _form.getlist("device_category[]")) else []
+    # Line Item Master lines (2026-12-09, Pankaj): Product / Service / Solution Name picked
+    # per line; the name, its category and (products) the Product Master specs are copied
+    # onto the line, so later edits in the master change no quote.
+    _kind = (_form.get("item_kind") or "").strip()
+    _li_ids = _form.getlist("line_item_id") or _form.getlist("line_item_id[]")
+    if _kind in ("product", "service", "solution") and _li_ids:
+        from services.quote_lines import money as _money
+        from models.line_item_master import LineItemMaster
+        from models.product_master import PMProduct
+        import uuid as _uuid
+        _qs, _us, _ts = (_form.getlist("quantity"), _form.getlist("unit_price"), _form.getlist("total_price"))
+        _new, _kind_rows = [], []
+        for i, raw in enumerate(_li_ids):
+            try:
+                li = await db.get(LineItemMaster, _uuid.UUID((raw or "").strip()))
+            except ValueError:
+                li = None
+            if li is None or li.item_kind != _kind or li.is_active is False:
+                continue
+            try:
+                qty = max(1, int(float((_qs[i] if i < len(_qs) else "") or 1)))
+            except ValueError:
+                qty = 1
+            u_raw = _us[i] if i < len(_us) else ""
+            if (u_raw or "").strip():
+                u = _money(u_raw); t = _money(u * qty)
+            else:
+                t = _money(_ts[i] if i < len(_ts) else 0); u = _money(t / qty)
+            spec, pm = {}, None
+            if _kind == "product" and li.pm_product_id:
+                pm = await db.get(PMProduct, li.pm_product_id)
+                if pm:
+                    spec = {"make": pm.make, "cpu": pm.cpu, "cpu_gen": pm.cpu_gen, "ram": pm.ram_size, "storage": pm.storage_size}
+            _kind_rows.append((li, qty, u, t, spec, pm))
+        for i, (li, qty, u, t, spec, pm) in enumerate(_kind_rows):
+            grand_total += float(t)
+            # device_type is 100 characters: a product line reads "<make> <model>" with
+            # its specs under it (as before); a longer service / solution name is kept whole
+            # in the note under the line.
+            if _kind == "product" and spec:
+                title = " ".join(x for x in (spec.get("make"), pm.model if pm else None) if x)[:100] or li.name[:100]
+                note = " · ".join(x for x in (spec.get("cpu"), spec.get("cpu_gen"),
+                                              (spec.get("ram") + " RAM") if spec.get("ram") else None, spec.get("storage")) if x)
+            else:
+                title = li.name[:100]
+                note = li.name if len(li.name) > 100 else (li.description or "")
+            db.add(CRMQuoteItem(
+                quote_id=quote.id, line_number=i + 1, device_type=title, item_kind=_kind, line_item_id=li.id,
+                item_category=li.category, po_category=li.category,
+                device_category=(li.category if _kind == "product" else None),
+                make=(spec.get("make") or None), cpu=(spec.get("cpu") or None), cpu_gen=(spec.get("cpu_gen") or None),
+                ram=(spec.get("ram") or None), storage=(spec.get("storage") or None),
+                specs_note=(note or None), quantity=qty, unit_price=u, total_price=t, sort_order=i))
+        device_type = []
     for i, ln in enumerate(_new):
         grand_total += float(ln["total_price"])
         db.add(CRMQuoteItem(

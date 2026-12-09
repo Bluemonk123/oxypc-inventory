@@ -2167,6 +2167,9 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   /* hidden buttons stay hidden (Delete / Customise until a row is ticked) */
   .card-header.mh .mh-btn.d-none, .card-header.mh .mh-btn[hidden], .card-header.mh .mh-btn.gt-bulk-off, .card-header.mh .mh-btn.mh-rs-off,
   .card-header.mh .mh-btn.hdr-hidden-submit, .card-header.mh .mh-btn[style*="display: none"], .card-header.mh .mh-btn[style*="display:none"] { display: none !important; }
+  /* Reset lives in the Filters sheet, so the header drops its own Reset when it
+     has a Filters button (2026-12-09, Pankaj). */
+  .card-header.mh:has(> .mh-fbtn) .mh-btn.mh-k-reset { display: none !important; }
   .card-header.mh #entityBadgeArea, .card-header.mh #entityBadges { flex: 1 1 100% !important; flex-wrap: wrap !important; justify-content: flex-end !important; max-width: 100%; min-width: 0; }
   .card-header.mh .mh-more { order: 5; }
   [data-bs-theme=dark] .card-header.mh .mh-fbtn:not(.on), [data-bs-theme=dark] .card-header.mh .mh-tabs { background: #1f242c; }

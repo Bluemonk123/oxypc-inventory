@@ -22,6 +22,11 @@
   #quotationModal .qc-items .ss-btn, #quotationModal .qc-items .form-control { font-size: .8rem; }
   #quotationModal .qc-items td.qc-sel { min-width: 118px; }
   #quotationModal .qc-head .ss-filter { min-width: 220px; max-width: 60%; }
+  /* Line items switch (2026-12-09): a clear filled active state on every theme */
+  #qcKindRow .btn { color: var(--bs-primary); background: var(--bs-body-bg); border-color: var(--bs-primary); }
+  #qcKindRow .btn:hover { background: var(--bs-primary-bg-subtle); }
+  #qcKindRow .btn-check:checked + .btn, #qcKindRow .btn-check:checked + .btn:hover { color: #fff !important; background: var(--bs-primary) !important; border-color: var(--bs-primary) !important; }
+  #qcKindRow .btn-check:focus-visible + .btn { box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb), .25); }
 </style>
 <div class="modal fade" id="quotationModal" tabindex="-1" aria-labelledby="qcTitle">
   <div class="modal-dialog modal-fullscreen-lg-down modal-xl modal-dialog-scrollable" style="max-width: min(1320px, 96vw)">
@@ -122,13 +127,23 @@
             </div>
           </div>
 
+          {# Line item type (2026-12-09, Pankaj): CRM quotations (Buyer / Supplier) pick
+             Product, Service or Solution Names from Line Item Master; Dealer quotations keep the spec columns. #}
+          <div class="d-none align-items-center gap-2 mb-2" id="qcKindRow">
+            <span class="small fw-semibold">Line items:</span>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Line item type">
+              <input type="radio" class="btn-check" name="item_kind" id="qcKindP" value="product" checked><label class="btn btn-outline-primary" for="qcKindP">Products</label>
+              <input type="radio" class="btn-check" name="item_kind" id="qcKindS" value="service"><label class="btn btn-outline-primary" for="qcKindS">Services</label>
+              <input type="radio" class="btn-check" name="item_kind" id="qcKindL" value="solution"><label class="btn btn-outline-primary" for="qcKindL">Solutions</label>
+            </div>
+          </div>
           <div class="d-flex justify-content-between align-items-center mb-1">
             <div class="small fw-semibold text-uppercase text-muted">Line Items <span class="fw-normal text-lowercase" id="qcPrefillNote"></span></div>
             <button type="button" class="btn btn-sm btn-outline-primary" data-on-click="qcAddRow"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
           </div>
           <div class="table-responsive">
             <table class="table table-sm mb-0 qc-items">
-              <thead class="table-light">
+              <thead class="table-light" id="qcItemsHead">
                 <tr><th>Device Category</th><th>Make</th><th>Model Name</th><th class="qc-spec">CPU</th><th class="qc-spec">CPU Gen</th><th class="qc-spec">RAM</th>
                     <th class="qc-spec">Storage</th><th>Grade</th><th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th>
                     <th style="width:120px">Total Price (₹)</th><th></th></tr>
@@ -278,6 +293,7 @@
   // Whole columns (2026-12-08, Pankaj): CPU / CPU Gen / RAM / Storage columns show
   // only while some line is a computer (or has no category yet).
   function syncSpecCols() {
+    if (kindMode()) return;
     var rows = document.querySelectorAll('#qtnItemsBody tr');
     var any = Array.prototype.some.call(rows, function (r) {
       var c = nk(rowVal(r, 'device_category')); return !c || SPEC_CATS.indexOf(c) !== -1;
@@ -312,7 +328,67 @@
     if (has) SPEC_FIELDS.forEach(function (k) { if (spec[k]) setSel(sel(k), spec[k]); });
     refreshModels(tr);
   }
+  // ── Line Item Master lines (2026-12-09, Pankaj): CRM quotations only ──
+  var SPEC_HEAD = null;
+  var KIND_LBL = { product: ['Device Category', 'Product Name'], service: ['Service Category', 'Service Name'], solution: ['Solution Category', 'Solution Name'] };
+  function kindMode() { var ct = $('qcContactType'); return !!ct && ct.value !== 'dealer'; }
+  function curKind() { var r = document.querySelector('#quotationModal input[name="item_kind"]:checked'); return r ? r.value : 'product'; }
+  function kindItems() { return ((DATA && DATA.line_items) || {})[curKind()] || []; }
+  function wireMoney(tr) {
+    var qty = tr.querySelector('.qcQty'), unit = tr.querySelector('.qcUnit'), tot = tr.querySelector('.qcTotal');
+    unit.addEventListener('input', function () { tot.value = unit.value === '' ? '' : money((+unit.value || 0) * (+qty.value || 0)); recalc(); });
+    tot.addEventListener('input', function () { unit.value = tot.value === '' ? '' : money((+tot.value || 0) / Math.max(1, +qty.value || 1)); recalc(); });
+    qty.addEventListener('input', function () { if (unit.value !== '') tot.value = money((+unit.value || 0) * (+qty.value || 0)); recalc(); });
+    tr.querySelector('.btn-outline-danger').addEventListener('click', function () { tr.remove(); recalc(); syncSpecCols(); });
+  }
+  function moneyCells(line) {
+    return '<td><input type="number" name="quantity" min="1" step="1" value="' + (line.quantity || 1) + '" class="form-control form-control-sm qcQty"></td>' +
+      '<td><input type="number" name="unit_price" min="0" step="0.01" value="' + (line.unit_price != null && line.unit_price !== '' ? money(line.unit_price) : '') + '" class="form-control form-control-sm qcUnit" placeholder="0.00"></td>' +
+      '<td><input type="number" name="total_price" min="0" step="0.01" value="' + (line.total_price != null && line.total_price !== '' ? money(line.total_price) : '') + '" class="form-control form-control-sm qcTotal" placeholder="0.00"></td>' +
+      '<td><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove line"><i class="bi bi-trash"></i></button></td>';
+  }
+  function addKindRow(line) {
+    line = line || {};
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td class="small qc-cat" style="min-width:140px">—</td><td class="qc-sel" style="min-width:320px"><select name="line_item_id" class="form-select form-select-sm"></select></td>' + moneyCells(line);
+    $('qtnItemsBody').appendChild(tr);
+    var sel = tr.querySelector('select'), items = kindItems();
+    fillSelect(sel, items.map(function (o) { return { value: o.id, label: o.name }; }), line.line_item_id || '', items.length ? '— Select —' : '— None in Line Item Master —');
+    var showCat = function () { var o = items.find(function (x) { return x.id === sel.value; }); tr.querySelector('.qc-cat').textContent = (o && o.category) || '—'; };
+    sel.addEventListener('change', showCat); showCat();
+    enhance(sel);
+    wireMoney(tr); recalc();
+  }
+  // lot prefill (Buyer deal with a lot) → the Product Name with the same parts
+  function productFor(l) {
+    var key = nk([l.make, l.model_name, l.cpu, l.cpu_gen, l.ram, l.storage].filter(Boolean).join(''));
+    var p = key && ((DATA.line_items || {}).product || []).find(function (x) { return nk(x.name) === key; });
+    return p ? p.id : '';
+  }
+  function setMode(usePrefill) {
+    var head = $('qcItemsHead'); if (SPEC_HEAD === null) SPEC_HEAD = head.innerHTML;
+    var crm = kindMode(), k = curKind();
+    $('qcKindRow').classList.toggle('d-none', !crm); $('qcKindRow').classList.toggle('d-flex', crm);
+    document.querySelectorAll('#quotationModal input[name="item_kind"]').forEach(function (r) { r.disabled = !crm; });
+    var tbl = document.querySelector('#quotationModal .qc-items');
+    $('qtnItemsBody').innerHTML = '';
+    if (crm) {
+      head.innerHTML = '<tr><th>' + KIND_LBL[k][0] + '</th><th>' + KIND_LBL[k][1] + '</th><th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th><th style="width:120px">Total Price (₹)</th><th></th></tr>';
+      if (tbl) tbl.classList.remove('qc-nospec');
+      $('qcTotLabel').colSpan = 2;
+      var pre = usePrefill && k === 'product' && DATA.prefill && DATA.prefill.length ? DATA.prefill : null;
+      if (pre) { pre.forEach(function (l) { addKindRow({ line_item_id: productFor(l), quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price }); }); $('qcPrefillNote').textContent = '· filled from the deal\'s lot'; }
+      else { addKindRow(); $('qcPrefillNote').textContent = ''; }
+    } else {
+      head.innerHTML = SPEC_HEAD;
+      if (usePrefill && DATA.prefill && DATA.prefill.length) { DATA.prefill.forEach(function (l) { qcAddRow(l); }); $('qcPrefillNote').textContent = '· filled from the deal\'s lot'; }
+      else { qcAddRow(); $('qcPrefillNote').textContent = ''; }
+    }
+    recalc();
+  }
+
   window.qcAddRow = function (line) {
+    if (kindMode()) { addKindRow(line); return; }
     line = line || {};
     var tr = document.createElement('tr');
     var cells = F.map(function (k) {
@@ -361,9 +437,8 @@
                DATA.companies.length ? DATA.companies[0].id : '', DATA.companies.length ? null : '— No company —');
     enhance($('qcCompany')); showCompany();
     $('qcNoCompany').classList.toggle('d-none', DATA.companies.length > 0);
-    $('qtnItemsBody').innerHTML = '';
-    if (DATA.prefill && DATA.prefill.length) { DATA.prefill.forEach(function (l) { qcAddRow(l); }); $('qcPrefillNote').textContent = '· filled from the deal\'s lot'; }
-    else { qcAddRow(); $('qcPrefillNote').textContent = ''; }
+    $('qcKindP').checked = true;
+    setMode(true);
     $('qcLoading').classList.add('d-none'); $('qcBody').classList.remove('d-none');
   }
 
@@ -383,7 +458,8 @@
   window.openQuotationModalPickDealer = function () { openCreateQuotation({ type: 'dealer', returnTo: '/quotations' }); };
 
   document.addEventListener('DOMContentLoaded', function () {
-    $('qcContactType').addEventListener('change', function () { setPartyOptions(''); });
+    $('qcContactType').addEventListener('change', function () { setPartyOptions(''); if (DATA) setMode(false); });
+    document.querySelectorAll('#quotationModal input[name="item_kind"]').forEach(function (r) { r.addEventListener('change', function () { if (DATA) setMode(false); }); });
     $('qcParty').addEventListener('change', showParty);
     $('qcParty').addEventListener('change', loadLeads);
     $('qcContactType').addEventListener('change', loadLeads);
@@ -395,6 +471,7 @@
       if (!$('qcParty').value) { $('qcPartyErr').classList.remove('d-none'); ok = false; }
       if ($('qcContactType').value === 'dealer' && $('qcLeadOld').checked && !$('qcLeadSel').value) { $('qcLeadErr').classList.remove('d-none'); ok = false; }
       var lines = Array.prototype.filter.call(document.querySelectorAll('#qtnItemsBody tr'), function (tr) {
+        if (kindMode()) { var li = tr.querySelector('[name="line_item_id"]'); return li && li.value; }
         return F.some(function (k) { var el = tr.querySelector('[name="' + k + '"]'); return el && el.value; });
       });
       if (!lines.length) { ok = false; if (window.showFlash) showFlash('danger', 'Add at least one line item.'); }

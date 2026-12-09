@@ -1,5 +1,5 @@
 /* Login card animation (2026-12-09, Pankaj) — after the "aurora" sign-in demo:
-   the card forms out of light on load (revealed bottom-up behind a glowing scan
+   the card forms out of light on load (revealed top-down behind a glowing scan
    line, sparkles converging on it) and dissolves into rising sparkles after a
    successful sign-in, with "Welcome" glowing in its place. Off under
    prefers-reduced-motion. JS: static/js/login-fx.js. */
@@ -10,20 +10,20 @@
   box-shadow: 0 0 18px 6px rgba(127,220,255,.55); animation: lfxScan 1.15s cubic-bezier(.22,.9,.3,1) both; }
 .login-logo.lfx-in { animation: lfxPop .6s .75s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes lfxForm {
-  0%   { clip-path: inset(100% 0 0 0 round 12px); filter: brightness(2.2) saturate(.4) blur(2px); transform: perspective(900px) rotateX(10deg) translateY(14px); }
+  0%   { clip-path: inset(0 0 100% 0 round 12px); filter: brightness(2.2) saturate(.4) blur(2px); transform: perspective(900px) rotateX(-10deg) translateY(-14px); }
   70%  { filter: brightness(1.25) blur(0); }
   100% { clip-path: inset(0 0 0 0 round 12px); filter: none; transform: none; }
 }
-@keyframes lfxScan { 0% { bottom: 0; opacity: 1; } 90% { opacity: 1; } 100% { bottom: 100%; opacity: 0; } }
+@keyframes lfxScan { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 @keyframes lfxPop { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
 
-/* Signed in: the card dissolves bottom-up into light */
+/* Signed in: the card dissolves top-down into light (2026-12-09: was bottom-up) */
 .login-card.lfx-out { animation: lfxDissolve .95s cubic-bezier(.55,.05,.7,.4) forwards; }
 .login-logo.lfx-out { animation: lfxFade .5s .2s ease forwards; }
 @keyframes lfxDissolve {
   0%   { clip-path: inset(0 0 0 0 round 12px); filter: none; }
   25%  { filter: brightness(1.8) saturate(.6); }
-  100% { clip-path: inset(0 0 100% 0 round 12px); filter: brightness(2.6) blur(3px); transform: translateY(-18px); }
+  100% { clip-path: inset(100% 0 0 0 round 12px); filter: brightness(2.6) blur(3px); transform: translateY(18px); }
 }
 @keyframes lfxFade { to { opacity: 0; transform: translateX(-50%) scale(.6); } }
 .lfx-welcome { position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; z-index: 6;

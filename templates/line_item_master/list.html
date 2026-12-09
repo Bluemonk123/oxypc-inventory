@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}{{ sidebar_label('line_item_master', 'Line Item Master') }} — OxyPC{% endblock %}
+{% block page_title %}{{ sidebar_label('line_item_master', 'Line Item Master') }}{% endblock %}
+{% block content %}
+{# Line Item Master (2026-12-09, Pankaj): Product / Service / Solution Names used by CRM quotation
+   lines (routers/line_item_master.py). Product Names mirror Product Master. #}
+{% set _can_add = can(current_user, 'line_item_master', 'add') %}
+{% set _can_edit = can(current_user, 'line_item_master', 'edit') %}
+{% set _can_del = can(current_user, 'line_item_master', 'delete') %}
+{% set _icons = {'product': 'bi-laptop', 'service': 'bi-tools', 'solution': 'bi-diagram-3'} %}
+{% set _catlbl = {'product': 'Device Category', 'service': 'Service Category', 'solution': 'Solution Category'} %}
+{% if request.query_params.get('msg') %}<div class="alert alert-success py-2 small">{{ request.query_params.get('msg') }}</div>{% endif %}
+{% if request.query_params.get('error') %}<div class="alert alert-danger py-2 small">{{ request.query_params.get('error') }}</div>{% endif %}
+
+<ul class="nav nav-tabs mb-0" id="limTabs">
+  {% for k in kinds %}
+  <li class="nav-item"><button class="nav-link{% if tab == k %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#lim-{{ k }}" type="button" data-kind="{{ k }}">
+    <i class="bi {{ _icons[k] }} me-1"></i>{{ labels[k] }} Names</button></li>
+  {% endfor %}
+</ul>
+<div class="tab-content">
+  {% for k in kinds %}
+  {% set rows = by_kind[k] %}
+  <div class="tab-pane fade{% if tab == k %} show active{% endif %}" id="lim-{{ k }}">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-0 d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-semibold">{{ labels[k] }} Names</span>
+        <span class="badge text-bg-warning">{{ rows | length }}</span>
+        <input type="search" class="form-control form-control-sm gt2-search ms-auto" data-for="limTbl-{{ k }}" placeholder="Search…" style="width:180px" autocomplete="off">
+        {% if _can_add %}
+        {% if k == 'product' %}
+        <button type="button" class="btn btn-sm btn-primary" data-on-click="limAddProduct" title="Add Product Name"><i class="bi bi-plus-lg"></i> Add</button>
+        {% else %}
+        <button type="button" class="btn btn-sm btn-primary" data-on-click="limOpen" data-args-click='["{{ k }}", ""]' title="Add {{ labels[k] }} Name"><i class="bi bi-plus-lg"></i> Add</button>
+        {% endif %}
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if k == 'product' %}<p class="small text-muted mb-2">Names follow <a href="/product-master">Product Master</a> (make / model / CPU / CPU gen / RAM / storage). Add a product here (it is also added to Product Master) and set its category, owner and description.</p>{% endif %}
+        {% if rows %}
+        <div class="gtable2-wrap">
+          <table class="gtable2" id="limTbl-{{ k }}">
+            <thead><tr><th>{{ labels[k] }} Name</th><th>Description</th><th>{{ _catlbl[k] }}</th><th>Owner</th><th>Manager</th><th>Date Added</th><th>Status</th>{% if _can_edit or _can_del %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for x in rows %}{% set r = x.r %}
+              <tr{% if not r.is_active %} class="text-muted"{% endif %}>
+                <td class="small fw-semibold">{{ r.name }}</td>
+                <td class="small">{{ r.description or '—' }}</td>
+                <td class="small">{{ r.category or '—' }}</td>
+                <td class="small">{{ x.owner or '—' }}</td>
+                <td class="small">{{ x.manager or '—' }}</td>
+                <td class="small text-nowrap" data-order="{{ r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at else '' }}">{{ r.created_at.strftime('%d-%m-%Y') if r.created_at else '—' }}</td>
+                <td class="small">{% if r.is_active %}<span class="badge bg-success-subtle text-success-emphasis">Active</span>{% else %}<span class="badge bg-secondary-subtle text-secondary-emphasis">Inactive</span>{% endif %}</td>
+                {% if _can_edit or _can_del %}
+                <td class="text-end text-nowrap">
+                  {% if _can_edit %}
+                  {% set _pm = x.pm %}
+                  <button type="button" class="btn btn-sm btn-outline-primary" title="Edit" aria-label="Edit" data-on-click="{{ 'limEditProduct' if k == 'product' else 'limOpen' }}"
+                    data-args-click='{{ ([r.id|string] if k == 'product' else [k, r.id|string]) | tojson | forceescape }}'
+                    data-rec='{{ {"id": r.id|string, "name": r.name, "description": r.description or "", "category": r.category or "", "owner": r.owner_username or "",
+                                  "brand": _pm.make if _pm else "", "model": _pm.model if _pm else "", "cpu": _pm.cpu if _pm else "", "cpu_gen": _pm.cpu_gen if _pm else "",
+                                  "ram": (_pm.ram_size or "") if _pm else "", "storage": (_pm.storage_size or "") if _pm else ""} | tojson | forceescape }}'><i class="bi bi-pencil"></i></button>
+                  <form method="post" action="/line-item-master/{{ r.id }}/toggle" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+                    <button class="btn btn-sm btn-outline-secondary" title="{{ 'Deactivate' if r.is_active else 'Activate' }}" aria-label="{{ 'Deactivate' if r.is_active else 'Activate' }}"><i class="bi {{ 'bi-toggle-on' if r.is_active else 'bi-toggle-off' }}"></i></button>
+                  </form>
+                  {% endif %}
+                  {% if _can_del and k != 'product' %}
+                  <form method="post" action="/line-item-master/{{ r.id }}/delete" class="d-inline" data-confirm="Delete {{ r.name }}?">
+                    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+                    <button class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete"><i class="bi bi-trash"></i></button>
+                  </form>
+                  {% endif %}
+                </td>
+                {% endif %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">{% if k == 'product' %}No Product Names yet.{% if _can_add %} Use <strong>Add</strong> to create one.{% endif %}{% else %}No {{ labels[k] }} Names yet.{% if _can_add %} Use <strong>Add</strong> to create one.{% endif %}{% endif %}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# Add / Edit modal, one per kind (owners and categories differ) #}
+{% for k in kinds %}
+<div class="modal fade" id="limModal-{{ k }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/line-item-master/save">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+      <input type="hidden" name="item_kind" value="{{ k }}">
+      <input type="hidden" name="item_id" value="">
+      <div class="modal-header"><h5 class="modal-title"><span class="lim-verb">Add</span> {{ labels[k] }} Name</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">{{ labels[k] }} Name{% if k != 'product' %} <span class="text-danger">*</span>{% endif %}</label>
+          <input type="text" name="name" class="form-control" maxlength="400" {% if k == 'product' %}readonly{% else %}required{% endif %} autocomplete="off">
+          {% if k == 'product' %}<div class="form-text">Change the name on Product Master.</div>{% endif %}
+        </div>
+        <div class="mb-3"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+        <div class="mb-3">
+          <label class="form-label">{{ _catlbl[k] }}</label>
+          <select name="category" class="form-select">
+            <option value="">—</option>
+            {% for c in cat_opts[k] %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+          {% if k != 'product' and not cat_opts[k] %}<div class="form-text">Add values under Master Data → Dropdown Configuration → CRM → {{ _catlbl[k] }}.</div>{% endif %}
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Owner</label>
+          <select name="owner_username" class="form-select lim-owner">
+            <option value="" data-m="">—</option>
+            {% for o in owners[k] %}<option value="{{ o.u }}" data-m="{{ o.mn or '' }}">{{ o.n }}</option>{% endfor %}
+          </select>
+          <div class="form-text">You, or a user with the {{ designations[k] }} designation.</div>
+        </div>
+        <div class="small"><span class="text-muted">Manager:</span> <span class="lim-mgr fw-semibold">—</span></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
+    </form>
+  </div></div>
+</div>
+{% endfor %}
+
+{# Add Product Name (2026-12-09, Pankaj): parts from Master Data -> Dropdown Configuration #}
+{% set _sp = [('brand', 'Brand', spec_opts.brand), ('model', 'Model Name', []), ('cpu', 'CPU', spec_opts.cpu), ('cpu_gen', 'CPU Gen', spec_opts.cpu_gen), ('ram', 'RAM', spec_opts.ram), ('storage', 'Storage', spec_opts.storage)] %}
+<div class="modal fade" id="limProdModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <form method="post" action="/line-item-master/add-product" id="limProdForm">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+      <input type="hidden" name="item_id" value="">
+      <div class="modal-header"><h5 class="modal-title"><span class="lim-pverb">Add</span> Product Name</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <div class="row g-3">
+          {% for key, lbl, opts in _sp %}
+          <div class="col-md-4">
+            <label class="form-label" for="limP-{{ key }}">{{ lbl }} <span class="text-danger">*</span></label>
+            <select name="{{ key }}" id="limP-{{ key }}" class="form-select" data-search required>
+              <option value="">{{ '— Pick a Brand first —' if key == 'model' else '— Select —' }}</option>
+              {% for v in opts %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+          <div class="col-12"><div class="small"><span class="text-muted">Product Name:</span> <span class="fw-semibold" id="limPName">—</span></div></div>
+          <div class="col-md-6">
+            <label class="form-label">Device Category</label>
+            <select name="category" class="form-select"><option value="">—</option>{% for c in cat_opts.product %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Owner</label>
+            <select name="owner_username" class="form-select lim-owner"><option value="" data-m="">—</option>{% for o in owners.product %}<option value="{{ o.u }}" data-m="{{ o.mn or '' }}">{{ o.n }}</option>{% endfor %}</select>
+            <div class="form-text"><span class="text-muted">Manager:</span> <span class="lim-mgr fw-semibold">—</span></div>
+          </div>
+          <div class="col-12"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary lim-psave">Add Product</button></div>
+    </form>
+  </div></div>
+</div>
+<script nonce="{{ csp_nonce() }}">window.LIM_MODELS = {{ model_map | tojson }}; window.LIM_ME = {{ me | tojson }};</script>
+
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  function mgr(m) { var s = m.querySelector('.lim-owner'), o = s.options[s.selectedIndex]; m.querySelector('.lim-mgr').textContent = (o && o.getAttribute('data-m')) || '—'; }
+  document.querySelectorAll('.lim-owner').forEach(function (s) { s.addEventListener('change', function () { mgr(s.closest('.modal')); }); });
+  window.limOpen = function (kind, id) {
+    var m = document.getElementById('limModal-' + kind), f = m.querySelector('form');
+    var btn = id ? document.querySelector('[data-rec][data-args-click*="' + id + '"]') : null;
+    var rec = btn ? JSON.parse(btn.getAttribute('data-rec')) : {id: '', name: '', description: '', category: '', owner: LIM_ME};
+    f.item_id.value = rec.id; f.name.value = rec.name; f.description.value = rec.description;
+    f.category.value = rec.category;
+    if (rec.category && f.category.value !== rec.category) { var o = new Option(rec.category, rec.category, true, true); f.category.add(o); }
+    f.owner_username.value = rec.owner;
+    if (rec.owner && f.owner_username.value !== rec.owner) { f.owner_username.add(new Option(rec.owner, rec.owner, true, true)); }
+    m.querySelector('.lim-verb').textContent = id ? 'Edit' : 'Add';
+    mgr(m);
+    bootstrap.Modal.getOrCreateInstance(m).show();
+  };
+  // Add Product Name: Model Names follow the Brand; the name previews as parts are picked
+  (function () {
+    var f = document.getElementById('limProdForm'); if (!f) return;
+    function k(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+    function models() {
+      var b = k(f.brand.value), out = [];
+      Object.keys(window.LIM_MODELS || {}).forEach(function (p) { if (k(p) === b) out = out.concat(window.LIM_MODELS[p]); });
+      var sel = f.model; sel.innerHTML = '';
+      sel.add(new Option(f.brand.value ? (out.length ? '— Select —' : '— No models for this Brand —') : '— Pick a Brand first —', ''));
+      out.forEach(function (m) { sel.add(new Option(m, m)); });
+      if (window.ssEnhance) window.ssEnhance(sel);
+    }
+    function preview() {
+      var parts = ['brand', 'model', 'cpu', 'cpu_gen', 'ram', 'storage'].map(function (n) { return f[n].value; }).filter(Boolean);
+      document.getElementById('limPName').textContent = parts.length ? parts.join(' / ') : '—';
+    }
+    f.brand.addEventListener('change', function () { models(); preview(); });
+    ['model', 'cpu', 'cpu_gen', 'ram', 'storage'].forEach(function (n) { f[n].addEventListener('change', preview); });
+    function setVal(sel, v) {
+      if (!v) { sel.value = ''; return; }
+      var o = Array.prototype.find.call(sel.options, function (x) { return x.value && k(x.value) === k(v); });
+      if (!o) { o = new Option(v, v); sel.add(o); }
+      sel.value = o.value;
+    }
+    function show(rec) {
+      f.reset(); f.item_id.value = rec ? rec.id : '';
+      setVal(f.brand, rec ? rec.brand : ''); models(); setVal(f.model, rec ? rec.model : '');
+      ['cpu', 'cpu_gen', 'ram', 'storage', 'category'].forEach(function (n) { setVal(f[n], rec ? rec[n] : ''); });
+      f.description.value = rec ? rec.description : '';
+      setVal(f.owner_username, rec ? rec.owner : LIM_ME);
+      var m = document.getElementById('limProdModal');
+      m.querySelector('.lim-pverb').textContent = rec ? 'Edit' : 'Add';
+      m.querySelector('.lim-psave').textContent = rec ? 'Save' : 'Add Product';
+      preview(); mgr(m);
+      m.querySelectorAll('select[data-search]').forEach(function (s) { if (window.ssEnhance) window.ssEnhance(s); });
+      bootstrap.Modal.getOrCreateInstance(m).show();
+    }
+    window.limAddProduct = function () { show(null); };
+    window.limEditProduct = function (id) {
+      var btn = document.querySelector('[data-rec][data-args-click*="' + id + '"]');
+      show(btn ? JSON.parse(btn.getAttribute('data-rec')) : null);
+    };
+  })();
+  // remember the tab in the address bar so Save returns to it
+  document.querySelectorAll('#limTabs [data-kind]').forEach(function (b) {
+    b.addEventListener('shown.bs.tab', function () { try { history.replaceState(null, '', '/line-item-master?tab=' + b.getAttribute('data-kind')); } catch (e) {} });
+  });
+  document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+    f.addEventListener('submit', function (e) { if (!confirm(f.getAttribute('data-confirm'))) e.preventDefault(); });
+  });
+})();
+</script>
+{% endblock %}

@@ -301,7 +301,7 @@
   <div class="card-body">
     <div class="table-responsive">
       <table class="table table-sm table-hover mb-0 small">
-        <thead class="table-light"><tr><th>Deal ID</th><th>Deal Type</th><th>Request Reason</th><th>Account Manager</th><th>Requestor</th><th>Raised On</th></tr></thead>
+        <thead class="table-light"><tr><th>Deal ID</th><th>Deal Type</th><th>Request Reason</th><th>Account Manager</th><th>Requestor</th><th>Raised On</th><th class="text-end">Decision</th></tr></thead>
         <tbody>
         {% for r in reopen or [] %}
           <tr><td class="text-nowrap"><a href="{{ '/crm/sourcing/' if r.deal_kind == 'supplier' else '/crm/sales/' }}{{ r.deal_id }}" class="fw-semibold text-decoration-none font-monospace">{{ r.deal_number or '—' }}</a></td>
@@ -309,8 +309,23 @@
             <td style="max-width:320px;white-space:normal">{{ r.reason }}</td>
             <td>{{ names.get(r.account_manager, r.account_manager) or '—' }}</td>
             <td>{{ names.get(r.requested_by, r.requested_by) or '—' }}</td>
-            <td class="text-nowrap">{{ r.requested_at.strftime('%d-%m-%Y %H:%M') if r.requested_at else '—' }}</td></tr>
-        {% else %}<tr><td colspan="6" class="text-center text-muted py-3">No ReOpen Requests</td></tr>{% endfor %}
+            <td class="text-nowrap">{{ r.requested_at.strftime('%d-%m-%Y %H:%M') if r.requested_at else '—' }}</td>
+            {# Approve / Reject (2026-12-10, Pankaj): CTO / CEO / VP / GM or Admin; Approve = back to Quote #}
+            <td class="text-end text-nowrap">
+              <form method="post" action="/activity-board/reopen/{{ r.id }}/approve" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+                <button class="btn btn-sm btn-success" title="Approve: reopen the deal at Quote"><i class="bi bi-check-lg"></i> Approve</button>
+              </form>
+              <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#roRej-{{ r.id }}" aria-expanded="false"><i class="bi bi-x-lg"></i> Reject</button>
+            </td></tr>
+          <tr class="collapse" id="roRej-{{ r.id }}"><td colspan="7" class="bg-light">
+            <form method="post" action="/activity-board/reopen/{{ r.id }}/reject" class="d-flex gap-2 align-items-center">
+              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+              <input type="text" name="note" class="form-control form-control-sm" placeholder="Reason for rejecting (required)" required maxlength="1000">
+              <button class="btn btn-sm btn-danger text-nowrap">Reject request</button>
+            </form>
+          </td></tr>
+        {% else %}<tr><td colspan="7" class="text-center text-muted py-3">No ReOpen Requests</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>

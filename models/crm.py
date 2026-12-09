@@ -364,6 +364,8 @@ class CRMSourcingDeal(Base):
     # logistics
     expected_pickup_date = Column(Date,        nullable=True)
     expected_close_date  = Column(Date,        nullable=True)   # Expected Close Date (2026-11-10, approved)
+    gtm                  = Column(String(100), nullable=True)   # GTM (2026-12-09, approved): Master Data "gtm"
+    oem                  = Column(String(100), nullable=True)   # OEM (2026-12-09, approved): Master Data Device Brands
     payment_advance_pct  = Column(Integer,     default=0)
     payment_terms        = Column(Text,        nullable=True)
     # outcome
@@ -462,6 +464,8 @@ class CRMSalesOpportunity(Base):
     quote_id           = Column(UUID(as_uuid=True), ForeignKey("crm_quotes.id"), nullable=True)
     linked_sale_ids    = Column(Text,        nullable=True)   # comma-sep sale UUIDs
     expected_close_date= Column(Date,        nullable=True)
+    gtm                = Column(String(100), nullable=True)   # GTM (2026-12-09, approved)
+    oem                = Column(String(100), nullable=True)   # OEM (2026-12-09, approved)
     estimated_value    = Column(Numeric(14, 2), nullable=True)
     win_loss_reason    = Column(Text,        nullable=True)
     # Won / Lost before Payment, then Closed (2026-12-08, Pankaj — approved schema change)
@@ -552,6 +556,11 @@ class CRMQuoteItem(Base):
     cpu_gen         = Column(String(50),  nullable=True)
     ram             = Column(String(30),  nullable=True)
     storage         = Column(String(30),  nullable=True)
+    # Line kind (2026-12-09, approved): product | service | solution, the Line Item
+    # Master row picked, and a copy of its category (device_type keeps its name).
+    item_kind       = Column(String(10),  nullable=True, default="product")
+    line_item_id    = Column(UUID(as_uuid=True), ForeignKey("line_item_master.id"), nullable=True)
+    item_category   = Column(String(100), nullable=True)
 
     quote = relationship("CRMQuote", back_populates="items")
 

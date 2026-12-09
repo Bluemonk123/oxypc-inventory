@@ -221,7 +221,7 @@
 
       {# ── INVENTORY ───────────────────────────────────────────────────── #}
       <li class="nav-section" data-sb="sec:INVENTORY" style="order: {{ sb_order('sec:INVENTORY') }}">INVENTORY</li>
-      {% if any_perm(role,'stock','production_manager','extended_warranty','part_estimation','credit_note','transfers','inventory_requests','model_requested','physical_audits','scrap_products') %}
+      {% if any_perm(role,'stock','production_manager','extended_warranty','part_estimation','credit_note','transfers','inventory_requests','model_requested','physical_audits','scrap_products','line_item_master') %}
       {% if has_perm(role,'stock','enable') and not module_hidden('stock') %}
       <li data-sb="/stock" style="order: {{ sb_order('/stock') }}"><a href="/stock" class="nav-link {% if request.url.path == '/stock' %}active{% endif %}">
         <i class="bi bi-archive me-2"></i> {{ sidebar_label('stock', 'Stock Inwards') }}
@@ -268,6 +268,11 @@
       {% if has_perm(role,'transfers','enable') and not module_hidden('transfers') %}
       <li data-sb="/transfers" style="order: {{ sb_order('/transfers') }}"><a href="/transfers" class="nav-link {% if '/transfers' in request.url.path %}active{% endif %}">
         <i class="bi bi-arrow-left-right me-2"></i> {{ sidebar_label('transfers', 'Move Device') }}
+      </a></li>
+      {% endif %}
+      {% if has_perm(role,'line_item_master','enable') and not module_hidden('line_item_master') %}
+      <li data-sb="/line-item-master" style="order: {{ sb_order('/line-item-master') }}"><a href="/line-item-master" class="nav-link {% if request.url.path.startswith('/line-item-master') %}active{% endif %}">
+        <i class="bi bi-list-columns-reverse me-2"></i> {{ sidebar_label('line_item_master', 'Line Item Master') }}
       </a></li>
       {% endif %}
       {% endif %}

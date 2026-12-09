@@ -94,14 +94,14 @@
         {% if items %}
         <div class="gtable2-wrap">
           <table class="gtable2" id="cqItemsTbl">
-            <thead><tr><th>#</th><th>Device Type</th><th>Material</th><th>Grade</th><th>PO Category</th><th class="text-end">Qty</th>
+            <thead><tr><th>#</th><th>Device Type</th><th>Material</th><th>Grade</th><th>Category</th><th class="text-end">Qty</th>
               {% if _qprice %}<th class="text-end">Unit Price</th><th class="text-end">Total</th>{% endif %}
               {% if _specs %}<th>Specs / Notes</th>{% endif %}</tr></thead>
             <tbody>
               {% for item in items %}
               <tr>
                 <td class="small text-muted">{{ loop.index }}</td>
-                <td class="small">{{ item.device_type or '—' }}</td>
+                <td class="small">{{ item.device_type or '—' }}{% if item.item_kind in ('service', 'solution') %} <span class="badge bg-info-subtle text-info-emphasis">{{ item.item_kind | title }}</span>{% endif %}</td>
                 <td class="small">{{ item.material_type | replace('_',' ') | title if item.material_type else '—' }}</td>
                 <td class="small">{% if item.grade %}<span class="badge bg-{{ grade_colors.get(item.grade,'secondary') }}">{{ item.grade }}</span>{% else %}—{% endif %}</td>
                 <td class="small">{{ item.po_category or '—' }}</td>
