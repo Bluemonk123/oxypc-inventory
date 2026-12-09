@@ -40,6 +40,10 @@
 </form>
 {% endcall %}</div>
 <style>
+/* page speed (2026-12-09): no layout for the 1,000+ rows until DataTables shows one page */
+#partsTable:not(.dataTable) > tbody { display: none; }
+/* row just saved from the Edit modal (2026-12-09) */
+#partsTable tr.sp-flash > td { background-color: rgba(25, 135, 84, .16) !important; transition: background-color .4s; }
 /* Actions/Action column on the 4 request-style tables never wraps its
    buttons onto a second line — the column widens instead, and the Global
    Table scrolls sideways if the page is too narrow to fit it. */
@@ -233,97 +237,43 @@
           </tr>
         </thead>
         <tbody>
-          {% for part in parts %}
-          {% set consumed = consumed_by_part.get(part.id|string, 0) %}
-          {# Sold = Requested Quantity on approved Parts Sale Requests. Approval
-             commits the stock, so it comes off In Stock at approval rather than
-             when the sale is finally raised. #}
-          {% set sold = sold_by_part.get(part.id|string, 0) %}
-          {# In Stock (2026-10-31) = services/parts_stock.live_map — this crate
-             row's own count once the Parts Data Fix is applied. #}
-          {% set live_stock = live_by_part.get(part.id|string, 0) %}
-          {% set _g = part_group.get(part.id|string, {}) %}
-          {# Filter keys live on the row, not in the cells: cell text carries
-             badges and formatting, so scraping it would break the moment a
-             label changes. #}
-          <tr class="{{ 'table-danger' if live_stock <= part.min_stock_alert else '' }}"
-              data-added="{{ part.created_at.strftime('%Y-%m-%d') if part.created_at else '' }}"
-              data-category="{{ part.category or '' }}"
-              data-addedas="{{ 'Harvest' if part.source == 'harvest' else 'New' }}"
-              data-partname="{{ part.name or '' }}"
-              data-grp="{{ ((part.name or '')|trim|lower) ~ '|' ~ ((part.make or '')|trim|lower) ~ '|' ~ ((part.model or '')|trim|lower) }}"
-              data-grplabel="{{ (part.name or '—') ~ ' / ' ~ (part.make or '—') ~ ' / ' ~ (part.model or '—') }}"
-              data-grpnew="{{ _g.get('new', 0) }}" data-grpharvest="{{ _g.get('harvest', 0) }}"
-              data-grpcrates="{{ (_g.get('crates') or [])|length }}" data-grprows="{{ _g.get('rows', 1) }}" data-code="{{ part.part_code }}"
-              data-live="{{ live_stock }}" data-min="{{ part.min_stock_alert }}" data-cons="{{ consumed }}" data-sold="{{ sold }}"{% if can(current_user, 'spare_parts', 'pricing') %} data-val="{{ (part.unit_price or 0) * live_stock }}"{% endif %}>
-            <td><input type="checkbox" class="form-check-input sp-cb" data-tbl="partsTable" value="{{ part.id }}"></td>
-            <td>{{ part.crate_number or '—' }}</td>
-            <td>
-              {% if part.source == 'harvest' %}
-              <span class="badge bg-warning text-dark">Harvest</span>
-              {% else %}
-              <span class="badge bg-success">New</span>
-              {% endif %}
-            </td>
-            <td><span class="badge bg-secondary">{{ part.category }}</span></td>
-            <td>
-              {% set grn = grn_by_part_code.get(part.part_code, {}) %}
-              {% if part.source == 'harvest' or grn.get('is_harvest') %}
-              <span class="badge bg-warning text-dark">Harvested</span>
-              {% elif grn.get('grn_number') %}
-              <a href="/parts-grn/{{ grn.grn_id }}" class="font-monospace small text-decoration-none">{{ grn.grn_number }}</a>
-              {% else %}
-              <span class="text-muted">—</span>
-              {% endif %}
-            </td>
-            <td class="fw-semibold">{{ part.name }}</td>
-            <td>{{ part.make or '—' }}</td>
-            <td>{{ part.model or '—' }}</td>
-            <td>{{ part.min_stock_alert }}</td>
-            <td>
-              <span class="badge {{ 'bg-danger' if live_stock <= part.min_stock_alert else 'bg-success' }}">
-                {{ live_stock }}
-              </span>
-            </td>
-            <td>{% if consumed %}<span class="badge bg-info text-dark">{{ consumed }}</span>{% else %}0{% endif %}</td>
-            <td>{% if sold %}<span class="badge bg-success">{{ sold }}</span>{% else %}0{% endif %}</td>
-            {# Export All / Export Selected read straight from these cells
-               (spExport() below uses td.textContent), so dropping the symbol
-               here is what drops it from the CSV too — no separate export
-               formatting to touch. #}
-            {% if can(current_user, 'spare_parts', 'pricing') %}
-            <td>{{ part.unit_price | amt(2) }}</td>
-            <td>{{ (part.unit_price * live_stock) | amt }}</td>
-            {% endif %}
-            <td class="text-nowrap">{{ part.created_at | ist_date if part.created_at else '—' }}</td>
-            <td>
-              <div class="d-flex gap-1">
-                {% if can(current_user, 'spare_parts', 'edit') %}
-                {# Edit opens in a modal (2026-11-05); Update Count removed — Edit's
-                   In Stock now sets the counted number the same way. #}
-                <a href="/spare-parts/{{ part.id }}/edit" data-edit-part="{{ part.id }}"
-                   data-edit-label="{{ part.part_code }} — {{ part.name }} · {{ part.make or '—' }} / {{ part.model or '—' }} · Crate {{ part.crate_number or '—' }}"
-                   class="btn btn-xs btn-outline-primary btn-sm py-0 px-2">Edit</a>
-                {% endif %}
-                {% if can(current_user, 'spare_parts', 'edit') %}
-                <form method="post" action="/spare-parts/{{ part.id }}/procure" class="d-inline">
-                  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
-                  <button class="btn btn-xs btn-outline-info btn-sm py-0 px-2" title="Send to Sourcing">Procure</button>
-                </form>
-                {% endif %}
-                {% if can(current_user, 'spare_parts', 'delete') %}
-                <button type="button" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2"
-                        data-on-click="@confirm-submit" data-args-click='["delPart_{{ loop.index }}"]' data-confirm="Delete part {{ part.part_code }}?"
-                        title="Delete">
-                  <i class="bi bi-trash3"></i>
-                </button>
-                {% endif %}
-                <form id="delPart_{{ loop.index }}" method="post" action="/spare-parts/{{ part.id }}/delete" style="display:none">
-                  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
-                </form>
-              </div>
-            </td>
-          </tr>
+          {#- Page speed (2026-12-09): permissions worked out once, whitespace trimmed,
+              and Procure / Delete post one shared hidden form (#spRowPost) instead of
+              two forms per row — the page was ~4 MB for this table alone. -#}
+          {%- set _c_edit = can(current_user, 'spare_parts', 'edit') -%}
+          {%- set _c_del = can(current_user, 'spare_parts', 'delete') -%}
+          {%- set _c_price = can(current_user, 'spare_parts', 'pricing') -%}
+          {%- for part in parts -%}
+          {%- set _pid = part.id|string -%}
+          {%- set consumed = consumed_by_part.get(_pid, 0) -%}
+          {#- Sold = Requested Quantity on approved Parts Sale Requests (committed at approval). -#}
+          {%- set sold = sold_by_part.get(_pid, 0) -%}
+          {#- In Stock (2026-10-31) = services/parts_stock.live_map. -#}
+          {%- set live_stock = live_by_part.get(_pid, 0) -%}
+          {%- set _g = part_group.get(_pid, {}) -%}
+          {%- set _low = live_stock <= part.min_stock_alert -%}
+          {%- set grn = grn_by_part_code.get(part.part_code, {}) %}
+<tr class="{{ 'table-danger' if _low else '' }}" data-pid="{{ _pid }}" data-added="{{ part.created_at.strftime('%Y-%m-%d') if part.created_at else '' }}" data-category="{{ part.category or '' }}" data-addedas="{{ 'Harvest' if part.source == 'harvest' else 'New' }}" data-partname="{{ part.name or '' }}" data-grp="{{ ((part.name or '')|trim|lower) ~ '|' ~ ((part.make or '')|trim|lower) ~ '|' ~ ((part.model or '')|trim|lower) }}" data-grplabel="{{ (part.name or '—') ~ ' / ' ~ (part.make or '—') ~ ' / ' ~ (part.model or '—') }}" data-grpnew="{{ _g.get('new', 0) }}" data-grpharvest="{{ _g.get('harvest', 0) }}" data-grpcrates="{{ (_g.get('crates') or [])|length }}" data-grprows="{{ _g.get('rows', 1) }}" data-code="{{ part.part_code }}" data-live="{{ live_stock }}" data-min="{{ part.min_stock_alert }}" data-cons="{{ consumed }}" data-sold="{{ sold }}"{% if _c_price %} data-val="{{ (part.unit_price or 0) * live_stock }}"{% endif %}>
+<td><input type="checkbox" class="form-check-input sp-cb" data-tbl="partsTable" value="{{ _pid }}"></td>
+<td>{{ part.crate_number or '—' }}</td>
+<td>{% if part.source == 'harvest' %}<span class="badge bg-warning text-dark">Harvest</span>{% else %}<span class="badge bg-success">New</span>{% endif %}</td>
+<td><span class="badge bg-secondary">{{ part.category }}</span></td>
+<td>{% if part.source == 'harvest' or grn.get('is_harvest') %}<span class="badge bg-warning text-dark">Harvested</span>{% elif grn.get('grn_number') %}<a href="/parts-grn/{{ grn.grn_id }}" class="font-monospace small text-decoration-none">{{ grn.grn_number }}</a>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+<td class="fw-semibold">{{ part.name }}</td>
+<td>{{ part.make or '—' }}</td>
+<td>{{ part.model or '—' }}</td>
+<td>{{ part.min_stock_alert }}</td>
+<td><span class="badge {{ 'bg-danger' if _low else 'bg-success' }}">{{ live_stock }}</span></td>
+<td>{% if consumed %}<span class="badge bg-info text-dark">{{ consumed }}</span>{% else %}0{% endif %}</td>
+<td>{% if sold %}<span class="badge bg-success">{{ sold }}</span>{% else %}0{% endif %}</td>
+{#- Export reads these cells' text, so no currency symbol here. -#}
+{% if _c_price %}<td>{{ part.unit_price | amt(2) }}</td><td>{{ (part.unit_price * live_stock) | amt }}</td>{% endif %}
+<td class="text-nowrap">{{ part.created_at | ist_date if part.created_at else '—' }}</td>
+<td><div class="d-flex gap-1">
+{%- if _c_edit %}<a href="/spare-parts/{{ _pid }}/edit" data-edit-part="{{ _pid }}" data-edit-label="{{ part.part_code }} — {{ part.name }} · {{ part.make or '—' }} / {{ part.model or '—' }} · Crate {{ part.crate_number or '—' }}" class="btn btn-xs btn-outline-primary btn-sm py-0 px-2">Edit</a><button type="button" class="btn btn-xs btn-outline-info btn-sm py-0 px-2" title="Send to Sourcing" data-sp-post="/spare-parts/{{ _pid }}/procure">Procure</button>{% endif -%}
+{%- if _c_del %}<button type="button" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2" title="Delete" data-sp-post="/spare-parts/{{ _pid }}/delete" data-sp-confirm="Delete part {{ part.part_code }}?"><i class="bi bi-trash3"></i></button>{% endif -%}
+</div></td>
+</tr>
           {% endfor %}
         </tbody>
       </table>
@@ -424,7 +374,7 @@
       {# Rows as plain values, not <tr>s (2026-10-19): with ~10,000 requests
          the HTML rows took the browser close to a minute to build. The cells
          are drawn in JS (spReqColumns) for the page being viewed only. #}
-      <script type="application/json" id="partReqTableData">[{% for r in part_reqs %}{% set _q = req_stock.get(r.id|string, {}) %}{% set _s = _q.get('s', 0) %}{{ {"id": r.id|string, "a": (r.request_type or 'new')|capitalize, "w": r.work_id or "", "t": r.request_type or "", "dg": r.downgrade_type or "", "b": r.barcode or "", "e": r.engineer_name or r.requested_by or "", "d": (r.created_at|ist_date)|string if r.created_at else "", "ds": r.created_at.strftime("%Y%m%d%H%M%S") if r.created_at else "", "n": r.part_name or "", "c": r.part_category or "", "cr": _q.get("crate") or "", "mk": _q.get("make") or "", "md": _q.get("model") or "", "sn": _q.get("new", 0), "sh": _q.get("harvest", 0), "q": r.qty_requested, "h": r.qty_handed_over or 0, "s": _s, "av": true if _s > 0 else false, "st": r.status or ""}|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]</script>
+      <script type="application/json" id="partReqTableData">{{ part_reqs_json }}</script>
   </div>
   </div>
 
@@ -460,7 +410,7 @@
         </tr></thead>
         <tbody></tbody>{# rows come from #psiqcReqTableData below #}
       </table>
-      <script type="application/json" id="psiqcReqTableData">[{% for r in psiqc_reqs %}{% set _q = req_stock.get(r.id|string, {}) %}{% set _s = _q.get('s', 0) %}{{ {"id": r.id|string, "a": (r.request_type or 'new')|capitalize, "w": r.work_id or "", "t": r.request_type or "", "dg": r.downgrade_type or "", "b": r.barcode or "", "e": r.engineer_name or r.requested_by or "", "d": (r.created_at|ist_date)|string if r.created_at else "", "ds": r.created_at.strftime("%Y%m%d%H%M%S") if r.created_at else "", "n": r.part_name or "", "c": r.part_category or "", "cr": _q.get("crate") or "", "mk": _q.get("make") or "", "md": _q.get("model") or "", "sn": _q.get("new", 0), "sh": _q.get("harvest", 0), "q": r.qty_requested, "h": r.qty_handed_over or 0, "s": _s, "av": true if _s > 0 else false, "st": r.status or ""}|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]</script>
+      <script type="application/json" id="psiqcReqTableData">{{ psiqc_reqs_json }}</script>
   </div>
   </div>
 
@@ -501,7 +451,7 @@
       {# Rows as plain values, not <tr>s (2026-10-19): with ~10,000 requests
          the HTML rows took the browser close to a minute to build. The cells
          are drawn in JS (spReqColumns) for the page being viewed only. #}
-      <script type="application/json" id="faultyReqTableData">[{% for r in faulty_reqs %}{% set _q = req_stock.get(r.id|string, {}) %}{% set _s = _q.get('s', 0) %}{{ {"id": r.id|string, "a": 'Faulty', "w": r.work_id or "", "t": r.request_type or "", "dg": r.downgrade_type or "", "b": r.barcode or "", "e": r.engineer_name or r.requested_by or "", "d": (r.created_at|ist_date)|string if r.created_at else "", "ds": r.created_at.strftime("%Y%m%d%H%M%S") if r.created_at else "", "n": r.part_name or "", "c": r.part_category or "", "cr": _q.get("crate") or "", "mk": _q.get("make") or "", "md": _q.get("model") or "", "sn": _q.get("new", 0), "sh": _q.get("harvest", 0), "q": r.qty_requested, "h": r.qty_handed_over or 0, "s": _s, "av": true if _s > 0 else false, "st": r.status or ""}|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]</script>
+      <script type="application/json" id="faultyReqTableData">{{ faulty_reqs_json }}</script>
   </div>
   </div>
 
@@ -533,6 +483,7 @@
         </button>
       </div>
     </div>
+    <script type="application/json" id="partsConsumptionTableData">{{ consumption_json }}</script>
     <table id="partsConsumptionTable" class="table table-hover mb-0 small">
       <thead class="table-dark">
         <tr>
@@ -540,26 +491,7 @@
           <th>Total Part Changed</th><th>Unit Price</th><th>Total Price</th>
         </tr>
       </thead>
-      <tbody>
-        {% for row in tag_consumption_rows %}
-        <tr data-tag="{{ row.tag_number or '' }}" data-lot="{{ row.lot_number or '' }}">
-          <td><a href="/devices/{{ row.tag_number }}" class="font-monospace text-decoration-none">{{ row.tag_number }}</a></td>
-          <td>{{ row.tag_make }}</td>
-          <td>{{ row.tag_model }}</td>
-          <td>
-            {% if row.lot_number %}<a href="/lots?q={{ row.lot_number | urlencode }}">{{ row.lot_number }}</a>{% else %}—{% endif %}
-          </td>
-          <td class="text-nowrap">{{ row.date_added.strftime('%d-%m-%Y') if row.date_added else '—' }}</td>
-          <td class="fw-semibold">{{ row.part_name }}</td>
-          <td><span class="badge bg-info text-dark">{{ row.total_qty }}</span></td>
-          <td>{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ row.unit_price | amt(2) }}{% else %}—{% endif %}</td>
-          <td class="fw-semibold">{% if can(current_user, 'spare_parts', 'pricing') %}&#8377;{{ row.total_price | amt(2) }}{% else %}—{% endif %}</td>
-        </tr>
-        {# Empty case is DataTables' own emptyTable message (see initGlobalTable
-           below) — a colspan placeholder row crashes DataTables
-           ("_DT_CellIndex") when the table has no rows. #}
-        {% endfor %}
-      </tbody>
+      <tbody></tbody>{# rows come from #partsConsumptionTableData (2026-12-09, page speed) #}
     </table>
   </div>
   </div>
@@ -830,6 +762,7 @@
   </div>
 </div>
 {% endif %}
+<form id="spRowPost" method="post" class="d-none"><input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}"></form>
 <div class="modal fade" id="editPartModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
@@ -1130,7 +1063,22 @@ var spTables = {
   partReqTable: function () { return [spReqTableOptions('partReqTable', 'No part requests.'), { clamp: false }]; },
   psiqcReqTable: function () { return [spReqTableOptions('psiqcReqTable', 'No Pre-Sale IQC part requests.'), { clamp: false }]; },
   faultyReqTable: function () { return [spReqTableOptions('faultyReqTable', 'No faulty part requests.'), { clamp: false }]; },
-  partsConsumptionTable: function () { return [{ order: [], language: { emptyTable: 'No parts consumed yet.' } }, { clamp: false }]; },
+  partsConsumptionTable: function () {
+    var el = document.getElementById('partsConsumptionTableData'), rows = el ? JSON.parse(el.textContent) : [];
+    var t = function (k, fmt, extra) { return Object.assign({ data: k, render: function (d, type, r) { return type === 'display' ? fmt(r) : (d == null ? '' : d); } }, extra || {}); };
+    var dash = function (v) { return spEsc(v || '\u2014'); };
+    return [{ data: rows, deferRender: true, order: [], language: { emptyTable: 'No parts consumed yet.' },
+              createdRow: function (tr, r) { tr.setAttribute('data-tag', r.t); tr.setAttribute('data-lot', r.l); },
+              columns: [
+                t('t', function (r) { return '<a href="/devices/' + encodeURIComponent(r.t) + '" class="font-monospace text-decoration-none">' + spEsc(r.t) + '</a>'; }),
+                t('mk', function (r) { return dash(r.mk); }), t('md', function (r) { return dash(r.md); }),
+                t('l', function (r) { return r.l ? '<a href="/lots?q=' + encodeURIComponent(r.l) + '">' + spEsc(r.l) + '</a>' : '\u2014'; }),
+                { data: null, className: 'text-nowrap', render: function (d, type, r) { return type === 'sort' || type === 'type' ? r.ds : (r.d || '\u2014'); } },
+                t('n', function (r) { return spEsc(r.n); }, { className: 'fw-semibold' }),
+                t('q', function (r) { return '<span class="badge bg-info text-dark">' + spEsc(r.q) + '</span>'; }),
+                t('u', function (r) { return spEsc(r.u); }), t('p', function (r) { return spEsc(r.p); }, { className: 'fw-semibold' })
+              ] }, { clamp: false }];
+  },
   sourcingTable: function () { return [{ order: [], columnDefs: [cdNone], language: { emptyTable: 'No sourcing requests.' } }, {}]; },
 };
 var SP_COLLAPSED = {};
@@ -1187,6 +1135,14 @@ $(document).on('click', '#partsTable tr.sp-grp', function () {
   $('#partsTable').DataTable().draw(false);
 });
 
+// Procure / Delete on a Part Master row (2026-12-09): one shared form, posted
+// to the row's URL (Delete asks first).
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('#partsTable [data-sp-post]'); if (!b) return;
+  if (b.dataset.spConfirm && !confirm(b.dataset.spConfirm)) return;
+  var f = document.getElementById('spRowPost'); f.action = b.dataset.spPost; f.submit();
+});
+
 // Edit Part in a modal (2026-11-05): the Edit page's form, loaded on click.
 // Saving posts the form as before and comes back to this page.
 document.addEventListener('click', function (e) {
@@ -1202,6 +1158,48 @@ document.addEventListener('click', function (e) {
     .then(function (html) { body.innerHTML = html; })
     .catch(function () { location.href = a.getAttribute('href'); });   // fall back to the page
 });
+
+// Save from the Edit modal without reloading the page (2026-12-09, Pankaj): the
+// form posts with fetch, gets the saved row back as JSON and updates that row.
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (!f.closest || !f.closest('#editPartBody')) return;
+  e.preventDefault();
+  var btn = f.querySelector('[type=submit]'), err = f.querySelector('.sp-edit-err');
+  if (!err) { err = document.createElement('div'); err.className = 'alert alert-danger py-2 small sp-edit-err d-none'; f.prepend(err); }
+  err.classList.add('d-none');
+  if (btn) { btn.disabled = true; btn.dataset.txt = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving…'; }
+  fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch', 'X-CSRF-Token': (document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/) || [])[1] || '' } })
+    .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Could not save (' + r.status + ').' }; }); })
+    .then(function (d) {
+      if (!d.ok) { err.textContent = d.error || 'Could not save.'; err.classList.remove('d-none'); return; }
+      spPatchRow(d.part);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('editPartModal')).hide();
+      if (window.showTopToast) window.showTopToast('success', 'Part ' + (d.part.code || '') + ' updated');
+    })
+    .catch(function () { err.textContent = 'Could not save — check the connection and try again.'; err.classList.remove('d-none'); })
+    .finally(function () { if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.txt; } });
+});
+function spPatchRow(p) {
+  var tr = document.querySelector('#partsTable tr[data-pid="' + p.id + '"]'); if (!tr) return;
+  var td = tr.children, low = p.live <= p.min, dash = function (v) { return v || '\u2014'; };
+  function txt(i, v) { if (td[i]) td[i].textContent = v; }
+  txt(1, dash(p.crate));
+  if (td[3]) { td[3].innerHTML = ''; var b = document.createElement('span'); b.className = 'badge bg-secondary'; b.textContent = p.category; td[3].appendChild(b); }
+  txt(5, p.name); txt(6, dash(p.make)); txt(7, dash(p.model)); txt(8, p.min);
+  if (td[9]) { td[9].innerHTML = ''; var s = document.createElement('span'); s.className = 'badge ' + (low ? 'bg-danger' : 'bg-success'); s.textContent = p.live; td[9].appendChild(s); }
+  if (tr.hasAttribute('data-val')) { txt(12, p.price_txt); txt(13, p.value_txt); tr.setAttribute('data-val', p.value); }
+  tr.classList.toggle('table-danger', low);
+  tr.setAttribute('data-category', p.category); tr.setAttribute('data-partname', p.name);
+  tr.setAttribute('data-live', p.live); tr.setAttribute('data-min', p.min);
+  var g = [p.name, p.make, p.model].map(function (v) { return (v || '').trim().toLowerCase(); }).join('|');
+  tr.setAttribute('data-grp', g);
+  tr.setAttribute('data-grplabel', dash(p.name) + ' / ' + dash(p.make) + ' / ' + dash(p.model));
+  var a = tr.querySelector('a[data-edit-part]');
+  if (a) a.setAttribute('data-edit-label', p.code + ' \u2014 ' + p.name + ' \u00b7 ' + dash(p.make) + ' / ' + dash(p.model) + ' \u00b7 Crate ' + dash(p.crate));
+  try { var dt = $('#partsTable').DataTable(); dt.row(tr).invalidate('dom'); dt.draw(false); } catch (x) {}
+  tr.classList.add('sp-flash'); setTimeout(function () { tr.classList.remove('sp-flash'); }, 1600);
+}
 
 // Update Count (2026-10-31): physical count of one crate row. Button removed
 // 2026-11-05 (Edit does it); kept for any old bookmark of the flow.
@@ -1514,7 +1512,7 @@ function spPostConsumptionExport(url) {
     var dt = $('#partsConsumptionTable').DataTable();
     if ((dt.search() || '').trim()) {
       var tags = {};
-      dt.rows({ search: 'applied' }).nodes().each(function (tr) { var t = tr.getAttribute('data-tag'); if (t) tags[t] = 1; });
+      dt.rows({ search: 'applied' }).data().each(function (r) { if (r && r.t) tags[r.t] = 1; });
       add('tags_given', '1');
       add('tags', Object.keys(tags).join(','));
     }

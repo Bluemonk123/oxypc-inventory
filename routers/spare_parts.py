@@ -152,6 +152,51 @@ async def _parts_consumption_rows(db, added_from="", added_to="", category="", p
     return sorted(tag_consumption.values(), key=lambda r: (r["tag_number"] or "", r["part_name"] or ""))
 
 
+def _consumption_json(rows, user):
+    """Parts Consumption tab rows as JSON (2026-12-09, page speed): DataTables
+    draws only the visible page instead of parsing 2,000+ HTML rows."""
+    import json
+    from markupsafe import Markup
+    from templates_config import templates as _t
+    from utils.amounts import amt
+    price = bool(_t.env.globals["can"](user, "spare_parts", "pricing"))
+    out = [{
+        "t": r["tag_number"] or "", "mk": r["tag_make"], "md": r["tag_model"], "l": r["lot_number"] or "",
+        "d": r["date_added"].strftime("%d-%m-%Y") if r["date_added"] else "",
+        "ds": r["date_added"].strftime("%Y%m%d%H%M%S") if r["date_added"] else "",
+        "n": r["part_name"], "q": r["total_qty"],
+        "u": ("\u20b9" + str(amt(r["unit_price"], 2))) if price else "\u2014",
+        "p": ("\u20b9" + str(amt(r["total_price"], 2))) if price else "\u2014",
+    } for r in rows]
+    txt = json.dumps(out, separators=(",", ":"), ensure_ascii=False, default=str)
+    return Markup(txt.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
+def _req_json(reqs, req_stock, faulty: bool = False):
+    """JSON for a Part Requests / PSIQC / Faulty table (read by the page's JS).
+    Same keys the template used to build row by row; "<" escaped so it is safe
+    inside a <script type="application/json"> tag."""
+    import json
+    from markupsafe import Markup
+    from templates_config import ist_date
+    out = []
+    for r in reqs:
+        q = req_stock.get(str(r.id), {})
+        st = q.get("s", 0)
+        out.append({
+            "id": str(r.id), "a": "Faulty" if faulty else (r.request_type or "new").capitalize(),
+            "w": r.work_id or "", "t": r.request_type or "", "dg": r.downgrade_type or "", "b": r.barcode or "",
+            "e": r.engineer_name or r.requested_by or "",
+            "d": str(ist_date(r.created_at)) if r.created_at else "",
+            "ds": r.created_at.strftime("%Y%m%d%H%M%S") if r.created_at else "",
+            "n": r.part_name or "", "c": r.part_category or "", "cr": q.get("crate") or "",
+            "mk": q.get("make") or "", "md": q.get("model") or "", "sn": q.get("new", 0), "sh": q.get("harvest", 0),
+            "q": r.qty_requested, "h": r.qty_handed_over or 0, "s": st, "av": st > 0, "st": r.status or "",
+        })
+    txt = json.dumps(out, separators=(",", ":"), ensure_ascii=False, default=str)
+    return Markup(txt.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
 @router.get("/spare-parts", response_class=HTMLResponse)
 async def parts_list(request: Request, db: AsyncSession = Depends(get_db),
                      current_user: User = Depends(allowed),
@@ -511,6 +556,12 @@ async def parts_list(request: Request, db: AsyncSession = Depends(get_db),
         **_sd,
         "purchases": purchases, "consumptions": consumptions,
         "psiqc_reqs": psiqc_reqs,
+        # Page speed (2026-12-09): the three request tables' JSON is built here
+        # once with json.dumps instead of a Jinja loop per row (10k+ rows).
+        "part_reqs_json": _req_json(part_reqs, req_stock),
+        "psiqc_reqs_json": _req_json(psiqc_reqs, req_stock),
+        "faulty_reqs_json": _req_json(faulty_reqs, req_stock, faulty=True),
+        "consumption_json": _consumption_json(tag_consumption_rows, current_user),
         "stock_by_name": stock_by_name,
         "total_part_types": total_part_types,
         "total_qty": total_qty,
@@ -882,9 +933,21 @@ async def update_part(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(allowed),
 ):
+    # Edit modal saves with fetch (2026-12-09, Pankaj): it gets JSON back and
+    # updates the row in place, instead of reloading the whole (heavy) page.
+    ajax = (request.headers.get("x-requested-with") or "").lower() == "fetch" if request else False
+
+    def _fail(msg):
+        if ajax:
+            return JSONResponse({"ok": False, "error": msg}, status_code=400)
+        from urllib.parse import quote_plus
+        return RedirectResponse(url="/spare-parts?error=" + quote_plus(msg), status_code=302)
+
     result = await db.execute(select(SparePart).where(SparePart.id == part_id))
     part = result.scalar_one_or_none()
     if not part:
+        if ajax:
+            return JSONResponse({"ok": False, "error": "Part not found"}, status_code=404)
         raise HTTPException(404, "Part not found")
     # One row per Part Name + Make + Model + New/Harvest + Crate (2026-10-31):
     # an edit that would make this row a second copy of another is refused.
@@ -895,14 +958,10 @@ async def update_part(
     _other = await _crate_conflict(db, name, make.strip() or None, model.strip() or None,
                                    crate_number.strip() or None, exclude_id=part.id)
     if _other is not None:
-        from urllib.parse import quote_plus
-        return RedirectResponse(url="/spare-parts?error=" + quote_plus(
-            "Not saved: " + _conflict_text(crate_number.strip(), _other)), status_code=302)
+        return _fail("Not saved: " + _conflict_text(crate_number.strip(), _other))
     if _dup is not None and _dup.id != part.id:
-        from urllib.parse import quote_plus
-        return RedirectResponse(url="/spare-parts?error=" + quote_plus(
-            f"Not saved: part {_dup.part_code} already holds {name} / {make or '-'} / {model or '-'} in crate "
-            f"{crate_number or '-'} — use Update Count on that row instead"), status_code=302)
+        return _fail(f"Not saved: part {_dup.part_code} already holds {name} / {make or '-'} / {model or '-'} in crate "
+                     f"{crate_number or '-'} — use Update Count on that row instead")
     from utils.price_export import price_unchanged as _pu   # Pricing Add (2026-11-03)
     if _pu(current_user, "spare_parts", unit_price):
         unit_price = str(part.unit_price or 0)
@@ -960,6 +1019,17 @@ async def update_part(
                         notes=f"Adjust {old_qty} -> {new_qty} ({'+' if delta>0 else ''}{delta})")
         part.qty_in_stock = new_qty
     await db.commit()
+    if ajax:
+        from services.parts_stock import live_map as _lm
+        from utils.amounts import amt as _amt
+        live = (await _lm(db, [part]))[str(part.id)]
+        price = float(part.unit_price or 0)
+        return JSONResponse({"ok": True, "part": {
+            "id": str(part.id), "code": part.part_code, "name": part.name or "", "category": part.category or "",
+            "make": part.make or "", "model": part.model or "", "crate": part.crate_number or "",
+            "min": int(part.min_stock_alert or 0), "live": int(live), "unit_price": price, "value": price * live,
+            "price_txt": _amt(price, 2), "value_txt": _amt(price * live),
+        }})
     return RedirectResponse(url="/spare-parts?success=Part+updated", status_code=302)
 
 

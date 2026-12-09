@@ -2615,3 +2615,19 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 .mcd-sort .form-select, .mcd-grade .form-select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card#mcd > .card-header .mcd-filters > .dropdown.mcd-sort, .card#mcd > .card-header .mcd-filters > .dropdown.mcd-grade { flex: none !important; flex-shrink: 0 !important; min-width: 0; }
 #mcd .mcd-sort .form-select, #mcd .mcd-grade .form-select { width: auto; min-width: 0; padding-left: .6rem; padding-right: 1.9rem; background-position: right .5rem center; }
+
+/* Card-header table search, every page (2026-12-09, Pankaj): the box shrinks to
+   the space left (down to 70px) and, clicked, widens to 260px over the filters
+   beside it — like the top-bar search; tighter gaps between header filters.
+   Desktop only (under 1180px the .mh header layout takes over). */
+@media (min-width: 1180px) {
+  .card > .card-header .gt-hdr-tools input.gtable-search-input {
+    flex: 1 1 200px !important; width: auto !important; min-width: 70px !important; max-width: 200px !important; text-overflow: ellipsis; }
+  .card > .card-header .gt-hdr-tools:has(input.gtable-search-input) { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; }
+  .card > .card-header .gt-hdr-tools > :has(> input.gtable-search-input), .card > .card-header .gt-hdr-tools .dataTables_filter { flex-shrink: 1 !important; min-width: 0; }
+  .card > .card-header .gt-hdr-left:has(input.gtable-search-input) { flex-shrink: 1 !important; min-width: 0; }
+  .card .card-header .gt-hdr-tools input.gtable-search-input.gt-sw-open {
+    flex: none !important; width: 260px !important; max-width: 260px !important; margin-right: calc(var(--gtsw, 260px) - 260px) !important;
+    position: relative; z-index: 6; box-shadow: 0 4px 14px rgba(15, 23, 42, .18), 0 0 0 .2rem rgba(13, 202, 240, .25) !important; }
+  .card > .card-header :is(.gt-hdr-right, form, .d-flex):has(> :is(.ms-filter, .ss-filter, .dr-wrap, select.form-select, .dropdown)) { gap: .3rem !important; column-gap: .3rem !important; }
+}
