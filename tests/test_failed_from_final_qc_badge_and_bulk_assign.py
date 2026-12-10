@@ -13,6 +13,7 @@ swapped for a Count of Selected Tags display) that assigns every selected
 tag to one engineer and moves them all to L1/L2 Repair in one call
 (POST /devices/bulk-assign-l1l2, routers/buckets.py).
 """
+from tests._queue_rows import expand as _qrows
 import pathlib
 import subprocess
 import sys
@@ -108,7 +109,7 @@ def test_l1_repair_shows_badge_and_filter_checkboxes_in_wrapper(app_client, make
     try:
         username, password = make_user("admin")
         _login(app_client, username, password)
-        html = app_client.get("/repair/l1", follow_redirects=True).text
+        html = _qrows(app_client.get("/repair/l1", follow_redirects=True).text)
 
         assert 'data-fqc-fail="1"' in html
         # Filters became dropdowns in the filter bar (PNA / Failed from Final QC).

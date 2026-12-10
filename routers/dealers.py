@@ -262,7 +262,7 @@ def _dealer_base_query(
     followup_from: str = "", followup_to: str = "",
     dealer_type: str = "", sub_category: str = "",
     assign_from: str = "", assign_to: str = "", not_contacted: str = "",
-    quotes_shared: str = "", india_zone: str = "",
+    quotes_shared: str = "", india_zone: str = "", call_outcome: str = "",
 ):
     """Builds the filtered Dealer select — shared by the page (for its count
     cards) and /dealers/data (for the paginated rows), so the two can never
@@ -376,6 +376,17 @@ def _dealer_base_query(
         from models.dealer_quotation import DealerQuotation
         has_q = select(DealerQuotation.dealer_id)
         base_query = base_query.where(Dealer.id.in_(has_q) if quotes_shared == "yes" else Dealer.id.notin_(has_q))
+
+    # Call Outcome filter (2026-12-10, Pankaj): the dealer's LATEST call outcome (the
+    # table's Status column), any stored spelling of it (utils/call_outcomes).
+    if call_outcome:
+        from utils.call_outcomes import variants_for, normalized_column
+        _rn = func.row_number().over(partition_by=DealerCall.dealer_id,
+                                     order_by=DealerCall.call_date.desc()).label("rn")
+        _lt = select(DealerCall.dealer_id, DealerCall.call_outcome, _rn).subquery()
+        base_query = base_query.where(Dealer.id.in_(
+            select(_lt.c.dealer_id).where(_lt.c.rn == 1,
+                                          normalized_column(_lt.c.call_outcome).in_(variants_for(call_outcome) or ["-"]))))
 
     # "Not Contacted Yet" (2026-11-03): the table's Status column is empty —
     # no call yet, or the latest call has no outcome (Status shows "—").
@@ -509,6 +520,7 @@ async def list_dealers(
     not_contacted: str = Query(default=""),
     india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
+    call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -517,7 +529,7 @@ async def list_dealers(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared,
+        quotes_shared=quotes_shared, call_outcome=call_outcome,
     )
 
     # Total count
@@ -665,6 +677,12 @@ async def list_dealers(
         "dealer_type": dealer_type,
         "sub_category": sub_category,
         "assign_from": assign_from,
+        "call_outcome": call_outcome,
+        "fu_counts": await followup_menu_counts(db, current_user),   # Follow Ups menu (2026-12-10)
+        "fu_ranges": FOLLOWUP_RANGES,
+        "call_outcome_options": await master_values(db, "call_outcome"),
+        # Bulk Assign User (2026-12-10): active users, as on Assign Dealer Leads
+        "assign_users": (await db.execute(select(User).where(User.status == True).order_by(User.full_name))).scalars().all(),
         "assign_to": assign_to,
         "quotes_shared": quotes_shared,
         "india_zone": india_zone, "india_zones": __import__("utils.master_data", fromlist=["india_zones"]).india_zones(),   # 2026-12-08
@@ -719,6 +737,7 @@ async def dealers_data(
     not_contacted: str = Query(default=""),
     india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
+    call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -730,7 +749,7 @@ async def dealers_data(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared,
+        quotes_shared=quotes_shared, call_outcome=call_outcome,
     )
     # The table's own search box narrows the page's filtered set further.
     base_query = _dealer_text_search(base_query, search_value)
@@ -924,6 +943,7 @@ async def dealers_ids(
     not_contacted: str = Query(default=""),
     india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
+    call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -935,7 +955,7 @@ async def dealers_ids(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared,
+        quotes_shared=quotes_shared, call_outcome=call_outcome,
     )
     base_query = _dealer_text_search(base_query, search_value)
     sub = base_query.subquery()
@@ -1055,6 +1075,46 @@ async def export_dealers(
     )
     await db.commit()
     return await dealer_export_response(db, ids, "dealers")
+
+
+@router.post("/bulk-assign")
+async def bulk_assign_dealers(
+    request: Request,
+    dealer_ids: list[str] = Form(default=[]),
+    assigned_to: str = Form(...),
+    _csrf: None = Depends(verify_csrf),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_dealer_manager),
+):
+    """Bulk Assign User on Dealer Management (2026-12-10, Pankaj) — the same action
+    as Assign Dealer Leads: give the selected dealers to one user, or "__unassigned__"
+    to clear them. Logged in dealer_assignments ("Assigned On") and the audit log."""
+    import uuid as _uuid
+    ids = []
+    for x in dealer_ids:
+        try:
+            ids.append(_uuid.UUID(str(x)))
+        except ValueError:
+            pass
+    unassign = assigned_to == "__unassigned__"
+    new_owner = None if unassign else (assigned_to or "").strip()
+    if not unassign:
+        ok = (await db.execute(select(User.username).where(User.username == new_owner, User.status == True))).scalar_one_or_none()
+        if not ok:
+            return JSONResponse({"success": False, "error": "Pick an active user."}, status_code=400)
+    dealers = (await db.execute(select(Dealer).where(Dealer.id.in_(ids), Dealer.trashed_at.is_(None))
+                                )).scalars().all() if ids else []
+    old_owners = {str(d.id): d.assigned_to for d in dealers}
+    for d in dealers:
+        record_dealer_assignment(db, d, new_owner, current_user.username)
+        d.assigned_to = new_owner
+    await audit(db, user=current_user, action="DEALER_BULK_ASSIGNED", table_name="dealers",
+                record_id=f"bulk:{len(dealers)}",
+                old_value={"assigned_to": old_owners} if len(old_owners) <= 2000 else None,
+                new_value={"assigned_to": new_owner, "dealer_ids": [str(d.id) for d in dealers]},
+                request=request)
+    await db.commit()
+    return JSONResponse({"success": True, "count": len(dealers), "assigned_to": assigned_to})
 
 
 @router.post("/bulk-delete")
@@ -1345,45 +1405,79 @@ async def delete_dealer(
     return RedirectResponse(url=f"/dealers?success={msg}", status_code=302)
 
 
+FOLLOWUP_RANGES = [("today", "Today"), ("yesterday", "Yesterday"), ("week", "This Week"),
+                   ("month", "This Month"), ("all", "All")]
+
+
+def _followup_bounds(rng: str, today):
+    """Follow Ups menu (2026-12-10, Pankaj): date range of a menu choice, or None for All.
+    This Week = Monday to Sunday; This Month = the calendar month."""
+    from datetime import timedelta
+    if rng == "today":
+        return today, today
+    if rng == "yesterday":
+        y = today - timedelta(days=1); return y, y
+    if rng == "week":
+        start = today - timedelta(days=today.weekday()); return start, start + timedelta(days=6)
+    if rng == "month":
+        start = today.replace(day=1)
+        nxt = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
+        return start, nxt - timedelta(days=1)
+    return None
+
+
+def _latest_followups_stmt(current_user):
+    """Each dealer's latest call that has a next follow-up date (rn == 1)."""
+    rn_col = func.row_number().over(partition_by=DealerCall.dealer_id,
+                                    order_by=DealerCall.call_date.desc()).label("rn")
+    ranked = select(DealerCall.id, rn_col).where(DealerCall.next_followup_date.isnot(None)).subquery()
+    stmt = (select(DealerCall, Dealer.business_name, Dealer.id.label("dealer_id_col"), Dealer.phone)
+            .join(ranked, DealerCall.id == ranked.c.id)
+            .join(Dealer, DealerCall.dealer_id == Dealer.id)
+            .where(ranked.c.rn == 1, Dealer.trashed_at.is_(None)))
+    if current_user.role not in (UserRole.admin, UserRole.sales):
+        stmt = stmt.where(Dealer.assigned_to == current_user.username)
+    return stmt
+
+
+async def followup_menu_counts(db, current_user) -> dict:
+    """Counts for the Follow Ups menu on Dealer Management, one query."""
+    from sqlalchemy import case
+    today = app_now().date()
+    d = func.date(DealerCall.next_followup_date)
+    cols = []
+    for key, _ in FOLLOWUP_RANGES:
+        b = _followup_bounds(key, today)
+        cols.append(func.count(case((d.between(b[0], b[1]), 1))) if b else func.count())
+    stmt = _latest_followups_stmt(current_user).with_only_columns(*cols)
+    row = (await db.execute(stmt)).one()
+    return {k: int(v or 0) for (k, _), v in zip(FOLLOWUP_RANGES, row)}
+
+
 @router.get("/followups-due", response_class=HTMLResponse)
 async def followups_due(
     request: Request,
     today_only: bool = Query(default=False),
+    range: str = Query(default=""),   # Follow Ups menu (2026-12-10): today/yesterday/week/month/all
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
     """All dealers whose LATEST call log has a next_followup_date set —
     not just calls due today. Ranked-latest-call subquery (rn == 1 per
     dealer), same pattern used for the followup_count badge on the list page.
-    Pass ?today_only=1 to restrict to follow-ups scheduled for today."""
+    Pass ?today_only=1 to restrict to follow-ups scheduled for today, or
+    ?range=today|yesterday|week|month|all (the Follow Ups menu)."""
     today = app_now().date()
-
-    rn_col = func.row_number().over(
-        partition_by=DealerCall.dealer_id,
-        order_by=DealerCall.call_date.desc()
-    ).label("rn")
-    ranked = select(
-        DealerCall.id,
-        DealerCall.dealer_id,
-        DealerCall.next_followup_date,
-        rn_col,
-    ).where(DealerCall.next_followup_date.isnot(None)).subquery()
-
-    stmt = (
-        select(DealerCall, Dealer.business_name, Dealer.id.label("dealer_id_col"), Dealer.phone)
-        .join(ranked, DealerCall.id == ranked.c.id)
-        .join(Dealer, DealerCall.dealer_id == Dealer.id)
-        .where(ranked.c.rn == 1)
-        .order_by(DealerCall.next_followup_date)
-    )
-    if today_only:
-        stmt = stmt.where(func.date(DealerCall.next_followup_date) == today)
-    if current_user.role not in (UserRole.admin, UserRole.sales):
-        stmt = stmt.where(Dealer.assigned_to == current_user.username)
+    rng = range if range in dict(FOLLOWUP_RANGES) else ("today" if today_only else "all")
+    stmt = _latest_followups_stmt(current_user).order_by(DealerCall.next_followup_date)
+    b = _followup_bounds(rng, today)
+    if b:
+        stmt = stmt.where(func.date(DealerCall.next_followup_date).between(b[0], b[1]))
     rows = (await db.execute(stmt)).all()
     return templates.TemplateResponse("dealers/followups.html", {
         "request": request, "current_user": current_user, "rows": rows, "today": today,
-        "today_only": today_only,
+        "today_only": rng == "today", "fu_range": rng, "fu_label": dict(FOLLOWUP_RANGES)[rng],
+        "fu_ranges": FOLLOWUP_RANGES,
     })
 
 
@@ -1763,10 +1857,63 @@ async def dealers_bulk_upload_submit(
         )).scalars().all() if (v or "").strip()
     }
 
+    # "Update existing dealers" (2026-12-10, Pankaj): match each row to a dealer
+    # already in the system by phone (last 10 digits) and fill ONLY its empty
+    # Address / City / State / PIN code. Nothing is created or overwritten; rows
+    # that match no dealer (or several) are listed as skipped. Needs the Edit tick.
+    update_mode = str(form.get("update_existing") or "") in ("1", "on", "true")
+    updated: list = []
+    if update_mode:
+        _role = getattr(current_user.role, "value", None) or str(current_user.role)
+        from models.role_permissions import has_perm as _has_perm
+        if not _has_perm(_role, "dealers", "edit"):
+            return templates.TemplateResponse("dealers/bulk_upload.html", {
+                "request": request, "current_user": current_user, "results": None,
+                "error": "Updating existing dealers needs the Edit permission for Dealers."})
+        _dq = select(Dealer).where(Dealer.trashed_at.is_(None), Dealer.phone.isnot(None))
+        if current_user.role == UserRole.telecaller:
+            _dq = _dq.where(Dealer.assigned_to == current_user.username)
+        _by_phone: dict = {}
+        for _d in (await db.execute(_dq)).scalars().all():
+            _k = re.sub(r"\D", "", _d.phone or "")[-10:]
+            if len(_k) == 10:
+                _by_phone.setdefault(_k, []).append(_d)
+
     for i, row in enumerate(rows_data, start=2):  # row 1 = header
         business_name = row.get("business_name", "").strip()
         if not business_name:
             skipped.append({"row": i, "reason": "business_name is empty"})
+            continue
+        if update_mode:
+            _k = re.sub(r"\D", "", row.get("phone", "") or "")[-10:]
+            cands = _by_phone.get(_k, []) if len(_k) == 10 else []
+            if len(cands) > 1:
+                same = [d for d in cands if (d.business_name or "").strip().lower() == business_name.lower()]
+                cands = same if len(same) == 1 else cands
+            if len(cands) != 1:
+                skipped.append({"row": i, "business_name": business_name,
+                                "reason": "no dealer with this phone" if not cands
+                                else f"{len(cands)} dealers share this phone"})
+                continue
+            d = cands[0]
+            pin = (row.get("pincode", "").strip()[:10] or None)
+            new = {
+                "address": row.get("address", "").strip() or None,
+                "city": row.get("city", "").strip()[:100] or None,
+                "state": normalize_state(row.get("state", ""), pin, state_options),
+                "pincode": pin,
+            }
+            changed = {}
+            for f, v in new.items():
+                if v and not (getattr(d, f) or "").strip():
+                    changed[f] = v
+                    setattr(d, f, v)
+            if changed:
+                updated.append({"row": i, "business_name": business_name,
+                                "dealer_code": d.dealer_code, "fields": ", ".join(changed)})
+            else:
+                skipped.append({"row": i, "business_name": business_name,
+                                "reason": "nothing empty to fill"})
             continue
         # Duplicate checks removed by request: the same business name or phone may
         # legitimately appear many times (multiple branches, shared landlines,
@@ -1873,6 +2020,14 @@ async def dealers_bulk_upload_submit(
         new_dealer_types = await add_missing_master_values(
             db, "dealer_dealer_type", dealer_types_seen, reactivate=True)
 
+    if updated:
+        await audit(db, user=current_user, action="DEALER_BULK_FILLED", table_name="dealers",
+                    record_id=f"bulk:{len(updated)}",
+                    new_value={"file": getattr(upload, "filename", "") or "", "updated": len(updated),
+                               "skipped": len(skipped), "rows": updated[:300]},
+                    request=request)
+        await db.commit()
+
     if added:
         await audit(
             db, user=current_user, action="DEALER_BULK_UPLOADED",
@@ -1887,7 +2042,8 @@ async def dealers_bulk_upload_submit(
         if new_sub_categories or new_dealer_types:
             await refresh_master_cache(db)
 
-    results = {"added": added, "skipped": skipped, "errors": errors,
+    results = {"added": added, "skipped": skipped, "errors": errors, "updated": updated,
+               "update_mode": update_mode,
                "new_sub_categories": new_sub_categories, "new_dealer_types": new_dealer_types}
     return templates.TemplateResponse("dealers/bulk_upload.html", {
         "request": request, "current_user": current_user,

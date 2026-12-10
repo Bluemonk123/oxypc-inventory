@@ -2689,3 +2689,24 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 .acct-light .acct-row:not(.d-flex) { display:flex; align-items:center; flex-wrap:wrap; }
 .acct-light .acct-row .text-muted { color: color-mix(in srgb, var(--oxy-text-main, #1e293b) 62%, transparent) !important; }
 [data-bs-theme=dark] .acct-light .acct-sec-chip { color: #cfe4ff !important; background: color-mix(in srgb, var(--brand-blue, #2b5a9e) 30%, var(--oxy-surface, #1c232c)); border-color: color-mix(in srgb, var(--brand-blue, #2b5a9e) 55%, var(--oxy-surface, #1c232c)); }
+
+/* Big queue tables (L1/L2, RMA, L3/L4, Stress): before the table script pages
+   them, only the first rows are laid out, so the page shows at once instead of
+   laying out hundreds of rows first (2026-12-10 speed-up). */
+table.gt-pre > tbody > tr:nth-child(n+26) { display: none; }
+
+/* Standard modal (2026-12-10, Pankaj): every modal fits the screen height, its
+   header and footer stay in view and only the body scrolls — the same as
+   Bootstrap's .modal-dialog-scrollable, applied to all modals (also those whose
+   <form> wraps header, body and footer). Opt out with .modal-noscroll on the dialog. */
+.modal-dialog:not(.modal-fullscreen):not(.modal-noscroll) .modal-content {
+  max-height: calc(100vh - var(--bs-modal-margin, 1.75rem) * 2);
+  max-height: calc(100dvh - var(--bs-modal-margin, 1.75rem) * 2);
+  overflow: hidden;
+}
+.modal-dialog:not(.modal-noscroll) .modal-content > form {
+  display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;
+}
+.modal-dialog:not(.modal-noscroll) .modal-header,
+.modal-dialog:not(.modal-noscroll) .modal-footer { flex-shrink: 0; }
+.modal-dialog:not(.modal-noscroll) .modal-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; }

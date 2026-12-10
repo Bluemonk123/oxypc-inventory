@@ -1,4 +1,5 @@
-da0a845|2026-12-09|Line Item Master, deal GTM/OEM, quotation line types, ReOpen decisions, mobile polish
+dad0fef|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
+e110cb3|2026-12-09|Line Item Master, deal GTM/OEM, quotation line types, ReOpen decisions, mobile polish
 6a05b02|2026-12-09|Login card animation, app loading screen on launch, responsive stock card
 6304bbf|2026-12-09|Dealer Leads, Lead Detail layout, Daily Stock speed, Dealer table fix
 ad4f80a|2026-12-09|Installed app: "Update available" prompt after a new release
@@ -7,6 +8,7 @@ f7eb229|2026-12-09|Parts Manager speed + in-place edit; shrinking card-header se
 e707130|2026-12-09|Top-bar search box 120px with placeholder on small desktops
 64d7e50|2026-12-09|Bulk Change Entities on User Management; phone app loading screen
 8f17800|2026-12-09|Installable "Inventory Lifecycle" phone app (PWA)
+da0a845|2026-12-09|Line Item Master, deal GTM/OEM, quotation line types, ReOpen decisions, mobile polish
 bf22720|2026-12-09|Login card animation, app loading screen on launch, responsive stock card
 10532d4|2026-12-09|Dealer Leads, Lead Detail layout, Daily Stock speed, Dealer table fix
 665bcb2|2026-12-09|Installed app: "Update available" prompt after a new release

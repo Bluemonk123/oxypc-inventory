@@ -852,6 +852,7 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
   }
   delete merged.gtKeepColumns;
   var dt = $table.DataTable(merged);
+  $table.removeClass('gt-pre');   // rows beyond the first page were hidden until now (2026-12-10 speed-up)
 
   // Toolbar layout (2026-12-03, Pankaj), every Global Table:
   //  * the search / scan box takes the left slot and the Page view dropdown
@@ -1004,3 +1005,69 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
   dt.one('draw.gtableAlign', function () { setTimeout(function () { dt.columns.adjust(); }, 0); });
   return dt;
 }
+
+/* gtJsonRows(tableId, opts) — big tables sent as data (2026-12-10 speed-up).
+ * The server (utils/table_rows.rows_as_data) moves a table's rows into
+ * <script type="application/json" id="<tableId>Rows">. Call this BEFORE
+ * initGlobalTable(sel, opts): it fills opts.data / deferRender / columns /
+ * createdRow so only the rows on screen are built. Returns helpers that read a
+ * row's attributes and cells whether or not that row has been drawn yet:
+ *   attr(idx, name), cellAttr(idx, col, name), node(idx) -> <tr> (built on demand).
+ * With no JSON block (old page) it does nothing and the helpers read the DOM. */
+window.gtJsonRows = function (tableId, opts) {
+  var el = document.getElementById(tableId + 'Rows');
+  var ROWS = el ? JSON.parse(el.textContent) : null;
+  var api = function () { return $('#' + tableId).DataTable(); };
+  var drawn = function (idx) { var d = api().settings()[0].aoData[idx]; return d && d.nTr; };
+  if (ROWS) {
+    var ncol = $('#' + tableId + ' thead th').length;
+    opts.data = ROWS.map(function (r) {
+      return r.c.map(function (c) { return c[0]['data-order'] != null ? { display: c[1], '@data-order': c[0]['data-order'] } : c[1]; });
+    });
+    opts.deferRender = true;
+    opts.columns = Array.from({ length: ncol }, function (_, i) {
+      return { data: function (row, type, set) {
+        if (type === 'set') { row[i] = set; return; }
+        var c = row[i];
+        if (c && typeof c === 'object') return (type === 'sort' || type === 'type') ? c['@data-order'] : c.display;
+        return c == null ? '' : c;
+      } };
+    });
+    var userCreated = opts.createdRow;
+    opts.createdRow = function (tr, data, idx, cells) {
+      var r = ROWS[idx];
+      if (r) {
+        Object.keys(r.a).forEach(function (k) { tr.setAttribute(k, r.a[k]); });
+        (cells || tr.cells).forEach(function (td, j) {
+          var at = (r.c[j] || [])[0] || {};
+          Object.keys(at).forEach(function (k) { td.setAttribute(k, at[k]); });
+        });
+      }
+      if (userCreated) userCreated.apply(this, arguments);
+    };
+  }
+  return {
+    rows: ROWS,
+    attr: function (idx, name) {
+      var tr = drawn(idx); if (tr) return tr.getAttribute(name);
+      var r = ROWS && ROWS[idx]; return r && r.a[name] != null ? r.a[name] : null;
+    },
+    cellAttr: function (idx, col, name) {
+      var tr = drawn(idx); if (tr) { var td = tr.cells[col]; return td ? td.getAttribute(name) : null; }
+      var c = ROWS && ROWS[idx] && ROWS[idx].c[col]; return c && c[0][name] != null ? c[0][name] : null;
+    },
+    node: function (idx) {
+      var tr0 = drawn(idx); if (tr0) return tr0;
+      var tr = document.createElement('tr'), r = ROWS && ROWS[idx];
+      if (r) {
+        Object.keys(r.a).forEach(function (k) { tr.setAttribute(k, r.a[k]); });
+        r.c.forEach(function (c) {
+          var td = document.createElement('td');
+          Object.keys(c[0]).forEach(function (k) { td.setAttribute(k, c[0][k]); });
+          td.innerHTML = c[1]; tr.appendChild(td);
+        });
+      }
+      return tr;
+    },
+  };
+};

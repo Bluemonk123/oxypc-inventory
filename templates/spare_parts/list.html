@@ -229,7 +229,7 @@
                Crate Number and GRN swapped. #}
             <th>Crate Number</th><th>Added As</th><th>Category</th>
             <th>GRN</th><th>Name</th><th>Make</th><th>Model</th>
-            <th>Min Alert</th><th>In Stock</th><th>Consumed</th><th>Sold</th>
+            <th>Min Alert</th><th title="Total bought for this part name (name + make + model) on Parts GRNs so far">Purchased Qty</th><th>In Stock</th><th>Consumed</th><th>Sold</th>
             {% if can(current_user, 'spare_parts', 'pricing') %}<th>Unit Price</th>
             <th>Stock Value</th>{% endif %}
             <th>Added On</th>
@@ -253,7 +253,7 @@
           {%- set _g = part_group.get(_pid, {}) -%}
           {%- set _low = live_stock <= part.min_stock_alert -%}
           {%- set grn = grn_by_part_code.get(part.part_code, {}) %}
-<tr class="{{ 'table-danger' if _low else '' }}" data-pid="{{ _pid }}" data-added="{{ part.created_at.strftime('%Y-%m-%d') if part.created_at else '' }}" data-category="{{ part.category or '' }}" data-addedas="{{ 'Harvest' if part.source == 'harvest' else 'New' }}" data-partname="{{ part.name or '' }}" data-grp="{{ ((part.name or '')|trim|lower) ~ '|' ~ ((part.make or '')|trim|lower) ~ '|' ~ ((part.model or '')|trim|lower) }}" data-grplabel="{{ (part.name or '—') ~ ' / ' ~ (part.make or '—') ~ ' / ' ~ (part.model or '—') }}" data-grpnew="{{ _g.get('new', 0) }}" data-grpharvest="{{ _g.get('harvest', 0) }}" data-grpcrates="{{ (_g.get('crates') or [])|length }}" data-grprows="{{ _g.get('rows', 1) }}" data-code="{{ part.part_code }}" data-live="{{ live_stock }}" data-min="{{ part.min_stock_alert }}" data-cons="{{ consumed }}" data-sold="{{ sold }}"{% if _c_price %} data-val="{{ (part.unit_price or 0) * live_stock }}"{% endif %}>
+<tr class="{{ 'table-danger' if _low else '' }}" data-pid="{{ _pid }}" data-added="{{ part.created_at.strftime('%Y-%m-%d') if part.created_at else '' }}" data-category="{{ part.category or '' }}" data-addedas="{{ 'Harvest' if part.source == 'harvest' else 'New' }}" data-partname="{{ part.name or '' }}" data-grp="{{ ((part.name or '')|trim|lower) ~ '|' ~ ((part.make or '')|trim|lower) ~ '|' ~ ((part.model or '')|trim|lower) }}" data-grplabel="{{ (part.name or '—') ~ ' / ' ~ (part.make or '—') ~ ' / ' ~ (part.model or '—') }}" data-grpnew="{{ _g.get('new', 0) }}" data-grpharvest="{{ _g.get('harvest', 0) }}" data-grpcrates="{{ (_g.get('crates') or [])|length }}" data-grprows="{{ _g.get('rows', 1) }}" data-grppurch="{{ _g.get('purchased', 0) }}" data-code="{{ part.part_code }}" data-live="{{ live_stock }}" data-min="{{ part.min_stock_alert }}" data-cons="{{ consumed }}" data-sold="{{ sold }}"{% if _c_price %} data-val="{{ (part.unit_price or 0) * live_stock }}"{% endif %}>
 <td><input type="checkbox" class="form-check-input sp-cb" data-tbl="partsTable" value="{{ _pid }}"></td>
 <td>{{ part.crate_number or '—' }}</td>
 <td>{% if part.source == 'harvest' %}<span class="badge bg-warning text-dark">Harvest</span>{% else %}<span class="badge bg-success">New</span>{% endif %}</td>
@@ -263,6 +263,7 @@
 <td>{{ part.make or '—' }}</td>
 <td>{{ part.model or '—' }}</td>
 <td>{{ part.min_stock_alert }}</td>
+<td>{{ _g.get('purchased', 0) }}</td>
 <td><span class="badge {{ 'bg-danger' if _low else 'bg-success' }}">{{ live_stock }}</span></td>
 <td>{% if consumed %}<span class="badge bg-info text-dark">{{ consumed }}</span>{% else %}0{% endif %}</td>
 <td>{% if sold %}<span class="badge bg-success">{{ sold }}</span>{% else %}0{% endif %}</td>
@@ -1123,7 +1124,8 @@ function spPartGroups(settings) {
         '<strong>' + spEsc(tr.getAttribute('data-grplabel')) + '</strong>' +
         '<span class="ms-3 badge bg-success">New ' + n + '</span>' +
         '<span class="ms-1 badge bg-warning text-dark">Harvest ' + h + '</span>' +
-        '<span class="ms-2 text-muted small">' + c + ' crate' + (c == 1 ? '' : 's') + '</span></td></tr>');
+        '<span class="ms-2 text-muted small">' + c + ' crate' + (c == 1 ? '' : 's') + '</span>' +
+        '<span class="ms-2 text-muted small">Purchased ' + (tr.getAttribute('data-grppurch') || 0) + '</span></td></tr>');
       last = g;
     }
     tr.style.display = SP_COLLAPSED[g] ? 'none' : '';
@@ -1187,8 +1189,8 @@ function spPatchRow(p) {
   txt(1, dash(p.crate));
   if (td[3]) { td[3].innerHTML = ''; var b = document.createElement('span'); b.className = 'badge bg-secondary'; b.textContent = p.category; td[3].appendChild(b); }
   txt(5, p.name); txt(6, dash(p.make)); txt(7, dash(p.model)); txt(8, p.min);
-  if (td[9]) { td[9].innerHTML = ''; var s = document.createElement('span'); s.className = 'badge ' + (low ? 'bg-danger' : 'bg-success'); s.textContent = p.live; td[9].appendChild(s); }
-  if (tr.hasAttribute('data-val')) { txt(12, p.price_txt); txt(13, p.value_txt); tr.setAttribute('data-val', p.value); }
+  if (td[10]) { td[10].innerHTML = ''; var s = document.createElement('span'); s.className = 'badge ' + (low ? 'bg-danger' : 'bg-success'); s.textContent = p.live; td[10].appendChild(s); }   // +1: Purchased Qty (2026-12-10)
+  if (tr.hasAttribute('data-val')) { txt(13, p.price_txt); txt(14, p.value_txt); tr.setAttribute('data-val', p.value); }
   tr.classList.toggle('table-danger', low);
   tr.setAttribute('data-category', p.category); tr.setAttribute('data-partname', p.name);
   tr.setAttribute('data-live', p.live); tr.setAttribute('data-min', p.min);

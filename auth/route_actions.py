@@ -314,6 +314,7 @@ ROUTE_ACTIONS = {
     ('GET', '/dealers/{dealer_id}/statement.csv'): ('dealers', 'export'),  # dealer_statement_csv
     ('POST', '/dealers/export'): ('dealers', 'export'),  # export_dealers: export
     ('POST', '/dealers/bulk-delete'): ('dealers', 'delete'),  # bulk_delete_dealers
+    ('POST', '/dealers/bulk-assign'): ('dealers', 'edit'),  # bulk_assign_dealers (2026-12-10)
     ('POST', '/dealers/{dealer_id}/delete'): ('dealers', 'delete'),  # delete_dealer
     ('POST', '/dealers/bulk-upload'): ('dealers', 'upload'),  # dealers_bulk_upload_submit
     ('POST', '/dealers/calls/bulk-upload'): ('dealers', 'upload'),  # dealer_calls_bulk_upload

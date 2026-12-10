@@ -12,6 +12,9 @@
     {% endfor %}
   </select>
 </div>
+{# hide_subcat (2026-12-10, Pankaj): Dealer Management shows Type only; a sub
+   category a link already carries still filters, as a hidden field. #}
+{% if hide_subcat %}{% if sub_category %}<input type="hidden" name="sub_category" value="{{ sub_category }}">{% endif %}{% else %}
 <div{% if wrapper_class %} class="{{ wrapper_class }}"{% endif %}>
   {% set _subs = master_options('dealer_sub_category') %}
   <select name="sub_category" class="form-select form-select-sm" title="Sub Category">
@@ -23,3 +26,4 @@
     {% endfor %}
   </select>
 </div>
+{% endif %}

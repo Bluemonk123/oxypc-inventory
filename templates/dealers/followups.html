@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{% if today_only %}Today Follow-ups{% else %}Follow-ups{% endif %} — OxyPC{% endblock %}
-{% block page_title %}{% if today_only %}Today Follow-ups{% else %}Follow-ups{% endif %}{% endblock %}
+{% block title %}{% if fu_label and fu_label != 'All' %}{{ fu_label }} Follow-ups{% elif today_only %}Today Follow-ups{% else %}Follow-ups{% endif %} — OxyPC{% endblock %}
+{% block page_title %}{% if fu_label and fu_label != 'All' %}{{ fu_label }} Follow-ups{% elif today_only %}Today Follow-ups{% else %}Follow-ups{% endif %}{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <span class="text-muted">
-    {{ rows|length }} dealer(s) with a follow-up {% if today_only %}scheduled today{% else %}scheduled{% endif %}
+    {{ rows|length }} dealer(s) with a follow-up {% if fu_label and fu_label != 'All' %}scheduled {{ fu_label|lower }}{% elif today_only %}scheduled today{% else %}scheduled{% endif %}
   </span>
   <a href="/dealers" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Dealers</a>
 </div>
@@ -13,7 +13,15 @@
 {% endif %}
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span class="fw-semibold"><i class="bi bi-telephone-forward me-2"></i>{% if today_only %}Today Follow-ups{% else %}Follow-ups{% endif %}</span>
+    <span class="fw-semibold"><i class="bi bi-telephone-forward me-2"></i>{% if fu_label and fu_label != 'All' %}{{ fu_label }} Follow-ups{% elif today_only %}Today Follow-ups{% else %}Follow-ups{% endif %}</span>
+    {% if fu_ranges %}
+    <div class="dropdown">
+      <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="fuRangeBtn">{{ fu_label }}</button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="fuRangeBtn">
+        {% for k, lbl in fu_ranges %}<li><a class="dropdown-item{% if k == fu_range %} active{% endif %}" href="/dealers/followups-due?range={{ k }}">{{ lbl }}</a></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
   </div>
   <div class="card-body">
       <table id="followupsTable" class="table table-hover align-middle mb-0">

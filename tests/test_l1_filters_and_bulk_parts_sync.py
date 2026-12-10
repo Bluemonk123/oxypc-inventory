@@ -25,6 +25,20 @@ from tests.test_iqc_new_user import _login, make_user  # noqa: F401  (fixture)
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
 
 
+def _parts_json(html):
+    """Decode the page's compact per-tag parts data (2026-12-10: const _DPR =
+    {labels, cats, tags: {id: flag string}}) into {id: [{label, category,
+    required, requested, changed}]} — the shape DEVICE_PARTS_REQUIRED yields."""
+    import json
+    d = json.loads(html.split("const _DPR = ", 1)[1].split(";\n", 1)[0])
+    out = {}
+    for did, code in d["tags"].items():
+        out[did] = [{"label": d["labels"][i], "category": d["cats"][i], "required": bool(int(c) & 1),
+                     "requested": bool(int(c) & 2), "changed": bool(int(c) & 4)}
+                    for i, c in enumerate(code) if c != "-"]
+    return out
+
+
 def _run(src):
     r = subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, cwd=ROOT, timeout=60)
     if r.returncode != 0:
@@ -130,29 +144,26 @@ asyncio.run(main())
         _login(app_client, username, password)
         html = app_client.get("/repair/l1", follow_redirects=True).text
 
-        # Find the whole <tr ...>...</tr> block for this device (data-device-id
-        # comes before data-search in attribute order, so anchoring on
-        # data-search alone would cut it off).
-        row = next(c for c in html.split('<tr data-device-id="')[1:]
-                   if barcode in c.split("</tr>", 1)[0]).split("</tr>", 1)[0]
-        assert 'data-cpu="Intel Core i5-8250U"' in row
-        assert 'data-ram="8"' in row
-        assert 'data-hdd="512GB_SSD"' in row
-        assert f"ITGRN{suffix}" in row  # GRN folded into data-search
-        # (data-device-id itself is implicit: the split above only found this
-        # chunk because a <tr data-device-id="..."> containing the barcode exists)
+        # Rows arrive as data (2026-12-10: <script id="l1TableRows">, one entry per
+        # tag: {"a": <tr data-* attributes>, "c": [[<td attributes>, <cell HTML>]]}).
+        import json as _json
+        rows = _json.loads(html.split('<script type="application/json" id="l1TableRows">', 1)[1].split("</script>", 1)[0])
+        row = next(r for r in rows if any(barcode in c[1] for c in r["c"]))
+        assert row["a"].get("data-cpu") == "Intel Core i5-8250U"
+        assert row["a"].get("data-ram") == "8"
+        assert row["a"].get("data-hdd") == "512GB_SSD"
+        assert f"ITGRN{suffix}" in row["a"].get("data-search", "")  # GRN folded into data-search
+        assert row["a"].get("data-device-id")
+        ids = {r["a"].get("data-device-id") for r in rows}
 
         # DEVICE_PARTS_REQUIRED must carry at least one entry for this device,
         # each with the shape rebuildBulkPartsTable() expects.
-        blob = html.split("const DEVICE_PARTS_REQUIRED = ", 1)[1].split(";\n", 1)[0]
-        import json
-        parsed = json.loads(blob)
+        parsed = _parts_json(html)
         dev_id = None
         for did, parts in parsed.items():
             if any(True for _ in parts):
-                # match by checking this device's barcode appears in the same
-                # response near a data-device-id equal to did
-                if f'data-device-id="{did}"' in html:
+                # a device that has a row in the table
+                if did in ids:
                     dev_id = did
                     break
         assert dev_id, "expected at least one device_id key in DEVICE_PARTS_REQUIRED"

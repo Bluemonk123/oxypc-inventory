@@ -122,7 +122,7 @@ PARTS_MATRIX = [
     ("HDMI Port",         "HDMI Port",  "hdmi",     lambda i, d: _is(i.port_hdmi, "No") or _faulty(i.port_hdmi), MAIN),
     ("Audio Jack",        "Audio Jack", "audio",    lambda i, d: _is(i.port_audio_jack, "No") or _faulty(i.port_audio_jack), MAIN),
     ("Speaker",           "Other",      "speaker",  lambda i, d: _faulty(i.speaker_status) or _is_sentinel(i.speaker_status), MAIN),
-    ("Fan Working",       "Fan",        "fan",      lambda i, d: _is(i.fan_working, "No") or _faulty(i.fan_working), MAIN),
+    ("Fan not working",   "Fan",        "fan",      lambda i, d: _is(i.fan_working, "No") or _faulty(i.fan_working), MAIN),
     ("Motherboard",       "Motherboard", "motherboard", lambda i, d: _is(i.status, "No Display") or _is(i.power_on, "No"), MAIN),
     # Touchpad and Logic Card read different IQC fields, which is the whole
     # reason they are two rows: "Touchpad Working / Missing" describes the pad,
@@ -195,6 +195,8 @@ LEGACY_LABELS = {
     "Touchpad Cover": ("Palm rest",),
     # Shipped as "Bazel Frame" for one day before being renamed.
     "Bezel":          ("Bazel Frame",),
+    # 2026-12-10 (Pankaj): the row means the fan is faulty.
+    "Fan not working": ("Fan Working",),
 }
 
 

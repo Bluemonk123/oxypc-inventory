@@ -277,6 +277,26 @@ async def parts_list(request: Request, db: AsyncSession = Depends(get_db),
         g["harvest" if p.source == "harvest" else "new"] += _live(p)
         g["rows"] += 1
         g["crates"].add((p.crate_number or "").strip().lower())
+    # Purchased Qty (2026-12-10, Pankaj): everything bought for this part name
+    # (name + make + model) on Parts GRNs from the start — Physical Qty of each GRN
+    # line (Invoice Qty when Physical was not entered). Harvested lines and trashed
+    # GRNs are left out. Information only; In Stock is unchanged.
+    # Each GRN line counts once: matched to its part by Part ID (the crate's part
+    # code), else by the line's Part Name + Brand + Model (lines from bulk GRNs and
+    # older GRNs often carry a Part ID no crate has).
+    _codes = {p.part_code: _group_key(p) for p in all_parts if p.part_code}
+    for g in group_totals.values():
+        g["purchased"] = 0
+    _norm = lambda v: (v or "").strip().lower()
+    for code, pn, pb, pm, qty in (await db.execute(
+            select(PartsGRNLineItem.part_id, PartsGRNLineItem.part_name, PartsGRNLineItem.part_brand,
+                   PartsGRNLineItem.part_model,
+                   func.coalesce(PartsGRNLineItem.physical_qty, PartsGRNLineItem.invoice_qty, 0))
+            .join(PartsGRN, PartsGRNLineItem.grn_id == PartsGRN.id)
+            .where(PartsGRN.is_trashed.isnot(True), PartsGRNLineItem.is_harvest.isnot(True)))).all():
+        key = _codes.get(code) or (_norm(pn), _norm(pb), _norm(pm))
+        if key in group_totals:
+            group_totals[key]["purchased"] += int(qty or 0)
     part_group = {str(p.id): group_totals[_group_key(p)] for p in all_parts}
 
     # Summary stats

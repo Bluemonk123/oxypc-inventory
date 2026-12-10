@@ -46,6 +46,7 @@
 
     {# City filter removed: the Search box already matches City. #}
     {% set wrapper_class = '' %}
+    {% set hide_subcat = true %}{# Sub Category filter removed (2026-12-10, Pankaj) #}
     {% include "dealers/_type_subcat_filters.html" %}
     {# Quotes Shared (2026-11-10): dealers with / without a telecalling quotation #}
     <div>
@@ -64,9 +65,16 @@
       </select>
     </div>
 
-    {# Assign Date filter (2026-11-03): on the table's "Assigned On" date. #}
-    <div><input type="date" name="assign_from" class="form-control form-control-sm" title="Assign Date From" data-dr-placeholder="Assign Date" value="{{ assign_from }}"></div>
-    <div><input type="date" name="assign_to" class="form-control form-control-sm" title="Assign Date To" value="{{ assign_to }}"></div>
+    {# Call Outcome (2026-12-10, Pankaj): replaces the Assign Date filter — dealers whose
+       latest call outcome (the Status column) is the one picked. #}
+    <div>
+      <select name="call_outcome" class="form-select form-select-sm" title="Call Outcome">
+        <option value="">All Call Outcomes</option>
+        {% for v in call_outcome_options or [] %}<option value="{{ v }}" {% if call_outcome == v %}selected{% endif %}>{{ v | replace('_',' ') | title }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if assign_from %}<input type="hidden" name="assign_from" value="{{ assign_from }}">{% endif %}
+    {% if assign_to %}<input type="hidden" name="assign_to" value="{{ assign_to }}">{% endif %}
     {# Not Contacted Yet (2026-11-03) moved here from the table's search bar (2026-12-08, Pankaj):
        only dealers whose Status column is empty ("—"); applied with the other filters. #}
     <div class="filter-bar-check d-flex align-items-center">
@@ -155,20 +163,33 @@
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-people me-2"></i>Dealers</span>
     <div class="d-flex gap-2 flex-wrap justify-content-end">
-      <a href="/dealers/followups-due?today_only=1" class="btn btn-sm text-nowrap btn-info text-dark">
-        <i class="bi bi-calendar-check me-1"></i>Today Follow-ups
-        <span class="badge bg-white text-info">{{ today_followup_count }}</span>
-      </a>
-      <a href="/dealers/followups-due" class="btn btn-sm text-nowrap btn-warning">
-        <i class="bi bi-bell me-1"></i>Follow-ups Due
-        <span class="badge bg-white text-warning">{{ followup_count }}</span>
-      </a>
+      {# Follow Ups (2026-12-10, Pankaj): Today Follow-ups + Follow-ups Due merged into
+         one menu, like the Models Sort menu; each choice opens the Follow-ups list. #}
+      <div class="dropdown dlr-fu">
+        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="dlrFuBtn">
+          <i class="bi bi-calendar-check me-1"></i>Follow Ups
+          <span class="badge bg-primary ms-1">{{ (fu_counts or {}).get('today', 0) }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dlrFuBtn">
+          {% for k, lbl in fu_ranges or [] %}
+          <li><a class="dropdown-item d-flex justify-content-between align-items-center gap-3" href="/dealers/followups-due?range={{ k }}">
+            <span>{{ lbl }}</span><span class="badge rounded-pill text-bg-light border">{{ (fu_counts or {}).get(k, 0) }}</span></a></li>
+          {% endfor %}
+        </ul>
+      </div>
       {% if can(current_user, 'dealers', 'upload') %}
       <a href="/dealers/bulk-upload" class="btn btn-sm text-nowrap btn-outline-success">
         <i class="bi bi-cloud-upload me-1"></i>Bulk Upload
       </a>
       {% endif %}
       {# Bulk Upload Call Records moved to the Bulk Upload page (2026-12-08, Pankaj) #}
+      {% if can_manage_dealers and can(current_user, 'dealers', 'edit') %}
+      {# Bulk Assign User (2026-12-10, Pankaj): same as Assign Dealer Leads #}
+      <button type="button" id="dealerAssignBtn" class="btn btn-sm text-nowrap btn-outline-primary" disabled
+              data-on-click="openDealerAssign">
+        <i class="bi bi-person-check me-1"></i>Assign User <span class="badge bg-primary" id="dealerAssignCount">0</span>
+      </button>
+      {% endif %}
       {% if can_manage_dealers %}
       <button {% if not can(current_user, 'dealers', 'delete') %}hidden {% endif %}type="button" id="dealerBulkDeleteBtn" class="btn btn-sm text-nowrap btn-outline-danger" disabled
               data-on-click="submitDealerBulkDelete">
@@ -297,6 +318,34 @@
 
 {% set qc_mode = 'dealer' %}{% include "dealers/_quotation_modal.html" %}
 {% include "dealers/_call_log_modal.html" %}
+
+{% if can_manage_dealers and can(current_user, 'dealers', 'edit') %}
+{# Bulk Assign User modal (2026-12-10, Pankaj) #}
+<div class="modal fade" id="dlrAssignModal" tabindex="-1" aria-labelledby="dlrAssignTitle" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dlrAssignTitle">Assign Dealers to User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2" id="dlrAssignInfo"></p>
+        <label class="form-label" for="dlrAssignUser">Select User</label>
+        <select id="dlrAssignUser" class="form-select">
+          <option value="">Choose a user...</option>
+          <option value="__unassigned__">— Unassigned (remove user) —</option>
+          {% for u in assign_users or [] %}<option value="{{ u.username }}">{{ u.full_name or u.username }}</option>{% endfor %}
+        </select>
+        <div class="text-danger small mt-2 d-none" id="dlrAssignErr"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="dlrAssignGo" data-on-click="submitDealerAssign">Assign</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 {% endblock %}
 {% block scripts %}
@@ -501,6 +550,32 @@ function dealerSyncSelCount() {
   var btn = document.getElementById('dealerBulkDeleteBtn');
   if (cnt) cnt.textContent = dealerSel.size.toLocaleString('en-IN');
   if (btn) btn.disabled = (dealerSel.size === 0 || dealerSelLoading);
+  var ab = document.getElementById('dealerAssignBtn'), ac = document.getElementById('dealerAssignCount');
+  if (ac) ac.textContent = dealerSel.size.toLocaleString('en-IN');
+  if (ab) ab.disabled = (dealerSel.size === 0 || dealerSelLoading);
+}
+// Bulk Assign User (2026-12-10): pick a user in the modal, posted in batches.
+function openDealerAssign() {
+  if (!dealerSel.size) return;
+  document.getElementById('dlrAssignInfo').textContent = dealerSel.size.toLocaleString('en-IN') + ' dealer(s) selected.';
+  document.getElementById('dlrAssignErr').classList.add('d-none');
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('dlrAssignModal')).show();
+}
+function submitDealerAssign() {
+  var sel = document.getElementById('dlrAssignUser'), who = sel.value, err = document.getElementById('dlrAssignErr');
+  if (!who) { err.textContent = 'Choose a user.'; err.classList.remove('d-none'); return; }
+  var ids = Array.from(dealerSel), btn = document.getElementById('dlrAssignGo');
+  btn.disabled = true;
+  postDealerBatches('/dealers/bulk-assign', ids, { assigned_to: who })
+    .then(function (replies) {
+      var n = 0; replies.forEach(function (r) { n += r.count || 0; });
+      var p = new URLSearchParams(window.location.search);
+      ['success', 'warning', 'error'].forEach(function (k) { p.delete(k); });
+      p.set('success', who === '__unassigned__' ? n + ' dealer(s) unassigned'
+        : n + ' dealer(s) assigned to ' + sel.options[sel.selectedIndex].text);
+      window.location.href = window.location.pathname + '?' + p.toString();
+    })
+    .catch(function (e) { btn.disabled = false; err.textContent = e.message; err.classList.remove('d-none'); });
 }
 function dealerSyncChecks() {
   $dealerContainer.find('.dealerChk').each(function () { this.checked = dealerSel.has(this.value); });

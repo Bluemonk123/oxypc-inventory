@@ -29,6 +29,20 @@ from tests.test_iqc_new_user import _login, make_user  # noqa: F401  (fixture)
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
 
 
+def _parts_json(html):
+    """Decode the page's compact per-tag parts data (2026-12-10: const _DPR =
+    {labels, cats, tags: {id: flag string}}) into {id: [{label, category,
+    required, requested, changed}]} — the shape DEVICE_PARTS_REQUIRED yields."""
+    import json
+    d = json.loads(html.split("const _DPR = ", 1)[1].split(";\n", 1)[0])
+    out = {}
+    for did, code in d["tags"].items():
+        out[did] = [{"label": d["labels"][i], "category": d["cats"][i], "required": bool(int(c) & 1),
+                     "requested": bool(int(c) & 2), "changed": bool(int(c) & 4)}
+                    for i, c in enumerate(code) if c != "-"]
+    return out
+
+
 def _run(src):
     r = subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, cwd=ROOT, timeout=60)
     if r.returncode != 0:
@@ -98,9 +112,7 @@ def test_open_requested_status_reflected_immediately_in_device_parts_required(ap
         _login(app_client, username, password)
         html = app_client.get("/repair/l1", follow_redirects=True).text
 
-        blob = html.split("const DEVICE_PARTS_REQUIRED = ", 1)[1].split(";\n", 1)[0]
-        import json
-        parsed = json.loads(blob)
+        parsed = _parts_json(html)
         assert dev_id in parsed, f"device {dev_id} missing from DEVICE_PARTS_REQUIRED"
         keyboard_entry = next(e for e in parsed[dev_id] if e["label"] == "Keyboard")
         assert keyboard_entry["required"] is True

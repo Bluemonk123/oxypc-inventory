@@ -82,7 +82,7 @@
       {# No .table-responsive wrapper — initGlobalTable's own scrollX
          (static/js/global-table.js) already owns horizontal scrolling. #}
       <div class="card-body p-0">
-          <table id="l1Table" class="table table-hover mb-0 small">
+          <table id="l1Table" class="table table-hover mb-0 small gt-pre">
             <thead class="table-dark">
               {% if RMA %}
               {# RMA Devices columns (2026-11-27, Pankaj) #}
@@ -465,7 +465,7 @@
      customer tag's return and the picked tag show side by side. Submit moves
      the customer tag to IQC and puts the picked tag here as Ready. -->
 <div class="modal fade" id="rmaReplaceModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-xl">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">{# header and footer stay in view; the body scrolls (2026-12-10) #}
     <form method="post" action="/repair/rma/replace" class="modal-content" id="rmaReplaceForm">
       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
       <input type="hidden" name="device_id" id="rr_device">
@@ -522,7 +522,21 @@ document.addEventListener('DOMContentLoaded', function () { if (window.flashAsTo
 // part's requested/changed status) — lets the filter bar below recompute the
 // Bulk Part Request table client-side from just the currently-visible tags,
 // without a server round trip on every keystroke.
-const DEVICE_PARTS_REQUIRED = {{ device_parts_required | tojson }};
+// Sent compact (2026-12-10 speed-up) — expanded per tag on first use.
+const _DPR = {{ device_parts_required | tojson }};
+const DEVICE_PARTS_REQUIRED = new Proxy({}, { get: function (cache, did) {
+  if (typeof did !== 'string') return undefined;
+  if (did in cache) return cache[did];
+  var code = (_DPR.tags || {})[did];
+  if (code == null) return undefined;
+  var rows = [];
+  for (var i = 0; i < code.length; i++) {
+    var c = code.charAt(i); if (c === '-') continue;
+    var f = +c;
+    rows.push({ label: _DPR.labels[i], category: _DPR.cats[i], required: !!(f & 1), requested: !!(f & 2), changed: !!(f & 4) });
+  }
+  return (cache[did] = rows);
+} });
 
 $(document).ready(function(){
   // Global Table module (static/js/global-table.js): frozen Tag Number
@@ -532,11 +546,64 @@ $(document).ready(function(){
   // <span> — the old updateL1CountBadge()/drawCallback pairing is gone.
   // Newest assignment first — the queue is worked in the order tags arrive,
   // so the default sort has to be Date Assigned rather than Tag Number.
-  var dt = initGlobalTable('#l1Table', {
+  // Rows arrive as data (2026-12-10 speed-up, routers/repair.py _rows_as_data): only
+  // the rows on screen are built (deferRender). A cell with data-order keeps the same
+  // {display, @data-order} shape DataTables uses for page rows, so the row refresh
+  // after Pick This works unchanged. rowAttr()/rowNode() read a row's data-* flags
+  // and cells whether or not it has been drawn yet.
+  var _rowsEl = document.getElementById('l1TableRows');
+  var L1ROWS = _rowsEl ? JSON.parse(_rowsEl.textContent) : null;
+  var _dtOpts = {
     order: [[2, 'desc']],
     columnDefs: [{ orderable: false, targets: [-1] }],
     drawCallback: function () { $('#l1ExportBtnCount').text(this.api().rows({ search: 'applied' }).count()); },
+  };
+  if (L1ROWS) {
+    var _ncol = $('#l1Table thead th').length;
+    _dtOpts.data = L1ROWS.map(function (r) {
+      return r.c.map(function (c) { return c[0]['data-order'] != null ? { display: c[1], '@data-order': c[0]['data-order'] } : c[1]; });
+    });
+    _dtOpts.deferRender = true;
+    _dtOpts.columns = Array.from({ length: _ncol }, function (_, i) {
+      return { data: function (row, type, set) {
+        if (type === 'set') { row[i] = set; return; }
+        var c = row[i];
+        if (c && typeof c === 'object') return (type === 'sort' || type === 'type') ? c['@data-order'] : c.display;
+        return c == null ? '' : c;
+      } };
+    });
+    _dtOpts.createdRow = function (tr, data, idx, cells) {
+      var r = L1ROWS[idx]; if (!r) return;
+      Object.keys(r.a).forEach(function (k) { tr.setAttribute(k, r.a[k]); });
+      (cells || tr.cells).forEach(function (td, j) {
+        var at = (r.c[j] || [])[0] || {};
+        Object.keys(at).forEach(function (k) { td.setAttribute(k, at[k]); });
+      });
+    };
+  }
+  var dt = initGlobalTable('#l1Table', _dtOpts);
+  // Rows built later (deferRender) get their tooltips when drawn.
+  dt.on('draw.dt', function () {
+    document.querySelectorAll('#l1Table [data-bs-toggle="tooltip"]').forEach(function (el) { bootstrap.Tooltip.getOrCreateInstance(el); });
   });
+  window.l1RowAttr = function (idx, name) {
+    var d = dt.settings()[0].aoData[idx], tr = d && d.nTr;
+    if (tr) return tr.getAttribute(name);
+    var r = L1ROWS && L1ROWS[idx];
+    return r && r.a[name] != null ? r.a[name] : null;
+  };
+  // A row's <tr>, built on demand for a row that has not been drawn yet (export).
+  function rowNode(idx) {
+    var d = dt.settings()[0].aoData[idx];
+    if (d && d.nTr) return d.nTr;
+    var tr = document.createElement('tr'), r = L1ROWS && L1ROWS[idx];
+    if (r) Object.keys(r.a).forEach(function (k) { tr.setAttribute(k, r.a[k]); });
+    (dt.row(idx).data() || []).forEach(function (c) {
+      var td = document.createElement('td'); td.innerHTML = (c && typeof c === 'object') ? c.display : (c || ''); tr.appendChild(td);
+    });
+    if (window.gtFormatDateRows) { try { gtFormatDateRows([tr], {}, false); } catch (e) {} }   // same date text as drawn rows
+    return tr;
+  }
 
   // ── Export (2026-10-22): every row matching the current filters/search (all
   // pages, current sort) — or the whole table when nothing is filtered. Cell
@@ -549,8 +616,8 @@ $(document).ready(function(){
     });
     var extraHeads = (extra || []).map(function (e) { return e[0]; });
     var lines = [heads.concat(extraHeads)];
-    dt.rows({ search: 'applied', order: 'applied' }).every(function () {
-      var tr = this.node();
+    dt.rows({ search: 'applied', order: 'applied' }).every(function (idx) {
+      var tr = rowNode(idx);
       var row = keep.map(function (i) {
         // Each text piece of the live cell (WorkID, engineer name, badges…),
         // skipping buttons/inputs, joined with " / ".
@@ -601,8 +668,7 @@ $(document).ready(function(){
   // undoes the filter.
   $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
     if (settings.nTable.id !== 'l1Table') return true;
-    var tr = settings.aoData[dataIndex].nTr;
-    if (!tr) return true;
+    var tr = { getAttribute: function (n) { return window.l1RowAttr(dataIndex, n); } };
     // Yes/No dropdowns: '' = All, '1' = Yes, '0' = No
     var yn = function (sel, isYes) { var v = $(sel).val(); return !v || (v === '1') === isYes; };
     if (!yn('#l1AsIsFilter', tr.getAttribute('data-as-is') === '1')) return false;
@@ -619,8 +685,8 @@ $(document).ready(function(){
   function applyL1Filters() {
     dt.draw();
     var visibleIds = [];
-    dt.rows({ search: 'applied' }).every(function() {
-      var id = this.node().getAttribute('data-device-id');
+    dt.rows({ search: 'applied' }).every(function (idx) {
+      var id = window.l1RowAttr(idx, 'data-device-id');
       if (id) visibleIds.push(id);
     });
     rebuildBulkPartsTable(visibleIds);
@@ -918,8 +984,13 @@ function _openBulkPartRequest(requestType, partLabel, category, qty, requested) 
       .then(function(r){ return r.ok ? r.json() : {items: []}; })
       .then(function(d){
         var items = d.items || [];
-        var exact = items.filter(function(i){ return i.barcode.toUpperCase() === q.toUpperCase(); })[0];
-        if (exactPick && exact) { pick(exact); return; }
+        // The typed / scanned text is a tag's own Tag No or Serial No: pick it straight
+        // away (2026-12-10). Otherwise the matching tags are listed to choose from.
+        var Q = q.toUpperCase();
+        var exact = items.filter(function(i){ return (i.barcode || '').toUpperCase() === Q; })[0]
+                 || items.filter(function(i){ return (i.serial_no || '').toUpperCase() === Q; })[0];
+        if (document.getElementById('rr_search').value.trim().toUpperCase() !== Q) return;   // typing moved on
+        if (exact) { pick(exact); return; }
         $res.innerHTML = items.length ? items.map(function(i, k){
           return '<button type="button" class="list-group-item list-group-item-action py-1" data-k="' + k + '">' +
                  '<span class="font-monospace fw-semibold">' + esc(i.barcode) + '</span> · ' + esc(i.make) + ' ' + esc(i.model) +

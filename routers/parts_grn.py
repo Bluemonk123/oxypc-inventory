@@ -96,13 +96,33 @@ async def grn_list(request: Request, db: AsyncSession = Depends(get_db),
         .order_by(PartsGRN.created_at.desc())
     )
     grns = result.scalars().all()
+    # One row per part per GRN (2026-12-10, Pankaj): line items grouped by Part Name +
+    # Make + Model + Category, their Invoice / Physical Qty summed. A GRN with no line
+    # items keeps a single row.
+    from models.parts_grn import PartsGRNLineItem as _LI
+    _cat = func.coalesce(func.nullif(_LI.category, ""), _LI.main_category)
+    _lines = (await db.execute(
+        select(_LI.grn_id, _LI.part_name, _LI.part_brand, _LI.part_model, _cat,
+               func.sum(_LI.invoice_qty), func.sum(_LI.physical_qty))
+        .where(_LI.grn_id.in_([g.id for g in grns]) if grns else False)
+        .group_by(_LI.grn_id, _LI.part_name, _LI.part_brand, _LI.part_model, _cat)
+        .order_by(_LI.grn_id, _LI.part_name, _LI.part_brand, _LI.part_model))).all() if grns else []
+    grn_parts: dict = {}
+    for gid, pn, pb, pm, cat, iq, pq in _lines:
+        grn_parts.setdefault(gid, []).append({"name": pn, "make": pb, "model": pm, "category": cat,
+                                              "inv": iq, "phys": pq})
+    # Total Qty columns: the GRN's stored totals, or the sum of its part lines when a
+    # GRN (e.g. a bulk upload) never stored them.
+    grn_totals = {gid: (sum(x["inv"] or 0 for x in ps), sum(x["phys"] or 0 for x in ps))
+                  for gid, ps in grn_parts.items()}
     from utils.user_lookup import added_by_display_map   # Added By shows the full name (2026-11-04)
-    return templates.TemplateResponse("spare_parts/parts_grn_list.html", {
-        "request": request, "current_user": current_user, "grns": grns,
+    from utils.table_rows import slim, rows_as_data   # one row per part: send the rows as data (2026-12-10)
+    return rows_as_data(slim(templates.TemplateResponse("spare_parts/parts_grn_list.html", {
+        "request": request, "current_user": current_user, "grns": grns, "grn_parts": grn_parts, "grn_totals": grn_totals,
         "error": error, "success": success, "added_by": await added_by_display_map(db),
         # Parts dropdown cards under the table (2026-11-23) — the same Master Data rows
         "parts_lists": await __import__("routers.parts_master", fromlist=["parts_lists"]).parts_lists(db),
-    })
+    })), "grnTable")
 
 
 @router.post("/{grn_id}/delete")

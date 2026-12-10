@@ -44,15 +44,21 @@
   </div>
   <div class="card-body">
     <div>
-      <table id="grnTable" class="table table-hover mb-0 small" style="width:100%">
+      <table id="grnTable" class="table table-hover mb-0 small gt-pre" style="width:100%">
         <thead class="table-dark">
           <tr>
             <th>GRN Number</th>
             <th>PO Number</th>
             <th>Vendor</th>
             <th>Invoice No</th>
+            <th>Part Name</th>
+            <th>Make</th>
+            <th>Model</th>
+            <th>Category</th>
             <th>Invoice Qty</th>
             <th>Physical Qty</th>
+            <th>Total Invoice Qty</th>
+            <th>Total Physical Qty</th>
             <th>Received On</th>
             <th>Added On</th>
             <th>Added By</th>
@@ -60,14 +66,24 @@
           </tr>
         </thead>
         <tbody>
+          {# One row per part per GRN (2026-12-10, Pankaj): the GRN's own columns repeat
+             on each of its part rows; Total Qty columns are the GRN's totals. #}
           {% for g in grns %}
+          {% for p in (grn_parts.get(g.id) or [None]) %}
           <tr>
             <td><a href="/parts-grn/{{ g.id }}" class="font-monospace fw-bold text-decoration-none" title="Open Parts GRN details">{{ g.grn_number }}</a></td>
             <td>{{ g.po_number or '—' }}</td>
             <td>{{ g.vendor_name or '—' }}</td>
             <td>{{ g.invoice_number or '—' }}</td>
-            <td>{{ g.total_invoice_qty if g.total_invoice_qty is not none else '—' }}</td>
-            <td>{{ g.total_physical_qty if g.total_physical_qty is not none else '—' }}</td>
+            <td>{{ (p.name if p else None) or '—' }}</td>
+            <td>{{ (p.make if p else None) or '—' }}</td>
+            <td>{{ (p.model if p else None) or '—' }}</td>
+            <td>{{ (p.category if p else None) or '—' }}</td>
+            <td>{{ p.inv if p and p.inv is not none else '—' }}</td>
+            <td>{{ p.phys if p and p.phys is not none else '—' }}</td>
+            {% set _t = grn_totals.get(g.id) %}
+            <td>{{ g.total_invoice_qty if g.total_invoice_qty is not none else (_t[0] if _t else '—') }}</td>
+            <td>{{ g.total_physical_qty if g.total_physical_qty is not none else (_t[1] if _t else '—') }}</td>
             <td data-order="{{ g.date_received.strftime('%Y-%m-%d') if g.date_received else '' }}">{{ g.date_received.strftime('%d-%m-%Y') if g.date_received else '—' }}</td>
             <td data-order="{{ g.created_at.strftime('%Y-%m-%d %H:%M') if g.created_at else '' }}" data-day="{{ g.created_at.strftime('%Y-%m-%d') if g.created_at else '' }}">{{ g.created_at | ist_date if g.created_at else '—' }}</td>
             <td>{{ (added_by.get(g.created_by) or {}).get('name') or g.created_by or '—' }}</td>
@@ -75,19 +91,21 @@
               <a href="/parts-grn/{{ g.id }}" class="btn btn-xs btn-outline-primary btn-sm py-0 px-2">View</a>
               {% if can(current_user, 'spare_parts', 'delete') %}
               <button type="button" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2 ms-1"
-                      data-on-click="@confirm-submit" data-args-click='["delGrn_{{ loop.index }}"]' data-confirm="Delete GRN {{ g.grn_number }}?"
+                      data-on-click="@confirm-submit" data-args-click='["delGrn_{{ g.id }}"]' data-confirm="Delete GRN {{ g.grn_number }}?"
                       title="Delete">
                 <i class="bi bi-trash3"></i>
               </button>
               {% endif %}
-              <form id="delGrn_{{ loop.index }}" method="post" action="/parts-grn/{{ g.id }}/delete" style="display:none">
-                <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
-              </form>
             </td>
           </tr>
           {% endfor %}
+          {% endfor %}
         </tbody>
       </table>
+      {# One delete form per GRN, outside the table (its part rows share it). #}
+      {% if can(current_user, 'spare_parts', 'delete') %}{% for g in grns %}
+      <form id="delGrn_{{ g.id }}" method="post" action="/parts-grn/{{ g.id }}/delete" class="d-none"><input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}"></form>
+      {% endfor %}{% endif %}
     </div>
   </div>
 </div>
@@ -212,14 +230,17 @@ document.addEventListener('click', function (e) {
 <script nonce="{{ csp_nonce() }}">
 $(document).ready(function () {
   // Global table (2026-11-04): same look, paging, search and count badge as other pages.
-  var dt = initGlobalTable('#grnTable', { order: [[7, 'desc']],
-    language: { emptyTable: 'No GRN records yet.' } });
+  // Rows arrive as data (2026-12-10 speed-up, utils/table_rows.py): one row per part
+  // means thousands of rows, so only the rows on screen are built (gtJsonRows).
+  var _gOpts = { order: [[13, 'desc']], language: { emptyTable: 'No GRN records yet.' } };
+  var GR = gtJsonRows('grnTable', _gOpts);
+  var dt = initGlobalTable('#grnTable', _gOpts);
   // Date Added range
   $.fn.dataTable.ext.search.push(function (settings, data, idx) {
     if (settings.nTable.id !== 'grnTable') return true;
     var f = $('#grnFrom').val(), t = $('#grnTo').val();
     if (!f && !t) return true;
-    var d = $(dt.row(idx).node()).children('td').eq(7).attr('data-day') || '';
+    var d = GR.cellAttr(idx, 13, 'data-day') || '';
     if (!d) return false;
     return (!f || d >= f) && (!t || d <= t);
   });
@@ -236,9 +257,9 @@ $(document).ready(function () {
     });
     var esc = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [heads.map(esc).join(',')];
-    dt.rows({ search: 'applied', order: 'applied' }).nodes().each(function (tr) {
+    dt.rows({ search: 'applied', order: 'applied' }).every(function (idx) {
       var cells = [];
-      $(tr).children('td').each(function (i) { if (keep[i]) cells.push(esc($.trim($(this).text()).replace(/\s+/g, ' '))); });
+      $(GR.node(idx)).children('td').each(function (i) { if (keep[i]) cells.push(esc($.trim($(this).text()).replace(/\s+/g, ' '))); });
       lines.push(cells.join(','));
     });
     var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' });

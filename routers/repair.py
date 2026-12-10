@@ -1,3 +1,4 @@
+import re
 """
 Repair Router - L1/L2/L3 with Control Engine, Cost Engine, Audit Engine, RepairAttempt
 """
@@ -964,7 +965,7 @@ async def l3l4_list(request: Request,
             "fqc_fail": dev.final_qc_status == "fail",
         })
 
-    return templates.TemplateResponse("repair/l3l4.html", {
+    return _slim(templates.TemplateResponse("repair/l3l4.html", {
         "request": request, "current_user": current_user,
         "items": items, "total": len(items), "full_queue": full_queue,
         "pna_map": await _pna_map(db, [it["device_id"] for it in items]),
@@ -973,7 +974,7 @@ async def l3l4_list(request: Request,
         "open_return_ids": {str(d.id) for d in [dev for _w, dev, _l in rows] + list(unassigned) if _open_customer_return(d)},
         "unassigned_count": len(unassigned),
         "parts_badges": await parts_badge_map(db, [it["device_id"] for it in items]),
-    })
+    }))
 
 
 
@@ -1221,6 +1222,25 @@ async def repair_panel_data(device_id: str = Query(...), page: str = Query("l1")
     return JSONResponse(await build(db, d, page if page in ("l1", "l3l4", "rma") else "l1"))
 
 
+from utils.table_rows import slim as _slim, rows_as_data as _rows_as_data   # 2026-12-10 speed-up
+
+
+def _compact_parts(per_dev: dict) -> dict:
+    labels, cats, index = [], [], {}
+    for rows in per_dev.values():
+        for r in rows:
+            if r["label"] not in index:
+                index[r["label"]] = len(labels)
+                labels.append(r["label"]); cats.append(r["category"])
+    out = {}
+    for did, rows in per_dev.items():
+        code = ["-"] * len(labels)
+        for r in rows:
+            code[index[r["label"]]] = str((1 if r["required"] else 0) | (2 if r["requested"] else 0) | (4 if r["changed"] else 0))
+        out[did] = "".join(code)
+    return {"labels": labels, "cats": cats, "tags": out}
+
+
 @router.get("/{stage}", response_class=HTMLResponse)
 async def repair_list(stage: str, request: Request,
                       db: AsyncSession = Depends(get_db),
@@ -1239,6 +1259,11 @@ async def repair_list(stage: str, request: Request,
         .order_by(Device.updated_at.desc())
     )
     devices = result.all()
+    # Row refresh after an action (2026-12-10 speed-up): ?only=<device id> renders just
+    # that tag's row, so Pick This / the side panel no longer re-render the whole queue.
+    _only = request.query_params.get("only")
+    if _only:
+        devices = [(d, ln) for d, ln in devices if str(d.id) == _only]
 
     # ── Scope to this engineer's own bench ───────────────────────────────────
     # Only the MOST RECENT assignment counts. A device can carry several open
@@ -1372,10 +1397,17 @@ async def repair_list(stage: str, request: Request,
         for iqc in iqc_rows:
             iqc_by_dev.setdefault(str(iqc.device_id), iqc)  # one per device
         dev_by_id = {str(d.id): d for d, _ in devices}
+        # compute_required() runs once per device per page (it was 4x) — 2026-12-10 speed-up
+        _req_cache: dict = {}
+        def _req(iqc, dev):
+            k = str(dev.id)
+            if k not in _req_cache:
+                _req_cache[k] = compute_required(iqc, dev)
+            return _req_cache[k]
         for did_str, dev in dev_by_id.items():
             iqc = iqc_by_dev.get(did_str)
             parts_required_map[did_str] = sum(
-                1 for r in compute_required(iqc, dev) if r["required"]
+                1 for r in _req(iqc, dev) if r["required"]
             )
         # Requested count: PartRequests in requested / handed_over state
         pr_rows = (await db.execute(
@@ -1416,7 +1448,7 @@ async def repair_list(stage: str, request: Request,
         # simply shows 0.
         for did_str, dev in dev_by_id.items():
             iqc = iqc_by_dev.get(did_str)
-            for row in compute_required(iqc, dev):
+            for row in _req(iqc, dev):
                 entry = required_counts.setdefault(
                     row["label"],
                     {"label": row["label"], "category": row["category"],
@@ -1461,7 +1493,7 @@ async def repair_list(stage: str, request: Request,
             device_parts_required[did_str] = [
                 {"label": r["label"], "category": r["category"], "required": bool(r["required"]),
                  "requested": False, "changed": False}
-                for r in compute_required(iqc, dev)
+                for r in _req(iqc, dev)
             ]
         pr_status_rows = (await db.execute(
             select(PartRequest.device_id, PartRequest.part_name, PartRequest.status)
@@ -1511,7 +1543,7 @@ async def repair_list(stage: str, request: Request,
                 continue
             iqc = iqc_by_dev.get(did_str)
             blocked = False
-            for row in compute_required(iqc, dev):
+            for row in _req(iqc, dev):
                 if not row["required"]:
                     continue
                 if not _has_stock(row["category"], row["keyword"]):
@@ -1575,7 +1607,7 @@ async def repair_list(stage: str, request: Request,
         .order_by(User.full_name)
     )).scalars().all()
 
-    return templates.TemplateResponse("repair/l1.html" if stage in QUEUES else f"repair/{stage}.html", {
+    _resp = _slim(templates.TemplateResponse("repair/l1.html" if stage in QUEUES else f"repair/{stage}.html", {
         "request": request, "devices": devices, "open_jobs": open_jobs,
         # RMA Devices (2026-11-27) renders the same page: Q = its links / permission module.
         "Q": {**QUEUES.get(stage, QUEUES["l1"]), "key": stage if stage in QUEUES else "l1"},
@@ -1594,7 +1626,10 @@ async def repair_list(stage: str, request: Request,
         "parts_requested_map": parts_requested_map,
         "pna_map": await _pna_map(db, device_ids),
         "bulk_parts": bulk_parts,
-        "device_parts_required": device_parts_required,
+        # Sent compact (2026-12-10 speed-up): one label list + one short string per tag
+        # (a flag digit per label: 1 required, 2 requested, 4 changed; "-" = not on this
+        # tag) instead of ~35 objects per tag — about 3 MB less on an 800-tag queue.
+        "device_parts_required": _compact_parts(device_parts_required),
         # Feeds the Bulk Part Request modals' Name -> Make -> Model cascade,
         # the same shape Device Detail passes to its own request modals.
         "all_spare_parts": [
@@ -1608,7 +1643,9 @@ async def repair_list(stage: str, request: Request,
         "bucket_map": bucket_map,
         "started_ids": {str(j.device_id) for j, *_ in open_jobs},
         "total": total,
-    })
+    }))
+    # ?only=<id> (row refresh) keeps the row in the page; the full queue sends rows as data.
+    return _resp if _only or stage not in QUEUES else _rows_as_data(_resp, "l1Table")
 
 
 @router.post("/start")

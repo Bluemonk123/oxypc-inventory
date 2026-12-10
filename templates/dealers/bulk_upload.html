@@ -57,6 +57,18 @@
               <em>Category</em> &rarr; Sub Category, <em>Cid</em> &rarr; Google CID.
             </div>
           </div>
+          {% if can(current_user, 'dealers', 'edit') %}
+          {# Update existing dealers (2026-12-10, Pankaj) #}
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="update_existing" value="1" id="dlUpdExisting">
+            <label class="form-check-label" for="dlUpdExisting">
+              <strong>Update existing dealers</strong> — don't add new ones
+            </label>
+            <div class="form-text">Each row is matched to a dealer already here by <code>phone</code>, and only that
+              dealer's <strong>empty</strong> Address, City, State and PIN code are filled. Nothing is overwritten,
+              and rows that match no dealer are skipped.</div>
+          </div>
+          {% endif %}
           <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary">
               <i class="bi bi-upload me-1"></i>Upload &amp; Import
@@ -135,8 +147,13 @@
       <div class="card-body">
         <div class="row g-3 mb-3">
           <div class="col-4 text-center">
+            {% if results.update_mode %}
+            <div class="fs-4 fw-bold text-success">{{ results.updated|length }}</div>
+            <div class="small text-muted">Updated</div>
+            {% else %}
             <div class="fs-4 fw-bold text-success">{{ results.added|length }}</div>
             <div class="small text-muted">Added</div>
+            {% endif %}
           </div>
           <div class="col-4 text-center">
             <div class="fs-4 fw-bold text-warning">{{ results.skipped|length }}</div>
@@ -162,6 +179,17 @@
         </div>
         {% endif %}
 
+        {% if results.updated %}
+        <h6 class="fw-semibold text-success mt-3">Updated ({{ results.updated|length }})</h6>
+        <div class="table-responsive" style="max-height:260px;overflow-y:auto">
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>Row</th><th>Business Name</th><th>Dealer Code</th><th>Filled</th></tr></thead>
+            <tbody>
+              {% for r in results.updated[:500] %}<tr><td>{{ r.row }}</td><td>{{ r.business_name }}</td><td>{{ r.dealer_code }}</td><td>{{ r.fields }}</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
         {% if results.added %}
         <h6 class="fw-semibold text-success mt-3">Added ({{ results.added|length }})</h6>
         <div class="table-responsive" style="max-height:200px;overflow-y:auto">

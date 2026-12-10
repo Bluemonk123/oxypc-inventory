@@ -7,6 +7,7 @@ tables), the replacement tag comes onto RMA Devices as Ready ("Replaced with
 <tag>") and Return Stock lists it with the customer tag's return. Permission
 module rma_devices is off by default. All Inventory shows RMA / RR / RS next to
 the entity; Product IQC shows "Customer Return" under the tag."""
+from tests._queue_rows import expand as _qrows
 import pathlib
 import re
 import subprocess
@@ -104,12 +105,12 @@ asyncio.run(main())
 
         r = post("/stock/return-stock/move-rma", barcodes=f"{a},{b}")
         assert r.json()["moved"] == 2, r.text
-        page = app_client.get("/repair/rma").text
+        page = _qrows(app_client.get("/repair/rma").text)
         assert "Devices in RMA" in page and a in page and b in page
         for did in (ida, idb):
             assert post("/repair/rma/pick", device_id=did).status_code == 302
             assert post("/repair/rma/start", device_id=did).status_code == 302
-        page = app_client.get("/repair/rma").text
+        page = _qrows(app_client.get("/repair/rma").text)
         row = re.search(r'<tr data-device-id="%s".*?</tr>' % ida, page, re.S).group(0)
         assert "/repair/rma/ready" in row and "rma-replace-btn" in row
         # RMA columns (2026-11-27): header and row cell counts agree; return details shown
@@ -134,7 +135,7 @@ asyncio.run(main())
         assert app_client.get("/repair/rma/replace-search", params={"q": a}).json()["items"] == []   # sold: not stock
         r = post("/repair/rma/replace", device_id=idb, replacement_barcode=y)
         assert r.status_code == 302 and "success" in r.headers["location"], r.headers.get("location")
-        page = app_client.get("/repair/rma").text
+        page = _qrows(app_client.get("/repair/rma").text)
         assert f'data-search="{b} ' not in page
         assert f"Replaced with {b}" in page
         assert rs_status(b) is None
@@ -234,14 +235,14 @@ asyncio.run(main())
         _login(app_client, u, p)
         csrf = app_client.cookies.get("csrf_token") or "x"
         H = {"X-CSRF-Token": csrf}
-        page = app_client.get("/repair/rma").text
+        page = _qrows(app_client.get("/repair/rma").text)
         row = re.search(r'<tr data-device-id="%s".*?</tr>' % ids, page, re.S).group(0)
         # Not picked yet: Pick This in place of the action buttons (2026-12-04)
         assert "request-l3l4-btn" not in row and "rma-replace-btn" not in row
         app_client.post("/repair/rma/pick", data={"csrf_token": csrf, "device_id": ids}, headers=H, follow_redirects=False)
         # Picking sets the status back to New (the picker starts it): Start Repair first.
         app_client.post("/repair/rma/start", data={"csrf_token": csrf, "device_id": ids}, headers=H, follow_redirects=False)
-        page = app_client.get("/repair/rma").text
+        page = _qrows(app_client.get("/repair/rma").text)
         row = re.search(r'<tr data-device-id="%s".*?</tr>' % ids, page, re.S).group(0)
         assert "request-l3l4-btn" in row and "rma-replace-btn" in row and "/repair/rma/ready" in row
         eng = _run(f"""
@@ -279,7 +280,7 @@ async def main():
 asyncio.run(main())
 """).splitlines()
         assert out == ["rma", "cosmetic_completed"], out
-        assert c in app_client.get("/repair/rma").text
+        assert c in _qrows(app_client.get("/repair/rma").text)
     finally:
         _run(f"""
 import asyncio, sys
@@ -325,7 +326,7 @@ asyncio.run(main())
         _login(app_client, u, p)
         csrf = app_client.cookies.get("csrf_token") or "x"
         H = {"X-CSRF-Token": csrf}
-        page = app_client.get("/repair/l1").text
+        page = _qrows(app_client.get("/repair/l1").text)
         assert '<option value="rma"' in page            # Change Stage modal (top bar)
         r = app_client.post("/devices/change-engineer", data={"csrf_token": csrf, "barcode": t1, "target_stage": "rma"},
                             headers=H)
