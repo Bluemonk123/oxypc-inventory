@@ -1,8 +1,10 @@
-38275b0|2026-12-10|Consumed edit moves Balance, Salesperson multi-select, SAM fixes
+c2f7acd|2026-12-10|Model Names Reload fix + replace-all, dealer Bulk Actions, Executives multi-select
+4a7f46d|2026-12-10|Consumed edit moves Balance, Salesperson multi-select, SAM fixes
 d4e3591|2026-12-10|SAM switcher covers team, Inward / Balance Qty, harvest in Inward
 d720d02|2026-12-10|iPhone install prompt, Purchased Qty fallback, Consumed overwrite
 695a0bb|2026-12-10|Dealer table filters, Zone/State/City menu, TeleSales SAM switcher
 5dd17c6|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
+38275b0|2026-12-10|Consumed edit moves Balance, Salesperson multi-select, SAM fixes
 3a38484|2026-12-10|SAM switcher covers team, Inward / Balance Qty, harvest in Inward
 302bf7c|2026-12-10|iPhone install prompt, Purchased Qty fallback, Consumed overwrite
 c439f31|2026-12-10|Dealer table filters, Zone/State/City menu, TeleSales SAM switcher

@@ -165,7 +165,8 @@
                         data-on-submit="@busy" data-args-submit='["Loading…"]'>
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                     <button type="submit" class="btn btn-xs btn-sm py-0 px-2 btn-primary"
-                            title="Add every model name found on the tags that isn't in this list yet">
+                            title="Replace this list with the model names on the tags now"
+                            data-on-click="@confirm" data-confirm="Replace the whole Product Model Names list with the names on the tags now? Names added by hand, edited or disabled here will be removed.">
                       <i class="bi bi-arrow-clockwise me-1"></i>Reload
                     </button>
                   </form>

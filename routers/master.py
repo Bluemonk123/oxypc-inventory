@@ -1103,8 +1103,8 @@ async def reload_product_model_names(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(admin_only),
 ):
-    """Product Model Names "Reload" (2026-11-06, Pankaj): adds every Make +
-    Model pair found on the tags that the list doesn't have yet. The model is
+    """Product Model Names "Reload" (2026-11-06, Pankaj; replace-all 2026-12-10):
+    clears the list and refills it with every Make + Model pair on the tags. The model is
     named the way the Data Fixes "Product Model Name" card names it (capitals
     / spaces / punctuation ignored when comparing); the Make is the matching
     "Device Brands" value (else the tags' most-used spelling of it). A model
@@ -1138,30 +1138,58 @@ async def reload_product_model_names(
     for b, m, _n in rows:
         mk = model_key(tidy(m) or "")
         if mk and names.get(mk):
-            pairs[(model_key(_make(b) or ""), mk)] = (_make(b), names[mk])
-    existing = (await db.execute(select(MasterData.parent, MasterData.value)
-                                 .where(MasterData.category == cat))).all()
-    have = {(model_key(p or ""), model_key(v)) for p, v in existing}
+            # Keyed by the NAME it gets, not the tag's spelling (2026-12-10 fix): two
+            # spellings that map to one name (e.g. "840G7" / "840 G7"), or a renamed
+            # model already in the list, used to insert a duplicate -> database error.
+            pairs[(model_key(_make(b) or ""), model_key(names[mk]))] = (_make(b), names[mk])
+    # Replace, not add (2026-12-10, Pankaj): every Reload clears the list and refills
+    # it from the tags, so it always matches what is in stock now. The old list is
+    # written to the audit log first (it is gone after commit).
+    from sqlalchemy import delete as _del
+    from sqlalchemy.exc import IntegrityError
+    old = (await db.execute(select(MasterData.parent, MasterData.value, MasterData.is_active)
+                            .where(MasterData.category == cat))).all()
+    await audit(db, user=current_user, action="MASTER_MODEL_NAMES_CLEARED", table_name="master_data",
+                record_id=f"{len(old)} names",
+                old_value={"category": cat, "count": len(old),
+                           "names": [f"{p or '(no Make)'} / {v}" + ("" if a is not False else " (disabled)")
+                                     for p, v, a in old][:3000]},
+                notes="Product Model Names Reload: old list removed before refilling from the tags.",
+                request=request)
+    await db.execute(_del(MasterData).where(MasterData.category == cat))
+    await db.flush()
     added = []
+    skipped_dup = 0
+    seen_exact = set()
     for key, (make, name) in sorted(pairs.items(), key=lambda kv: ((kv[1][0] or "~").lower(), kv[1][1].lower())):
-        if key in have:
+        ex = (((make or "")[:200]).strip().lower(), name[:200].strip().lower())
+        if ex in seen_exact:
             continue
-        db.add(MasterData(category=cat, value=name[:200], parent=(make or None) and make[:200], is_active=True))
+        seen_exact.add(ex)
+        # Each insert in its own savepoint: a row the database still refuses (e.g. an
+        # older unique rule on category + value) is skipped, not a 500 for the page.
+        try:
+            async with db.begin_nested():
+                db.add(MasterData(category=cat, value=name[:200], parent=(make or None) and make[:200], is_active=True))
+                await db.flush()
+        except IntegrityError:
+            skipped_dup += 1
+            continue
         added.append(f"{make or '(no Make)'} / {name}")
-        have.add(key)
-    if added:
-        await audit(db, user=current_user, action="MASTER_MODEL_NAMES_RELOAD", table_name="master_data",
-                    record_id=f"{len(added)} names", new_value={"category": cat, "added": added[:500],
-                                                                "count": len(added)},
-                    notes="Product Model Names: Make + Model pairs from the tags added to Master Data.",
-                    request=request)
+    await audit(db, user=current_user, action="MASTER_MODEL_NAMES_RELOAD", table_name="master_data",
+                record_id=f"{len(added)} names", new_value={"category": cat, "added": added[:3000],
+                                                            "count": len(added), "removed": len(old)},
+                notes="Product Model Names: list refilled with the Make + Model pairs on the tags.",
+                request=request)
     await db.commit()
     await refresh_master_cache(db)
     from urllib.parse import quote
     no_make = sum(1 for (pk, _k) in pairs if not pk)
-    msg = (f"Product Model Names reloaded: {len(added):,} new Make + Model pair(s) added, "
-           f"{len(pairs) - len(added):,} already in the list."
-           + (f" {no_make:,} model(s) have tags with no Make — listed under (no Make)." if no_make else ""))
+    msg = (f"Product Model Names reloaded: old list ({len(old):,}) replaced with {len(added):,} "
+           f"Make + Model pair(s) from the tags."
+           + (f" {no_make:,} model(s) have tags with no Make — listed under (no Make)." if no_make else "")
+           + (f" {skipped_dup:,} skipped: the same name is already in the list under another Make."
+              if skipped_dup else ""))
     return RedirectResponse(url=f"/admin/master?success={quote(msg)}#section-product_models", status_code=302)
 
 

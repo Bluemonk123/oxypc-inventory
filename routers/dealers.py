@@ -273,7 +273,10 @@ def _dealer_base_query(
     if status:
         base_query = base_query.where(Dealer.status == status)
     if assigned:
-        base_query = base_query.where(Dealer.assigned_to == assigned)
+        # Assigned To multi-select (2026-12-10): comma-joined usernames.
+        _picked = [x.strip() for x in assigned.split(",") if x.strip()]
+        base_query = base_query.where(Dealer.assigned_to.in_(_picked) if len(_picked) > 1
+                                      else Dealer.assigned_to == (_picked[0] if _picked else assigned))
     # Unassigned / Assigned checkboxes in the table header (2026-12-10, Pankaj).
     if assign_state == "unassigned":
         base_query = base_query.where(or_(Dealer.assigned_to.is_(None), func.trim(Dealer.assigned_to) == ""))

@@ -2,6 +2,7 @@
 {% block title %}Dealers — OxyPC{% endblock %}
 {% block page_title %}Dealer Management{% endblock %}
 {% block content %}
+{% import "_multiselect_filter.html" as ms %}
 {% import "_tiles.html" as tl %}
 {% import "_dash.html" as _dh %}<div class="dash dash-fb">{% call _dh.hero('', view_data=False) %}
 <form method="get" action="/dealers" id="dealerFilterForm" class="filter-bar">
@@ -26,14 +27,9 @@
        gets no dropdown at all. #}
     {% if sales_users %}
     <div>
-      <select name="assigned" class="form-select form-select-sm" title="Assigned To">
-        <option value="">All Executives</option>
-        {% for u in sales_users %}
-        <option value="{{ u.username }}" {% if assigned == u.username %}selected{% endif %}>
-          {{ u.full_name }} ({{ u.role.value }})
-        </option>
-        {% endfor %}
-      </select>
+      {# Assigned To: multi-select (2026-12-10, Pankaj) — sent as one comma-joined value #}
+      {% set _au = [] %}{% for u in sales_users %}{% set _ = _au.append((u.username, (u.full_name or u.username) ~ ' (' ~ (u.role.value if u.role.value is defined else u.role) ~ ')')) %}{% endfor %}
+      {{ ms.multiselect_inline('assigned', 'Executives', _au, assigned) }}
     </div>
     {% elif current_user.role.value == 'sales_manager' %}
     <div>
@@ -182,30 +178,41 @@
           {% endfor %}
         </ul>
       </div>
-      {% if can(current_user, 'dealers', 'upload') %}
-      <a href="/dealers/bulk-upload" class="btn btn-sm text-nowrap btn-outline-success">
-        <i class="bi bi-cloud-upload me-1"></i>Bulk Upload
-      </a>
+      {# Bulk Actions (2026-12-10, Pankaj): Assign User / Delete Selected / Export /
+         Bulk Upload in one menu, like Follow Ups. Items keep their ids, so the
+         selection code still enables / counts them. #}
+      {% set _ba_up = can(current_user, 'dealers', 'upload') %}
+      {% set _ba_as = can_manage_dealers and can(current_user, 'dealers', 'edit') %}
+      {% set _ba_del = can_manage_dealers and can(current_user, 'dealers', 'delete') %}
+      {% set _ba_exp = can(current_user, 'dealers', 'export') %}
+      {% if _ba_up or _ba_as or _ba_del or _ba_exp %}
+      <div class="dropdown dlr-ba">
+        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="dlrBaBtn">
+          <i class="bi bi-ui-checks me-1"></i>Bulk Actions
+          <span class="badge bg-primary ms-1 d-none" id="dealerBulkCount" title="Dealers selected">0</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dlrBaBtn">
+          {% if _ba_as %}
+          <li><button type="button" id="dealerAssignBtn" class="dropdown-item d-flex justify-content-between align-items-center gap-3" disabled data-on-click="openDealerAssign">
+            <span><i class="bi bi-person-check me-2"></i>Assign User</span><span class="badge rounded-pill text-bg-light border" id="dealerAssignCount">0</span></button></li>
+          {% endif %}
+          {% if _ba_exp %}
+          <li><button type="button" id="dealerExportBtn" class="dropdown-item" data-on-click="exportDealers"
+                      title="Export the selected rows, or every dealer matching the filters and search">
+            <i class="bi bi-file-earmark-spreadsheet me-2"></i>Export <small class="text-muted">(selected, or all filtered)</small></button></li>
+          {% endif %}
+          {% if _ba_up %}
+          <li><a href="/dealers/bulk-upload" class="dropdown-item"><i class="bi bi-cloud-upload me-2"></i>Bulk Upload</a></li>
+          {% endif %}
+          {% if _ba_del %}
+          <li><hr class="dropdown-divider"></li>
+          <li><button type="button" id="dealerBulkDeleteBtn" class="dropdown-item text-danger d-flex justify-content-between align-items-center gap-3" disabled data-on-click="submitDealerBulkDelete">
+            <span><i class="bi bi-trash me-2"></i>Delete Selected</span><span class="badge rounded-pill text-bg-light border" id="dealerSelCount">0</span></button></li>
+          {% endif %}
+          <li class="px-3 pt-1 small text-muted" style="max-width:260px">Tick dealers in the table to assign or delete them.</li>
+        </ul>
+      </div>
       {% endif %}
-      {# Bulk Upload Call Records moved to the Bulk Upload page (2026-12-08, Pankaj) #}
-      {% if can_manage_dealers and can(current_user, 'dealers', 'edit') %}
-      {# Bulk Assign User (2026-12-10, Pankaj): same as Assign Dealer Leads #}
-      <button type="button" id="dealerAssignBtn" class="btn btn-sm text-nowrap btn-outline-primary" disabled
-              data-on-click="openDealerAssign">
-        <i class="bi bi-person-check me-1"></i>Assign User <span class="badge bg-primary" id="dealerAssignCount">0</span>
-      </button>
-      {% endif %}
-      {% if can_manage_dealers %}
-      <button {% if not can(current_user, 'dealers', 'delete') %}hidden {% endif %}type="button" id="dealerBulkDeleteBtn" class="btn btn-sm text-nowrap btn-outline-danger" disabled
-              data-on-click="submitDealerBulkDelete">
-        <i class="bi bi-trash me-1"></i>Delete Selected (<span id="dealerSelCount">0</span>)
-      </button>
-      {% endif %}
-      <button {% if not can(current_user, 'dealers', 'export') %}hidden {% endif %}type="button" id="dealerExportBtn" class="btn btn-sm text-nowrap btn-outline-secondary"
-              title="Export the selected rows, or every dealer matching the filters and search"
-              data-on-click="exportDealers">
-        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export
-      </button>
       {% if can(current_user, 'dealers', 'add') %}
       <button type="button" class="btn btn-sm text-nowrap btn-primary" data-on-click="openDealerAddModal">
         <i class="bi bi-plus-circle me-1"></i>Add Dealer
@@ -354,6 +361,7 @@
 
 {% endblock %}
 {% block scripts %}
+<script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>{# Assigned To multi-select (2026-12-10) #}
 <script nonce="{{ csp_nonce() }}">
 // Link text is set via textContent and only http(s) URLs become links, so a
 // value imported from a file can never inject markup or a script URL.
@@ -586,6 +594,8 @@ function dealerSyncSelCount() {
   var ab = document.getElementById('dealerAssignBtn'), ac = document.getElementById('dealerAssignCount');
   if (ac) ac.textContent = dealerSel.size.toLocaleString('en-IN');
   if (ab) ab.disabled = (dealerSel.size === 0 || dealerSelLoading);
+  var bc = document.getElementById('dealerBulkCount');   // Bulk Actions badge (2026-12-10)
+  if (bc) { bc.textContent = dealerSel.size.toLocaleString('en-IN'); bc.classList.toggle('d-none', dealerSel.size === 0); }
 }
 // Bulk Assign User (2026-12-10): pick a user in the modal, posted in batches.
 function openDealerAssign() {
