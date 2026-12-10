@@ -1194,6 +1194,10 @@ function spPatchRow(p) {
   tr.classList.toggle('table-danger', low);
   tr.setAttribute('data-category', p.category); tr.setAttribute('data-partname', p.name);
   tr.setAttribute('data-live', p.live); tr.setAttribute('data-min', p.min);
+  if (p.cons != null && td[11]) {   // Consumed (2026-12-10: editable)
+    td[11].innerHTML = ''; if (p.cons) { var cb = document.createElement('span'); cb.className = 'badge bg-info text-dark'; cb.textContent = p.cons; td[11].appendChild(cb); } else td[11].textContent = '0';
+    tr.setAttribute('data-cons', p.cons);
+  }
   var g = [p.name, p.make, p.model].map(function (v) { return (v || '').trim().toLowerCase(); }).join('|');
   tr.setAttribute('data-grp', g);
   tr.setAttribute('data-grplabel', dash(p.name) + ' / ' + dash(p.make) + ' / ' + dash(p.model));

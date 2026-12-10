@@ -81,13 +81,22 @@
               <input type="number" name="qty_in_stock" class="form-control" value="{{ live_stock if live_stock is not none else (part.qty_in_stock or 0) }}" min="0">
               <input type="hidden" name="shown_stock" value="{{ live_stock if live_stock is not none else '' }}">
             </div>
+            {# Consumed (2026-12-10, Pankaj): overwrites the Consumed count shown for this crate. #}
+            {% if consumed_shown is defined %}
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Consumed (qty)</label>
+              <input type="number" name="consumed_qty" class="form-control" value="{{ consumed_shown }}" min="0">
+              <input type="hidden" name="shown_consumed" value="{{ consumed_shown }}">
+              <div class="form-text">Changes the Consumed count only; In Stock stays as set above.</div>
+            </div>
+            {% endif %}
             <div class="col-md-4">
               <label class="form-label fw-semibold">Low Stock Alert (qty)</label>
               <input type="number" name="min_stock_alert" class="form-control" value="{{ part.min_stock_alert }}" min="0">
             </div>
             <div class="col-md-4">
               <label class="form-label">Count change reason</label>
-              <input type="text" name="count_reason" class="form-control" placeholder="e.g. Stock-take (only if In Stock changed)">
+              <input type="text" name="count_reason" class="form-control" placeholder="e.g. Stock-take (if In Stock or Consumed changed)">
             </div>
             <div class="col-12">
               <label class="form-label">Supplier</label>

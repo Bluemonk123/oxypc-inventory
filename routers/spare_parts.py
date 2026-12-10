@@ -264,6 +264,7 @@ async def parts_list(request: Request, db: AsyncSession = Depends(get_db),
     consumed_by_part = {str(pid): int(n or 0) for pid, n in (await db.execute(
         select(PartRequest.part_id, func.sum(PartRequest.qty_handed_over))
         .where(PartRequest.part_id.isnot(None)).group_by(PartRequest.part_id))).all()}
+    consumed_by_part.update(await _consumed_overrides(db))   # Edit Part → Consumed (2026-12-10)
     _ids = {str(p.id) for p in parts}
     total_consumed = sum(v for k, v in consumed_by_part.items() if k in _ids)
 
@@ -297,6 +298,17 @@ async def parts_list(request: Request, db: AsyncSession = Depends(get_db),
         key = _codes.get(code) or (_norm(pn), _norm(pb), _norm(pm))
         if key in group_totals:
             group_totals[key]["purchased"] += int(qty or 0)
+    # A part name with no GRN at all (added by hand or Upload New): Purchased =
+    # what its New crates were added with = In Stock + Consumed + Sold
+    # (2026-12-10, Pankaj). Harvest crates are never counted as purchased.
+    _added: dict = {}
+    for p in all_parts:
+        if p.source != "harvest":
+            k, pid = _group_key(p), str(p.id)
+            _added[k] = _added.get(k, 0) + _live(p) + consumed_by_part.get(pid, 0) + int(sold_by_part.get(pid, 0) or 0)
+    for k, g in group_totals.items():
+        if not g["purchased"] and _added.get(k):
+            g["purchased"] = _added[k]
     part_group = {str(p.id): group_totals[_group_key(p)] for p in all_parts}
 
     # Summary stats
@@ -906,6 +918,39 @@ async def create_part(
     return RedirectResponse(url="/spare-parts?success=Part+added", status_code=302)
 
 
+# Consumed overwrite (2026-12-10, Pankaj): Edit Part can set a crate's Consumed
+# count. It is kept as an override in app_settings ("spc:<part id>") — no schema
+# change — and shown instead of the handed-over total. Typing the real handed-
+# over total again removes the override. In Stock is not changed by it.
+_SPC = "spc:"
+
+
+async def _consumed_overrides(db) -> dict:
+    from models.settings import AppSetting
+    rows = (await db.execute(select(AppSetting.key, AppSetting.value)
+                             .where(AppSetting.key.like(_SPC + "%")))).all()
+    out = {}
+    for k, v in rows:
+        try:
+            out[k[len(_SPC):]] = max(0, int(v))
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+async def _consumed_real(db, part_id) -> int:
+    return int((await db.execute(select(func.coalesce(func.sum(PartRequest.qty_handed_over), 0))
+                                 .where(PartRequest.part_id == part_id))).scalar() or 0)
+
+
+async def _consumed_shown(db, part) -> int:
+    from models.settings import AppSetting
+    ov = (await db.execute(select(AppSetting.value).where(AppSetting.key == _SPC + str(part.id)))).scalar_one_or_none()
+    if ov is not None and str(ov).strip().isdigit():
+        return int(ov)
+    return await _consumed_real(db, part.id)
+
+
 @router.get("/spare-parts/{part_id}/edit", response_class=HTMLResponse)
 async def edit_part_form(part_id: str, request: Request,
                          db: AsyncSession = Depends(get_db),
@@ -922,6 +967,7 @@ async def edit_part_form(part_id: str, request: Request,
         "spare_parts/_edit_part_form.html" if modal else "spare_parts/edit_form.html", {
         "request": request, "part": part, "categories": await master_values(db, "iqc_part_category"),
         "live_stock": live_stock, "modal": modal,
+        "consumed_shown": await _consumed_shown(db, part),
         # Spare Part Names / Spare Part Brands master dropdowns, wired to Part
         # Name and Part Make. part.name / part.make are injected as a fallback
         # option in the template when not present in these lists, so an older
@@ -949,6 +995,8 @@ async def update_part(
     model: str = Form(""),
     shown_stock: str = Form(""),
     count_reason: str = Form(""),
+    consumed_qty: str = Form(""),        # Consumed overwrite (2026-12-10)
+    shown_consumed: str = Form(""),
     request: Request = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(allowed),
@@ -1038,6 +1086,25 @@ async def update_part(
                         table_name="spare_parts_ledger", record_id=str(part.id),
                         notes=f"Adjust {old_qty} -> {new_qty} ({'+' if delta>0 else ''}{delta})")
         part.qty_in_stock = new_qty
+    # Consumed overwrite (2026-12-10): only when the number was changed in the form.
+    if consumed_qty.strip().isdigit() and consumed_qty.strip() != shown_consumed.strip():
+        from models.settings import AppSetting
+        new_c = int(consumed_qty.strip())
+        real_c = await _consumed_real(db, part.id)
+        key = _SPC + str(part.id)
+        row = (await db.execute(select(AppSetting).where(AppSetting.key == key))).scalar_one_or_none()
+        if new_c == real_c:
+            if row is not None:
+                await db.delete(row)
+        elif row is None:
+            db.add(AppSetting(key=key, value=str(new_c), description=f"Consumed overwrite {part.part_code}"[:200],
+                              updated_by=current_user.username))
+        else:
+            row.value = str(new_c); row.updated_by = current_user.username
+        await audit(db, action="PART_CONSUMED_OVERWRITTEN", user=current_user, table_name="spare_parts",
+                    record_id=str(part.id), old_value={"consumed": shown_consumed.strip(), "handed_over": real_c},
+                    new_value={"consumed": new_c, "part_code": part.part_code, "crate": part.crate_number},
+                    notes=(count_reason or "").strip()[:500] or None, request=request)
     await db.commit()
     if ajax:
         from services.parts_stock import live_map as _lm
@@ -1049,6 +1116,7 @@ async def update_part(
             "make": part.make or "", "model": part.model or "", "crate": part.crate_number or "",
             "min": int(part.min_stock_alert or 0), "live": int(live), "unit_price": price, "value": price * live,
             "price_txt": _amt(price, 2), "value_txt": _amt(price * live),
+            "cons": await _consumed_shown(db, part),
         }})
     return RedirectResponse(url="/spare-parts?success=Part+updated", status_code=302)
 

@@ -127,7 +127,9 @@
   var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
-  var iosSafari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|Line\//.test(ua);
+  // Safari, and Chrome / Edge on iOS 16.4+ (they also offer Add to Home Screen); in-app
+  // browsers (Instagram, Facebook...) get a "open in Safari" hint.
+  var iosSafari = ios;
   function later() { try { var t = +localStorage.getItem(KEY); return t && Date.now() - t < DAYS * 864e5; } catch (e) { return false; } }
   function iosDone() { try { var t = +localStorage.getItem(IOS_DONE); return t && Date.now() - t < 180 * 864e5; } catch (e) { return false; } }
   if (standalone || !touch || later()) return;
@@ -136,7 +138,7 @@
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function hide(remember) {
     if (remember) { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
-    if (sheet) { sheet.classList.remove('pwa-in'); var s = sheet; setTimeout(function () { s.remove(); }, 300); sheet = null; }
+    if (sheet) { if (sheet._arrow) sheet._arrow.remove(); sheet.classList.remove('pwa-in'); var s = sheet; setTimeout(function () { s.remove(); }, 300); sheet = null; }
   }
   function show(iosMode) {
     if (sheet) return;
@@ -150,12 +152,31 @@
     var btns = el('div', 'pwa-btns'), no = el('button', null, 'Not now'); no.type = 'button';
     no.addEventListener('click', function () { hide(true); });
     if (iosMode) {
-      var how = el('div', 'pwa-ios');
-      how.innerHTML = 'Tap <i class="bi bi-box-arrow-up"></i> <b>Share</b> at the bottom of Safari, then <b>Add to Home Screen</b> <i class="bi bi-plus-square"></i>.';
-      sheet.appendChild(how);
-      var ok = el('button', 'pwa-go', 'Got it'); ok.type = 'button';
-      ok.addEventListener('click', function () { try { localStorage.setItem(IOS_DONE, String(Date.now())); } catch (e) {} hide(false); });
-      btns.appendChild(no); btns.appendChild(ok);
+      // iPhone / iPad (2026-12-10, Pankaj): the same Install button as Android. iOS
+      // lets no website install itself, so Install opens the two Safari steps
+      // (Share -> Add to Home Screen) with an arrow at the Share button.
+      var go2 = el('button', 'pwa-go', 'Install'); go2.type = 'button';
+      go2.addEventListener('click', function () {
+        if (sheet.querySelector('.pwa-ios')) return;
+        var inAppBrowser = /Instagram|FBAN|FBAV|Line\//.test(ua);
+        var shareTop = /CriOS|EdgiOS/.test(ua) || /iPad/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+        var how = el('div', 'pwa-ios');
+        how.innerHTML = inAppBrowser
+          ? 'Open this page in <b>Safari</b> first (menu <b>⋯</b> → Open in browser), then tap Install again.'
+          : '<ol class="pwa-steps"><li>Tap <i class="bi bi-box-arrow-up"></i> <b>Share</b> ' + (shareTop ? 'at the top right' : 'at the bottom of the screen') + '</li>' +
+            '<li>Scroll down, tap <b>Add to Home Screen</b> <i class="bi bi-plus-square"></i></li>' +
+            '<li>Tap <b>Add</b> — the app appears on your Home Screen</li></ol>';
+        sheet.insertBefore(how, btns);
+        if (!inAppBrowser) {
+          var ar = el('div', 'pwa-arrow' + (shareTop ? ' pwa-arrow-top' : ''));
+          ar.innerHTML = '<i class="bi bi-arrow-' + (shareTop ? 'up' : 'down') + '"></i>';
+          document.body.appendChild(ar); sheet._arrow = ar;
+          if (!shareTop) sheet.classList.add('pwa-lift');   // room for the arrow under the sheet
+        }
+        go2.textContent = 'Done';
+        go2.onclick = function () { try { localStorage.setItem(IOS_DONE, String(Date.now())); } catch (e) {} hide(false); };
+      });
+      btns.appendChild(no); btns.appendChild(go2);
     } else {
       var go = el('button', 'pwa-go', 'Install'); go.type = 'button';
       go.addEventListener('click', function () {

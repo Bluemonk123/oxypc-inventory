@@ -48,3 +48,14 @@
   background: #0f1923; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 8px 28px rgba(0,0,0,.28); white-space: nowrap; }
 .pwa-toast i { color: #22c55e; font-size: 16px; }
 .pwa-toast.pwa-in { transform: translate(-50%, 0); opacity: 1; }
+
+/* iPhone / iPad Install steps (2026-12-10) */
+.pwa-steps { margin: 0; padding-left: 1.15rem; }
+.pwa-steps li { margin: 2px 0; }
+.pwa-arrow { position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 2147483001; font-size: 30px; color: #129042;
+             animation: pwaBob 1s ease-in-out infinite; pointer-events: none; text-shadow: 0 1px 4px rgb(0 0 0 / 25%); }
+.pwa-arrow-top { bottom: auto; top: 4px; left: auto; right: 18px; transform: none; animation-name: pwaBobUp; }
+@keyframes pwaBob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+@keyframes pwaBobUp { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .pwa-arrow { animation: none; } }
+.pwa-sheet.pwa-lift { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); transition: bottom .25s; }
