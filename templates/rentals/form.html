@@ -180,6 +180,7 @@
           <div class="col-md-4"><label class="form-label small mb-0">Address</label>
             <input type="text" name="address" class="form-control form-control-sm" maxlength="500"></div>
         </div>
+        {% set ship_sm = true %}{% include "_ship_to_fields.html" %}
       </div>
     </div>
 
@@ -193,6 +194,7 @@
           {% endfor %}
         </select>
         <div id="companyCard" class="border rounded bg-light p-2 mt-2 small d-none"></div>
+        {% include "_dispatch_from.html" %}
       </div>
     </div>
 

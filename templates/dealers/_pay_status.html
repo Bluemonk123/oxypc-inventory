@@ -1,0 +1,11 @@
+{#- Telecaller quotation Payment Status cell (2026-12-11, Pankaj): Paid (with the
+    Invoice / UTR and date), Pending, or Not paid. Used by the Quotations tables
+    (Dealer Detail, Telecaller Quotations) and the Telecaller Board. -#}
+{% macro pay_cell(q) -%}
+<td class="small" data-order="{{ q.payment_status or '' }}">
+  {% if q.payment_status == 'done' %}<span class="badge bg-success">Paid</span>
+    {% if q.payment_ref %}<div class="text-muted" style="font-size:.72rem">{{ q.payment_ref }}{% if q.payment_date %} · {{ q.payment_date.strftime('%d-%m-%Y') }}{% endif %}</div>{% endif %}
+  {% elif q.payment_status == 'pending' %}<span class="badge bg-warning text-dark">Pending</span>
+  {% else %}<span class="badge bg-light text-muted border">Not paid</span>{% endif %}
+</td>
+{%- endmacro %}

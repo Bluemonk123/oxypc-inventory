@@ -520,6 +520,13 @@ class CRMQuote(Base):
     utr_number           = Column(String(100), nullable=True)
     payment_snapshot_path= Column(String(255), nullable=True)
     invoice_path         = Column(String(255), nullable=True)
+    # Ship To (2026-12-10, Pankaj): False / NULL = same as the customer (Bill To)
+    # address; True = the separate shipping address below, printed under Ship To
+    # (and on a Sales Order made from this quotation).
+    ship_to_different    = Column(Boolean, nullable=True, default=False)
+    ship_address         = Column(Text, nullable=True)
+    ship_city            = Column(String(100), nullable=True)
+    ship_state           = Column(String(100), nullable=True)
 
     contact     = relationship("CRMContact",          back_populates="quotes")
     items       = relationship("CRMQuoteItem",         back_populates="quote",

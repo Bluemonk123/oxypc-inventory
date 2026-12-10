@@ -110,7 +110,38 @@ async def print_sales_order(
     from routers.settings import get_company_settings
     entity = (so.quote.from_entity if so.quote else None) or (so.deal.from_entity if so.deal else None)
     company = await get_company_settings(db, entity=entity)
-    return templates.TemplateResponse("crm/sales_orders/print.html", {
-        "request": request, "current_user": current_user, "so": so, "company": company,
-        "material_map": dict(MATERIAL_TYPES),
-    })
+    # Tax Invoice layout (2026-12-10, Pankaj) — services/doc_generic. Prices
+    # only with Pricing on CRM Quotes, as before.
+    from services.doc_generic import build_doc, party_lines, ship_block
+    from templates_config import templates as _t
+    _can = _t.env.globals.get("can")
+    show_price = bool(_can(current_user, "crm_quotes", "pricing")) if _can else True
+    c = so.contact
+    _party = dict(heading="Bill To", name=(c.company_name if c else "") or "—",
+                  lines=party_lines(attn=getattr(c, "contact_person", None), gstin=getattr(c, "gstin", None),
+                                    address=getattr(c, "address", None), city=getattr(c, "city", None),
+                                    state=getattr(c, "state", None), pincode=getattr(c, "pincode", None),
+                                    phone=getattr(c, "phone", None), email=getattr(c, "email", None)))
+    _ship = ship_block(so.quote, _party)   # Ship To follows the quotation (2026-12-10)
+    _mat = dict(MATERIAL_TYPES)
+    _lines = [dict(name=it.device_type or "—",
+                   small=" · ".join(x for x in [_mat.get(it.material_type, it.material_type),
+                                                (f"Grade {it.grade}" if it.grade else None), it.po_category, it.specs_note] if x),
+                   hsn="8471", qty=it.quantity or 0, total=it.total_price or 0)
+              for it in sorted(so.items or [], key=lambda x: (x.line_number or 0))]
+    ctx = await build_doc(
+        db, title="SALES ORDER", code=so.so_number, company=company,
+        details=dict(heading="Sales Order Details", number=so.so_number, rows=[
+            ("Date", so.so_date.strftime("%d/%m/%Y") if so.so_date else ""),
+            ("Quote", so.quote.quote_number if so.quote else ""),
+            ("Delivery By", so.expected_delivery_date.strftime("%d/%m/%Y") if so.expected_delivery_date else ""),
+            ("Status", (so.status or "").replace("_", " ").title())]),
+        bill_to=_party, ship_to=_ship, lines=_lines, party_state=getattr(c, "state", None),
+        period={"title": "Delivery", "rows": [{"duration": "Expected", "start": so.so_date,
+                                               "end": so.expected_delivery_date, "count": None}]},
+        sections=[("Payment Terms", so.payment_terms),
+                  ("Special Conditions", so.quote.special_conditions if so.quote else "")],
+        notes=[so.notes or ""],
+        declare="Order confirmed as per the quotation above. Prices include GST.",
+        back_url=f"/crm/sales-orders/{so.id}", back_label="Back to Sales Order", show_price=show_price, policy_key="sales_order")
+    return templates.TemplateResponse("docs/generic.html", dict(ctx, request=request, current_user=current_user))

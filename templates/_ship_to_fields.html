@@ -1,0 +1,52 @@
+{#- Ship To choice (2026-12-10, Pankaj), shared by New Sale, Tag Sale, the
+    Rental / Returnable form, the quotation modal and the CRM quote form (ship_rec = record to prefill), under the customer address. Same Ship Address
+    (default) = the documents' Ship To repeats Bill To, as before; Different
+    Ship Address shows the fields below and the documents print them under
+    Ship To. ship_sm = true for the rental form's small inputs. -#}
+{% set _sr = ship_rec | default(none) %}{% set _sd = _sr and _sr.ship_to_different %}
+{% set _sz = ' form-control-sm' if ship_sm else '' %}
+{% set _ssz = ' form-select-sm' if ship_sm else '' %}
+<div class="ship-to-box mt-2" id="shipToBox">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <span class="form-label {{ 'small' if ship_sm else '' }} mb-0 fw-semibold">Ship To</span>
+    <div class="form-check form-check-inline mb-0">
+      <input class="form-check-input" type="radio" name="ship_to_different" id="shipSame" value="0"{% if not _sd %} checked{% endif %}>
+      <label class="form-check-label {{ 'small' if ship_sm else '' }}" for="shipSame">Same Ship Address</label>
+    </div>
+    <div class="form-check form-check-inline mb-0">
+      <input class="form-check-input" type="radio" name="ship_to_different" id="shipDiff" value="1"{% if _sd %} checked{% endif %}>
+      <label class="form-check-label {{ 'small' if ship_sm else '' }}" for="shipDiff">Different Ship Address</label>
+    </div>
+  </div>
+  {% if not (ship_card | default(false)) %}{#- ship_card: the page shows the fields itself (quotation window) -#}
+  <div class="row g-2 mt-1 d-none" id="shipFields">
+    <div class="col-md-5"><label class="form-label {{ 'small mb-0' if ship_sm else '' }}">Ship Address <span class="text-danger">*</span></label>
+      <input type="text" name="ship_address" class="form-control{{ _sz }}" maxlength="500" placeholder="Shipping address" value="{{ _sr.ship_address or '' if _sd else '' }}"></div>
+    <div class="col-md-3"><label class="form-label {{ 'small mb-0' if ship_sm else '' }}">Ship City</label>
+      <input type="text" name="ship_city" class="form-control{{ _sz }}" maxlength="100" value="{{ _sr.ship_city or '' if _sd else '' }}"></div>
+    <div class="col-md-4"><label class="form-label {{ 'small mb-0' if ship_sm else '' }}">Ship State</label>
+      <select name="ship_state" class="form-select{{ _ssz }}">
+        <option value="">— Select —</option>
+        {% for st in ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'] %}<option value="{{ st }}"{% if _sd and _sr.ship_state == st %} selected{% endif %}>{{ st }}</option>{% endfor %}
+      </select></div>
+  </div>
+  {% endif %}
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+ function init() {   // after the page is read: the fields may sit further down (quotation window)
+  var box = document.getElementById('shipToBox'); if (!box) return;
+  var f = document.getElementById('shipFields'); if (!f) return;
+  var addr = f.querySelector('[name=ship_address]');
+  function sync() {
+    var diff = document.getElementById('shipDiff').checked;
+    f.classList.toggle('d-none', !diff);
+    addr.required = diff;
+    f.querySelectorAll('input,select').forEach(function (el) { el.disabled = !diff; });
+  }
+  box.querySelectorAll('[name=ship_to_different]').forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+ }
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>

@@ -33,7 +33,9 @@ def lead_state(quotes) -> str:
     """'won' / 'lost' / 'open' from a lead's quotations (any order)."""
     if not quotes:
         return "open"
-    if any((q.payment_status or "") == "done" for q in quotes):
+    # Closed / Won (2026-12-11, Pankaj): payment is recorded first, then the quotation
+    # is approved on the Telecaller Board — the lead closes once a paid quotation is approved.
+    if any((q.payment_status or "") == "done" and q.status == "approved" for q in quotes):
         return "won"
     latest = max(quotes, key=lambda q: q.created_at or app_now())
     return "lost" if latest.status in ("rejected", "expired") else "open"

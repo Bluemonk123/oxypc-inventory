@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-{% set doc_title = 'DELIVERY CHALLAN' if challan else ('RETURNABLE SUMMARY' if r.rental_type == 'returnable' else 'RENTAL SUMMARY') %}
+{#- Names (2026-12-10, Pankaj): "Rental - Delivery Challan" / "Returnable - Delivery
+    Challan"; the Rental Summary is now the Rental Invoice (Tax Invoice layout). -#}
+{% set inv_mode = (not challan) and r.rental_type != 'returnable' %}
+{% set doc_title = (('RETURNABLE' if r.rental_type == 'returnable' else 'RENTAL') ~ ' - DELIVERY CHALLAN') if challan
+                   else ('RETURNABLE SUMMARY' if r.rental_type == 'returnable' else 'RENTAL INVOICE') %}
 {% set kind = 'Returnable' if r.rental_type == 'returnable' else 'Rental' %}
 <title>{{ doc_title | title }} {{ r.rental_number }}</title>
 {#- Rental / Returnable Summary and Delivery Challan (2026-12-01, Pankaj): same
@@ -42,6 +46,12 @@
   table.items .desc small { color:#6b7280; }
   table.items tfoot td { font-weight:700; background:#d7dade; }
   table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
+  /* Per-line GST table (2026-12-10, Pankaj): 9 columns fit A4. */
+  table.items.taxed th { font-size:11.5px; padding:9px 7px; }
+  table.items.taxed td { font-size:11.5px; padding:9px 7px; }
+  table.items.taxed .desc b { font-size:12px; }
+  table.items.taxed tfoot tr.grand-row td { background:#2f3138; color:#fff; font-weight:700; font-size:12.5px; border-color:#2f3138; }
+  table.items.taxed tfoot td.gt-label { text-align:right; }
   .note { margin-top:14px; padding:10px 12px; border:1px solid #c9cdd3; background:#f7f8f9; line-height:1.5; }
   .lower { display:flex; margin-top:auto; padding-top:22px; align-items:stretch; break-inside:avoid; }
   .dark { flex:0 0 52%; background:#2f3138; color:#e8e9ec; padding:22px 28px 22px 48px; }
@@ -49,6 +59,10 @@
   .dark.dark-empty h5 { color:#9aa1ab; }
   .dark h5 { color:#fff; margin:0 0 8px; font-size:15px; }
   .dark .terms { white-space:pre-wrap; line-height:1.55; font-size:12px; }
+  .dark dl { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; margin:0; }
+  .dark dt { font-weight:700; color:#fff; } .dark dd { margin:0; }
+  .dark h6 { color:#fff; margin:12px 0 6px; font-size:12.5px; text-transform:uppercase; letter-spacing:.5px; opacity:.85; }
+  .dark dl.bank { gap:3px 12px; font-size:12px; } .dark dl.bank dt { font-weight:600; color:#c9ccd2; } .dark dl.bank dd { font-weight:600; color:#fff; }
   .totals { flex:1; padding:0 48px 0 30px; display:flex; flex-direction:column; }
   .totals table { width:100%; border-collapse:collapse; font-size:13.5px; }
   .totals td { padding:9px 12px; } .totals td:last-child { text-align:right; white-space:nowrap; }
@@ -77,15 +91,33 @@
     <div class="left">
       {% from "_doc_head.html" import doc_head %}
       {{ doc_head(ent, brand, r.rental_number, doc_title) }}
+      {#- Same order as the Tax Invoice / Delivery Challan (2026-12-10, Pankaj):
+          Details (incl. the period) first, then Bill To, Ship To (Bill To without
+          Attn), Transport. -#}
       <div class="row3">
         <div>
-          <h4>{{ 'Ship To:' if challan else 'Billing To:' }}</h4>
+          <h4>{{ 'Challan Details:' if challan else ('Invoice Details:' if inv_mode else kind ~ ' Details:') }}</h4>
           <div class="rule"></div>
+          <div class="who">{{ r.rental_number }}</div>
+          <dl class="kv">
+            <dt>Date</dt><dd>{{ r.created_at | ist_date }}</dd>
+            {% if r.delivery_challan %}<dt>DC No.</dt><dd>{{ r.delivery_challan }}</dd>{% endif %}
+            <dt>Tags</dt><dd>{{ items | length }}</dd>
+            <dt>Start</dt><dd>{{ r.start_date.strftime('%d/%m/%Y') }}</dd>
+            <dt>{{ 'Return by' if r.rental_type == 'returnable' else 'End' }}</dt><dd>{{ r.end_date.strftime('%d/%m/%Y') }}</dd>
+            <dt>Period</dt><dd>{{ duration }}</dd>
+            <dt>Status</dt><dd><span class="pill">{{ statuses.get(r.status, r.status) }}</span></dd>
+          </dl>
+        </div>
+        <div>
+          <h4>Bill To:</h4>
+          <div class="rule"></div>
+          {% set with_attn = true %}
           {% if r.bill_type == 'business' and r.customer_company %}
           <div class="who">{{ r.customer_company }}</div>
           <div class="muted">
             {% if r.customer_gstin %}GSTIN: {{ r.customer_gstin }}<br>{% endif %}
-            Attn: {{ r.person_name }}<br>
+            {%- if with_attn %}Attn: {{ r.person_name }}<br>{% endif %}
           {% else %}
           <div class="who">{{ r.person_name }}</div>
           <div class="muted">
@@ -97,36 +129,62 @@
           </div>
         </div>
         <div>
-          <h4>{{ kind }} Terms:</h4>
+          <h4>Ship To:</h4>
           <div class="rule"></div>
-          <div class="who">{{ duration }}</div>
-          <dl class="kv">
-            <dt>Start</dt><dd>{{ r.start_date.strftime('%d/%m/%Y') }}</dd>
-            <dt>{{ 'Return by' if r.rental_type == 'returnable' else 'End' }}</dt><dd>{{ r.end_date.strftime('%d/%m/%Y') }}</dd>
-            <dt>Type</dt><dd>{{ bill_types.get(r.bill_type, r.bill_type) }}</dd>
-          </dl>
+          {% set with_attn = false %}
+          {% if r.bill_type == 'business' and r.customer_company %}
+          <div class="who">{{ r.customer_company }}</div>
+          <div class="muted">
+            {% if r.customer_gstin %}GSTIN: {{ r.customer_gstin }}<br>{% endif %}
+            {%- if with_attn %}Attn: {{ r.person_name }}<br>{% endif %}
+          {% else %}
+          <div class="who">{{ r.person_name }}</div>
+          <div class="muted">
+          {% endif %}
+            {% if r.ship_to_different %}{#- Different Ship Address (2026-12-10) -#}
+            {{ r.ship_address }}<br>
+            {% if r.ship_city or r.ship_state %}{{ [r.ship_city, r.ship_state] | select | join(', ') }}<br>{% endif %}
+            {% else %}
+            {% if r.address %}{{ r.address }}<br>{% endif %}
+            {% if r.city or r.state %}{{ [r.city, r.state] | select | join(', ') }}<br>{% endif %}
+            {% endif %}
+            {% if r.phone %}Phone: {{ r.phone }}<br>{% endif %}
+            {% if r.email %}{{ r.email }}{% endif %}
+          </div>
         </div>
         {% from "_doc_head.html" import transport_section %}
-        {{ transport_section(r.transport_mode if r.transport_mode is defined else '', r.po_number if r.po_number is defined else '',
-                             r.transport_via if r.transport_via is defined else '', r.dispatch_date if r.dispatch_date is defined else '',
-                             r.vehicle_number if r.vehicle_number is defined else '') }}
-        <div>
-          <h4>{{ 'Challan Details:' if challan else kind ~ ' Details:' }}</h4>
-          <div class="rule"></div>
-          <div class="who">{{ r.rental_number }}</div>
-          <dl class="kv">
-            <dt>Date</dt><dd>{{ r.created_at | ist_date }}</dd>
-            {% if r.delivery_challan %}<dt>DC No.</dt><dd>{{ r.delivery_challan }}</dd>{% endif %}
-            <dt>Tags</dt><dd>{{ items | length }}</dd>
-            <dt>Status</dt><dd><span class="pill">{{ statuses.get(r.status, r.status) }}</span></dd>
-          </dl>
-        </div>
-
+        {% from "_doc_head.html" import dispatch_section %}{{ dispatch_section(r) }}{# was Transport (2026-12-10) #}
       </div>
     </div>
   </div>
 
   <div class="inner">
+    {% if inv_mode and inv_lines %}
+    {#- Rental Invoice table: like the Tax Invoice (2026-12-10). SAC 997315 = leasing
+        or rental of computers without operator. -#}
+    {% from "_tax_lines.html" import tax_heads, tax_cells, tax_total_row %}
+    <table class="items taxed">
+      <thead>
+        <tr><th style="width:34px">SL.</th><th>Product Description</th><th>HSN/SAC</th><th class="num">Price (&#8377;)</th><th class="num">Qty</th><th class="num">Taxable (&#8377;)</th>{{ tax_heads(gst) }}<th class="num">Total (&#8377;)</th></tr>
+      </thead>
+      <tbody>
+        {% for it in inv_lines %}
+        <tr>
+          <td>{{ '%02d' % loop.index }}.</td>
+          <td class="desc"><b>{{ it.make }} {{ it.model }}</b>
+            <small>{% if it.specs %}{{ it.specs }} · {% endif %}Tag {{ it.tag }}{% if it.sn %} · SN {{ it.sn }}{% endif %}</small></td>
+          <td>997315</td>
+          <td class="num">{{ it.amount | inr(2) }}</td>
+          <td class="num">1</td>
+          <td class="num">{{ it.amount | inr(2) }}</td>
+          {{ tax_cells(it.tax, gst) }}
+          <td class="num">{{ (it.tax.total if it.tax else it.amount) | inr(2) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if inv_tax_totals %}{{ tax_total_row(inv_tax_totals, gst, inv_lines | length, 4) }}{% endif %}
+    </table>
+    {% else %}
     <table class="items">
       <thead>
         <tr><th style="width:44px">SL.</th><th>Model Description</th><th>Grades</th><th class="num">Qty</th></tr>
@@ -146,8 +204,9 @@
         <tr><td colspan="3" style="text-align:right">Total Quantity</td><td class="num">{{ r.total_quantity }}</td></tr>
       </tfoot>
     </table>
+    {% endif %}
     {% if challan %}
-    <div class="note"><b>Returnable goods</b> — sent on loan, not for sale. To be returned by {{ r.end_date.strftime('%d/%m/%Y') }}.
+    <div class="note"><b>{{ 'Returnable goods' if r.rental_type == 'returnable' else 'Rental goods' }}</b> — {{ 'sent on loan' if r.rental_type == 'returnable' else 'given on rent' }}, not for sale. To be returned by {{ r.end_date.strftime('%d/%m/%Y') }}.
       Tag-wise list in Annexure A.</div>
     {% endif %}
     {% if r.notes %}<div class="note"><b>Notes:</b> {{ r.notes }}</div>{% endif %}
@@ -161,15 +220,12 @@
   <div class="declare">Delivery note only — goods remain the property of {{ ent.name or 'OxyPC Computers' }}.</div>
   {% else %}
   <div class="lower">
-    {% if brand and brand.payment_terms %}
-    <div class="dark"><h5>Payment Terms</h5><div class="terms">{{ brand.payment_terms }}</div></div>
-    {% else %}
-    <div class="dark dark-empty"><h5>Payment Terms</h5></div>
-    {% endif %}
+    {% from "_doc_infobox.html" import info_box %}{{ info_box(brand, period) }}
     <div class="totals">
+      {% if not (inv_mode and inv_lines and inv_tax_totals) %}{# Rental Invoice: totals now in the table's last row (2026-12-10) #}
       <table>
         {% if gst %}
-        <tr class="shade"><td>Taxable Value</td><td>&#8377; {{ gst.taxable | inr(2) }}</td></tr>
+        <tr class="shade"><td>{{ 'Taxable Amount' if inv_mode else 'Taxable Value' }}</td><td>&#8377; {{ gst.taxable | inr(2) }}</td></tr>
         {% if gst.intra_state %}
         <tr><td>CGST @ {{ gst.cgst_rate }}%</td><td>&#8377; {{ gst.cgst | inr(2) }}</td></tr>
         <tr class="shade"><td>SGST @ {{ gst.sgst_rate }}%</td><td>&#8377; {{ gst.sgst | inr(2) }}</td></tr>
@@ -179,8 +235,9 @@
         {% else %}
         <tr class="shade"><td>Total Quantity</td><td>{{ r.total_quantity }}</td></tr>
         {% endif %}
-        <tr class="grand"><td>Total {{ kind }} Price{% if gst %} (incl. GST){% endif %}</td><td>&#8377; {{ r.total_price | inr(2) }}</td></tr>
+        <tr class="grand"><td>{% if inv_mode %}Grand Total{% else %}Total {{ kind }} Price{% if gst %} (incl. GST){% endif %}{% endif %}</td><td>&#8377; {{ r.total_price | inr(2) }}</td></tr>
       </table>
+      {% endif %}
       <div class="sign">
         <div class="line"></div>
         <div>Authorised Signatory</div>
@@ -188,7 +245,11 @@
       </div>
     </div>
   </div>
+  {% if inv_mode %}
+  <div class="declare">We declare that this invoice shows the actual rental charges for the goods described and that all particulars are true and correct. Goods on rent, to be returned by {{ r.end_date.strftime('%d/%m/%Y') }}.</div>
+  {% else %}
   <div class="declare">Customer acknowledges receipt of the goods listed in Annexure A in good condition, to be returned by {{ r.end_date.strftime('%d/%m/%Y') }}.</div>
+  {% endif %}
   {% endif %}
 </div>
 
@@ -229,6 +290,7 @@
   </div>
 </div>
 
+{% from "_doc_policy.html" import policy_page %}{{ policy_page(policy | default(none), ent, brand, r.rental_number, doc_title) }}
 <div class="actions no-print">
   <button data-on-click="@print">Print / Save as PDF</button>
   <a href="/rentals/{{ r.id }}">Back to {{ kind }}</a>

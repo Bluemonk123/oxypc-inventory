@@ -72,7 +72,8 @@
                         {% else %}{{ item.value }}{% endif %}
                       </span>
                       {% if item.description %}
-                      <small class="text-muted d-block" style="font-size:.72rem">{{ item.description }}</small>
+                      {#- Product Model Names (2026-12-11): description holds the device Category -#}
+                      <small class="text-muted d-block" style="font-size:.72rem">{% if item.category == 'product_model_name' %}<i class="bi bi-laptop me-1"></i>{% endif %}{{ item.description }}</small>
                       {% endif %}
                     </div>
                     <div class="d-flex gap-1 ms-2 flex-shrink-0">
@@ -165,8 +166,7 @@
                         data-on-submit="@busy" data-args-submit='["Loading…"]'>
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
                     <button type="submit" class="btn btn-xs btn-sm py-0 px-2 btn-primary"
-                            title="Replace this list with the model names on the tags now"
-                            data-on-click="@confirm" data-confirm="Replace the whole Product Model Names list with the names on the tags now? Names added by hand, edited or disabled here will be removed.">
+                            title="Add the model names on the tags that this list does not have yet">
                       <i class="bi bi-arrow-clockwise me-1"></i>Reload
                     </button>
                   </form>
@@ -910,8 +910,8 @@ document.querySelectorAll('.global-visibility-toggle').forEach(function (sw) {
                    placeholder="e.g. HP, DDR4, Core i7" required>
           </div>
           <div class="mb-2">
-            <label class="form-label">Description <small class="text-muted">(optional)</small></label>
-            <input type="text" name="description" class="form-control" placeholder="Short description">
+            <label class="form-label"><span id="addDescLabel">Description</span> <small class="text-muted">(optional)</small></label>
+            <input type="text" name="description" id="addDesc" class="form-control" placeholder="Short description" list="pmnCatList">
           </div>
         </div>
         <div class="modal-footer py-2">
@@ -945,9 +945,11 @@ document.querySelectorAll('.global-visibility-toggle').forEach(function (sw) {
             <input type="text" name="value" id="editValue" class="form-control" required>
           </div>
           <div class="mb-2">
-            <label class="form-label">Description <small class="text-muted">(optional)</small></label>
-            <input type="text" name="description" id="editDesc" class="form-control">
+            <label class="form-label"><span id="editDescLabel">Description</span> <small class="text-muted">(optional)</small></label>
+            <input type="text" name="description" id="editDesc" class="form-control" list="pmnCatList">
           </div>
+          {#- Device categories for Product Model Names' Category (2026-12-11) -#}
+          <datalist id="pmnCatList">{% for c in (master_options('device_type') or []) %}<option value="{{ c }}">{% endfor %}</datalist>
         </div>
         <div class="modal-footer py-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -1025,6 +1027,7 @@ function openEdit(id, value, desc, parent, category) {
   document.getElementById('editForm').action = `/admin/master/${id}/edit`;
   document.getElementById('editValue').value = value;
   document.getElementById('editDesc').value = desc;
+  document.getElementById('editDescLabel').textContent = category === 'product_model_name' ? 'Category' : 'Description';
   const linked = !!PARENT_CATS[category];
   document.getElementById('editParentWrap').classList.toggle('d-none', !linked);
   document.getElementById('editValueLabel').textContent = linked ? (VALUE_LBL[category] || 'Model Name') : 'Value';
@@ -1044,6 +1047,8 @@ function syncAddParent() {
   const ps = document.getElementById('addParent'); ps.required = linked; ps.disabled = !linked;
   if (linked) document.getElementById('addParentLabel').textContent = fillParent(ps, cat, true);
   document.getElementById('addValueLabel').textContent = linked ? (VALUE_LBL[cat] || 'Model Name') : 'Value';
+  document.getElementById('addDescLabel').textContent = cat === 'product_model_name' ? 'Category' : 'Description';
+  document.getElementById('addDesc').placeholder = cat === 'product_model_name' ? 'e.g. Laptop' : 'Short description';
   document.getElementById('addValue').placeholder = cat === 'india_zone' ? 'e.g. North' : (linked ? 'e.g. Latitude 5490' : 'e.g. HP, DDR4, Core i7');
 }
 document.getElementById('addCategory').addEventListener('change', syncAddParent);

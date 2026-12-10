@@ -172,9 +172,10 @@
 <!-- Recent Calls — live from DealerCall (auto-synced with Dealer Management) -->
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">
-    <span class="fw-semibold">
-      <i class="bi bi-clock-history me-2"></i>Recent Calls
-      <small class="text-muted fw-normal ms-2">(sourced from Dealer Management call logs)</small>
+    <span class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="fw-semibold"><i class="bi bi-clock-history me-2"></i>Recent Calls
+      <small class="text-muted fw-normal ms-2">(sourced from Dealer Management call logs)</small></span>
+      <span class="gt-hdr-tools d-flex align-items-center flex-nowrap gap-2"><input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="tcRecentTbl" placeholder="Scan/Type here" autocomplete="off" title="Search the table"></span>
     </span>
     <div class="d-flex gap-2 align-items-center">
     {% if can(current_user, 'telecalling', 'add') %}
@@ -206,7 +207,7 @@
         'do_not_call':'dark',
         'followup':'info'
       } %}
-      <table class="table table-hover mb-0 small">
+      <table class="table table-hover mb-0 small" id="tcRecentTbl">
         <thead class="table-light">
           <tr>
             <th>Time</th>

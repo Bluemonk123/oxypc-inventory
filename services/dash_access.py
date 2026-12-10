@@ -15,15 +15,12 @@ DASH_PAGES = {   # path: (matrix module, page is only a dashboard)
     "/dashboard": ("dashboard", True),
     "/parts-dashboard": ("parts_dashboard", True),
     "/devices": ("devices", False),
-    "/grn/post-iqc": ("grn_post_iqc", False),
-    "/iqc": ("iqc", False),
     "/stock": ("stock", False),
     "/trc-production": ("production_manager", False),
     "/part-estimation": ("part_estimation", False),
     "/transfers": ("transfers", False),
     "/workid-status": ("workid_status", False),
     "/procure-dashboard": ("crm_dashboard", False),   # nav item is gated by crm_dashboard
-    "/sales-coordinator": ("sales_coordinator", False),
     "/crm/sourcing": ("crm_sourcing", False),
     "/crm/sales": ("crm_sales_opp", False),
     "/accounts": ("finance", False),
@@ -39,6 +36,10 @@ DASH_PAGES = {   # path: (matrix module, page is only a dashboard)
     "/product-master": ("pm_product_master", False),
     "/trade-partner/partners": ("trade_partner_partners", False),
 }
+# Dashboard removed for everyone (2026-12-11, Pankaj): GRN & Lot, Product IQC and
+# Sales Coordinator show only their own content, with no Dashboard | Data switch,
+# and the Permission Matrix no longer offers Dashboard View for them.
+NO_DASH = frozenset({"/grn/post-iqc", "/iqc", "/sales-coordinator"})
 DASH_MODULES = frozenset(m for m, _ in DASH_PAGES.values())
 DASH_KEYS = ("dash_kpis", "dash_widgets", "dash_top", "dash_bottom", "dash_pipe", "ab_kpis")
 
@@ -49,6 +50,8 @@ def _role(user):
 
 def dashboard_allowed(user, path: str) -> bool:
     """True unless `path` is a dashboard page whose module has Dashboard View unticked for the user's role."""
+    if ((path or "").rstrip("/") or "/") in NO_DASH:
+        return False
     page = DASH_PAGES.get((path or "").rstrip("/") or "/")
     if not page or user is None:
         return True

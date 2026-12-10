@@ -205,6 +205,7 @@
       <input type="hidden" name="return_to" value="/assign-dealer-leads">
       <div class="modal-header py-2">
         <h6 class="modal-title" id="dealerEditModalTitle">Add Dealer</h6>
+        {% include "dealers/_dealer_status_toggle.html" %}
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
@@ -220,6 +221,7 @@
 
 {% endblock %}
 {% block scripts %}
+<script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>{# dealer form multi-selects (2026-12-11) #}
 <script nonce="{{ csp_nonce() }}">
 (function(){
   var checkAll = document.getElementById('checkAll');
@@ -502,6 +504,8 @@ function openDealerAddModal(){
   document.getElementById('dealerEditModalTitle').textContent = 'Add Dealer';
   document.getElementById('dealerEditSubmitBtn').textContent = 'Create Dealer';
   document.getElementById('dealerEditForm').reset();
+  if (window.deMsSet) { deMsSet('items_discussed', ''); deMsSet('brands', ''); }
+  if (window.deStatusSet) deStatusSet('active');
   new bootstrap.Modal(document.getElementById('dealerEditModal')).show();
 }
 </script>

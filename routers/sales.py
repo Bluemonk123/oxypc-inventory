@@ -1733,6 +1733,7 @@ async def _sale_new_response(request: Request, barcode: str, barcodes: str, qty:
         "embed": bool(embed), "today": app_today().isoformat(),
         "block": block, "back_url": _sale_back(back),
         "billing_companies": _bc, "billing_default": _bd,
+        "dispatch_locations": await __import__("services.dispatch", fromlist=["active_locations"]).active_locations(db),
     } | ({"error": error} if error else {}))
 
 
@@ -1901,6 +1902,11 @@ async def create_sale(
     sale_date: str = Form(""),
     block_record_id: str = Form(""),
     billing_company_id: str = Form(""),
+    dispatch_location_id: str = Form(""),     # Dispatch From (2026-12-10)
+    ship_to_different: str = Form(""),        # Ship To (2026-12-10)
+    ship_address: str = Form(""),
+    ship_city: str = Form(""),
+    ship_state: str = Form(""),
     back: str = Form(""),
     adapter_included: str = Form("no"),
     adapter_qty: str = Form(""),
@@ -1947,6 +1953,8 @@ async def create_sale(
             "prefill_barcode": (barcode or None) if sale_page == "tag" else None,
             "back_url": _sale_back(back),
             "billing_companies": _bc, "billing_default": billing_company_id or _bd,
+            "dispatch_locations": await __import__("services.dispatch", fromlist=["active_locations"]).active_locations(db),
+            "dispatch_selected": dispatch_location_id,
         })
 
     # ── Multi-sale support: barcode field may be a comma-separated tag list ──
@@ -2138,6 +2146,10 @@ async def create_sale(
     if isinstance(adp_qty, str):
         return await _fail(adp_qty)
     _adapter_pending = adp_qty > 0
+    from services.dispatch import dispatch_snapshot as _dsnap
+    _dispatch = await _dsnap(db, dispatch_location_id)   # Dispatch From (2026-12-10)
+    from services.ship_to import ship_fields as _shipf
+    _ship = _shipf(ship_to_different, ship_address, ship_city, ship_state)   # Ship To (2026-12-10)
 
     _num_idx = 0
     # GRN Stocked keys on the tag's GRN number, which a sale never changes, so
@@ -2197,6 +2209,7 @@ async def create_sale(
             warranty_type=wtype, warranty_days=warranty_days_selected,
             warranty_expires_at=warranty_expires_at,
             **_company_snapshot_fields(billing_company or company_by_entity.get(device.entity, fallback_company)),
+            **_dispatch, **_ship,
         )
         if _adapter_pending:          # once per sale, on its first tag
             sale.adapter_qty, sale.adapter_unit_price, sale.adapter_total = adp_qty, adp_unit, adp_total

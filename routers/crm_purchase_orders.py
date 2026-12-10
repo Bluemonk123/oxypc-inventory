@@ -124,6 +124,8 @@ async def create_po(
     # (MissingGreenlet) inside the async handler.
     username = current_user.username
     form = await request.form()
+    # Ship To (2026-12-10): older forms without the choice keep the delivery address as sent
+    _ship_diff = (form.get("ship_to_different") or "1").strip() != "0"
     def _n(v): return float(v) if v and str(v).strip() else None
     def _i(v): return int(v) if v and str(v).strip() else 1
     def _d(v):
@@ -146,10 +148,11 @@ async def create_po(
                 po_date=_d(form.get("po_date")),
                 expected_delivery_date=_d(form.get("expected_delivery_date")),
                 supplier_gstin=form.get("supplier_gstin") or None,
-                delivery_address=form.get("delivery_address") or None,
-                delivery_city=form.get("delivery_city") or None,
-                delivery_state=form.get("delivery_state") or None,
-                delivery_pincode=form.get("delivery_pincode") or None,
+                # Ship To (2026-12-10): Same Ship Address = our entity's address, so no delivery address is kept
+                delivery_address=(form.get("delivery_address") or None) if _ship_diff else None,
+                delivery_city=(form.get("delivery_city") or None) if _ship_diff else None,
+                delivery_state=(form.get("delivery_state") or None) if _ship_diff else None,
+                delivery_pincode=(form.get("delivery_pincode") or None) if _ship_diff else None,
                 payment_terms=form.get("payment_terms") or None,
                 advance_amount=_n(form.get("advance_amount")),
                 offer_total=_n(form.get("offer_total")),
@@ -282,6 +285,36 @@ async def print_po(
     if not po:
         return RedirectResponse(url="/crm/purchase-orders?error=Not+found", status_code=302)
     company = await get_company_settings(db, entity=po.from_entity)   # From Entity's company (2026-11-10)
-    return templates.TemplateResponse("crm/purchase_orders/print.html", {
-        "request": request, "current_user": current_user, "po": po, "company": company,
-    })
+    # Tax Invoice layout (2026-12-10, Pankaj) — services/doc_generic. Bill To =
+    # the supplier (who the order goes to); Ship To = the PO's delivery address.
+    from services.doc_generic import build_doc, party_lines
+    c = po.contact
+    _sup = dict(heading="Supplier", name=(c.company_name if c else "") or "—",
+                lines=party_lines(attn=getattr(c, "contact_person", None), gstin=po.supplier_gstin or getattr(c, "gstin", None),
+                                  address=getattr(c, "address", None), city=getattr(c, "city", None),
+                                  state=getattr(c, "state", None), pincode=getattr(c, "pincode", None),
+                                  phone=getattr(c, "phone", None), email=getattr(c, "email", None)))
+    _ship = dict(heading="Ship To", name=company.get("name") or "—",
+                 lines=party_lines(address=po.delivery_address, city=po.delivery_city, state=po.delivery_state,
+                                   pincode=po.delivery_pincode) if po.delivery_address else party_lines(address=company.get("address"), state=company.get("state")))
+    _lines = [dict(name=li.item_name or li.device_type or "—",
+                   small=" · ".join(x for x in [li.description, (f"Grade {li.grade}" if li.grade else None), li.po_category,
+                                                (f"Lot {li.lot_number}" if li.lot_number else None)] if x),
+                   hsn="8471", qty=li.quantity or 0, total=li.total_price or 0)
+              for li in sorted(po.line_items or [], key=lambda x: (x.sort_order or 0))]
+    ctx = await build_doc(
+        db, title="PURCHASE ORDER", code=po.po_number, company=company,
+        details=dict(heading="PO Details", number=po.po_number, rows=[
+            ("Date", po.po_date.strftime("%d/%m/%Y") if po.po_date else ""),
+            ("Delivery By", po.expected_delivery_date.strftime("%d/%m/%Y") if po.expected_delivery_date else ""),
+            ("Deal", getattr(po.deal, "deal_number", None) if po.deal else ""),
+            ("Status", (po.status or "").replace("_", " ").title())]),
+        bill_to=_sup, ship_to=_ship, lines=_lines, party_state=getattr(c, "state", None),
+        period={"title": "Delivery", "rows": [{"duration": "Expected", "start": po.po_date,
+                                               "end": po.expected_delivery_date, "count": None}]},
+        sections=[("Payment Terms", po.payment_terms),
+                  ("Advance", f"Rs {float(po.advance_amount):,.2f}" if po.advance_amount else "")],
+        notes=[po.notes or ""],
+        declare="Please supply the goods above as per this Purchase Order. Prices include GST.",
+        back_url=f"/crm/purchase-orders/{po.id}", back_label="Back to PO", policy_key="purchase_order")
+    return templates.TemplateResponse("docs/generic.html", dict(ctx, request=request, current_user=current_user))

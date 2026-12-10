@@ -74,3 +74,5 @@ from .as_is_lot_price import AsIsLotPrice
 from .rental import RentalRecord, RentalItem
 from .dealer_lead import DealerLead  # Dealer Leads (2026-12-09)
 from .line_item_master import LineItemMaster  # Line Item Master (2026-12-09)
+from .telecaller_end_user import TelecallerEndUser  # Telecaller End Users (2026-12-11)
+from .dispatch_location import DispatchLocation  # Dispatch From (2026-12-10)

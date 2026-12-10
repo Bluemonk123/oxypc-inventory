@@ -3,8 +3,14 @@
 {% block page_title %}{{ 'Edit Quote' if quote else 'New Quote' }}{% endblock %}
 {% block content %}
 {% import "_from_entity_field.html" as fe with context %}
+<style>
+  /* No up/down steppers on Qty / prices (2026-12-11, Pankaj — same as the Create Quotation window) */
+  .crm-quote-form input[type=number]::-webkit-outer-spin-button,
+  .crm-quote-form input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .crm-quote-form input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+</style>
 
-<div class="row justify-content-center">
+<div class="row justify-content-center crm-quote-form">
 <div class="col-xl-11">
 {# autocomplete=off + data-no-autosave: line items are derived from the lot, so
    neither the browser's saved form values nor a stale local draft may write
@@ -67,6 +73,7 @@
         <textarea name="special_conditions" class="form-control" rows="2"
           placeholder="Any special terms, warranty, delivery conditions…">{{ quote.special_conditions or '' if quote else '' }}</textarea>
       </div>
+      <div class="col-12">{% set ship_sm = false %}{% set ship_rec = quote %}{% include "_ship_to_fields.html" %}</div>
       {# Notes (2026-11-23, Pankaj) — internal; every change kept in Notes History. #}
       <div class="col-12">
         <label class="form-label fw-semibold">Notes</label>

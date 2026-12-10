@@ -48,6 +48,12 @@
       // escaping the clip and lining up with the field exactly like every
       // dropdown outside a scrolling container (e.g. /devices' filters).
       window.bootstrap.Dropdown.getOrCreateInstance(toggle, { display: 'static' });
+      // Inside a modal (2026-12-11): a menu moved to <body> would sit under the
+      // modal, so it stays in place, absolutely positioned below its button.
+      if (wrap.closest('.modal')) {
+        wrap.style.position = 'relative';
+        menu.style.zIndex = '1080';
+      } else
       toggle.addEventListener('show.bs.dropdown', function () {
         var r = toggle.getBoundingClientRect();
         var z = zoomFactor();
@@ -59,7 +65,7 @@
         menu.style.minWidth = (r.width / z) + 'px';
         document.body.appendChild(menu);
       });
-      toggle.addEventListener('hidden.bs.dropdown', function () {
+      if (!wrap.closest('.modal')) toggle.addEventListener('hidden.bs.dropdown', function () {
         wrap.appendChild(menu);
         menu.style.position = '';
         menu.style.margin = '';

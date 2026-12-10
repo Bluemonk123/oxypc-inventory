@@ -421,6 +421,8 @@ def _price_bound_actions(module):
 
 
 templates.env.globals["can"] = _can
+from services.po_pdf import TERMS_ON_DOCUMENTS as _TOD
+templates.env.globals["terms_on_documents"] = _TOD   # policy pickers shown only when on (2026-12-10)
 
 
 def _quick_add_menu(current_user):

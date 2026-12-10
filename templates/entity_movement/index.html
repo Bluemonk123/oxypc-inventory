@@ -8,15 +8,7 @@
 {# ?success= / ?error= are shown once by base.html's flash area — the success
    one as a top-right toast (flashAsToast below), errors as the banner. #}
 
-{# Global tint tiles (2026-11-09, Pankaj): one Single count tile per entity + Unassigned. #}
-{% set _tile_colors = ['#0d6efd', '#198754', '#6f42c1', '#fd7e14', '#20c997', '#d63384'] %}
-<div class="oxt-row mb-3">
-  {% for e in entity_values %}
-  {{ tl.single(counts.get(e, 0), e, _tile_colors[loop.index0 % _tile_colors|length], 'bi-building',
-               title_attr='Live tags in entity ' ~ e) }}
-  {% endfor %}
-  {{ tl.single(unassigned, 'Unassigned', '#6c757d', 'bi-question-circle', title_attr='Live tags with no entity') }}
-</div>
+{# Entity count tiles removed (2026-12-11, Pankaj: no dashboard on Item ReGRN). #}
 
 <div class="card border-0 shadow-sm mb-4">
   <div class="card-header bg-transparent fw-semibold"><i class="bi bi-upload me-2"></i>Bulk Upload Tags — Change Entities</div>

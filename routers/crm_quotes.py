@@ -353,6 +353,10 @@ async def create_quote(
     expected_close_date: str = Form(default=None),   # the modal's Expected Close Date = valid_until (2026-12-08)
     payment_terms:      str = Form(default=None),
     special_conditions: str = Form(default=None),
+    ship_to_different:  str = Form(default=""),        # Ship To (2026-12-10)
+    ship_address:       str = Form(default=""),
+    ship_city:          str = Form(default=""),
+    ship_state:         str = Form(default=""),
     notes: str = Form(default=None),
     from_entity:        str = Form(default=""),
     # line items sent as repeating fields
@@ -392,6 +396,7 @@ async def create_quote(
         payment_terms=payment_terms or None,
         special_conditions=special_conditions or None,
         notes=(notes or "").strip() or None,
+        **__import__("services.ship_to", fromlist=["x"]).ship_fields(ship_to_different, ship_address, ship_city, ship_state),
         status="added",
         created_by=current_user.username,
     )
@@ -425,6 +430,9 @@ async def create_quote(
         from models.product_master import PMProduct
         import uuid as _uuid
         _qs, _us, _ts = (_form.getlist("quantity"), _form.getlist("unit_price"), _form.getlist("total_price"))
+        # Products: CPU / CPU Gen / RAM / Storage picked on the line (2026-12-11) — used
+        # where the Product Name has no Product Master specs (e.g. a name from Reload).
+        _ks = {f: _form.getlist("k_" + f) for f in ("cpu", "cpu_gen", "ram", "storage")}
         _new, _kind_rows = [], []
         for i, raw in enumerate(_li_ids):
             try:
@@ -447,6 +455,13 @@ async def create_quote(
                 pm = await db.get(PMProduct, li.pm_product_id)
                 if pm:
                     spec = {"make": pm.make, "cpu": pm.cpu, "cpu_gen": pm.cpu_gen, "ram": pm.ram_size, "storage": pm.storage_size}
+            if _kind == "product":
+                for f, vals in _ks.items():
+                    v = ((vals[i] if i < len(vals) else "") or "").strip()[:50]
+                    if v and not spec.get(f):
+                        spec[f] = v
+                if not spec.get("make") and " / " in (li.name or ""):
+                    spec["make"] = li.name.split(" / ")[0].strip()[:100]
             _kind_rows.append((li, qty, u, t, spec, pm))
         for i, (li, qty, u, t, spec, pm) in enumerate(_kind_rows):
             grand_total += float(t)
@@ -454,11 +469,13 @@ async def create_quote(
             # its specs under it (as before); a longer service / solution name is kept whole
             # in the note under the line.
             if _kind == "product" and spec:
-                title = " ".join(x for x in (spec.get("make"), pm.model if pm else None) if x)[:100] or li.name[:100]
+                _mdl = pm.model if pm else (li.name.split(" / ")[1].strip() if len((li.name or "").split(" / ")) > 1 else li.name)
+                title = " ".join(x for x in (spec.get("make"), _mdl) if x)[:100] or li.name.replace(" / ", " ")[:100]
                 note = " · ".join(x for x in (spec.get("cpu"), spec.get("cpu_gen"),
                                               (spec.get("ram") + " RAM") if spec.get("ram") else None, spec.get("storage")) if x)
             else:
-                title = li.name[:100]
+                # a Product Name from Reload is "<Make> / <Model>" -> "<Make> <Model>" (2026-12-11)
+                title = (li.name.replace(" / ", " ") if _kind == "product" else li.name)[:100]
                 note = li.name if len(li.name) > 100 else (li.description or "")
             db.add(CRMQuoteItem(
                 quote_id=quote.id, line_number=i + 1, device_type=title, item_kind=_kind, line_item_id=li.id,
@@ -749,6 +766,10 @@ async def update_quote(
     valid_until:        str = Form(default=None),
     payment_terms:      str = Form(default=None),
     special_conditions: str = Form(default=None),
+    ship_to_different:  str = Form(default=""),        # Ship To (2026-12-10)
+    ship_address:       str = Form(default=""),
+    ship_city:          str = Form(default=""),
+    ship_state:         str = Form(default=""),
     notes: str = Form(default=None),
     from_entity:        str = Form(default=""),
     device_type:        list = Form(default=[]),
@@ -819,6 +840,11 @@ async def update_quote(
     quote.valid_until = _d(valid_until)
     quote.payment_terms = (payment_terms or "").strip() or None
     quote.special_conditions = (special_conditions or "").strip() or None
+    # Ship To (2026-12-10): only when the form sent the choice (older forms keep what was saved)
+    if (ship_to_different or "").strip() != "":
+        from services.ship_to import ship_fields as _shipf
+        for _k, _v in _shipf(ship_to_different, ship_address, ship_city, ship_state).items():
+            setattr(quote, _k, _v)
     if notes is not None:
         quote.notes = notes.strip() or None
 
@@ -877,12 +903,45 @@ async def quote_print(
         contact = cr.scalar_one_or_none()
 
     from routers.settings import get_company_settings
-    company = await get_company_settings(db, entity=quote.from_entity)   # From Entity's company (2026-11-10)
-    return templates.TemplateResponse("crm/quotes/print.html", {
-        "request": request, "current_user": current_user, "company": company,
-        "quote": quote, "items": items, "contact": contact,
-        "material_map": dict(MATERIAL_TYPES),
-    })
+    company = await get_company_settings(db, entity=await _quote_entity(db, quote))   # deal's From Entity (2026-11-11)
+    # Tax Invoice layout (2026-12-10, Pankaj) — services/doc_generic.
+    from services.doc_generic import build_doc, party_lines, ship_block
+    _party = dict(heading="Bill To", name=(contact.company_name if contact else "") or "—",
+                  lines=party_lines(attn=getattr(contact, "contact_person", None), gstin=getattr(contact, "gstin", None),
+                                    address=getattr(contact, "address", None), city=getattr(contact, "city", None),
+                                    state=getattr(contact, "state", None), pincode=getattr(contact, "pincode", None),
+                                    phone=getattr(contact, "phone", None), email=getattr(contact, "email", None)))
+    _ship = ship_block(quote, _party)   # Ship To (2026-12-10)
+    # Product column (2026-12-11, Pankaj, same as the Telecaller quotation): "<Make>
+    # <Model Name>" in bold, the hardware specs under it — no Make / Grade clutter.
+    _lines = []
+    for it in items:
+        _kind = (getattr(it, "item_kind", None) or "product").lower()
+        _model = (it.device_type or "").replace(" / ", " ").strip()
+        _make = it.make or ""
+        if _make and _model.lower().startswith(_make.lower()):
+            _make = ""
+        _title = " ".join(x for x in [_make, _model] if x) or "—"
+        if _kind == "product":
+            _small = " · ".join(x for x in [it.cpu, it.cpu_gen, it.ram, it.storage] if x) \
+                or (it.specs_note or "") or (it.item_category or it.device_category or it.po_category or "")
+        else:   # service / solution: its description (or full name) and category
+            _small = " · ".join(x for x in [it.specs_note, it.item_category] if x)
+        _lines.append(dict(name=_title, small=_small,
+                           hsn="8471" if _kind == "product" else "", qty=it.quantity or 0, total=it.total_price or 0))
+    ctx = await build_doc(
+        db, title="QUOTATION", code=quote.quote_number, company=company,
+        details=dict(heading="Quotation Details", number=quote.quote_number, rows=[
+            ("Date", quote.quote_date.strftime("%d/%m/%Y") if quote.quote_date else ""),
+            ("Valid Until", quote.valid_until.strftime("%d/%m/%Y") if quote.valid_until else ""),
+            ("Status", (quote.status or "").replace("_", " ").title())]),
+        bill_to=_party, ship_to=_ship, lines=_lines, party_state=getattr(contact, "state", None),
+        period={"title": "Quotation Validity", "rows": [{"duration": "Valid", "start": quote.quote_date,
+                                                         "end": quote.valid_until, "count": None}]},
+        sections=[("Payment Terms", quote.payment_terms), ("Special Conditions", quote.special_conditions)],
+        declare="This quotation is valid until the date shown. Prices include GST.",
+        back_url=f"/crm/quotes/{quote.id}", back_label="Back to Quote", policy_key="crm_quote")
+    return templates.TemplateResponse("docs/generic.html", dict(ctx, request=request, current_user=current_user))
 
 
 # ── DOCUMENT GENERATION ───────────────────────────────────────────────────────

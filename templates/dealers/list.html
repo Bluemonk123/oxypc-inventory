@@ -100,9 +100,10 @@
 
 <style>
   /* Business Name at most 200px wide; longer names wrap (2026-11-03). */
-  #dealersTable th.dl-biz, #dealersTable td.dl-biz { max-width: 200px; white-space: normal !important; overflow-wrap: anywhere; }
+  #dealersTable th.dl-biz, #dealersTable td.dl-biz { min-width: 160px; max-width: 200px; white-space: normal !important; overflow-wrap: anywhere; }
 </style>
 
+{# Follow-ups Due pulse + active-filter look: .oxt-pulse / .oxt-on in app.css (2026-12-11) #}
 <!-- Summary tiles — top 4: dark single-count tiles (2026-11-06, _tiles.html) -->
 
 <div class="oxt-row mb-1">
@@ -112,13 +113,17 @@
        (followup_count, 'Follow-ups Due', '#fd7e14', 'bi-alarm', 'Dealers whose latest call status is Follow-up and follow-up date is today or past'),
        (('₹' ~ outstanding) if can(current_user, 'dealers', 'pricing') else '—', 'Outstanding', '#dc3545', 'bi-currency-rupee', '')] %}
   {% set _lbl = (label ~ ' <i class="bi bi-info-circle ms-1" style="font-size:0.7rem"></i>') | safe if tip else label %}
-  {{ tl.single(val, _lbl, color, icon, variant='dark', title_attr=tip) }}
+  {% set _fu = label == 'Follow-ups Due' %}
+  {{ tl.single(val, _lbl, color, icon, variant='dark',
+               title_attr=((tip ~ (' — click to show all dealers' if fu_due_on else ' — click to show them in the table')) if _fu else tip),
+               href=(fu_due_href if _fu else None),
+               cls=(('oxt-pulse' if (val or 0) > 0 else '') ~ (' oxt-on' if fu_due_on else '') if _fu else '')) }}
   {% endfor %}
 </div>
 
 <!-- India Zone tiles (2026-12-08, Pankaj): tint tiles, dealers per zone of their State
      (Master Data "India Zones", filters applied); a tile filters the list by its zone -->
-{% if zone_tiles %}
+{% if zone_tiles and can_manage_dealers %}{# managers only (2026-12-11, Pankaj) #}
 <div class="oxt-row mb-1">
   {% set _zc = ['#6f42c1', '#0d6efd', '#20a39e', '#fd7e14', '#d63384', '#198754', '#0aa2c0', '#6c757d'] %}
   {% for z, n, href in zone_tiles %}
@@ -163,10 +168,28 @@
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-people me-2"></i>Dealers</span>
-    <div class="d-flex gap-2 flex-wrap justify-content-end">
+    <div class="d-flex gap-2 flex-wrap justify-content-end dlr-hdr-btns">
+      {#- One look for the Follow Ups and Bulk menus (2026-12-11, Pankaj) -#}
+      <style>
+        /* Keep Follow Ups / Bulk / Add Dealer on the header's own line (2026-12-11, Pankaj):
+           on wide screens the header doesn't wrap; the search + checkboxes part shrinks
+           and wraps inside itself instead, so ticking a dealer (Bulk appears) moves nothing down. */
+        @media (min-width: 992px) {
+          #dlrDealersTab > .card > .card-header { flex-wrap: nowrap !important; }
+          #dlrDealersTab > .card > .card-header > :first-child { min-width: 0; flex: 1 1 auto; }
+          #dlrDealersTab > .card > .card-header > .dlr-hdr-btns { flex: 0 0 auto; flex-wrap: nowrap !important; margin-left: .75rem; }
+        }
+        /* Follow Ups / Bulk menus use the app's standard dropdown look (app.css "Standard
+           dropdown menu": rounded hover, same padding as every other menu); only the
+           count badges are lined up here. */
+        .dlr-dd .dropdown-item { font-size: .875rem; }
+        /* the search + checkboxes wrap to a second line rather than being cut off */
+        @media (min-width: 992px) { #dlrDealersTab > .card > .card-header .dataTables_filter { flex-wrap: wrap; row-gap: 4px; } }
+        .dlr-dd .dropdown-item .badge { font-weight: 600; min-width: 1.75rem; }
+      </style>
       {# Follow Ups (2026-12-10, Pankaj): Today Follow-ups + Follow-ups Due merged into
          one menu, like the Models Sort menu; each choice opens the Follow-ups list. #}
-      <div class="dropdown dlr-fu">
+      <div class="dropdown dlr-fu dlr-dd">
         <button type="button" class="btn btn-sm btn-outline-primary text-nowrap dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="dlrFuBtn">
           <i class="bi bi-calendar-check me-1"></i>Follow Ups
           <span class="badge bg-primary ms-1">{{ (fu_counts or {}).get('today', 0) }}</span>
@@ -186,9 +209,10 @@
       {% set _ba_del = can_manage_dealers and can(current_user, 'dealers', 'delete') %}
       {% set _ba_exp = can(current_user, 'dealers', 'export') %}
       {% if _ba_up or _ba_as or _ba_del or _ba_exp %}
-      <div class="dropdown dlr-ba">
+      {#- "Bulk" (2026-12-11, Pankaj): shown only once a dealer is ticked -#}
+      <div class="dropdown dlr-ba dlr-dd d-none" id="dlrBaWrap">
         <button type="button" class="btn btn-sm btn-outline-primary text-nowrap dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="dlrBaBtn">
-          <i class="bi bi-ui-checks me-1"></i>Bulk Actions
+          <i class="bi bi-ui-checks me-1"></i>Bulk
           <span class="badge bg-primary ms-1 d-none" id="dealerBulkCount" title="Dealers selected">0</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dlrBaBtn">
@@ -199,7 +223,7 @@
           {% if _ba_exp %}
           <li><button type="button" id="dealerExportBtn" class="dropdown-item" data-on-click="exportDealers"
                       title="Export the selected rows, or every dealer matching the filters and search">
-            <i class="bi bi-file-earmark-spreadsheet me-2"></i>Export <small class="text-muted">(selected, or all filtered)</small></button></li>
+            <i class="bi bi-file-earmark-spreadsheet me-2"></i>Export Selected</button></li>
           {% endif %}
           {% if _ba_up %}
           <li><a href="/dealers/bulk-upload" class="dropdown-item"><i class="bi bi-cloud-upload me-2"></i>Bulk Upload</a></li>
@@ -209,7 +233,6 @@
           <li><button type="button" id="dealerBulkDeleteBtn" class="dropdown-item text-danger d-flex justify-content-between align-items-center gap-3" disabled data-on-click="submitDealerBulkDelete">
             <span><i class="bi bi-trash me-2"></i>Delete Selected</span><span class="badge rounded-pill text-bg-light border" id="dealerSelCount">0</span></button></li>
           {% endif %}
-          <li class="px-3 pt-1 small text-muted" style="max-width:260px">Tick dealers in the table to assign or delete them.</li>
         </ul>
       </div>
       {% endif %}
@@ -218,6 +241,30 @@
         <i class="bi bi-plus-circle me-1"></i>Add Dealer
       </button>
       {% endif %}
+      {# Columns (2026-12-11, Pankaj): show / hide each column and drag to reorder;
+         kept per browser. #}
+      <div class="dropdown dlr-cols dlr-dd">
+        <button type="button" class="btn btn-sm btn-outline-primary bg-white hdr-btn-other text-nowrap" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                aria-expanded="false" id="dlrColsToggle" title="Columns: show, hide and reorder">
+          <i class="bi bi-layout-three-columns"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end p-2 shadow" aria-labelledby="dlrColsToggle" style="width:260px">
+          <div class="d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom">
+            <span class="small fw-semibold">Columns</span>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="dlrColsReset">Reset</button>
+          </div>
+          <div class="small text-muted mb-1">Tick to show. Drag <i class="bi bi-grip-vertical"></i> to reorder.</div>
+          <ul class="list-unstyled mb-0" id="dlrColsList"></ul>
+        </div>
+      </div>
+      <style>
+        #dlrColsList li { display:flex; align-items:center; gap:.4rem; padding:.2rem .35rem; border-radius:.375rem; font-size:.85rem; }
+        #dlrColsList li:hover { background: var(--bs-tertiary-bg, #f3f5f9); }
+        #dlrColsList li .dlr-grip { cursor: grab; color: #8a94a6; }
+        #dlrColsList li.dlr-drag { opacity:.45; }
+        #dlrColsList li.dlr-over { box-shadow: inset 0 2px 0 var(--bs-primary); }
+        #dlrColsList li label { flex:1 1 auto; cursor:pointer; margin:0; }
+      </style>
     </div>
   </div>
   <div class="card-body p-0">
@@ -229,8 +276,9 @@
             {% endif %}
             <th>Business Name</th>
             <th>Type</th>
-            <th>Sub Category</th>
-            <th>Status</th>
+            <th>Call Status</th>
+            <th>Quotation</th>
+            <th>Leads</th>
             <th>Person Name</th>
             <th>Phone</th>
             <th>Email</th>
@@ -238,13 +286,13 @@
             <th>City</th>
             <th>State</th>
             <th>India Zone</th>{# 2026-12-08: from Master Data "India Zones" (State -> Zone) #}
-            <th>Calling Date</th>
-            <th>Require Quantity</th>
-            <th>Interested In</th>
+            <th>Dealing Category</th>
+            <th>Purchase Capacity</th>
+            <th>Selling Capacity</th>
+            <th>Amount Capacity</th>
+            <th>Dealing Brands</th>
             <th>Custom Requirements</th>
             <th>Full Remark</th>
-            <th>Purchase Quantity</th>
-            <th>Selling Quantity</th>
             <th>Indian/Imported</th>
             <th>Whom to Sale</th>
             <th>Next Followup</th>
@@ -294,11 +342,11 @@
           <div class="col-md-6"><strong>Calling Date:</strong> <span id="dvCallDate"></span></div>
           <div class="col-md-6"><strong>Next Followup:</strong> <span id="dvNextFollowup"></span></div>
           <div class="col-md-6"><strong>Require Quantity:</strong> <span id="dvQty"></span></div>
-          <div class="col-md-6"><strong>Interested In:</strong> <span id="dvItems"></span></div>
+          <div class="col-md-6"><strong>Dealing Category:</strong> <span id="dvItems"></span></div>
           <div class="col-md-12"><strong>Custom Requirements:</strong> <span id="dvCallingRemark"></span></div>
           <div class="col-md-12"><strong>Full Remark:</strong> <span id="dvNotes"></span></div>
-          <div class="col-md-6"><strong>Purchase Quantity:</strong> <span id="dvPurchaseQty"></span></div>
-          <div class="col-md-6"><strong>Selling Quantity:</strong> <span id="dvSaleQty"></span></div>
+          <div class="col-md-6"><strong>Purchase Capacity:</strong> <span id="dvPurchaseQty"></span></div>
+          <div class="col-md-6"><strong>Selling Capacity:</strong> <span id="dvSaleQty"></span></div>
           <div class="col-md-6"><strong>Indian/Imported:</strong> <span id="dvDealsIn"></span></div>
           <div class="col-md-6"><strong>Whom to Sale:</strong> <span id="dvWhomToSell"></span></div>
         </div>
@@ -315,6 +363,7 @@
       <input type="hidden" name="call_id" id="deId">
       <div class="modal-header py-2">
         <h6 class="modal-title" id="dealerEditModalTitle">Edit Dealer</h6>
+        {% include "dealers/_dealer_status_toggle.html" %}
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
@@ -398,7 +447,7 @@ function openDealerViewModal(d){
   document.getElementById('dvCallingRemark').textContent = d.calling_remark || '—';
   document.getElementById('dvNotes').textContent = d.notes || '—';
   document.getElementById('dvPurchaseQty').textContent = (d.purchase_quantity !== null && d.purchase_quantity !== undefined) ? d.purchase_quantity : '—';
-  document.getElementById('dvSaleQty').textContent = (d.sale_quantity !== null && d.sale_quantity !== undefined) ? d.sale_quantity : '—';
+  document.getElementById('dvSaleQty').textContent = (d.quantity_capacity !== null && d.quantity_capacity !== undefined) ? d.quantity_capacity : '—';
   document.getElementById('dvDealsIn').textContent = d.deals_in || '—';
   document.getElementById('dvWhomToSell').textContent = d.whom_to_sell || '—';
   new bootstrap.Modal(document.getElementById('dealerViewModal')).show();
@@ -425,22 +474,21 @@ function _fillDealerForm(d){
   document.getElementById('deId').value = d.call_id || '';
   document.getElementById('deBusinessName').value = d.business_name || '';
   _setSelectValue('deType', d.dealer_type || 'retail');
-  _setSelectValue('deSubCategory', d.dealer_sub_category);
   document.getElementById('deCity').value = d.city || '';
   _setSelectValue('deState', d.state);
   document.getElementById('deContactPerson').value = d.contact_person || '';
-  document.getElementById('deStatus').value = d.status || 'active';
+  deStatusSet(d.status || 'active');
   document.getElementById('dePhone').value = d.phone || '';
   document.getElementById('deEmail').value = d.email || '';
   document.getElementById('deAddress').value = d.address || '';
-  document.getElementById('deQty').value = (d.qty !== null && d.qty !== undefined) ? d.qty : '';
   document.getElementById('deNextFollowup').value = d.next_followup_date || '';
-  document.getElementById('deItems').value = d.items_discussed || '';
+  deMsSet('items_discussed', d.items_discussed || '');
+  deMsSet('brands', d.brands || '');
+  document.getElementById('deQtyCap').value = (d.quantity_capacity !== null && d.quantity_capacity !== undefined) ? d.quantity_capacity : '';
+  document.getElementById('deAmtCap').value = (d.amount_capacity !== null && d.amount_capacity !== undefined) ? d.amount_capacity : '';
   document.getElementById('deCallingRemark').value = d.calling_remark || '';
   document.getElementById('deNotes').value = d.notes || '';
   document.getElementById('dePurchaseQty').value = (d.purchase_quantity !== null && d.purchase_quantity !== undefined) ? d.purchase_quantity : '';
-  document.getElementById('deCallMode').value = d.call_mode || 'phone';
-  document.getElementById('deCallType').value = d.call_type || 'outbound';
   document.getElementById('deDealsIn').value = d.deals_in || '';
   document.getElementById('deWhomToSell').value = d.whom_to_sell || '';
 }
@@ -459,6 +507,7 @@ function openDealerAddModal(){
   document.getElementById('dealerEditSubmitBtn').textContent = 'Create Dealer';
   document.getElementById('dealerEditForm').reset();
   document.getElementById('deId').value = '';
+  deMsSet('items_discussed', ''); deMsSet('brands', ''); deStatusSet('active');
   new bootstrap.Modal(document.getElementById('dealerEditModal')).show();
 }
 
@@ -473,6 +522,34 @@ function openDealerAddModal(){
 // narrows the filtered set further.
 var dlAssignState = '';
 var dlNotContact = new URLSearchParams(window.location.search).get('not_contacted') === '1';   // old links still work
+// Column chooser (2026-12-11, Pankaj): order + hidden columns kept per browser
+// by header name. The checkbox column stays first and Action stays last. A new
+// order is applied by reordering the <th>s here and each row's cells in
+// dataSrc; hiding is live.
+var DL_COLS_KEY = 'oxy.dealers.cols.v1';
+var dlFixed = {{ 1 if _has_chk else 0 }};
+var dlThs = Array.prototype.slice.call(document.querySelectorAll('#dealersTable thead tr th'));
+var dlNames = dlThs.map(function (th) { return th.textContent.trim(); });
+var dlLast = dlThs.length - 1;   // Action
+function dlColsLoad() { try { return JSON.parse(localStorage.getItem(DL_COLS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function dlColsSave(st) { try { localStorage.setItem(DL_COLS_KEY, JSON.stringify(st)); } catch (e) {} }
+var dlColState = dlColsLoad();
+var dlPerm = (function () {
+  var movable = [];
+  for (var i = dlFixed; i < dlLast; i++) movable.push(i);
+  var saved = (dlColState.order || []).map(function (n) { return dlNames.indexOf(n); })
+    .filter(function (i) { return i >= dlFixed && i < dlLast; });
+  var rest = movable.filter(function (i) { return saved.indexOf(i) === -1; });
+  var head = []; for (var k = 0; k < dlFixed; k++) head.push(k);
+  return head.concat(saved, rest, [dlLast]);
+})();
+(function () {
+  var tr = document.querySelector('#dealersTable thead tr');
+  dlPerm.forEach(function (i) { tr.appendChild(dlThs[i]); });
+})();
+function dlNew(orig) { return dlPerm.indexOf(orig); }
+var dlHiddenNew = (dlColState.hidden || []).map(function (n) { return dlNames.indexOf(n); })
+  .filter(function (i) { return i >= dlFixed && i < dlLast; }).map(dlNew);
 var dealersDt = initGlobalTable('#dealersTable', {
   serverSide: true,
   processing: true,
@@ -481,14 +558,105 @@ var dealersDt = initGlobalTable('#dealersTable', {
   // Table-header checkboxes (2026-12-10): Unassigned / Assigned / Not Contacted ride
   // along with the page's own filters.
   ajax: { url: '/dealers/data?' + (function () { var q = new URLSearchParams(window.location.search); q.delete('not_contacted'); return q.toString(); })(),
-          data: function (d) { if (dlAssignState) d.assign_state = dlAssignState; if (dlNotContact) d.not_contacted = '1'; } },
+          data: function (d) { if (dlAssignState) d.assign_state = dlAssignState; if (dlNotContact) d.not_contacted = '1'; },
+          dataSrc: function (json) { return (json.data || []).map(function (r) { return dlPerm.map(function (i) { return r[i]; }); }); } },
   // With the select column present every index shifts +1 (checkbox col 0
-  // non-orderable, Added On col 22, Assigned On col 23, Assigned col 24); without it,
-  // 21 / 22 / 23 (Added On column + India Zone after State, 2026-12-08).
+  // non-orderable, Added On col 23, Assigned On col 24, Assigned col 25); without it,
+  // 22 / 23 / 24 (2026-12-11: Quotation, Leads, capacity, Brands added; Sub Category,
+  // Calling Date, Require Quantity, Selling Quantity removed).
   // Business Name (col 1 / 0) is at most 200px wide (2026-11-03).
-  columnDefs: [{ orderable: false, targets: {{ '[0, 22, 23, 24]' if _has_chk else '[21, 22, 23]' }} },
-               { className: 'dl-biz', targets: {{ 1 if _has_chk else 0 }} }],
+  columnDefs: [{ orderable: false, targets: {{ '[0, 23, 24, 25]' if _has_chk else '[22, 23, 24]' }}.map(dlNew) },
+               { className: 'dl-biz', targets: dlNew({{ 1 if _has_chk else 0 }}) }]
+               .concat(dlHiddenNew.length ? [{ visible: false, targets: dlHiddenNew }] : []),
 });
+
+// Column chooser panel (2026-12-11): tick = show (live); drag = reorder,
+// applied when the menu closes (the page reloads once).
+(function () {
+  var list = document.getElementById('dlrColsList');
+  if (!list) return;
+  var hidden = (dlColState.hidden || []).slice();
+  var orderChanged = false;
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function currentOrder() { return Array.prototype.map.call(list.children, function (li) { return li.getAttribute('data-name'); }); }
+  function save() { dlColsSave({ order: currentOrder(), hidden: hidden }); }
+  dlPerm.slice(dlFixed, dlPerm.length - 1).forEach(function (orig, k) {
+    var name = dlNames[orig];
+    var li = document.createElement('li');
+    li.setAttribute('draggable', 'true');
+    li.setAttribute('data-name', name);
+    var id = 'dlrCol_' + orig;
+    li.innerHTML = '<i class="bi bi-grip-vertical dlr-grip"></i>' +
+      '<input class="form-check-input m-0" type="checkbox" id="' + id + '"' + (hidden.indexOf(name) === -1 ? ' checked' : '') + '>' +
+      '<label for="' + id + '">' + esc(name) + '</label>';
+    li.querySelector('input').addEventListener('change', function () {
+      var on = this.checked;
+      dealersDt.column(dlNew(orig)).visible(on, false);
+      dealersDt.columns.adjust();
+      hidden = hidden.filter(function (n) { return n !== name; });
+      if (!on) hidden.push(name);
+      save();
+    });
+    list.appendChild(li);
+  });
+  var dragEl = null;
+  list.addEventListener('dragstart', function (e) {
+    dragEl = e.target.closest('li'); if (!dragEl) return;
+    dragEl.classList.add('dlr-drag');
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragEl.getAttribute('data-name')); } catch (x) {}
+  });
+  list.addEventListener('dragover', function (e) {
+    if (!dragEl) return;
+    e.preventDefault();
+    var over = e.target.closest('li');
+    list.querySelectorAll('.dlr-over').forEach(function (n) { n.classList.remove('dlr-over'); });
+    if (over && over !== dragEl) over.classList.add('dlr-over');
+  });
+  list.addEventListener('drop', function (e) {
+    if (!dragEl) return;
+    e.preventDefault();
+    var over = e.target.closest('li');
+    if (over && over !== dragEl) {
+      var r = over.getBoundingClientRect();
+      list.insertBefore(dragEl, (e.clientY > r.top + r.height / 2) ? over.nextSibling : over);
+      orderChanged = true; save();
+    }
+  });
+  list.addEventListener('dragend', function () {
+    if (dragEl) dragEl.classList.remove('dlr-drag');
+    list.querySelectorAll('.dlr-over').forEach(function (n) { n.classList.remove('dlr-over'); });
+    dragEl = null;
+  });
+  document.getElementById('dlrColsReset').addEventListener('click', function () {
+    try { localStorage.removeItem(DL_COLS_KEY); } catch (x) {}
+    location.reload();
+  });
+  var btn = document.getElementById('dlrColsToggle');
+  // The card clips its own overflow, so while open the menu moves to <body>,
+  // fixed under the button and lined up with its right edge (body zoom allowed
+  // for, like multiselect-filter.js).
+  var menu = btn.parentNode.querySelector('.dropdown-menu'), home = btn.parentNode;
+  bootstrap.Dropdown.getOrCreateInstance(btn, { display: 'static' });
+  btn.addEventListener('show.bs.dropdown', function () {
+    var z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-zoom')) || 1;
+    var r = btn.getBoundingClientRect();
+    document.body.appendChild(menu);
+    menu.style.position = 'fixed'; menu.style.margin = '0'; menu.style.zIndex = '1060';
+    menu.style.top = ((r.bottom + 4) / z) + 'px';
+    menu.style.right = ((window.innerWidth - r.right) / z) + 'px';
+    menu.style.left = 'auto';
+    // the list scrolls; the Columns / Reset title stays in view
+    list.style.maxHeight = Math.max(160, (window.innerHeight - r.bottom - 16) / z - 70) + 'px';
+    list.style.overflowY = 'auto';
+  });
+  btn.addEventListener('hidden.bs.dropdown', function () {
+    home.appendChild(menu);
+    ['position', 'margin', 'zIndex', 'top', 'right', 'left'].forEach(function (k) { menu.style[k] = ''; });
+    if (orderChanged) location.reload();
+  });
+  // clicks inside the moved menu must not close it
+  menu.addEventListener('click', function (e) { e.stopPropagation(); });
+})();
 
 // Unassigned / Assigned / Not Contacted (2026-12-10, Pankaj): checkboxes in the
 // table header, like Assign Dealer Leads. Unassigned and Assigned exclude each other.
@@ -506,9 +674,10 @@ function dealerIdsParams() {
   var $f = gtWhere(dealersDt, '.dataTables_filter');
   if (!$f.length || $f.find('#dlUnassignedOnly').length) return;
   var box = function (id, label, on) {
-    return $('<div class="form-check form-check-inline mb-0 me-3 text-nowrap">' +
-      '<input class="form-check-input" type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>' +
-      '<label class="form-check-label small ms-2" for="' + id + '">' + label + '</label></div>');
+    // Tight box-to-label gap, wider gap between filters (2026-12-11, Pankaj)
+    return $('<label class="dl-hcb d-inline-flex align-items-center text-nowrap small mb-0" for="' + id + '">' +
+      '<input class="form-check-input m-0" type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>' +
+      '<span>' + label + '</span></label>');
   };
   var $un = box('dlUnassignedOnly', 'Unassigned Dealers', dlAssignState === 'unassigned');
   var $as = box('dlAssignedOnly', 'Assigned Dealers', dlAssignState === 'assigned');
@@ -521,6 +690,9 @@ function dealerIdsParams() {
   $as.find('input').on('change', function () { dlAssignState = this.checked ? 'assigned' : ''; if (this.checked) $un.find('input').prop('checked', false); redraw(); });
   $nc.find('input').on('change', function () { dlNotContact = this.checked; redraw(); });
   $f.addClass('d-flex align-items-center').prepend($nc).prepend($as).prepend($un);
+  if (!document.getElementById('dlHcbCss')) {
+    $('<style id="dlHcbCss">.dl-hcb{gap:6px;margin-right:22px !important;cursor:pointer}.dl-hcb .form-check-input{flex:0 0 auto;cursor:pointer}.dl-hcb:first-child{margin-left:4px}</style>').appendTo(document.head);
+  }
 })();
 
 // Export — the selected dealers, or (nothing selected) every dealer matching
@@ -596,6 +768,11 @@ function dealerSyncSelCount() {
   if (ab) ab.disabled = (dealerSel.size === 0 || dealerSelLoading);
   var bc = document.getElementById('dealerBulkCount');   // Bulk Actions badge (2026-12-10)
   if (bc) { bc.textContent = dealerSel.size.toLocaleString('en-IN'); bc.classList.toggle('d-none', dealerSel.size === 0); }
+  var bw = document.getElementById('dlrBaWrap');   // "Bulk" only while dealers are ticked (2026-12-11)
+  if (bw) {
+    bw.classList.toggle('d-none', dealerSel.size === 0);
+    if (dealerSel.size === 0) { var t = document.getElementById('dlrBaBtn'); var dd = t && bootstrap.Dropdown.getInstance(t); if (dd) dd.hide(); }
+  }
 }
 // Bulk Assign User (2026-12-10): pick a user in the modal, posted in batches.
 function openDealerAssign() {

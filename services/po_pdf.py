@@ -7,6 +7,11 @@ rendered as "Rs " (U+20B9 is not encodable in latin-1). We avoid the deprecated
 margin (otherwise multi_cell can get a negative width and raise)."""
 from datetime import datetime
 
+# Reusable policies (Terms & Condition page) on documents (2026-12-10, Pankaj):
+# not printed on any document for now. True brings the Payment / Delivery /
+# Conditions blocks and their pickers back.
+TERMS_ON_DOCUMENTS = False
+
 
 def _s(x) -> str:
     """Sanitize any value to latin-1 so fpdf2 core fonts can render it."""
@@ -162,6 +167,8 @@ def build_po_pdf(*, po_number, po_date, company, contact, line_items,
             pdf.ln(1)
         pdf.ln(2)
 
+    if not TERMS_ON_DOCUMENTS:
+        payment_terms = delivery_terms = disclaimers = []
     if sections.get("payment"):
         terms_block("Payment Terms", payment_terms)
     if sections.get("delivery"):

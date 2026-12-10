@@ -9,7 +9,7 @@ moves them back. Totals are computed on the server (routers/rentals.py).
 """
 import uuid
 
-from sqlalchemy import (Column, String, DateTime, Date, Integer, Numeric, Text,
+from sqlalchemy import (Column, String, DateTime, Date, Integer, Numeric, Text, Boolean,
                         ForeignKey, UniqueConstraint)
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -39,6 +39,17 @@ class RentalRecord(Base):
     # NULL (rows before this) = rental.
     rental_type = Column(String(20), nullable=True, default="rental", index=True)   # rental | returnable
     delivery_challan = Column(String(50), nullable=True)                              # DC number (returnable)
+    # Dispatch From (2026-12-10, approved): see models/dispatch_location.py
+    dispatch_location_id = Column(UUID(as_uuid=True), ForeignKey("dispatch_locations.id"), nullable=True)
+    dispatch_name        = Column(String(200), nullable=True)
+    dispatch_address     = Column(Text, nullable=True)
+    dispatch_state       = Column(String(100), nullable=True)
+    # Ship To (2026-12-10, Pankaj): False / NULL = same as the customer (Bill To)
+    # address; True = the separate shipping address below, printed under Ship To.
+    ship_to_different    = Column(Boolean, nullable=True, default=False)
+    ship_address         = Column(Text, nullable=True)
+    ship_city            = Column(String(100), nullable=True)
+    ship_state           = Column(String(100), nullable=True)
 
     billing_company_id = Column(UUID(as_uuid=True), ForeignKey("companies.id"), nullable=True)
     billing_entity_name = Column(String(200), nullable=True)

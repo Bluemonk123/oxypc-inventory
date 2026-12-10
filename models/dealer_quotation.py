@@ -1,6 +1,6 @@
 import uuid
 from utils.timezone import app_now
-from sqlalchemy import Date, Column, String, DateTime, ForeignKey, Text, Numeric, Integer
+from sqlalchemy import Date, Column, String, DateTime, ForeignKey, Text, Numeric, Integer, Boolean
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from database import Base
@@ -48,6 +48,13 @@ class DealerQuotation(Base):
     payment_requested_by = Column(String(50), nullable=True)
     payment_requested_at = Column(DateTime, nullable=True)
     payment_ref          = Column(String(100), nullable=True)   # Invoice / UTR number
+    # Ship To (2026-12-10, Pankaj): False / NULL = same as the customer (Bill To)
+    # address; True = the separate shipping address below, printed under Ship To
+    # (and on a Sales Order made from this quotation).
+    ship_to_different    = Column(Boolean, nullable=True, default=False)
+    ship_address         = Column(Text, nullable=True)
+    ship_city            = Column(String(100), nullable=True)
+    ship_state           = Column(String(100), nullable=True)
     payment_date         = Column(Date, nullable=True)
     payment_verified_by  = Column(String(50), nullable=True)
     payment_verified_at  = Column(DateTime, nullable=True)

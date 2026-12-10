@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Delivery Challan {{ invoice_no }}</title>
+<title>Sale - Delivery Challan {{ invoice_no }}</title>
 {#- Delivery Challan (2026-12-01, Pankaj) — same design as the Tax Invoice:
     billing company with logo, band; Ship To / Transport / Challan details in
     one row; every tag on the same Invoice Number, then adapters; signature
@@ -56,9 +56,20 @@
   <div class="head">
     <div class="left">
       {% from "_doc_head.html" import doc_head %}
-      {{ doc_head(company, brand, invoice_no, 'DELIVERY CHALLAN') }}
+      {{ doc_head(company, brand, invoice_no, 'SALE - DELIVERY CHALLAN') }}
       {% from "_doc_head.html" import transport_section %}
       <div class="row3">
+        {#- Challan Details first (2026-12-10, Pankaj) -#}
+        <div>
+          <h4>Challan Details:</h4>
+          <div class="rule"></div>
+          <div class="who">DC-{{ invoice_no }}</div>
+          <dl class="kv">
+            <dt>Date</dt><dd>{{ sale.sold_at.strftime('%d/%m/%Y') }}</dd>
+            <dt>Invoice</dt><dd>{{ invoice_no }}</dd>
+            <dt>Items</dt><dd>{{ _items | length }} tag{{ 's' if _items | length != 1 else '' }}{% if _adp %} + {{ _adp }} adapter{{ 's' if _adp != 1 else '' }}{% endif %}</dd>
+          </dl>
+        </div>
         <div>
           <h4>Bill To:</h4>
           <div class="rule"></div>
@@ -74,24 +85,17 @@
           <div class="rule"></div>
           <div class="who">{{ sale.customer_name or 'Walk-in Customer' }}</div>
           <div class="muted">
+            {% if sale.ship_to_different %}{#- Different Ship Address (2026-12-10) -#}
+            {{ sale.ship_address }}<br>{% if sale.ship_city %}{{ sale.ship_city }}<br>{% endif %}
+            State: {{ sale.ship_state or sale.customer_state or 'Delhi' }}
+            {% else %}
             {% if sale.customer_address %}{{ sale.customer_address }}<br>{% endif %}
             State: {{ sale.customer_state or 'Delhi' }}
+            {% endif %}
             {% if sale.customer_phone %}<br>Phone: {{ sale.customer_phone }}{% endif %}
           </div>
         </div>
-        {{ transport_section(sale.transport_mode, sale.po_number if sale.po_number is defined else '', sale.transport_via,
-                             sale.dispatch_date, sale.vehicle_number if sale.vehicle_number is defined else '',
-                             sale.tracking_number) }}
-        <div>
-          <h4>Challan Details:</h4>
-          <div class="rule"></div>
-          <div class="who">DC-{{ invoice_no }}</div>
-          <dl class="kv">
-            <dt>Date</dt><dd>{{ sale.sold_at.strftime('%d/%m/%Y') }}</dd>
-            <dt>Invoice</dt><dd>{{ invoice_no }}</dd>
-            <dt>Items</dt><dd>{{ _items | length }} tag{{ 's' if _items | length != 1 else '' }}{% if _adp %} + {{ _adp }} adapter{{ 's' if _adp != 1 else '' }}{% endif %}</dd>
-          </dl>
-        </div>
+        {% from "_doc_head.html" import dispatch_section %}{{ dispatch_section(sale) }}{# was Transport (2026-12-10) #}
 
       </div>
     </div>
@@ -134,6 +138,7 @@
   </div>
   <div class="declare">Goods sent as per Tax Invoice {{ invoice_no }}. Not for sale — delivery note only.</div>
 </div>
+{% from "_doc_policy.html" import policy_page %}{{ policy_page(policy | default(none), company, brand, invoice_no, 'SALE - DELIVERY CHALLAN') }}
 <div class="actions no-print">
   <button data-on-click="@print">Print Challan</button>
   <a href="/invoices/print/{{ sale.id }}">Print Invoice</a>

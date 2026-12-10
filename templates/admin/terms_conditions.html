@@ -8,15 +8,61 @@
     {% if success %}<div class="alert alert-success alert-dismissible py-2 mb-3"><i class="bi bi-check-circle me-2"></i>{{ success }}<button class="btn-close btn-sm" data-bs-dismiss="alert"></button></div>{% endif %}
     {% if error %}<div class="alert alert-danger alert-dismissible py-2 mb-3"><i class="bi bi-exclamation-triangle me-2"></i>{{ error }}<button class="btn-close btn-sm" data-bs-dismiss="alert"></button></div>{% endif %}
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <div class="text-muted small">Reusable policies embedded into generated Purchase Order documents.</div>
-      {% if can(current_user, 'terms_conditions', 'add') %}
-      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addTermModal">
-        <i class="bi bi-plus-circle me-1"></i>Add Policy
-      </button>
-      {% endif %}
+    {#- Policy per document (2026-12-10, Pankaj): one policy for each printed
+        document; Enabled = the document gets an extra page with the policy. -#}
+    <div class="text-muted small mb-3">One policy for each document. When a policy is <b>Enabled</b>, the printed document gets a separate page with it.</div>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-transparent fw-semibold py-2">Document Policies</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light"><tr><th style="width:24%">Document</th><th style="width:22%">Policy Title</th><th>Content</th><th style="width:110px">Status</th><th style="width:150px">Actions</th></tr></thead>
+            <tbody>
+              {% for key, label, area in doc_types %}{% set t = doc_rows.get(key) %}
+              <tr>
+                <td><div class="fw-semibold small">{{ label }}</div><div class="text-muted" style="font-size:11px">{{ area }}</div></td>
+                {% if t %}
+                <td class="small fw-semibold">{{ t.title }}</td>
+                <td class="small text-muted">{{ t.content[:110] }}{% if t.content|length > 110 %}…{% endif %}</td>
+                <td>{% if t.is_active %}<span class="badge bg-success">Enabled</span>{% else %}<span class="badge bg-secondary">Disabled</span>{% endif %}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    {% if can(current_user, 'terms_conditions', 'edit') %}
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 edit-term-btn"
+                            data-id="{{ t.id }}" data-title="{{ t.title }}" data-content="{{ t.content }}" data-doc="{{ label }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                    <form method="post" action="/admin/terms-conditions/{{ t.id }}/toggle" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                      <button class="btn btn-sm btn-outline-{{ 'secondary' if t.is_active else 'success' }} py-0 px-2" title="{{ 'Disable' if t.is_active else 'Enable' }}">{{ 'Disable' if t.is_active else 'Enable' }}</button>
+                    </form>
+                    {% endif %}
+                    {% if can(current_user, 'terms_conditions', 'delete') %}
+                    <form method="post" action="/admin/terms-conditions/{{ t.id }}/delete" class="d-inline"
+                          data-on-submit="@confirm" data-args-submit='["Delete this policy?"]'>
+                      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                      <button class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-trash3"></i></button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </td>
+                {% else %}
+                <td colspan="3" class="small text-muted">No policy — this document prints without a policy page.</td>
+                <td>
+                  {% if can(current_user, 'terms_conditions', 'add') %}
+                  <button type="button" class="btn btn-sm btn-primary py-0 px-2 add-term-btn" data-type="{{ key }}" data-doc="{{ label }}"><i class="bi bi-plus-circle me-1"></i>Add</button>
+                  {% endif %}
+                </td>
+                {% endif %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
+    {% if legacy_count %}
+    <details class="mb-3">
+      <summary class="small text-muted mb-2">Older policies ({{ legacy_count }}) — kept, not printed on any document</summary>
     {% for tval, tlabel in term_types %}
     <div class="card border-0 shadow-sm mb-3">
       <div class="card-header bg-transparent fw-semibold d-flex align-items-center gap-2 py-2">
@@ -69,6 +115,8 @@
       </div>
     </div>
     {% endfor %}
+    </details>
+    {% endif %}
   </div>
 </div>
 
@@ -77,17 +125,16 @@
   <div class="modal-dialog modal-lg">
     <form method="post" action="/admin/terms-conditions/add" class="modal-content">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <div class="modal-header py-2"><h6 class="modal-title">Add Policy</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header py-2"><h6 class="modal-title">Add Policy</h6><span class="small text-muted ms-2">starts Disabled — Enable it to add the page</span><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
         <div class="mb-3">
-          <label class="form-label fw-semibold">Type <span class="text-danger">*</span></label>
-          <select name="term_type" class="form-select" required>
-            {% for tval, tlabel in term_types %}<option value="{{ tval }}">{{ tlabel }}</option>{% endfor %}
-          </select>
+          <label class="form-label fw-semibold">Document</label>
+          <input type="hidden" name="term_type" id="addTermType">
+          <input type="text" class="form-control" id="addTermDoc" readonly>
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
-          <input type="text" name="title" class="form-control" required placeholder="e.g. Standard 30-day payment">
+          <input type="text" name="title" class="form-control" required placeholder="e.g. Terms of Sale">
         </div>
         <div class="mb-2">
           <label class="form-label fw-semibold">Content <span class="text-danger">*</span></label>
@@ -117,6 +164,14 @@
 {% block scripts %}
 <script nonce="{{ csp_nonce() }}">
 (function () {
+  var addModal = new bootstrap.Modal(document.getElementById('addTermModal'));
+  document.querySelectorAll('.add-term-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('addTermType').value = this.dataset.type;
+      document.getElementById('addTermDoc').value = this.dataset.doc;
+      addModal.show();
+    });
+  });
   var modal = new bootstrap.Modal(document.getElementById('editTermModal'));
   document.querySelectorAll('.edit-term-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {

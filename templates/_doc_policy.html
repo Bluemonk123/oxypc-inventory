@@ -1,0 +1,25 @@
+{#- Policy page (2026-12-10, Pankaj): the document's Enabled policy from the
+    Terms & Conditions page, printed as its own page after the document.
+    policy = TermsCondition or none (nothing printed). -#}
+{% macro policy_page(policy, e, brand, code, title) -%}
+{% if policy %}
+<style>
+  @media print { .page.policy-page { break-before:page; } }
+  .policy-page .pol-body { padding:6px 48px 40px; }
+  .policy-page .pol-title { font-size:15px; font-weight:800; color:#2f3138; text-transform:uppercase; letter-spacing:.5px; margin:8px 0 10px; }
+  .policy-page .pol-rule { height:2px; background:#2f3138; width:60px; margin-bottom:14px; }
+  .policy-page .pol-text { white-space:pre-wrap; line-height:1.65; font-size:12px; color:#2b2f36; }
+</style>
+<div class="page policy-page">
+  {% from "_doc_deco.html" import doc_deco %}{{ doc_deco() }}
+  <div class="head"><div class="left">
+    {% from "_doc_head.html" import doc_head %}{{ doc_head(e, brand, code, title) }}
+  </div></div>
+  <div class="pol-body">
+    <div class="pol-title">{{ policy.title }}</div>
+    <div class="pol-rule"></div>
+    <div class="pol-text">{{ policy.content }}</div>
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}

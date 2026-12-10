@@ -565,7 +565,7 @@
       {# ── SALES & CRM (Overdue Orders removed — now on Sales List page) ─ #}
       {# sales_coordinator added 2026-11-17: a role with only Sales Coordinator ticked got no SALES & CRM section, so no link. #}
       <li class="nav-section" data-sb="sec:SALES & CRM" style="order: {{ sb_order('sec:SALES & CRM') }}">SALES & CRM</li>
-      {% if any_perm(role,'dealers','telecaller_leads','telecalling','quotations','model_requests','whatsapp','assign_dealer_leads','telesales_dashboard','sales_coordinator') %}
+      {% if any_perm(role,'dealers','telecaller_leads','telecaller_end_users','telecalling','quotations','model_requests','whatsapp','assign_dealer_leads','telesales_dashboard','sales_coordinator') %}
       {% if has_perm(role,'telesales_dashboard','enable') and not module_hidden('telesales_dashboard') %}
       <li data-sb="/telesales-dashboard" style="order: {{ sb_order('/telesales-dashboard') }}"><a href="/telesales-dashboard" class="nav-link {% if request.url.path.startswith('/telesales-dashboard') %}active{% endif %}">
         <i class="bi bi-speedometer2 me-2"></i> {{ sidebar_label('telesales_dashboard', 'TeleSales Dashboard') }}
@@ -580,6 +580,12 @@
       {% if has_perm(role,'telecaller_leads','enable') and not module_hidden('telecaller_leads') %}
       <li data-sb="/telecaller-leads" style="order: {{ sb_order('/telecaller-leads') }}"><a href="/telecaller-leads" class="nav-link {% if request.url.path.startswith('/telecaller-leads') %}active{% endif %}">
         <i class="bi bi-graph-up-arrow me-2"></i> {{ sidebar_label('telecaller_leads', 'Telecaller Lead') }}
+      </a></li>
+      {% endif %}
+      {# Telecaller End Users (2026-12-11, Pankaj): OFF for every role until ticked in the Permission Matrix. #}
+      {% if has_perm(role,'telecaller_end_users','enable') and not module_hidden('telecaller_end_users') %}
+      <li data-sb="/telecaller-end-users" style="order: {{ sb_order('/telecaller-end-users') }}"><a href="/telecaller-end-users" class="nav-link {% if request.url.path.startswith('/telecaller-end-users') %}active{% endif %}">
+        <i class="bi bi-person-lines-fill me-2"></i> {{ sidebar_label('telecaller_end_users', 'Telecaller End Users') }}
       </a></li>
       {% endif %}
       {% if has_perm(role,'telecalling','enable') and not module_hidden('telecalling') %}

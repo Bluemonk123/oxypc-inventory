@@ -3,6 +3,31 @@
    what each page's script fills (_fillDealerForm) and resets.
    Expects: call_mode_options, call_type_options, deals_in_options,
    whom_to_sell_options. #}
+{#- Multi-select for the dealer form (2026-12-11, Pankaj): same markup and
+    classes as _multiselect_filter.html (wired by multiselect-filter.js), posts
+    one comma-joined value under `name`. deMsSet(name, csv) fills it on Edit. #}
+{% macro de_ms(name, options) %}
+<input type="hidden" name="{{ name }}" id="ms_val_{{ name }}" value="">
+<div class="dropdown ms-filter de-ms" data-ms="{{ name }}" data-label="{{ name }}">
+  <button class="btn btn-sm btn-outline-secondary w-100 d-flex justify-content-between align-items-center bg-white text-body"
+          type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" id="ms_btn_{{ name }}">
+    <span class="text-truncate ms-label" data-all="Select...">Select...</span>
+    <i class="bi bi-chevron-down ms-1 small"></i>
+  </button>
+  <div class="dropdown-menu p-2" style="max-height:240px;overflow-y:auto;min-width:100%">
+    <div class="d-flex justify-content-between mb-1 border-bottom pb-1">
+      <button type="button" class="btn btn-link btn-sm p-0 ms-all">All</button>
+      <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-none">Clear</button>
+    </div>
+    {% for opt in options %}
+    <div class="form-check">
+      <input class="form-check-input ms-opt" type="checkbox" value="{{ opt }}" id="ms_{{ name }}_{{ loop.index }}">
+      <label class="form-check-label small" for="ms_{{ name }}_{{ loop.index }}">{{ opt }}</label>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}
 <div class="row g-3">
   {# Row 1 #}
   <div class="col-md-4">
@@ -17,15 +42,6 @@
          default for Add Dealer whatever order the list is in. #}
       {% for t in (master_options('dealer_dealer_type') or ['retail', 'wholesale', 'corporate', 'service']) %}
       <option value="{{ t }}" {% if t | lower == 'retail' %}selected{% endif %}>{{ t if t != t | lower else t | title }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-4">
-    <label class="form-label small fw-semibold">Sub Category</label>
-    <select name="dealer_sub_category" id="deSubCategory" class="form-select form-select-sm">
-      <option value="">Select...</option>
-      {% for val in master_options('dealer_sub_category') %}
-      <option value="{{ val }}">{{ val }}</option>
       {% endfor %}
     </select>
   </div>
@@ -65,20 +81,6 @@
 
   {# Row 4 #}
   <div class="col-md-4">
-    <label class="form-label small">Interested In</label>
-    <input type="text" name="items_discussed" id="deItems" class="form-control form-control-sm">
-  </div>
-  <div class="col-md-4">
-    <label class="form-label small">Require Quantity</label>
-    <input type="number" name="qty" id="deQty" class="form-control form-control-sm" min="0">
-  </div>
-  <div class="col-md-4">
-    <label class="form-label small">Purchase Quantity</label>
-    <input type="number" name="purchase_quantity" id="dePurchaseQty" class="form-control form-control-sm" min="0">
-  </div>
-
-  {# Row 5 #}
-  <div class="col-md-4">
     <label class="form-label small">Indian/Imported</label>
     <select name="deals_in" id="deDealsIn" class="form-select form-select-sm">
       <option value="">Select...</option>
@@ -86,6 +88,30 @@
       <option value="{{ val }}">{{ val }}</option>
       {% endfor %}
     </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label small">Purchase Capacity</label>
+    <input type="number" name="purchase_quantity" id="dePurchaseQty" class="form-control form-control-sm" min="0">
+  </div>
+
+  {# Capacity (2026-12-11, Pankaj) #}
+  <div class="col-md-4">
+    <label class="form-label small">Selling Capacity</label>
+    <input type="number" name="quantity_capacity" id="deQtyCap" class="form-control form-control-sm" min="0" step="1" placeholder="Units per order">
+  </div>
+  <div class="col-md-4">
+    <label class="form-label small">Amount Capacity (₹)</label>
+    <input type="number" name="amount_capacity" id="deAmtCap" class="form-control form-control-sm" min="0" step="0.01" placeholder="₹ per order">
+  </div>
+  <div class="col-md-4">
+    <label class="form-label small">Dealing Brands</label>
+    {{ de_ms('brands', master_options('brand') or []) }}
+  </div>
+
+  {# Row 5 #}
+  <div class="col-md-4">
+    <label class="form-label small">Dealing Category</label>
+    {{ de_ms('items_discussed', master_options('device_type') or ['Laptop', 'Desktop', 'All-in-One', 'Mini PC', 'Tablet', 'TFT Monitor']) }}
   </div>
   <div class="col-md-4">
     <label class="form-label small">Whom to Sale</label>
@@ -101,39 +127,51 @@
     <input type="date" name="next_followup_date" id="deNextFollowup" class="form-control form-control-sm">
   </div>
 
-  {# Row 6 #}
+  {# Free-text notes, beside Next Followup (2026-12-11). #}
   <div class="col-md-4">
-    <label class="form-label small">Call Mode</label>
-    <select name="call_mode" id="deCallMode" class="form-select form-select-sm">
-      {% for val in call_mode_options %}
-      <option value="{{ val }}">{{ val | replace('_',' ') | title }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-4">
-    <label class="form-label small">Call Type</label>
-    <select name="call_type" id="deCallType" class="form-select form-select-sm">
-      {% for val in call_type_options %}
-      <option value="{{ val }}">{{ val | title }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-4">
-    <label class="form-label small">Status</label>
-    <select name="status" id="deStatus" class="form-select form-select-sm">
-      <option value="active">Active</option>
-      <option value="inactive">Inactive</option>
-      <option value="blacklisted">Blacklisted</option>
-    </select>
-  </div>
-
-  {# Free-text notes, full width, kept below the grid. #}
-  <div class="col-md-6">
     <label class="form-label small">Custom Requirements</label>
-    <textarea name="calling_remark" id="deCallingRemark" class="form-control form-control-sm" rows="2"></textarea>
+    <textarea name="calling_remark" id="deCallingRemark" class="form-control form-control-sm" rows="1"></textarea>
   </div>
-  <div class="col-md-6">
+  <div class="col-md-4">
     <label class="form-label small">Full Remark</label>
-    <textarea name="notes" id="deNotes" class="form-control form-control-sm" rows="2"></textarea>
+    <textarea name="notes" id="deNotes" class="form-control form-control-sm" rows="1"></textarea>
   </div>
 </div>
+<script nonce="{{ csp_nonce() }}">
+/* Fill / clear a dealer-form multi-select (2026-12-11). */
+window.deMsSet = function (name, csv) {
+  var want = String(csv || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
+  var hid = document.getElementById('ms_val_' + name);
+  var btn = document.getElementById('ms_btn_' + name);
+  if (!hid || !btn) return;
+  var wrap = btn.closest('.ms-filter');
+  var menu = wrap.querySelector('.dropdown-menu') || document.querySelector('.dropdown-menu .ms-opt[id^="ms_' + name + '_"]').closest('.dropdown-menu');
+  // Old free-text values that are not in the list are kept as extra ticked
+  // options, so saving an Edit never drops them.
+  menu.querySelectorAll('.ms-extra').forEach(function (n) { n.remove(); });
+  var known = Array.prototype.map.call(menu.querySelectorAll('.ms-opt'), function (b) { return b.value.trim().toLowerCase(); });
+  String(csv || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (v, i) {
+    if (known.indexOf(v.toLowerCase()) !== -1) return;
+    var d = document.createElement('div'); d.className = 'form-check ms-extra';
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'form-check-input ms-opt'; cb.value = v; cb.id = 'ms_' + name + '_x' + i;
+    var lb = document.createElement('label'); lb.className = 'form-check-label small'; lb.htmlFor = cb.id; lb.textContent = v;
+    d.appendChild(cb); d.appendChild(lb); menu.appendChild(d);
+  });
+  var picked = [];
+  menu.querySelectorAll('.ms-opt').forEach(function (b) {
+    b.checked = want.indexOf(b.value.trim().toLowerCase()) !== -1;
+    if (b.checked) picked.push(b.value);
+  });
+  hid.value = picked.join(',');
+  var lab = wrap.querySelector('.ms-label');
+  lab.textContent = picked.length ? picked.join(', ') : 'Select...';
+};
+/* Show the picked names on the button rather than "n selected". */
+document.addEventListener('ms:change', function (e) {
+  var hid = e.target;
+  if (!hid || !hid.id || ['ms_val_items_discussed', 'ms_val_brands'].indexOf(hid.id) === -1) return;
+  var btn = document.getElementById(hid.id.replace('ms_val_', 'ms_btn_'));
+  // after multiselect-filter.js writes its own "n selected" label
+  if (btn) setTimeout(function () { btn.querySelector('.ms-label').textContent = hid.value ? hid.value.split(',').join(', ') : 'Select...'; }, 0);
+});
+</script>

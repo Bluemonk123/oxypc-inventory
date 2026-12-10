@@ -25,10 +25,12 @@
 </form>
 {% endcall %}</div>
 
-<div class="card border-0 shadow-sm">
+{#- Search beside the title; Log Call stays on the same line (2026-12-11) -#}
+<style>@media (min-width: 992px) { #tcRecCard > .card-header { flex-wrap: nowrap !important; } #tcRecCard > .card-header > .ms-auto { flex: 0 0 auto; } }</style>
+<div class="card border-0 shadow-sm" id="tcRecCard">
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-telephone me-2"></i>Telecalling Records</span>
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center ms-auto">
       {% if can(current_user, 'telecalling', 'add') %}<a href="/telecalling/add" class="btn btn-success btn-sm text-nowrap"><i class="bi bi-plus"></i> Log Call</a>{% endif %}
     </div>
   </div>
@@ -74,7 +76,7 @@
 $(document).ready(function(){
   initGlobalTable('#tcTable', {
     order: [[0, 'desc']],
-    searching: false,
+    searching: true,   // table search in the card header, like Dealers (2026-12-11)
     language: { emptyTable: 'No records found' },
   });
 });

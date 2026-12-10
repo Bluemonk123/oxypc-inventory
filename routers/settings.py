@@ -85,6 +85,10 @@ async def settings_page(
         "entity_choices": await entity_values(db),
         "account_types": __import__("services.company_branding", fromlist=["ACCOUNT_TYPES"]).ACCOUNT_TYPES,
         "success": request.query_params.get("success"),
+        "india_states": sorted({st for ss in __import__("models.master", fromlist=["INDIA_ZONE_DEFAULTS"]).INDIA_ZONE_DEFAULTS.values() for st in ss}),
+        # Dispatch Locations card (2026-12-10): all, switched-off ones too
+        "dispatch_locations": (await db.execute(select(__import__("models.dispatch_location", fromlist=["DispatchLocation"]).DispatchLocation)
+                                                .order_by(__import__("models.dispatch_location", fromlist=["DispatchLocation"]).DispatchLocation.business_name))).scalars().all(),
     })
 
 
@@ -265,3 +269,81 @@ async def delete_company(
     company.is_active = False
     await db.commit()
     return RedirectResponse(url="/settings?success=Company+removed", status_code=302)
+
+
+# ── Dispatch Locations (2026-12-10, Pankaj) ──────────────────────────────────
+# "Dispatch From" on New Sale / Tag Sale / Rental form and on the printed
+# documents. One modal adds or edits (location_id empty = new); a location is
+# switched off, never deleted (old documents keep their copy anyway).
+@router.post("/dispatch-locations")
+async def save_dispatch_location(
+    request: Request,
+    _csrf: None = Depends(verify_csrf),
+    location_id: str = Form(""),
+    business_name: str = Form(...),
+    address: str = Form(""),
+    state: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from models.dispatch_location import DispatchLocation
+    from models.role_permissions import has_perm
+    from services.audit_engine import audit
+    _role = getattr(current_user.role, "value", None) or str(current_user.role)
+    if current_user.role != UserRole.admin and not has_perm(_role, "company_settings", "edit"):
+        return RedirectResponse(url="/settings?error=" + quote("Not allowed"), status_code=302)
+    name = (business_name or "").strip()[:200]
+    if not name:
+        return RedirectResponse(url="/settings?error=" + quote("Business Name is required"), status_code=302)
+    loc = None
+    if location_id:
+        try:
+            loc = await db.get(DispatchLocation, uuid.UUID(location_id))
+        except (ValueError, TypeError):
+            loc = None
+        if loc is None:
+            return RedirectResponse(url="/settings?error=" + quote("Location not found"), status_code=302)
+    old = {"business_name": loc.business_name, "address": loc.address, "state": loc.state} if loc else None
+    if loc is None:
+        loc = DispatchLocation(created_by=current_user.username)
+        db.add(loc)
+    loc.business_name = name
+    loc.address = (address or "").strip() or None
+    loc.state = (state or "").strip()[:100] or None
+    await db.flush()
+    await audit(db, user=current_user, action="DISPATCH_LOCATION_EDITED" if old else "DISPATCH_LOCATION_ADDED",
+                table_name="dispatch_locations", record_id=str(loc.id), old_value=old,
+                new_value={"business_name": loc.business_name, "address": loc.address, "state": loc.state},
+                request=request)
+    await db.commit()
+    return RedirectResponse(url="/settings?success=" + quote(f"Dispatch location {'updated' if old else 'added'}: {name}")
+                            + "#dispatchLocations", status_code=302)
+
+
+@router.post("/dispatch-locations/{location_id}/toggle")
+async def toggle_dispatch_location(
+    request: Request,
+    location_id: str,
+    _csrf: None = Depends(verify_csrf),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from models.dispatch_location import DispatchLocation
+    from models.role_permissions import has_perm
+    from services.audit_engine import audit
+    _role = getattr(current_user.role, "value", None) or str(current_user.role)
+    if current_user.role != UserRole.admin and not has_perm(_role, "company_settings", "edit"):
+        return RedirectResponse(url="/settings?error=" + quote("Not allowed"), status_code=302)
+    try:
+        loc = await db.get(DispatchLocation, uuid.UUID(location_id))
+    except (ValueError, TypeError):
+        loc = None
+    if loc is None:
+        return RedirectResponse(url="/settings?error=" + quote("Location not found"), status_code=302)
+    loc.is_active = not (loc.is_active is not False)
+    await audit(db, user=current_user, action="DISPATCH_LOCATION_TOGGLED", table_name="dispatch_locations",
+                record_id=str(loc.id), new_value={"business_name": loc.business_name, "is_active": loc.is_active},
+                request=request)
+    await db.commit()
+    return RedirectResponse(url="/settings?success=" + quote(f"{loc.business_name} {'switched on' if loc.is_active else 'switched off'}")
+                            + "#dispatchLocations", status_code=302)

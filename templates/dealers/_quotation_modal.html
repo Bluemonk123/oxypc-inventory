@@ -21,8 +21,20 @@
   #quotationModal .qc-items td { padding: .25rem; vertical-align: middle; }
   #quotationModal .qc-items .ss-btn, #quotationModal .qc-items .form-control { font-size: .8rem; }
   #quotationModal .qc-items td.qc-sel { min-width: 118px; }
-  #quotationModal .qc-head .ss-filter { min-width: 220px; max-width: 60%; }
+  /* Dealer / Account and Company pickers: fixed 200px (2026-12-11, Pankaj), so a long
+     name does not widen the card and push the cards onto separate rows. */
+  #quotationModal .qc-head .ss-filter, #quotationModal .qc-head > select { min-width: 200px; max-width: 200px; width: 200px; flex: 0 0 200px; }
+  #quotationModal .qc-head .ss-filter .ss-btn, #quotationModal .qc-head .ss-filter button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #quotationModal .row.g-3.mb-3 > .col-md { min-width: 0; }
+  #quotationModal .row.g-3.mb-3 .card-body { overflow-wrap: anywhere; }
   /* Line items switch (2026-12-09): a clear filled active state on every theme */
+  /* Telecaller quotation (2026-12-11, Pankaj): no Make or Grade column — Make is
+     still sent, filled from the picked Model Name; Grade is left blank. */
+  #quotationModal .qc-items .qc-hide { display: none; }
+  /* No up/down steppers on Qty / Unit / Total (2026-12-11, Pankaj) */
+  #quotationModal input[type=number]::-webkit-outer-spin-button,
+  #quotationModal input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  #quotationModal input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   #qcKindRow .btn { color: var(--bs-primary); background: var(--bs-body-bg); border-color: var(--bs-primary); }
   #qcKindRow .btn:hover { background: var(--bs-primary-bg-subtle); }
   #qcKindRow .btn-check:checked + .btn, #qcKindRow .btn-check:checked + .btn:hover { color: #fff !important; background: var(--bs-primary) !important; border-color: var(--bs-primary) !important; }
@@ -77,38 +89,11 @@
               <input type="date" name="expected_close_date" id="qcCloseDate" class="form-control form-control-sm">
             </div>
           </div>
+          {% set ship_sm = true %}{% set ship_card = true %}{% include "_ship_to_fields.html" %}{% set ship_card = false %}
 
           <div class="row g-3 mb-3">
-            <div class="col-md-6">
-              <div class="card border-0 bg-light h-100">
-                <div class="card-body py-2">
-                  <div class="d-flex align-items-center gap-2 mb-2 qc-head">
-                    <span class="small fw-semibold text-uppercase text-muted text-nowrap" id="qcPartyHead">Dealer Details</span>
-                    <select id="qcParty" class="form-select form-select-sm" data-search aria-label="Pick the dealer or account"></select>
-                  </div>
-                  <div class="small"><strong>Business Name:</strong> <span id="qcPName">—</span></div>
-                  <div class="small"><strong>Type:</strong> <span id="qcPType">—</span></div>
-                  <div class="small"><strong>Phone:</strong> <span id="qcPPhone">—</span></div>
-                  <div class="small"><strong>Email:</strong> <span id="qcPEmail">—</span></div>
-                  <div class="small"><strong>Address:</strong> <span id="qcPAddress">—</span></div>
-                  <div class="small"><strong>GSTIN:</strong> <span id="qcPGstin">—</span></div>
-                  <div class="invalid-feedback d-block small d-none" id="qcPartyErr">Pick who this quotation is for.</div>
-                  {# Lead (2026-12-09, Pankaj): a dealer can have several leads. New lead makes
-                     LD-TELE-<MMYYYY><NNNN>; Existing lead lists this dealer's open leads. #}
-                  <div class="d-none mt-2 pt-2 border-top" id="qcLeadRow">
-                    <div class="d-flex flex-wrap align-items-center gap-3">
-                      <span class="small fw-semibold">Lead:</span>
-                      <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="lead_mode" id="qcLeadNew" value="new" checked><label class="form-check-label small" for="qcLeadNew">New lead</label></div>
-                      <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="lead_mode" id="qcLeadOld" value="existing"><label class="form-check-label small" for="qcLeadOld">Existing lead</label></div>
-                      <select name="lead_id" id="qcLeadSel" class="form-select form-select-sm d-none" style="width:auto;min-width:200px" aria-label="Open lead of this dealer"></select>
-                    </div>
-                    <div class="small text-muted mt-1 d-none" id="qcLeadNone">This dealer has no open lead, so a new lead will be created.</div>
-                    <div class="invalid-feedback d-block small d-none" id="qcLeadErr">Pick an open lead, or choose New lead.</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-6">
+            {#- Company Detail first, then the dealer / account (2026-12-11, Pankaj) -#}
+            <div class="col-md">
               <div class="card border-0 bg-light h-100">
                 <div class="card-body py-2">
                   <div class="d-flex align-items-center gap-2 mb-2 qc-head">
@@ -125,8 +110,56 @@
                 </div>
               </div>
             </div>
+            <div class="col-md">
+              <div class="card border-0 bg-light h-100">
+                <div class="card-body py-2">
+                  <div class="d-flex align-items-center gap-2 mb-2 qc-head">
+                    <span class="small fw-semibold text-uppercase text-muted text-nowrap" id="qcPartyHead">Dealer Details</span>
+                    <select id="qcParty" class="form-select form-select-sm" data-search aria-label="Pick the dealer or account"></select>
+                  </div>
+                  {#- Dealer Name, Address, GSTIN first; no Type (2026-12-11, Pankaj) -#}
+                  <div class="small"><strong id="qcPNameLbl">Dealer Name:</strong> <span id="qcPName">—</span></div>
+                  <div class="small"><strong>Address:</strong> <span id="qcPAddress">—</span></div>
+                  <div class="small"><strong>GSTIN:</strong> <span id="qcPGstin">—</span></div>
+                  <div class="small"><strong>Phone:</strong> <span id="qcPPhone">—</span></div>
+                  <div class="small"><strong>Email:</strong> <span id="qcPEmail">—</span></div>
+                  <div class="invalid-feedback d-block small d-none" id="qcPartyErr">Pick who this quotation is for.</div>
+                </div>
+              </div>
+            </div>
+            {#- Different Ship Address (2026-12-11, Pankaj): its fields as a third grey card after the dealer / account card -#}
+            <div class="col-md d-none" id="shipFields">
+              <div class="card border-0 bg-light h-100">
+                <div class="card-body py-2">
+                  <div class="small fw-semibold text-uppercase text-muted mb-2">Ship To Address</div>
+                  <label class="form-label small mb-0">Ship Address <span class="text-danger">*</span></label>
+                  <input type="text" name="ship_address" class="form-control form-control-sm mb-2" maxlength="500" placeholder="Shipping address">
+                  <div class="row g-2">
+                    <div class="col-12"><label class="form-label small mb-0">Ship City</label>
+                      <input type="text" name="ship_city" class="form-control form-control-sm" maxlength="100"></div>
+                    <div class="col-12"><label class="form-label small mb-0">Ship State</label>
+                      <select name="ship_state" class="form-select form-select-sm">
+                        <option value="">— Select —</option>
+                        {% for st in ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'] %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+                      </select></div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
+          {# Lead (2026-12-09, Pankaj): a dealer can have several leads. New lead makes
+             LD-TELE-<MMYYYY><NNNN>; Existing lead lists this dealer's open leads. #}
+          <div class="d-none mb-2" id="qcLeadRow">{#- above the line items (2026-12-11) -#}
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <span class="small fw-semibold">Lead:</span>
+              <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="lead_mode" id="qcLeadNew" value="new" checked><label class="form-check-label small" for="qcLeadNew">New lead</label></div>
+              <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="lead_mode" id="qcLeadOld" value="existing"><label class="form-check-label small" for="qcLeadOld">Existing lead</label></div>
+              <select name="lead_id" id="qcLeadSel" class="form-select form-select-sm d-none" style="width:auto;min-width:200px" aria-label="Open lead of this dealer"></select>
+            </div>
+            <div class="small text-muted mt-1 d-none" id="qcLeadNone">This dealer has no open lead, so a new lead will be created.</div>
+            <div class="invalid-feedback d-block small d-none" id="qcLeadErr">Pick an open lead, or choose New lead.</div>
+          </div>
           {# Line item type (2026-12-09, Pankaj): CRM quotations (Buyer / Supplier) pick
              Product, Service or Solution Names from Line Item Master; Dealer quotations keep the spec columns. #}
           <div class="d-none align-items-center gap-2 mb-2" id="qcKindRow">
@@ -144,14 +177,14 @@
           <div class="table-responsive">
             <table class="table table-sm mb-0 qc-items">
               <thead class="table-light" id="qcItemsHead">
-                <tr><th>Device Category</th><th>Make</th><th>Model Name</th><th class="qc-spec">CPU</th><th class="qc-spec">CPU Gen</th><th class="qc-spec">RAM</th>
-                    <th class="qc-spec">Storage</th><th>Grade</th><th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th>
+                <tr><th>Device Category</th><th class="qc-hide">Make</th><th>Model Name</th><th class="qc-spec">CPU</th><th class="qc-spec">CPU Gen</th><th class="qc-spec">RAM</th>
+                    <th class="qc-spec">Storage</th><th class="qc-hide">Grade</th><th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th>
                     <th style="width:120px">Total Price (₹)</th><th></th></tr>
               </thead>
               <tbody id="qtnItemsBody"></tbody>
               <tfoot>
                 <tr class="table-light">
-                  <th colspan="8" class="text-end" id="qcTotLabel">Total Quotation Price</th>
+                  <th colspan="6" class="text-end" id="qcTotLabel">Total Quotation Price</th>
                   <th id="qtnTotalQty">0</th><th></th>
                   <th id="qtnTotalPrice" class="text-end">0.00</th><th></th>
                 </tr>
@@ -200,10 +233,10 @@
     var t = $('qcContactType').value, id = $('qcParty').value;
     var p = partyList().find(function (x) { return x.id === id; });
     $('qcPartyHead').textContent = t === 'dealer' ? 'Dealer Details' : 'Account Details';
-    [['Name', 'name'], ['Type', 'type'], ['Phone', 'phone'], ['Email', 'email'], ['Address', 'address'], ['Gstin', 'gstin']].forEach(function (k) {
-      var v = p ? p[k[1]] : ''; if (k[0] === 'Type' && v) v = String(v).toUpperCase();
-      $('qcP' + k[0]).textContent = v || '—';
+    [['Name', 'name'], ['Phone', 'phone'], ['Email', 'email'], ['Address', 'address'], ['Gstin', 'gstin']].forEach(function (k) {
+      $('qcP' + k[0]).textContent = (p ? p[k[1]] : '') || '—';
     });
+    $('qcPNameLbl').textContent = t === 'dealer' ? 'Dealer Name:' : 'Account Name:';
     var f = $('quotationForm');
     $('qcQuoteKind').value = t === 'dealer' ? '' : t;
     $('qcContactId').value = t === 'dealer' ? '' : (id || '');
@@ -300,7 +333,7 @@
     });
     var tbl = document.querySelector('#quotationModal .qc-items');
     if (tbl) tbl.classList.toggle('qc-nospec', !any);
-    var lab = document.getElementById('qcTotLabel'); if (lab) lab.colSpan = any ? 8 : 4;
+    var lab = document.getElementById('qcTotLabel'); if (lab) lab.colSpan = any ? 6 : 2;   // Make + Grade hidden (2026-12-11)
   }
   function toggleSpecs(tr, keep) {
     var cat = nk(rowVal(tr, 'device_category'));
@@ -339,7 +372,7 @@
     unit.addEventListener('input', function () { tot.value = unit.value === '' ? '' : money((+unit.value || 0) * (+qty.value || 0)); recalc(); });
     tot.addEventListener('input', function () { unit.value = tot.value === '' ? '' : money((+tot.value || 0) / Math.max(1, +qty.value || 1)); recalc(); });
     qty.addEventListener('input', function () { if (unit.value !== '') tot.value = money((+unit.value || 0) * (+qty.value || 0)); recalc(); });
-    tr.querySelector('.btn-outline-danger').addEventListener('click', function () { tr.remove(); recalc(); syncSpecCols(); });
+    tr.querySelector('.btn-outline-danger').addEventListener('click', function () { tr.remove(); recalc(); syncSpecCols(); if (kindMode() && curKind() === 'product') syncKindSpecCols(); });
   }
   function moneyCells(line) {
     return '<td><input type="number" name="quantity" min="1" step="1" value="' + (line.quantity || 1) + '" class="form-control form-control-sm qcQty"></td>' +
@@ -347,17 +380,66 @@
       '<td><input type="number" name="total_price" min="0" step="0.01" value="' + (line.total_price != null && line.total_price !== '' ? money(line.total_price) : '') + '" class="form-control form-control-sm qcTotal" placeholder="0.00"></td>' +
       '<td><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove line"><i class="bi bi-trash"></i></button></td>';
   }
+  // Category dropdown per line (2026-12-11, Pankaj): Device / Service / Solution
+  // Category; it narrows the Name list, and picking a Name sets its Category.
   function addKindRow(line) {
     line = line || {};
     var tr = document.createElement('tr');
-    tr.innerHTML = '<td class="small qc-cat" style="min-width:140px">—</td><td class="qc-sel" style="min-width:320px"><select name="line_item_id" class="form-select form-select-sm"></select></td>' + moneyCells(line);
+    var isProd = curKind() === 'product';
+    var specTd = isProd ? SPEC_FIELDS.map(function (f) { return '<td class="qc-sel qc-spec"><select name="k_' + f + '" class="form-select form-select-sm"></select></td>'; }).join('') : '';
+    tr.innerHTML = '<td class="qc-sel" style="min-width:150px"><select class="form-select form-select-sm qc-kcat" aria-label="Category"></select></td>' +
+                   '<td class="qc-sel" style="min-width:260px"><select name="line_item_id" class="form-select form-select-sm"></select></td>' + specTd + moneyCells(line);
     $('qtnItemsBody').appendChild(tr);
-    var sel = tr.querySelector('select'), items = kindItems();
-    fillSelect(sel, items.map(function (o) { return { value: o.id, label: o.name }; }), line.line_item_id || '', items.length ? '— Select —' : '— None in Line Item Master —');
-    var showCat = function () { var o = items.find(function (x) { return x.id === sel.value; }); tr.querySelector('.qc-cat').textContent = (o && o.category) || '—'; };
-    sel.addEventListener('change', showCat); showCat();
-    enhance(sel);
+    var csel = tr.querySelector('select.qc-kcat'), sel = tr.querySelector('select[name="line_item_id"]'), items = kindItems();
+    var cats = ((DATA && DATA.kind_categories) || {})[curKind()] || [];
+    var pre = items.find(function (x) { return x.id === (line.line_item_id || ''); });
+    function fillNames(keep) {
+      var c = nk(csel.value);
+      var list = c ? items.filter(function (o) { return nk(o.category) === c; }) : items;
+      fillSelect(sel, list.map(function (o) { return { value: o.id, label: o.name }; }), keep || '',
+                 list.length ? '— Select —' : (items.length ? '— None in this category —' : '— None in Line Item Master —'));
+      if (sel._ssRefresh) sel._ssRefresh();
+    }
+    fillSelect(csel, cats, pre ? pre.category : '', '— All —');
+    fillNames(line.line_item_id || '');
+    csel.addEventListener('change', function () { fillNames(''); });
+    sel.addEventListener('change', function () {
+      var o = items.find(function (x) { return x.id === sel.value; });
+      if (o && o.category && nk(o.category) !== nk(csel.value)) {
+        if (![].some.call(csel.options, function (op) { return op.value === o.category; })) csel.add(new Option(o.category, o.category));
+        csel.value = o.category; if (csel._ssRefresh) csel._ssRefresh();
+        fillNames(o.id);
+      }
+    });
+    if (isProd) {
+      SPEC_FIELDS.forEach(function (f) { var s = tr.querySelector('select[name="k_' + f + '"]'); fillSelect(s, (DATA.options[f] || []), (line[f] || ''), '—'); enhance(s); });
+      var kSpecs = function (fromItem) {
+        var c = nk(csel.value), show = !c || SPEC_CATS.indexOf(c) !== -1;
+        var o = items.find(function (x) { return x.id === sel.value; });
+        SPEC_FIELDS.forEach(function (f) {
+          var s = tr.querySelector('select[name="k_' + f + '"]');
+          s.closest('td').classList.toggle('qc-na', !show);
+          if (!show) s.value = '';
+          else if (fromItem && o && o.s && o.s[f]) setSel(s, o.s[f]);   // a Product Master product's own specs
+        });
+        syncKindSpecCols();
+      };
+      csel.addEventListener('change', function () { kSpecs(false); });
+      sel.addEventListener('change', function () { kSpecs(true); });
+      kSpecs(!!line.line_item_id);
+    }
+    enhance(csel); enhance(sel);
     wireMoney(tr); recalc();
+  }
+  // Whole spec columns hide only when no Products line needs them (same as Telecaller)
+  function syncKindSpecCols() {
+    var rows = document.querySelectorAll('#qtnItemsBody tr');
+    var any = Array.prototype.some.call(rows, function (r) {
+      var c = r.querySelector('select.qc-kcat'); var v = nk(c ? c.value : ''); return !v || SPEC_CATS.indexOf(v) !== -1;
+    });
+    var tbl = document.querySelector('#quotationModal .qc-items');
+    if (tbl) tbl.classList.toggle('qc-nospec', !any);
+    var lab = document.getElementById('qcTotLabel'); if (lab) lab.colSpan = any ? 6 : 2;
   }
   // lot prefill (Buyer deal with a lot) → the Product Name with the same parts
   function productFor(l) {
@@ -373,9 +455,12 @@
     var tbl = document.querySelector('#quotationModal .qc-items');
     $('qtnItemsBody').innerHTML = '';
     if (crm) {
-      head.innerHTML = '<tr><th>' + KIND_LBL[k][0] + '</th><th>' + KIND_LBL[k][1] + '</th><th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th><th style="width:120px">Total Price (₹)</th><th></th></tr>';
+      // Products: CPU / CPU Gen / RAM / Storage too, shown by the same rule as the
+      // Telecaller quotation — only for computer categories (2026-12-11, Pankaj).
+      var specTh = k === 'product' ? '<th class="qc-spec">CPU</th><th class="qc-spec">CPU Gen</th><th class="qc-spec">RAM</th><th class="qc-spec">Storage</th>' : '';
+      head.innerHTML = '<tr><th>' + KIND_LBL[k][0] + '</th><th>' + KIND_LBL[k][1] + '</th>' + specTh + '<th style="width:70px">Qty</th><th style="width:110px">Unit Price (₹)</th><th style="width:120px">Total Price (₹)</th><th></th></tr>';
       if (tbl) tbl.classList.remove('qc-nospec');
-      $('qcTotLabel').colSpan = 2;
+      $('qcTotLabel').colSpan = k === 'product' ? 6 : 2;
       var pre = usePrefill && k === 'product' && DATA.prefill && DATA.prefill.length ? DATA.prefill : null;
       if (pre) { pre.forEach(function (l) { addKindRow({ line_item_id: productFor(l), quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price }); }); $('qcPrefillNote').textContent = '· filled from the deal\'s lot'; }
       else { addKindRow(); $('qcPrefillNote').textContent = ''; }
@@ -392,7 +477,7 @@
     line = line || {};
     var tr = document.createElement('tr');
     var cells = F.map(function (k) {
-      return '<td class="qc-sel' + (SPEC_FIELDS.indexOf(k) !== -1 ? ' qc-spec' : '') + '"><select name="' + k + '" class="form-select form-select-sm"></select></td>';
+      return '<td class="qc-sel' + (SPEC_FIELDS.indexOf(k) !== -1 ? ' qc-spec' : '') + (k === 'make' || k === 'grade' ? ' qc-hide' : '') + '"><select name="' + k + '" class="form-select form-select-sm"></select></td>';
     }).join('');
     tr.innerHTML = cells +
       '<td><input type="number" name="quantity" min="1" step="1" value="' + (line.quantity || 1) + '" class="form-control form-control-sm qcQty"></td>' +
@@ -426,6 +511,7 @@
   function render(o) {
     $('qcQuoteDate').value = today();
     $('qcPaymentTerms').value = ''; $('qcSpecial').value = ''; $('qcCloseDate').value = '';
+    var _sSame = document.getElementById('shipSame'); if (_sSame) { _sSame.checked = true; _sSame.dispatchEvent(new Event('change')); }   // Ship To reset (2026-12-10)
     $('qcOppId').value = o.oppId || o.linkOpp || ''; $('qcSourcingId').value = o.sourcingDealId || '';
     $('qcReturnTo').value = o.returnTo || '';
     var ct = $('qcContactType');

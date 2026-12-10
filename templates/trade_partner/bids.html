@@ -299,7 +299,7 @@
           </div>
         </div>
 
-        <div class="row g-3">
+        <div class="row g-3{{ '' if terms_on_documents else ' d-none' }}">{#- policies off on documents (2026-12-10) -#}
           <div class="col-md-6">
             <label class="form-label small fw-semibold">Payment Terms</label>
             <select name="payment_term_id" id="poPayTerm" class="form-select form-select-sm">

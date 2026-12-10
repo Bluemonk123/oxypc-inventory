@@ -133,6 +133,7 @@ NAV_PAGE_TITLES = [
     ("returns",              "Returns",                       "Process Return",                "/returns"),
     ("dealers",              "Dealers",                       "Dealers",                       "/dealers"),
     ("telecaller_leads",     "Telecaller Lead",               "Telecaller Lead",               "/telecaller-leads"),
+    ("telecaller_end_users", "Telecaller End Users",          "Telecaller End Users",          "/telecaller-end-users"),
     ("telecalling",          "Telecalling",                   "Telecalling",                   "/telecalling"),
     ("quotations",           "Quotations",                    "Quotations",                    "/quotations"),
     ("model_requests",       "Model Requests",                "Model Requests",                "/model-requests"),

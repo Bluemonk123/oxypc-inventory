@@ -20,7 +20,7 @@
   <div class="card-header bg-transparent py-2 d-flex align-items-center gap-2">
     <i class="bi bi-file-earmark-text text-info"></i>
     <span class="fw-semibold small">Quotation Shared</span>
-    <span class="badge bg-secondary ms-1">{{ quotations|length }}</span>
+    {% if quotations and not qs_global_table %}<span class="gt-hdr-tools d-flex align-items-center flex-nowrap gap-2"><input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="qsSharedTbl" placeholder="Scan/Type here" autocomplete="off" title="Search the table"><span class="badge text-bg-warning gt2-count" data-for="qsSharedTbl">{{ quotations|length }}</span></span>{% else %}<span class="badge bg-secondary ms-1">{{ quotations|length }}</span>{% endif %}{#- table search + count (2026-12-11) -#}
   {% endif %}
     {# Add Quote (2026-10-27): only where the page passes the dealer list
        (Quotations page); opens the shared Create Quotation modal. #}
@@ -38,7 +38,7 @@
   {% if _g2 %}<div class="card-body">{% endif %}
   {% if not _g2 or quotations %}
   <div class="{{ 'card-body p-0' if qs_global_table else ('gtable2-wrap' if _g2 else 'table-responsive') }}">
-    <table class="{{ 'gtable2' if _g2 else 'table table-hover mb-0 small' }}"{% if qs_global_table %} id="quotationSharedTable"{% elif _g2 %} id="dlrQuotesTbl"{% endif %}>
+    <table class="{{ 'gtable2' if _g2 else 'table table-hover mb-0 small' }}"{% if qs_global_table %} id="quotationSharedTable"{% elif _g2 %} id="dlrQuotesTbl"{% else %} id="qsSharedTbl"{% endif %}>
       <thead{% if not _g2 %} class="{{ 'table-dark' if qs_global_table else 'table-light' }}"{% endif %}>
         <tr>
           {% if _g2 %}<th class="ps-3">Lead ID</th>{% endif %}{# Dealer Detail only (2026-12-09) #}
@@ -49,6 +49,7 @@
           <th>Total Quotation Price</th>
           <th>Status</th>
           <th title="Ready-for-Sale tags of the same configuration">Tags</th>
+          <th>Payment Status</th>{# payment first, then approval (2026-12-11) #}
           <th data-nosort>Download</th>
           <th data-nosort>Action</th>
         </tr>
@@ -66,22 +67,28 @@
           <td>{{ q.total_quantity }}</td>
           <td>{% if can(current_user, _qsm, 'pricing') %}₹{{ ((q.total_price or 0) | amt) }}{% else %}—{% endif %}</td>
           <td>
-            <span class="badge bg-{{ QUOTE_STATUS_COLORS.get(q.status, 'secondary') }}">{{ (q.status or 'added') | title }}</span>
+            {#- Paid, waiting for approval (2026-12-11, Pankaj): "Pending at Manager" -#}
+            {% if q.payment_status == 'done' and q.status in ('added', 'negotiation') %}<span class="badge bg-warning text-dark" title="Payment recorded — waiting for the manager's approval on the Telecaller Board">Pending at Manager</span>{% else %}<span class="badge bg-{{ QUOTE_STATUS_COLORS.get(q.status, 'secondary') }}">{{ (q.status or 'added') | title }}</span>{% endif %}
             {% if q.status in ('approved', 'rejected') and q.confirmed_by %}<div class="text-muted" style="font-size:.7rem">L1: {{ q.confirmed_by }}</div>{% endif %}
           </td>
           <td data-qt-tags="tele" data-qt-id="{{ q.id }}" data-qt-label="{{ q.quote_number }}"></td>
+          {#- Payment Status (2026-12-11, Pankaj): a Telecaller quotation is paid first —
+              Verify Payment records the Invoice / UTR and date — and only then goes to
+              the Telecaller Board for approval. -#}
+          <td class="small" data-order="{{ q.payment_status or '' }}">
+            {% if q.payment_status == 'done' %}<span class="badge bg-success">Paid</span>
+              {% if q.payment_ref %}<div class="text-muted" style="font-size:.72rem">{{ q.payment_ref }}{% if q.payment_date %} · {{ q.payment_date.strftime('%d-%m-%Y') }}{% endif %}</div>{% endif %}
+            {% elif q.payment_status == 'pending' %}<span class="badge bg-warning text-dark">Pending</span>
+            {% else %}<span class="badge bg-light text-muted border">Not paid</span>{% endif %}
+          </td>
           <td>{{ dl.cell([{'label': 'Quote', 'url': '/dealer-quotations/' ~ q.id ~ '/print', 'newtab': True}] if q.status == 'approved' and can(current_user, _qsm, 'export') else []) }}</td>
           <td>
-            {# Verify Payment (2026-12-08, Pankaj): an Approved quotation goes to the Payments card #}
-            {% if q.status == 'approved' %}
-            {% if not q.payment_status and can(current_user, _qsm, 'edit') %}
-            <form method="post" action="/dealer-quotations/{{ q.id }}/request-payment" class="d-inline">
-              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
-              <input type="hidden" name="return_to" value="{{ request.url.path }}">
-              <button type="submit" class="btn btn-sm btn-outline-success py-0 text-nowrap" title="Send to Payments for verification"><i class="bi bi-cash-coin me-1"></i>Verify Payment</button>
-            </form>
-            {% elif q.payment_status == 'pending' %}<span class="badge bg-warning text-dark">Payment Pending</span>
-            {% elif q.payment_status == 'done' %}<span class="badge bg-success">Payment Done</span>{% endif %}
+            {# Verify Payment (2026-12-11, Pankaj): opens the Record Payment window (Invoice /
+               UTR + date) on an unpaid quotation; once recorded it goes to the Telecaller Board. #}
+            {% if q.payment_status != 'done' and q.status in ('added', 'negotiation', 'approved') and can(current_user, _qsm, 'edit') %}
+            <button type="button" class="btn btn-sm btn-outline-success py-0 text-nowrap dq-pay-btn" title="Record the payment (Invoice / UTR and date)"
+                    data-id="{{ q.id }}" data-number="{{ q.quote_number }}" data-customer="{{ q.customer_name }}"
+                    data-amount="{{ ('₹' ~ ((q.total_price or 0) | amt)) if can(current_user, _qsm, 'pricing') else '—' }}"><i class="bi bi-cash-coin me-1"></i>Verify Payment</button>
             {% endif %}
             <div class="btn-group btn-group-sm">
               {% if can(current_user, _qsm, 'edit') and q.status in ('added', 'negotiation') %}
@@ -105,7 +112,7 @@
         </tr>
         {% else %}
         {% if not qs_global_table %}
-        <tr><td colspan="9" class="text-center text-muted py-3">No quotations shared yet.</td></tr>
+        <tr><td colspan="{{ 11 if _g2 else 10 }}" class="text-center text-muted py-3">No quotations shared yet.</td></tr>
         {% endif %}
         {% endfor %}
       </tbody>
@@ -132,3 +139,5 @@ document.addEventListener('click', function(e){
 </script>
 
 {% if not _qt_tags_included is defined %}{% include "_quote_tags.html" %}{% endif %}
+{#- Record Payment window for Verify Payment (2026-12-11) — once per page -#}
+{% if not _dq_pay_modal_done | default(false) %}{% include "dealers/_payment_modal.html" %}{% endif %}

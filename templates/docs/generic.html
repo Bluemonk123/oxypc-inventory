@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ doc.title | title }} {{ doc.code }}</title>
+{#- Tax-Invoice layout for Quotations / Purchase Orders / Sales Orders
+    (2026-12-10, Pankaj). Context from services/doc_generic.build_doc. -#}
+<style>
+  @page { size: A4; margin: 10mm; }
+  @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:auto; min-height:277mm; } }
+  * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
+  .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
+  .head { display:flex; }
+  .head .left { flex:1; padding:36px 48px 22px 48px; }
+  .inner { padding:0 48px; }
+  .top { display:flex; justify-content:space-between; gap:24px; }
+  .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
+  .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
+  .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
+  .invdl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; font-size:8.5px; }
+  .invdl dt { color:#6b7280; } .invdl dd { margin:0; font-weight:600; }
+  .pill { display:inline-block; background:#eef0f3; border-radius:4px; padding:1px 8px; font-size:8.5px; font-weight:700; }
+  .billto { margin-top:22px; display:flex; gap:32px; }
+  .billto > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .billto h4 { margin:0 0 4px; font-size:9px; color:#4a4e57; text-transform:uppercase; letter-spacing:.5px; }
+  .billto .who { font-size:9.5px; font-weight:700; margin-bottom:6px; }
+  .billto .rule { width:100%; height:1px; background:#d1d5db; margin:2px 0 8px; }
+  .billto .muted { color:#6b7280; line-height:1.55;  font-size:8.5px; }
+  table.items { width:100%; margin-top:0; border-collapse:collapse; position:relative; z-index:1; }
+  table.items th { background:#2f3138; color:#fff; font-weight:600; text-align:left; padding:11px 12px; font-size:13px; }
+  table.items { border:1px solid #c9cdd3; }
+  table.items th, table.items td { border:1px solid #c9cdd3; }
+  table.items th { border-color:#2f3138; }
+  table.items td { padding:12px; vertical-align:top; }
+  table.items tbody tr:nth-child(even) td { background:#eceef1; }
+  table.items .num { text-align:right; white-space:nowrap; }
+  table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
+  .lower { break-inside:avoid; }
+  /* Per-line GST table (2026-12-10, Pankaj): 9 columns fit A4. */
+  table.items.taxed th { font-size:11.5px; padding:9px 7px; }
+  table.items.taxed td { font-size:11.5px; padding:9px 7px; }
+  table.items.taxed .desc b { font-size:12px; }
+  table.items.taxed tfoot tr.grand-row td { background:#2f3138; color:#fff; font-weight:700; font-size:12.5px; border-color:#2f3138; }
+  table.items.taxed tfoot td.gt-label { text-align:right; }
+  table.items .desc b { display:block; font-size:13px; }
+  table.items .desc small { color:#6b7280; }
+  .lower { display:flex; margin-top:auto; padding-top:22px; align-items:stretch; }
+  .dark { flex:0 0 52%; background:#2f3138; color:#e8e9ec; padding:22px 28px 22px 48px; }
+  .dark.dark-empty { background:#eceef1; color:#9aa1ab; }
+  .dark.dark-empty h5 { color:#9aa1ab; }
+  .dark h5 { color:#fff; margin:0 0 8px; font-size:15px; }
+  .dark .terms { white-space:pre-wrap; line-height:1.55; font-size:12px; }
+  .dark dl { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; margin:0; }
+  .dark dt { font-weight:700; color:#fff; } .dark dd { margin:0; }
+  .dark h6 { color:#fff; margin:12px 0 6px; font-size:12.5px; text-transform:uppercase; letter-spacing:.5px; opacity:.85; }
+  .dark dl.bank { gap:3px 12px; font-size:12px; } .dark dl.bank dt { font-weight:600; color:#c9ccd2; } .dark dl.bank dd { font-weight:600; color:#fff; }
+  .totals { flex:1; padding:0 48px 0 30px; display:flex; flex-direction:column; }
+  .totals table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .totals td { padding:9px 12px; } .totals td:last-child { text-align:right; white-space:nowrap; }
+  .totals tr.shade td { background:#d7dade; }
+  .totals tr.grand td { background:#2f3138; color:#fff; font-weight:700; font-size:15px; }
+  .sign { margin-top:auto; padding-top:96px; text-align:center; }   /* room for signature + stamp */
+  .sign .line { border-top:1.5px solid #6b7280; width:200px; margin:0 auto 6px; }
+  .sign small { color:#6b7280; }
+  .declare { padding:14px 48px 26px; font-size:10.5px; color:#6b7280; }
+  .actions { text-align:center; margin:0 0 30px; }
+  .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
+  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
+</style>
+  <script src="/static/js/csp-actions.js"></script>
+</head>
+<body>
+<div class="page">
+  {% from "_doc_deco.html" import doc_deco %}{{ doc_deco() }}
+  <div class="head">
+  <div class="left">
+    {% from "_doc_head.html" import doc_head %}
+    {{ doc_head(doc.company, doc.brand, doc.code, doc.title) }}
+    <div class="billto">
+      <div style="flex:1">
+        <h4>{{ doc.details.heading }}:</h4>
+        <div class="rule"></div>
+        <div class="who">{{ doc.details.number }}</div>
+        <dl class="invdl">
+          {% for k, v in doc.details.rows %}{% if v %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endif %}{% endfor %}
+        </dl>
+      </div>
+      {% for blk in [doc.bill_to, doc.ship_to, doc.third] %}{% if blk %}
+      <div style="flex:1">
+        <h4>{{ blk.heading }}:</h4>
+        <div class="rule"></div>
+        <div class="who">{{ blk.name or '—' }}</div>
+        <div class="muted">{% for ln in blk.lines %}{{ ln }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </div>
+  </div>
+  <div class="inner">
+    {% from "_tax_lines.html" import tax_heads, tax_cells, tax_total_row %}
+    {% set g = doc.gst if doc.show_price else none %}
+    <table class="items taxed">
+      <thead>
+        <tr><th style="width:34px">SL.</th><th>Product Description</th><th>HSN/SAC</th>
+          {% if doc.show_price %}<th class="num">Price (&#8377;)</th>{% endif %}<th class="num">Qty</th>
+          {% if doc.show_price %}<th class="num">Taxable (&#8377;)</th>{{ tax_heads(g) }}<th class="num">Total (&#8377;)</th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for it in doc['items'] %}
+        <tr>
+          <td>{{ '%02d' % loop.index }}.</td>
+          <td class="desc"><b>{{ it.name or '—' }}</b>{% if it.small %}<small>{{ it.small }}</small>{% endif %}</td>
+          <td>{{ it.hsn or '' }}</td>
+          {% if doc.show_price %}<td class="num">{{ it.price | inr(2) }}</td>{% endif %}
+          <td class="num">{{ it.qty }}</td>
+          {% if doc.show_price %}<td class="num">{{ it.taxable | inr(2) }}</td>{{ tax_cells(it.tax, g) }}<td class="num">{{ (it.tax.total if it.tax else it.taxable) | inr(2) }}</td>{% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="9" style="text-align:center;color:#6b7280">No items</td></tr>
+        {% endfor %}
+      </tbody>
+      {% if doc.show_price and doc.totals %}{{ tax_total_row(doc.totals, g, doc.qty_total, 4) }}
+      {% elif doc['items'] %}<tfoot><tr class="grand-row"><td colspan="3" class="gt-label">Total Quantity</td><td class="num">{{ doc.qty_total }}</td></tr></tfoot>{% endif %}
+    </table>
+  </div>
+
+  <div class="lower">
+    {% from "_doc_infobox.html" import info_box %}{{ info_box(doc.brand, doc.period, doc.notes, doc.sections) }}
+    <div class="totals">
+      <div class="sign">
+        <div class="line"></div>
+        <div>Authorised Signatory</div>
+        <small>{{ doc.company.name }}</small>
+      </div>
+    </div>
+  </div>
+  {% if doc.declare %}<div class="declare">{{ doc.declare }}</div>{% endif %}
+</div>
+{% from "_doc_policy.html" import policy_page %}{{ policy_page(doc.policy, doc.company, doc.brand, doc.code, doc.title) }}
+<div class="actions no-print">
+  <button data-on-click="@print">Print / Save as PDF</button>
+  {% if doc.back_url %}<a href="{{ doc.back_url }}">{{ doc.back_label }}</a>{% endif %}
+</div>
+</body>
+</html>

@@ -312,6 +312,7 @@ from routers.rentals import router as rentals_router
 from routers.pre_sale_iqc import router as pre_sale_iqc_router
 from routers.sales_coordinator import router as sales_coordinator_router
 from routers.telecaller_leads import router as telecaller_leads_router
+from routers.telecaller_end_users import router as telecaller_end_users_router
 from routers.line_item_master import router as line_item_master_router
 from routers.model_cards import router as model_cards_router
 from routers.system_health import router as system_health_router, record_startup as _record_schema_startup
@@ -415,6 +416,7 @@ app.include_router(rentals_router)
 app.include_router(pre_sale_iqc_router)
 app.include_router(sales_coordinator_router)   # Sales Coordinator (2026-11-14)
 app.include_router(telecaller_leads_router)    # Telecaller Lead (2026-12-09)
+app.include_router(telecaller_end_users_router)    # Telecaller End Users (2026-12-11)
 app.include_router(line_item_master_router)    # Line Item Master (2026-12-09)
 app.include_router(model_cards_router)   # Model cards (2026-11-18)
 app.include_router(system_health_router)   # /admin/system/health (2026-10-22)

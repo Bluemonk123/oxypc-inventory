@@ -11,6 +11,25 @@
 {% macro tip_line(label, value) %}{% if value %}<b>{{ label }}:</b> {{ value }}<br>{% endif %}{% endmacro %}
 {# Rentals / Returnables as the two main tabs above the card; Active / Complete /
    Cancelled / Payment Due as pill tabs in the card header (2026-12-04, Pankaj). #}
+{# Summary tiles (2026-12-11, Pankaj): Rental / Returnable Active and Due (status
+   Payment Due), then the two Overdue tiles, which filter the table (click
+   again to clear) and pulse while above 0 (.oxt-pulse, app.css). #}
+{% import "_tiles.html" as tl %}
+<div class="oxt-row mb-2">
+  {{ tl.single(tiles.rental_active, 'Rental Active', '#0d6efd', 'bi-calendar2-range', variant='dark', title_attr='Rentals out, return date not passed', href='/rentals') }}
+  {{ tl.single(tiles.rental_due, 'Rental Due', '#fd7e14', 'bi-hourglass-split', variant='dark', title_attr='Rentals with Payment Due', href='/rentals?tab=payment_due') }}
+  {{ tl.single(tiles.returnable_active, 'Returnable Active', '#0F7A37', 'bi-arrow-left-right', variant='dark', title_attr='Returnables out, return date not passed', href='/rentals?kind=returnable') }}
+  {{ tl.single(tiles.returnable_due, 'Returnable Due', '#6f42c1', 'bi-hourglass-split', variant='dark', title_attr='Returnables with Payment Due') }}
+</div>
+<div class="oxt-row mb-3">
+  {% for k, lbl in [('rental', 'Rental Overdue'), ('returnable', 'Returnable Overdue')] %}
+  {% set n = tiles[k ~ '_overdue'] %}
+  {{ tl.single(n, lbl, '#dc3545', 'bi-alarm', variant='tint',
+               title_attr=(lbl ~ ': out past the return date — ' ~ ('click to show all' if od == k else 'click to show them in the table')),
+               href=('/rentals' ~ ('?kind=returnable' if k == 'returnable' else '') if od == k else '/rentals?od=' ~ k),
+               cls=('oxt-pulse' if n > 0 else '') ~ (' oxt-on' if od == k else '')) }}
+  {% endfor %}
+</div>
 <ul class="nav nav-tabs mb-0" id="rentalKindTabs">
   <li class="nav-item"><a class="nav-link {{ 'active' if kind == 'rental' else '' }}" href="/rentals"><i class="bi bi-calendar2-range me-1"></i>Rentals <span class="badge rounded-pill bg-secondary ms-1">{{ kind_counts.rental }}</span></a></li>
   <li class="nav-item"><a class="nav-link {{ 'active' if kind == 'returnable' else '' }}" href="/rentals?kind=returnable"><i class="bi bi-arrow-left-right me-1"></i>Returnables <span class="badge rounded-pill bg-secondary ms-1">{{ kind_counts.returnable }}</span></a></li>
@@ -18,10 +37,10 @@
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">
     <div class="d-flex align-items-center gap-3 flex-wrap">
-      <span class="fw-semibold"><i class="bi {{ 'bi-arrow-left-right' if kind == 'returnable' else 'bi-calendar2-range' }} me-2"></i>{{ 'Returnables' if kind == 'returnable' else 'Rentals' }}</span>
+      <span class="fw-semibold"><i class="bi {{ 'bi-arrow-left-right' if kind == 'returnable' else 'bi-calendar2-range' }} me-2"></i>{{ 'Returnables' if kind == 'returnable' else 'Rentals' }}{% if od %} <span class="badge bg-danger ms-1">Overdue</span>{% endif %}</span>
       <ul class="nav pill-tabs" role="tablist">
         {% for key, label, _st in tabs %}
-        <li class="nav-item"><a class="nav-link {{ 'active' if tab == key else '' }}" href="/rentals?tab={{ key }}{{ '&kind=returnable' if kind == 'returnable' else '' }}">{{ label }} - {{ tab_counts[key] }}</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if tab == key and not od else '' }}" href="/rentals?tab={{ key }}{{ '&kind=returnable' if kind == 'returnable' else '' }}">{{ label }} - {{ tab_counts[key] }}</a></li>
         {% endfor %}
       </ul>
     </div>
@@ -109,8 +128,8 @@
                   <i class="bi bi-download"></i>
                 </button>
                 <ul class="dropdown-menu">
-                  <li><a class="dropdown-item" href="/rentals/{{ r.id }}/print" target="_blank"><i class="bi bi-file-earmark-pdf me-2"></i>Summary (PDF)</a></li>
-                  {% if r.rental_type == 'returnable' %}<li><a class="dropdown-item" href="/rentals/{{ r.id }}/challan" target="_blank"><i class="bi bi-truck me-2"></i>Delivery Challan</a></li>{% endif %}
+                  <li><a class="dropdown-item" href="/rentals/{{ r.id }}/print" target="_blank"><i class="bi bi-file-earmark-pdf me-2"></i>{{ 'Summary' if r.rental_type == 'returnable' else 'Rental Invoice' }} (PDF)</a></li>
+                  {% if true %}<li><a class="dropdown-item" href="/rentals/{{ r.id }}/challan" target="_blank"><i class="bi bi-truck me-2"></i>Delivery Challan</a></li>{% endif %}
                   <li><a class="dropdown-item" href="/rentals/{{ r.id }}/tags.csv"><i class="bi bi-filetype-csv me-2"></i>Tags CSV</a></li>
                   {% for x in row.returns %}
                   {% if loop.first %}<li><hr class="dropdown-divider"></li>{% endif %}

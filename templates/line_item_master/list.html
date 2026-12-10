@@ -30,13 +30,18 @@
         {% if _can_add %}
         {% if k == 'product' %}
         <button type="button" class="btn btn-sm btn-primary" data-on-click="limAddProduct" title="Add Product Name"><i class="bi bi-plus-lg"></i> Add</button>
+        {#- Reload (2026-12-11, Pankaj): add the models on the tags that this list does not have yet -#}
+        <form method="post" action="/line-item-master/reload-products" class="d-inline mb-0" data-on-submit="@busy" data-args-submit='["Loading…"]'>
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+          <button type="submit" class="btn btn-sm btn-primary" title="Add the models on the tags that this list does not have yet"><i class="bi bi-arrow-clockwise me-1"></i>Reload</button>
+        </form>
         {% else %}
         <button type="button" class="btn btn-sm btn-primary" data-on-click="limOpen" data-args-click='["{{ k }}", ""]' title="Add {{ labels[k] }} Name"><i class="bi bi-plus-lg"></i> Add</button>
         {% endif %}
         {% endif %}
       </div>
       <div class="card-body">
-        {% if k == 'product' %}<p class="small text-muted mb-2">Names follow <a href="/product-master">Product Master</a> (make / model / CPU / CPU gen / RAM / storage). Add a product here (it is also added to Product Master) and set its category, owner and description.</p>{% endif %}
+        {% if k == 'product' %}<p class="small text-muted mb-2">Names follow <a href="/product-master">Product Master</a> (make / model / CPU / CPU gen / RAM / storage). Add a product here (it is also added to Product Master) and set its category, owner and description. <b>Reload</b> adds the models on the tags that are not listed yet, as Make / Model with their Category.</p>{% endif %}
         {% if rows %}
         <div class="gtable2-wrap">
           <table class="gtable2" id="limTbl-{{ k }}">
@@ -58,7 +63,7 @@
                   <button type="button" class="btn btn-sm btn-outline-primary" title="Edit" aria-label="Edit" data-on-click="{{ 'limEditProduct' if k == 'product' else 'limOpen' }}"
                     data-args-click='{{ ([r.id|string] if k == 'product' else [k, r.id|string]) | tojson | forceescape }}'
                     data-rec='{{ {"id": r.id|string, "name": r.name, "description": r.description or "", "category": r.category or "", "owner": r.owner_username or "",
-                                  "brand": _pm.make if _pm else "", "model": _pm.model if _pm else "", "cpu": _pm.cpu if _pm else "", "cpu_gen": _pm.cpu_gen if _pm else "",
+                                  "brand": _pm.make if _pm else (r.name.split(' / ')[0] if ' / ' in r.name else ""), "model": _pm.model if _pm else (r.name.split(' / ')[1] if ' / ' in r.name else r.name), "cpu": _pm.cpu if _pm else "", "cpu_gen": _pm.cpu_gen if _pm else "",
                                   "ram": (_pm.ram_size or "") if _pm else "", "storage": (_pm.storage_size or "") if _pm else ""} | tojson | forceescape }}'><i class="bi bi-pencil"></i></button>
                   <form method="post" action="/line-item-master/{{ r.id }}/toggle" class="d-inline">
                     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">

@@ -1,0 +1,39 @@
+{#- Bottom-left box on the invoices (2026-12-10, Pankaj): the billing entity's
+    Payment Terms and Bank Details (Company Setting), then the warranty /
+    rental / returnable period with its start and end date, then any notes. -#}
+{% macro info_box(brand, period, notes=[], sections=[]) -%}
+{%- set _bank = (brand.bank if brand and brand.bank else {}) -%}
+<div class="dark">
+  {% if brand and brand.payment_terms %}<div class="terms">{{ brand.payment_terms }}</div>{% endif %}
+  <h6>Bank Details</h6>
+  {% if _bank %}
+  <dl class="bank">
+    {% if _bank.bank_name %}<dt>Bank Name</dt><dd>{{ _bank.bank_name }}</dd>{% endif %}
+    {% if _bank.account_holder %}<dt>Account Holder</dt><dd>{{ _bank.account_holder }}</dd>{% endif %}
+    {% if _bank.account_number %}<dt>Account No.</dt><dd>{{ _bank.account_number }}</dd>{% endif %}
+    {% if _bank.account_type %}<dt>Account Type</dt><dd>{{ _bank.account_type }}</dd>{% endif %}
+    {% if _bank.ifsc %}<dt>IFSC Code</dt><dd>{{ _bank.ifsc }}</dd>{% endif %}
+  </dl>
+  {% else %}
+  <div class="terms" style="opacity:.7">Not added — Company Setting → Bank Details.</div>
+  {% endif %}
+  {% if period and period.rows %}
+  <h6>{{ period.title }}</h6>
+  <dl class="bank period">
+    {% for p in period.rows %}
+    <dt>{{ p.duration }}{% if p.count %} ({{ p.count }} tag{{ 's' if p.count > 1 else '' }}){% endif %}</dt>
+    <dd>{% if p.start or p.end %}{{ p.start.strftime('%d/%m/%Y') if p.start else '—' }} &nbsp;to&nbsp; {{ p.end.strftime('%d/%m/%Y') if p.end else '—' }}{% else %}—{% endif %}</dd>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {#- Payment Terms / Special Conditions of a quotation or order (2026-12-11, Pankaj) -#}
+  {% for head, text in sections %}{% if text and text|string|trim %}
+  <h6>{{ head }}</h6>
+  <div class="terms">{{ text }}</div>
+  {% endif %}{% endfor %}
+  {% if notes %}
+  <h6>Notes</h6>
+  <div class="terms">{{ notes | join('\n') }}</div>
+  {% endif %}
+</div>
+{%- endmacro %}

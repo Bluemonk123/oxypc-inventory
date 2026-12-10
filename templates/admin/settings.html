@@ -180,6 +180,93 @@
         </div>
       </div>
     </div>
+
+    {#- Dispatch Locations (2026-12-10, Pankaj): "Dispatch From" on New Sale / Tag Sale /
+        Rental form and on the printed documents. One modal adds and edits. -#}
+    <div class="card border-0 shadow-sm mt-3" id="dispatchLocations">
+      <div class="card-header bg-transparent fw-semibold d-flex align-items-center gap-2">
+        <span><i class="bi bi-truck me-2"></i>Dispatch Locations ({{ dispatch_locations|length }})</span>
+        {% if can(current_user, 'company_settings', 'edit') %}
+        <button type="button" class="btn btn-sm btn-primary ms-auto" data-on-click="dlOpen"><i class="bi bi-plus-circle me-1"></i>Add</button>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 small align-middle">
+            <thead class="table-dark">
+              <tr><th>Business Name</th><th>Address</th><th>State</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              {% for l in dispatch_locations %}
+              <tr{% if l.is_active is sameas false %} class="text-muted"{% endif %}>
+                <td class="fw-semibold">{{ l.business_name }}</td>
+                <td style="white-space:pre-line">{{ l.address or '—' }}</td>
+                <td>{{ l.state or '—' }}</td>
+                <td>{% if l.is_active is sameas false %}<span class="badge bg-secondary">Inactive</span>{% else %}<span class="badge bg-success">Active</span>{% endif %}</td>
+                <td class="text-nowrap">
+                  {% if can(current_user, 'company_settings', 'edit') %}
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-on-click="dlOpen"
+                          data-args-click='[{{ {"id": l.id|string, "business_name": l.business_name, "address": l.address or "", "state": l.state or ""}|tojson }}]'><i class="bi bi-pencil"></i> Edit</button>
+                  <form method="post" action="/settings/dispatch-locations/{{ l.id }}/toggle" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">{{ 'Switch on' if l.is_active is sameas false else 'Switch off' }}</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No dispatch locations yet. Click Add.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
+
+{% if can(current_user, 'company_settings', 'edit') %}
+<div class="modal fade" id="dlModal" tabindex="-1" aria-labelledby="dlModalTitle" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="/settings/dispatch-locations">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+      <input type="hidden" name="location_id" id="dlId">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dlModalTitle">Location Add/Edit</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="dlName">Business Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="business_name" id="dlName" maxlength="200" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="dlAddr">Address</label>
+          <textarea class="form-control" name="address" id="dlAddr" rows="3"></textarea>
+        </div>
+        <div>
+          <label class="form-label fw-semibold" for="dlState">State</label>
+          <input type="text" class="form-control" name="state" id="dlState" maxlength="100" list="dlStates">
+          <datalist id="dlStates">{% for st in india_states or [] %}<option value="{{ st }}">{% endfor %}</datalist>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+  window.dlOpen = function (rec) {
+    rec = (rec && typeof rec === 'object' && rec.business_name !== undefined) ? rec : {};
+    document.getElementById('dlId').value = rec.id || '';
+    document.getElementById('dlName').value = rec.business_name || '';
+    document.getElementById('dlAddr').value = rec.address || '';
+    document.getElementById('dlState').value = rec.state || '';
+    document.getElementById('dlModalTitle').textContent = rec.id ? 'Location Edit' : 'Location Add';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('dlModal')).show();
+  };
+</script>
+{% endif %}
 {% endblock %}

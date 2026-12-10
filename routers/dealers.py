@@ -263,7 +263,7 @@ def _dealer_base_query(
     dealer_type: str = "", sub_category: str = "",
     assign_from: str = "", assign_to: str = "", not_contacted: str = "",
     quotes_shared: str = "", india_zone: str = "", call_outcome: str = "",
-    assign_state: str = "",
+    assign_state: str = "", fu_due: str = "",
 ):
     """Builds the filtered Dealer select — shared by the page (for its count
     cards) and /dealers/data (for the paginated rows), so the two can never
@@ -410,6 +410,16 @@ def _dealer_base_query(
             select(_lt.c.dealer_id).where(_lt.c.rn == 1,
                                           normalized_column(_lt.c.call_outcome).in_(variants_for(call_outcome) or ["-"]))))
 
+    # Follow-ups Due tile (2026-12-11, Pankaj): the same dealers the tile counts —
+    # latest call outcome Follow-up with its follow-up date today or earlier.
+    if fu_due in ("1", "true", "on"):
+        _rn2 = func.row_number().over(partition_by=DealerCall.dealer_id,
+                                      order_by=DealerCall.call_date.desc()).label("rn")
+        _lf = select(DealerCall.dealer_id, DealerCall.call_outcome, DealerCall.next_followup_date, _rn2).subquery()
+        base_query = base_query.where(Dealer.id.in_(
+            select(_lf.c.dealer_id).where(_lf.c.rn == 1, _lf.c.call_outcome == "followup",
+                                          func.date(_lf.c.next_followup_date) <= app_now().date())))
+
     # "Not Contacted Yet" (2026-11-03): the table's Status column is empty —
     # no call yet, or the latest call has no outcome (Status shows "—").
     if not_contacted in ("1", "true", "on"):
@@ -544,6 +554,7 @@ async def list_dealers(
     quotes_shared: str = Query(default=""),
     call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
     assign_state: str = Query(default=""),   # Unassigned / Assigned checkboxes (2026-12-10)
+    fu_due: str = Query(default=""),   # Follow-ups Due tile (2026-12-11)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -552,7 +563,7 @@ async def list_dealers(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state,
+        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state, fu_due=fu_due,
     )
 
     # Total count
@@ -624,7 +635,10 @@ async def list_dealers(
             _cities[k[0]][k[1]] = (ct.strip(), n)
     zone_tree = [(z, [(st, sorted((v[0] for v in _cities.get(_pk(st), {}).values()), key=str.lower))
                       for st in sorted(_siz(z), key=str.lower)]) for z in _izs()]
-    zone_unmapped_href = "/dealers?" + _ue(_qs + [("india_zone", "__none__")])   # No Zone tile filters (2026-12-10)
+    zone_unmapped_href = "/dealers?" + _ue(_qs + [("india_zone", "__none__")])
+    # Follow-ups Due tile filters the table; clicking it again clears that (2026-12-11)
+    _qf = [(k, v) for k, v in request.query_params.multi_items() if k not in ("fu_due", "page")]
+    fu_due_href = "/dealers?" + _ue(_qf if fu_due in ("1", "true", "on") else _qf + [("fu_due", "1")])   # No Zone tile filters (2026-12-10)
 
     # ── Follow-up counts — scoped to the logged-in user's own dealers unless
     # admin/Sourcing Sales (see the count across all dealers, ignoring assignment) ───
@@ -727,6 +741,7 @@ async def list_dealers(
         "assign_to": assign_to,
         "quotes_shared": quotes_shared,
         "india_zone": india_zone, "india_zones": __import__("utils.master_data", fromlist=["india_zones"]).india_zones(),   # 2026-12-08
+        "fu_due_href": fu_due_href, "fu_due_on": fu_due in ("1", "true", "on"),
         "zone_tiles": zone_tiles, "zone_unmapped": zone_unmapped, "zone_unmapped_href": zone_unmapped_href, "zone_tree": zone_tree,
         "dealer_type_options": await master_values(db, "dealer_dealer_type"),
         "total_count": total_count,
@@ -780,6 +795,7 @@ async def dealers_data(
     quotes_shared: str = Query(default=""),
     call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
     assign_state: str = Query(default=""),   # Unassigned / Assigned checkboxes (2026-12-10)
+    fu_due: str = Query(default=""),   # Follow-ups Due tile (2026-12-11)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -791,7 +807,7 @@ async def dealers_data(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state,
+        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state, fu_due=fu_due,
     )
     # The table's own search box narrows the page's filtered set further.
     base_query = _dealer_text_search(base_query, search_value)
@@ -835,10 +851,19 @@ async def dealers_data(
     if dealer_ids:
         for _q in (await db.execute(
                 select(DealerQuotation.dealer_id, DealerQuotation.id, DealerQuotation.quote_number, DealerQuotation.status,
-                       DealerQuotation.payment_status)
+                       DealerQuotation.payment_status, DealerQuotation.created_at)
                 .where(DealerQuotation.dealer_id.in_(dealer_ids))
                 .order_by(DealerQuotation.created_at.desc()))).all():
             quote_map.setdefault(_q.dealer_id, []).append(_q)
+    # Leads column (2026-12-11): each dealer's newest telecaller lead.
+    lead_map: dict = {}
+    if dealer_ids:
+        from models.dealer_lead import DealerLead
+        for _l in (await db.execute(
+                select(DealerLead.dealer_id, DealerLead.id, DealerLead.lead_number, DealerLead.created_at)
+                .where(DealerLead.dealer_id.in_(dealer_ids))
+                .order_by(DealerLead.created_at.desc()))).all():
+            lead_map.setdefault(_l.dealer_id, []).append(_l)
     from templates_config import _can as _tcan
     _can_dl_quote = _tcan(current_user, ["dealers", "quotations"], "export")
 
@@ -864,36 +889,48 @@ async def dealers_data(
             "call_mode": rc.get("call_mode", ""), "call_type": rc.get("call_type", ""),
             "next_followup_date": next_fu.strftime("%Y-%m-%d") if next_fu else "",
             "outcome": outcome, "assigned_to": d.assigned_to or "",
+            "quantity_capacity": d.quantity_capacity,
+            "amount_capacity": (str(d.amount_capacity) if d.amount_capacity is not None else None),
+            "brands": d.brands or "",
         }
         row_json = esc(json.dumps(row_data))
 
-        status_cell = (
-            f'<span class="badge bg-{_OC_COLORS.get(outcome, "secondary")} bg-opacity-75">'
-            f'{esc(OUTCOME_LABELS.get(outcome, (outcome or "").replace("_", " ").title()))}</span>'
-        ) if outcome else '<span class="text-muted small">—</span>'
+        # Call Status (2026-12-11, Pankaj): latest outcome, call date below.
+        if outcome:
+            status_cell = (
+                f'<span class="badge bg-{_OC_COLORS.get(outcome, "secondary")} bg-opacity-75">'
+                f'{esc(OUTCOME_LABELS.get(outcome, (outcome or "").replace("_", " ").title()))}</span>'
+                + (f'<div class="small text-muted text-nowrap mt-1">{call_date.strftime("%d-%m-%Y")}</div>' if call_date else '')
+            )
+        else:
+            status_cell = '<span class="text-muted small">—</span>'
+        # Quotation: newest telecaller quotation, its date below.
         _qs = quote_map.get(d.id, [])
         if _qs:
-            _links = []
-            for _q in _qs[:3]:
-                _l = (f'<a href="/dealer-quotations/{_q.id}" class="text-decoration-none font-monospace" '
-                      f'title="{esc((_q.status or "added").title())} - open quotation">{esc(_q.quote_number or "")}</a>')
-                if _q.status == "approved" and _can_dl_quote:
-                    _l += (f' <a href="/dealer-quotations/{_q.id}/print" target="_blank" class="text-success" '
-                           f'title="Download Quote"><i class="bi bi-download"></i></a>')
-                # Payment Due (maroon) / Payment Done (green) under the quotation (2026-12-08, Pankaj)
-                if _q.payment_status == "pending":
-                    _l += '<div class="fw-semibold" style="font-size:.72rem;color:#800000">Payment Due</div>'
-                elif _q.payment_status == "done":
-                    _l += '<div class="fw-semibold" style="font-size:.72rem;color:#198754">Payment Done</div>'
-                _links.append(f'<div class="text-nowrap">{_l}</div>')
-            if len(_qs) > 3:
-                _links.append(f'<a href="/dealers/{d.id}" class="text-muted text-decoration-none">+{len(_qs) - 3} more</a>')
-            # just the quotation IDs, no "Quotes Shared:" label (2026-12-08, Pankaj)
-            status_cell += ('<div class="small mt-1" title="Telecalling quotations shared">'
-                            + "".join(_links) + '</div>')
+            _q = _qs[0]
+            quote_cell = (f'<a href="/dealer-quotations/{_q.id}" class="text-decoration-none font-monospace small text-nowrap" '
+                          f'title="{esc((_q.status or "added").title())} - open quotation">{esc(_q.quote_number or "")}</a>')
+            if _q.status == "approved" and _can_dl_quote:
+                quote_cell += (f' <a href="/dealer-quotations/{_q.id}/print" target="_blank" class="text-success" '
+                               f'title="Download Quote"><i class="bi bi-download"></i></a>')
+            if _q.created_at:
+                quote_cell += f'<div class="small text-muted text-nowrap">{_q.created_at.strftime("%d-%m-%Y")}</div>'
+            if len(_qs) > 1:
+                quote_cell += f'<a href="/dealers/{d.id}" class="small text-muted text-decoration-none">+{len(_qs) - 1} more</a>'
         else:
-            status_cell += ('<div class="small mt-1 text-muted text-nowrap" title="No telecalling quotation shared yet">'
-                            'Quotes Shared: No</div>')
+            quote_cell = '<span class="text-muted small">—</span>'
+        # Leads: newest lead, its date below.
+        _ls = lead_map.get(d.id, [])
+        if _ls:
+            _l = _ls[0]
+            lead_cell = (f'<a href="/telecaller-leads/{_l.id}" class="text-decoration-none font-monospace small text-nowrap">'
+                         f'{esc(_l.lead_number or "")}</a>')
+            if _l.created_at:
+                lead_cell += f'<div class="small text-muted text-nowrap">{_l.created_at.strftime("%d-%m-%Y")}</div>'
+            if len(_ls) > 1:
+                lead_cell += f'<a href="/dealers/{d.id}" class="small text-muted text-decoration-none">+{len(_ls) - 1} more</a>'
+        else:
+            lead_cell = '<span class="text-muted small">—</span>'
 
         if next_fu:
             fu_cls = "bg-danger" if next_fu.date() <= today else "bg-info text-dark"
@@ -939,8 +976,9 @@ async def dealers_data(
              if len(d.business_name or "") >= 32 else
              f'<a href="/dealers/{d.id}" class="fw-semibold text-decoration-none">{esc(d.business_name or "")}</a>'),
             f'<span class="badge bg-secondary">{esc(dealer_type_label(d.dealer_type))}</span>',
-            f'<span class="small">{esc(d.dealer_sub_category or "—")}</span>',
             status_cell,
+            quote_cell,
+            lead_cell,
             f'<span class="small">{esc(d.contact_person or "—")}</span>',
             f'<span class="small">{esc(d.phone or "—")}</span>',
             f'<span class="small">{esc(d.email or "—")}</span>',
@@ -948,13 +986,14 @@ async def dealers_data(
             f'<span class="small">{esc(d.city or "—")}</span>',
             f'<span class="small">{esc(d.state or "—")}</span>',
             f'<span class="small">{esc(_zone_for(d.state) or "—")}</span>',   # India Zone (2026-12-08, Master Data mapping)
-            f'<span class="small">{call_date.strftime("%d-%m-%Y") if call_date else "—"}</span>',
-            f'<span class="small">{rc.get("qty") if rc.get("qty") is not None else "—"}</span>',
-            f'<span class="small">{esc(_truncate(rc.get("items_text", "")) or "—")}</span>',
+            f'<span class="small">{esc(_truncate(", ".join(x.strip() for x in (rc.get("items_text") or "").split(",") if x.strip())) or "—")}</span>',
+            f'<span class="small">{rc.get("purchase_quantity") if rc.get("purchase_quantity") is not None else "—"}</span>',
+            f'<span class="small">{d.quantity_capacity if d.quantity_capacity is not None else "—"}</span>',
+            (f'<span class="small text-nowrap">{esc(_inr_cap(d.amount_capacity))}</span>' if d.amount_capacity is not None
+             else '<span class="small">—</span>'),
+            f'<span class="small">{esc(_truncate((d.brands or "").replace(",", ", ")) or "—")}</span>',
             f'<span class="small">{esc(_truncate(rc.get("calling_remark", "")) or "—")}</span>',
             f'<span class="small">{esc(_truncate(rc.get("notes", "")) or "—")}</span>',
-            f'<span class="small">{rc.get("purchase_quantity") if rc.get("purchase_quantity") is not None else "—"}</span>',
-            f'<span class="small">{rc.get("sale_quantity") if rc.get("sale_quantity") is not None else "—"}</span>',
             f'<span class="small">{esc(rc.get("deals_in") or "—")}</span>',
             f'<span class="small">{esc(rc.get("whom_to_sell") or "—")}</span>',
             f'<span class="small">{fu_cell}</span>',
@@ -987,6 +1026,7 @@ async def dealers_ids(
     quotes_shared: str = Query(default=""),
     call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
     assign_state: str = Query(default=""),   # Unassigned / Assigned checkboxes (2026-12-10)
+    fu_due: str = Query(default=""),   # Follow-ups Due tile (2026-12-11)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -998,7 +1038,7 @@ async def dealers_ids(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state,
+        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state, fu_due=fu_due,
     )
     base_query = _dealer_text_search(base_query, search_value)
     sub = base_query.subquery()
@@ -2914,6 +2954,29 @@ async def update_dealer(
     return RedirectResponse(url=f"/dealers/{dealer_id}?success=Dealer+updated", status_code=302)
 
 
+def _inr_cap(v):
+    from utils.amounts import inr
+    s = inr(v)
+    return s if str(s).startswith("₹") else f"₹{s}"
+
+
+def _apply_capacity(dealer, quantity_capacity, amount_capacity, brands):
+    """Quantity / Amount Capacity and Brands from the Add/Edit Dealer window
+    (2026-12-11, Pankaj). None = the field was not on the posted form, so it
+    is left alone."""
+    if quantity_capacity is not None:
+        v = quantity_capacity.strip().replace(",", "")
+        dealer.quantity_capacity = int(float(v)) if v.replace(".", "", 1).isdigit() else None
+    if amount_capacity is not None:
+        v = amount_capacity.strip().replace(",", "")
+        try:
+            dealer.amount_capacity = Decimal(v).quantize(Decimal("0.01")) if v else None
+        except Exception:
+            dealer.amount_capacity = None
+    if brands is not None:
+        dealer.brands = ",".join(b.strip() for b in brands.split(",") if b.strip()) or None
+
+
 @router.post("/{dealer_id}/quick-edit")
 async def quick_edit_dealer(
     dealer_id: str,
@@ -2928,7 +2991,7 @@ async def quick_edit_dealer(
     state: str = Form(default=None),
     status: str = Form(default="active"),
     call_id: str = Form(default=""),
-    qty: str = Form(default=""),
+    qty: str = Form(default=None),
     items_discussed: str = Form(default=""),
     calling_remark: str = Form(default=""),
     notes: str = Form(default=""),
@@ -2938,6 +3001,9 @@ async def quick_edit_dealer(
     deals_in: str = Form(default=""),
     whom_to_sell: str = Form(default=""),
     next_followup_date: str = Form(default=""),
+    quantity_capacity: str = Form(default=None),
+    amount_capacity: str = Form(default=None),
+    brands: str = Form(default=None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -2969,6 +3035,7 @@ async def quick_edit_dealer(
     if state is not None:
         dealer.state = state.strip() or None
     dealer.status = status
+    _apply_capacity(dealer, quantity_capacity, amount_capacity, brands)
 
     call = None
     if call_id:
@@ -2978,7 +3045,8 @@ async def quick_edit_dealer(
         call = DealerCall(dealer_id=dealer_id, called_by=current_user.username)
         db.add(call)
 
-    call.qty = int(qty) if (qty or "").strip().isdigit() else None
+    if qty is not None:   # Require Quantity left the window (2026-12-11); keep the saved value
+        call.qty = int(qty) if qty.strip().isdigit() else None
     call.items_discussed = items_discussed or None
     call.calling_remark = calling_remark or None
     call.notes = notes or None
@@ -3022,6 +3090,9 @@ async def quick_new_dealer(
     whom_to_sell: str = Form(default=""),
     next_followup_date: str = Form(default=""),
     return_to: str = Form(default="/dealers"),
+    quantity_capacity: str = Form(default=None),
+    amount_capacity: str = Form(default=None),
+    brands: str = Form(default=None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
     _perm: User = Depends(require_module_perm("dealers", "add")),
@@ -3049,6 +3120,7 @@ async def quick_new_dealer(
         added_by=current_user.username,
         assigned_to=current_user.username,
     )
+    _apply_capacity(dealer, quantity_capacity, amount_capacity, brands)
     db.add(dealer)
     await db.flush()
 

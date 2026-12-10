@@ -1,0 +1,39 @@
+{#- Per-line GST columns for Tax Invoice / Rental Invoice (2026-12-10, Pankaj):
+    CGST + SGST (same state) or IGST (other state), the rate in brackets in the
+    header, the amount in each row, and a totals row at the end of the table
+    in place of the separate totals box. Values come from utils/tax_lines.py. -#}
+{% macro tax_heads(gst) -%}
+  {%- if gst -%}
+  {%- if gst.intra_state -%}
+  <th class="num">CGST ({{ '%g' % gst.cgst_rate }}%)</th><th class="num">SGST ({{ '%g' % gst.sgst_rate }}%)</th>
+  {%- else -%}
+  <th class="num">IGST ({{ '%g' % gst.igst_rate }}%)</th>
+  {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro tax_cells(t, gst) -%}
+  {%- if gst -%}
+  {%- if gst.intra_state -%}
+  <td class="num">{{ (t.cgst if t else 0) | inr(2) }}</td><td class="num">{{ (t.sgst if t else 0) | inr(2) }}</td>
+  {%- else -%}
+  <td class="num">{{ (t.igst if t else 0) | inr(2) }}</td>
+  {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro tax_total_row(tot, gst, qty, lead_cols) -%}
+  <tfoot>
+    <tr class="grand-row">
+      <td colspan="{{ lead_cols }}" class="gt-label">Grand Total</td>
+      <td class="num">{{ qty }}</td>
+      <td class="num">{{ tot.taxable | inr(2) }}</td>
+      {%- if gst.intra_state %}
+      <td class="num">{{ tot.cgst | inr(2) }}</td><td class="num">{{ tot.sgst | inr(2) }}</td>
+      {%- else %}
+      <td class="num">{{ tot.igst | inr(2) }}</td>
+      {%- endif %}
+      <td class="num">&#8377; {{ tot.total | inr(2) }}</td>
+    </tr>
+  </tfoot>
+{%- endmacro %}

@@ -39,6 +39,12 @@
   table.items .num { text-align:right; white-space:nowrap; }
   table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
   .lower { break-inside:avoid; }
+  /* Per-line GST table (2026-12-10, Pankaj): 9 columns fit A4. */
+  table.items.taxed th { font-size:11.5px; padding:9px 7px; }
+  table.items.taxed td { font-size:11.5px; padding:9px 7px; }
+  table.items.taxed .desc b { font-size:12px; }
+  table.items.taxed tfoot tr.grand-row td { background:#2f3138; color:#fff; font-weight:700; font-size:12.5px; border-color:#2f3138; }
+  table.items.taxed tfoot td.gt-label { text-align:right; }
   table.items .desc b { display:block; font-size:13px; }
   table.items .desc small { color:#6b7280; }
   .lower { display:flex; margin-top:auto; padding-top:22px; align-items:stretch; }
@@ -73,8 +79,18 @@
   <div class="left">
     {% from "_doc_head.html" import doc_head %}
     {{ doc_head(company, brand, invoice_no, 'TAX INVOICE') }}
-    {#- One row (2026-12-01): Bill To, Ship To (the sale's customer details) and Invoice Details. -#}
+    {#- One row: Invoice Details first (2026-12-10, Pankaj), then Bill To, Ship To, Transport. -#}
     <div class="billto">
+      <div style="flex:1">
+        <h4>Invoice Details:</h4>
+        <div class="rule"></div>
+        <div class="who">{{ invoice_no }}</div>
+        <dl class="invdl">
+          <dt>Date</dt><dd>{{ sale.sold_at.strftime('%d/%m/%Y') }}</dd>
+          <dt>Sale No.</dt><dd>{{ sale.sale_number }}</dd>
+          <dt>Payment</dt><dd><span class="pill">{{ sale.payment_mode | upper if sale.payment_mode else 'CASH' }}</span></dd>
+        </dl>
+      </div>
       <div style="flex:1">
         <h4>Bill To:</h4>
         <div class="rule"></div>
@@ -90,33 +106,27 @@
         <div class="rule"></div>
         <div class="who">{{ sale.customer_name or 'Walk-in Customer' }}</div>
         <div class="muted">
+          {% if sale.ship_to_different %}{#- Different Ship Address (2026-12-10) -#}
+          {{ sale.ship_address }}<br>{% if sale.ship_city %}{{ sale.ship_city }}<br>{% endif %}
+          State: {{ sale.ship_state or sale.customer_state or 'Delhi' }}
+          {% else %}
           {% if sale.customer_address %}{{ sale.customer_address }}<br>{% endif %}
           State: {{ sale.customer_state or 'Delhi' }}
+          {% endif %}
           {% if sale.customer_phone %}<br>Phone: {{ sale.customer_phone }}{% endif %}
         </div>
       </div>
       {% from "_doc_head.html" import transport_section %}
-      {{ transport_section(sale.transport_mode, sale.po_number if sale.po_number is defined else '', sale.transport_via,
-                           sale.dispatch_date, sale.vehicle_number if sale.vehicle_number is defined else '',
-                           sale.tracking_number, 'invdl') }}
-      <div style="flex:1">
-        <h4>Invoice Details:</h4>
-        <div class="rule"></div>
-        <div class="who">{{ invoice_no }}</div>
-        <dl class="invdl">
-          <dt>Date</dt><dd>{{ sale.sold_at.strftime('%d/%m/%Y') }}</dd>
-          <dt>Sale No.</dt><dd>{{ sale.sale_number }}</dd>
-          <dt>Payment</dt><dd><span class="pill">{{ sale.payment_mode | upper if sale.payment_mode else 'CASH' }}</span></dd>
-        </dl>
-      </div>
+      {% from "_doc_head.html" import dispatch_section %}{{ dispatch_section(sale) }}{# was Transport (2026-12-10) #}
 
     </div>
   </div>
   </div>
   <div class="inner">
-    <table class="items">
+    {% from "_tax_lines.html" import tax_heads, tax_cells, tax_total_row %}
+    <table class="items taxed">
       <thead>
-        <tr><th style="width:44px">SL.</th><th>Product Description</th><th>HSN</th><th class="num">Price (&#8377;)</th><th class="num">Qty</th><th class="num">Total (&#8377;)</th></tr>
+        <tr><th style="width:34px">SL.</th><th>Product Description</th><th>HSN</th><th class="num">Price (&#8377;)</th><th class="num">Qty</th><th class="num">Taxable (&#8377;)</th>{{ tax_heads(gst) }}<th class="num">Total (&#8377;)</th></tr>
       </thead>
       <tbody>
         {#- Every tag on this Invoice Number (2026-12-01), then Adapters last. -#}
@@ -131,6 +141,8 @@
           <td class="num">{{ (it.taxable | inr(2)) }}</td>
           <td class="num">1</td>
           <td class="num">{{ (it.taxable | inr(2)) }}</td>
+          {{ tax_cells(it.tax, gst) }}
+          <td class="num">{{ ((it.tax.total if it.tax else it.taxable) | inr(2)) }}</td>
         </tr>
         {% endfor %}
         {% if lines is defined and lines.adapter %}
@@ -141,51 +153,23 @@
           <td class="num">{{ (lines.adapter.rate | inr(2)) }}</td>
           <td class="num">{{ lines.adapter.qty }}</td>
           <td class="num">{{ (lines.adapter.taxable | inr(2)) }}</td>
+          {{ tax_cells(lines.adapter.tax, gst) }}
+          <td class="num">{{ ((lines.adapter.tax.total if lines.adapter.tax else lines.adapter.taxable) | inr(2)) }}</td>
         </tr>
         {% endif %}
       </tbody>
+      {% if lines is defined and lines.tax_totals %}{{ tax_total_row(lines.tax_totals, gst, lines.qty_total, 4) }}{% endif %}
     </table>
   </div>
 
   <div class="lower">
     {#- Payment Terms box (2026-12-02, Pankaj): the Billing Entity's Payment Terms and
         Bank Details (Company Setting) and the Notes entered at sale submission. -#}
-    {%- set _bank = (brand.bank if brand and brand.bank else {}) -%}
     {%- set _notes = [] -%}
     {%- for it in lines['items'] %}{% if it.sale.notes and it.sale.notes.strip() and it.sale.notes.strip() not in _notes %}{% set _ = _notes.append(it.sale.notes.strip()) %}{% endif %}{% endfor -%}
-    {% if (brand and brand.payment_terms) or _bank or _notes %}
-    <div class="dark">
-      <h5>Payment Terms</h5>
-      {% if brand and brand.payment_terms %}<div class="terms">{{ brand.payment_terms }}</div>{% endif %}
-      {% if _bank %}
-      <h6>Bank Details</h6>
-      <dl class="bank">
-        {% if _bank.bank_name %}<dt>Bank Name</dt><dd>{{ _bank.bank_name }}</dd>{% endif %}
-        {% if _bank.account_holder %}<dt>Account Holder</dt><dd>{{ _bank.account_holder }}</dd>{% endif %}
-        {% if _bank.account_number %}<dt>Account No.</dt><dd>{{ _bank.account_number }}</dd>{% endif %}
-        {% if _bank.account_type %}<dt>Account Type</dt><dd>{{ _bank.account_type }}</dd>{% endif %}
-        {% if _bank.ifsc %}<dt>IFSC Code</dt><dd>{{ _bank.ifsc }}</dd>{% endif %}
-      </dl>
-      {% endif %}
-      {% if _notes %}
-      <h6>Notes</h6>
-      <div class="terms">{{ _notes | join('\n') }}</div>
-      {% endif %}
-    </div>
-    {% else %}
-    <div class="dark dark-empty"><h5>Payment Terms</h5></div>
-    {% endif %}
+    {% from "_doc_infobox.html" import info_box %}{{ info_box(brand, period, _notes) }}
     <div class="totals">
-      <table>
-        <tr class="shade"><td>Taxable Amount</td><td>&#8377; {{ (gst.taxable | inr(2)) }}</td></tr>
-        {% if gst.intra_state %}
-        <tr><td>CGST @ {{ gst.cgst_rate }}%</td><td>&#8377; {{ (gst.cgst | inr(2)) }}</td></tr>
-        <tr class="shade"><td>SGST @ {{ gst.sgst_rate }}%</td><td>&#8377; {{ (gst.sgst | inr(2)) }}</td></tr>
-        {% else %}
-        <tr class="shade"><td>IGST @ {{ gst.igst_rate }}%</td><td>&#8377; {{ (gst.igst | inr(2)) }}</td></tr>
-        {% endif %}
-        <tr class="grand"><td>Grand Total</td><td>&#8377; {{ (gst.grand_total | inr(2)) }}</td></tr>
-      </table>
+      {# Taxable / GST / Grand Total box moved into the table's last row (2026-12-10, Pankaj). #}
       <div class="sign">
         <div class="line"></div>
         <div>Authorised Signatory</div>
@@ -195,6 +179,7 @@
   </div>
   <div class="declare">We declare that this invoice shows the actual price of the goods described and all particulars are true and correct.</div>
 </div>
+{% from "_doc_policy.html" import policy_page %}{{ policy_page(policy | default(none), company, brand, invoice_no, 'TAX INVOICE') }}
 <div class="actions no-print">
   <button data-on-click="@print">Print Invoice</button>
   <a href="/sales">Back to Sales</a>

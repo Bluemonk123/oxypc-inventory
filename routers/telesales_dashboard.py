@@ -162,8 +162,11 @@ async def telesales_dashboard(
     # Report To (any depth); admin sees all of them.
     from services.report_chain import subordinates
     _role = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    # Payment first (2026-12-11, Pankaj): a quotation reaches the Board only after
+    # Verify Payment has recorded its Invoice / UTR.
     pending_stmt = (select(DealerQuotation)
-                    .where(DealerQuotation.status.in_(["added", "negotiation"]))
+                    .where(DealerQuotation.status.in_(["added", "negotiation"]),
+                           DealerQuotation.payment_status == "done")
                     .order_by(DealerQuotation.created_at.desc()))
     if _role != "admin":
         _below = await subordinates(db, current_user.username)

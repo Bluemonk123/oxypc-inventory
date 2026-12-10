@@ -27,7 +27,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -351,8 +351,12 @@ def _is_returnable():
 @router.get("", response_class=HTMLResponse)
 async def rental_records(request: Request, tab: str = Query(default="active"),
                          kind: str = Query(default="rental"),
+                         od: str = Query(default=""),   # Overdue tile filter (2026-12-11): rental | returnable
                          db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
     # Rentals / Returnables pills (2026-11-28): NULL rental_type = rental.
+    od = od if od in ("rental", "returnable") else ""
+    if od:
+        kind = od
     kind = "returnable" if kind == "returnable" else "rental"
     kind_cond = _is_returnable() if kind == "returnable" else or_(RentalRecord.rental_type.is_(None),
                                                                    RentalRecord.rental_type != "returnable")
@@ -374,9 +378,23 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
     for _k, _c in (("rental", or_(RentalRecord.rental_type.is_(None), RentalRecord.rental_type != "returnable")),
                    ("returnable", _is_returnable())):
         kind_counts[_k] = (await db.execute(select(func.count()).where(_c))).scalar() or 0
+    # Summary tiles (2026-12-11, Pankaj), both kinds:
+    #   Active  = status Active, return date not passed;
+    #   Due     = status Payment Due (returned, money still owed);
+    #   Overdue = status Active, return date passed.
+    _rent_c = or_(RentalRecord.rental_type.is_(None), RentalRecord.rental_type != "returnable")
+    _out = RentalRecord.status == "active"
+    tiles = {}
+    for _k, _c in (("rental", _rent_c), ("returnable", _is_returnable())):
+        for _n, _w in (("active", and_(_out, ~overdue)), ("due", RentalRecord.status == "payment_due"),
+                       ("overdue", and_(_out, overdue))):
+            tiles[f"{_k}_{_n}"] = (await db.execute(select(func.count()).where(_c, _w))).scalar() or 0
     q = (select(RentalRecord).where(kind_cond, RentalRecord.status.in_(tabs[tab]))
          .order_by(RentalRecord.created_at.desc()))
-    if kind == "returnable" and tab == "due":
+    if od:
+        q = (select(RentalRecord).where(kind_cond, _out, overdue)
+             .order_by(RentalRecord.end_date.asc()))
+    elif kind == "returnable" and tab == "due":
         q = q.where(overdue)
     elif kind == "returnable" and tab == "active":
         q = q.where(~overdue)
@@ -439,6 +457,7 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
     return templates.TemplateResponse("rentals/list.html", {
         "request": request, "current_user": current_user, "rows": rows, "tab": tab,
         "tabs": tab_list, "tab_counts": tab_counts, "kind": kind, "kind_counts": kind_counts,
+        "tiles": tiles, "od": od,
         "statuses": RENTAL_STATUSES, "status_labels": dict(RENTAL_STATUSES),
         "bill_types": dict(BILL_TYPES), "today": app_today(),
     })
@@ -461,6 +480,7 @@ async def rental_new(request: Request, type: str = Query(default="rental"),
         "request": request, "current_user": current_user, "companies": companies,
         "company_json": company_json, "units": DURATION_UNITS, "today": app_today().isoformat(),
         "rental_type": "returnable" if type == "returnable" else "rental",
+        "dispatch_locations": await __import__("services.dispatch", fromlist=["active_locations"]).active_locations(db),
     })
 
 
@@ -512,6 +532,11 @@ async def rental_create(
     notes: str = Form(""),
     rental_type: str = Form("rental"),
     delivery_challan: str = Form(""),
+    dispatch_location_id: str = Form(""),     # Dispatch From (2026-12-10)
+    ship_to_different: str = Form(""),        # Ship To (2026-12-10)
+    ship_address: str = Form(""),
+    ship_city: str = Form(""),
+    ship_state: str = Form(""),
     db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed),
 ):
     returnable = rental_type == "returnable"
@@ -571,6 +596,10 @@ async def rental_create(
     prices = [mp for _, mp in found]
     device_ids = [d.id for d in devices]
     r = None
+    from services.dispatch import dispatch_snapshot as _dsnap
+    _dispatch = await _dsnap(db, dispatch_location_id)
+    from services.ship_to import ship_fields as _shipf
+    _ship = _shipf(ship_to_different, ship_address, ship_city, ship_state)   # Ship To (2026-12-10)
     for _attempt in range(3):
         r = RentalRecord(
             rental_number=await _next_rental_number(db, "returnable" if returnable else "rental"), status="active", **entity,
@@ -586,6 +615,7 @@ async def rental_create(
             notes=notes.strip() or None, created_by=current_user.username,
             rental_type="returnable" if returnable else "rental",
             delivery_challan=(delivery_challan.strip()[:50] or None) if returnable else None,
+            **_dispatch, **_ship,
         )
         db.add(r)
         try:
@@ -956,7 +986,7 @@ async def rental_view(request: Request, rental_id: str, db: AsyncSession = Depen
 @router.get("/{rental_id}/print", response_class=HTMLResponse)
 async def rental_print(request: Request, rental_id: str, db: AsyncSession = Depends(get_db),
                        current_user: User = Depends(allowed)):
-    """Printable rental summary — the browser's Print / Save as PDF."""
+    """Printable Rental Invoice (Rental) / Returnable Summary — Print / Save as PDF."""
     # Pricing View (2026-11-03): this page is all amounts — not shown without it.
     from utils.price_export import price_view_block as _pvb
     _pvblk = _pvb(current_user, "rentals", "/rentals")
@@ -981,9 +1011,35 @@ async def rental_print(request: Request, rental_id: str, db: AsyncSession = Depe
         gst = _compute_gst(float(r.total_price or 0), ent["state"] or "",
                            (r.state or "").strip() or (ent["state"] or ""),
                            intra_rate=_intra, inter_rate=_inter)
+    # Rental Invoice (2026-12-10, Pankaj): replaces the Rental Summary — same
+    # layout as the sale Tax Invoice: one row per tag, its share of the taxable
+    # value (split evenly, the paisa left over on the last row), Qty 1.
+    inv_lines = []
+    if r.rental_type != "returnable" and its:
+        from decimal import Decimal, ROUND_HALF_UP
+        from models.device import Device as _Dev
+        _sn = dict((await db.execute(select(_Dev.id, _Dev.serial_no).where(
+            _Dev.id.in_([i.device_id for i in its if i.device_id])))).all())
+        _taxable = Decimal(str(gst["taxable"] if gst else float(r.total_price or 0)))
+        _each = (_taxable / len(its)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        for n, i in enumerate(its):
+            amt = _each if n < len(its) - 1 else _taxable - _each * (len(its) - 1)
+            inv_lines.append({"make": i.make or "", "model": i.model or "",
+                              "specs": " · ".join(x for x in [i.cpu, i.generation, i.ram, i.storage] if x),
+                              "tag": i.barcode, "sn": _sn.get(i.device_id) or "", "grade": i.grade or "",
+                              "amount": float(amt)})
+    # Per-line GST columns + totals row (2026-12-10, Pankaj).
+    from utils.tax_lines import split_tax
+    _tx, _inv_tax_totals = split_tax([l["amount"] for l in inv_lines], gst)
+    for _l, _r in zip(inv_lines, _tx):
+        _l["tax"] = _r
     return templates.TemplateResponse("rentals/print.html", {
         "request": request, "current_user": current_user, "r": r, "items": its,
-        "ent": ent, "gst": gst, "brand": await _rental_brand(db, r, company),
+        "ent": ent, "gst": gst, "brand": await _rental_brand(db, r, company), "inv_lines": inv_lines,
+        "inv_tax_totals": _inv_tax_totals,
+        "policy": await __import__("routers.terms_conditions", fromlist=["x"]).doc_policy(
+            db, "returnable_summary" if r.rental_type == "returnable" else "rental_invoice"),
+        "period": __import__("utils.doc_period", fromlist=["x"]).rental_period(r, _duration_text(r)),
         "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
         "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
     })
@@ -1003,6 +1059,8 @@ async def rental_challan(request: Request, rental_id: str, db: AsyncSession = De
     return templates.TemplateResponse("rentals/print.html", {
         "request": request, "current_user": current_user, "r": r, "items": its,
         "ent": _entity(r, company), "gst": None, "challan": True, "brand": await _rental_brand(db, r, company),
+        "policy": await __import__("routers.terms_conditions", fromlist=["x"]).doc_policy(
+            db, "returnable_challan" if r.rental_type == "returnable" else "rental_challan"),
         "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
         "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
     })

@@ -142,15 +142,35 @@ async def quotation_modal_data(
         from models.line_item_master import LineItemMaster
         from routers.line_item_master import sync_products
         await sync_products(db, current_user)
+        from models.product_master import PMProduct
+        pms = {p.id: p for p in (await db.execute(select(PMProduct))).scalars().all()}
         for r in (await db.execute(select(LineItemMaster).where(LineItemMaster.is_active.isnot(False))
                                    .order_by(LineItemMaster.name))).scalars().all():
             if r.item_kind in line_items:
-                line_items[r.item_kind].append({"id": str(r.id), "name": r.name, "category": r.category or ""})
+                row = {"id": str(r.id), "name": r.name, "category": r.category or ""}
+                pm = pms.get(r.pm_product_id) if r.pm_product_id else None
+                if pm:   # a Product Master product's specs fill the line (2026-12-11)
+                    row["s"] = {"cpu": pm.cpu or "", "cpu_gen": pm.cpu_gen or "", "ram": pm.ram_size or "",
+                                "storage": pm.storage_size or ""}
+                line_items[r.item_kind].append(row)
     except Exception:
         pass
+    # Category dropdown per line type (2026-12-11, Pankaj): Device / Service / Solution
+    # Category lists (Master Data) plus any category the names already carry.
+    kind_categories = {}
+    try:
+        from routers.line_item_master import _category_options
+        for k in line_items:
+            base = list(_category_options(k) or [])
+            seen = {str(c).strip().lower() for c in base}
+            extra = sorted({i["category"] for i in line_items[k] if i["category"] and i["category"].strip().lower() not in seen})
+            kind_categories[k] = base + extra
+    except Exception:
+        kind_categories = {k: sorted({i["category"] for i in v if i["category"]}) for k, v in line_items.items()}
     return JSONResponse({"dealers": dealers, "accounts": accounts, "companies": companies,
                          "options": options(), "prefill": prefill, "contact_id": contact_id,
-                         "models": await model_catalog(db), "line_items": line_items},
+                         "models": await model_catalog(db), "line_items": line_items,
+                         "kind_categories": kind_categories},
                         headers={"Cache-Control": "no-store"})
 
 

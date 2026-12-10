@@ -648,6 +648,8 @@ ROUTE_ACTIONS = {
     # ===== routers/settings.py =====
     ('POST', '/settings'): ('company_settings', 'edit'),  # save_company: Company Setting page (/settings, label key company_settings); add when new company
     ('POST', '/settings/{company_id}/delete'): ('company_settings', 'delete'),  # delete_company
+    ('POST', '/settings/dispatch-locations'): ('company_settings', 'edit'),  # save_dispatch_location (2026-12-10)
+    ('POST', '/settings/dispatch-locations/{location_id}/toggle'): ('company_settings', 'edit'),  # toggle_dispatch_location: Active / Inactive = edit
     # ===== routers/trash.py =====
     ('POST', '/trash/duplicates/delete'): ('location_trash', 'delete'),  # delete_duplicate_devices
     ('POST', '/trash/lots/{lot_id}'): ('lots', 'delete'),  # trash_lot: move lot to trash (soft delete) from Lot Overview
@@ -680,6 +682,9 @@ ROUTE_ACTIONS = {
     # ===== routers/line_item_master.py (2026-12-09) =====
     ('POST', '/line-item-master/save'): ('line_item_master', ('add', 'edit')),  # save_line_item: add a Service/Solution Name, or edit any row (checked inside)
     ('POST', '/line-item-master/add-product'): ('line_item_master', ('add', 'edit')),  # add_product: add a Product Name, or edit one (item_id; Edit checked inside); updates Product Master too
+    ('POST', '/telecaller-end-users/save'): ('telecaller_end_users', ('add', 'edit')),  # save_end_user: add (no item_id) or edit (checked inside)
+    ('POST', '/telecaller-end-users/{item_id}/delete'): ('telecaller_end_users', 'delete'),  # delete_end_user: hides the row after an audit entry
+    ('POST', '/line-item-master/reload-products'): ('line_item_master', 'add'),  # reload_products: add the models on the tags that Product Names does not have yet
     ('POST', '/line-item-master/{item_id}/toggle'): ('line_item_master', 'edit'),  # toggle_line_item: Active / Inactive = edit
     ('POST', '/line-item-master/{item_id}/delete'): ('line_item_master', 'delete'),  # delete_line_item
     ('POST', '/dealers/{dealer_id}/quotations'): ('dealers', ('add', 'pricing_add')),  # create_dealer_quotation: already require_module_perm('dealers','add')

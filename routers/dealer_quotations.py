@@ -166,6 +166,9 @@ async def create_dealer_quotation(
         contact_type=((form.get("contact_type") or "dealer").strip() or "dealer")[:30],
         special_conditions=(form.get("special_conditions") or "").strip() or None,
         expected_close_date=_close,
+        **__import__("services.ship_to", fromlist=["x"]).ship_fields(   # Ship To (2026-12-10)
+            form.get("ship_to_different") or "", form.get("ship_address") or "",
+            form.get("ship_city") or "", form.get("ship_state") or ""),
         lead_id=_lead.id,
         total_quantity=total_quantity,
         total_price=total_price,
@@ -264,8 +267,12 @@ async def record_dealer_quotation_payment(
     q = (await db.execute(select(DealerQuotation).where(DealerQuotation.id == quotation_id))).scalar_one_or_none()
     if not q:
         return RedirectResponse(url=_with(back, "error", "Quotation not found"), status_code=302)
-    if q.payment_status != "pending":
-        return RedirectResponse(url=_with(back, "error", f"{q.quote_number} has no pending payment"), status_code=302)
+    # Payment first (2026-12-11, Pankaj): Verify Payment records it straight away on an
+    # Added / Negotiation / Approved quotation (no separate "send to Payments" step).
+    if q.payment_status == "done":
+        return RedirectResponse(url=_with(back, "error", f"Payment for {q.quote_number} is already recorded"), status_code=302)
+    if q.status in ("rejected", "expired"):
+        return RedirectResponse(url=_with(back, "error", f"{q.quote_number} is {q.status}"), status_code=302)
     ref = (payment_ref or "").strip()[:100]
     if not ref:
         return RedirectResponse(url=_with(back, "error", "Enter the Invoice / UTR Number"), status_code=302)
@@ -275,15 +282,19 @@ async def record_dealer_quotation_payment(
         return RedirectResponse(url=_with(back, "error", "Enter the Payment Date"), status_code=302)
     if pdate > app_now().date():
         return RedirectResponse(url=_with(back, "error", "Payment Date can't be in the future"), status_code=302)
+    _was = q.payment_status
     q.payment_ref, q.payment_date, q.payment_status = ref, pdate, "done"
     q.payment_verified_by, q.payment_verified_at = current_user.username, app_now()
+    if not q.payment_requested_by:
+        q.payment_requested_by, q.payment_requested_at = current_user.username, app_now()
     await audit(db, user=current_user, action="DEALER_QUOTATION_PAYMENT_VERIFIED",
                 table_name="dealer_quotations", record_id=str(q.id),
-                old_value={"payment_status": "pending"},
+                old_value={"payment_status": _was},
                 new_value={"payment_status": "done", "payment_ref": ref, "payment_date": pdate.isoformat()},
                 notes=f"{q.quote_number}: Invoice/UTR {ref}, paid {pdate.strftime('%d-%m-%Y')}", request=request)
     await db.commit()
-    return RedirectResponse(url=_with(back, "success", f"Payment recorded for {q.quote_number}"), status_code=302)
+    _next = " — sent to the Telecaller Board for approval" if q.status in ("added", "negotiation") else ""
+    return RedirectResponse(url=_with(back, "success", f"Payment recorded for {q.quote_number}{_next}"), status_code=302)
 
 
 # ── Status (2026-11-10, Pankaj) ──────────────────────────────────────────────
@@ -339,6 +350,8 @@ async def decide_dealer_quotation(
     if quotation.status not in ("added", "negotiation") or decision not in ("approve", "reject"):
         return RedirectResponse(url=_with(back, "error", f"{quotation.quote_number} is not waiting for approval"),
                                 status_code=302)
+    if quotation.payment_status != "done":   # payment first (2026-12-11, Pankaj)
+        return RedirectResponse(url=_with(back, "error", f"{quotation.quote_number}: payment not verified yet"), status_code=302)
     if not await can_approve(db, current_user, quotation.created_by):
         return RedirectResponse(url=_with(back, "error", "Only the creator's Report To managers can approve this quotation"),
                                 status_code=302)
@@ -412,8 +425,43 @@ async def print_dealer_quotation(
                    "gstin": quotation.company_gstin or "", "phone": quotation.company_phone or "",
                    "email": quotation.company_email or ""}
     from templates_config import templates
-    return templates.TemplateResponse("dealers/quotation_print.html", {
-        "request": request, "current_user": current_user, "q": quotation, "items": items, "company": company})
+    # Tax Invoice layout (2026-12-10, Pankaj) — services/doc_generic. GST state
+    # from the dealer's saved State.
+    from services.doc_generic import build_doc, party_lines, ship_block
+    from models.dealers import Dealer as _Dealer
+    _dl = (await db.execute(select(_Dealer).where(_Dealer.id == quotation.dealer_id))).scalar_one_or_none() \
+        if quotation.dealer_id else None
+    _dstate = getattr(_dl, "state", None)
+    _party = dict(heading="Bill To", name=quotation.customer_name or "—",
+                  lines=party_lines(gstin=quotation.dealer_gstin, address=quotation.dealer_address,
+                                    city=getattr(_dl, "city", None), state=_dstate,
+                                    phone=quotation.dealer_phone, email=quotation.dealer_email))
+    # Product column (2026-12-11, Pankaj): "<Make> <Model Name>" in bold, the picked
+    # hardware specs under it (like the Tax Invoice) — no separate Model Name column.
+    def _title(it):
+        model = it.model_name or it.product_name or ""
+        make = it.make or (it.product_name if it.model_name and it.product_name != it.model_name else "")
+        if make and model.lower().startswith(make.lower()):
+            make = ""
+        return " ".join(x for x in [make, model] if x) or "—"
+    def _specs(it):
+        sp = " · ".join(x for x in [it.cpu, it.cpu_gen, it.ram, it.storage] if x)
+        return sp or (it.device_category or "")
+    _lines = [dict(name=_title(it), small=_specs(it), hsn="8471", qty=it.quantity or 0, total=it.total_price or 0)
+              for it in items]
+    ctx = await build_doc(
+        db, title="QUOTATION", code=quotation.quote_number, company=company,
+        details=dict(heading="Quotation Details", number=quotation.quote_number, rows=[
+            ("Date", quotation.quote_date.strftime("%d/%m/%Y") if quotation.quote_date else ""),
+            ("Close By", quotation.expected_close_date.strftime("%d/%m/%Y") if quotation.expected_close_date else "")]),
+        bill_to=_party, ship_to=ship_block(quotation, _party), lines=_lines, party_state=_dstate,
+        period={"title": "Quotation Validity", "rows": [{"duration": "Valid", "start": quotation.quote_date,
+                                                         "end": quotation.expected_close_date, "count": None}]},
+        sections=[("Payment Terms", quotation.payment_terms), ("Special Conditions", quotation.special_conditions)],
+        notes=[quotation.additional_notes or ""],
+        declare="This quotation is valid until the date shown. Prices include GST.",
+        back_url=f"/dealer-quotations/{quotation.id}", back_label="Back to Quotation", policy_key="dealer_quote")
+    return templates.TemplateResponse("docs/generic.html", dict(ctx, request=request, current_user=current_user))
 
 
 @router.post("/dealer-quotations/{quotation_id}/delete")

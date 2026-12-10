@@ -15,6 +15,24 @@ TERM_TYPES = [
 ]
 TERM_TYPE_LABELS = dict(TERM_TYPES)
 
+# Policy per document (2026-12-10, Pankaj): one policy per document type, kept
+# in term_type. When it is Active, the printed document gets an extra page with
+# the policy's title and content. payment / delivery / disclaimer above are the
+# older reusable policies (no longer printed on any document).
+DOC_POLICY_TYPES = [
+    ("tax_invoice",        "Tax Invoice",                   "Sales"),
+    ("sale_challan",       "Sale - Delivery Challan",       "Sales"),
+    ("rental_invoice",     "Rental Invoice",                "Rentals"),
+    ("rental_challan",     "Rental - Delivery Challan",     "Rentals"),
+    ("returnable_summary", "Returnable Summary",            "Returnables"),
+    ("returnable_challan", "Returnable - Delivery Challan", "Returnables"),
+    ("crm_quote",          "Quotation (Procurement)",       "CRM"),
+    ("dealer_quote",       "Quotation (Telecaller)",        "Telecaller"),
+    ("purchase_order",     "Purchase Order",                "CRM"),
+    ("sales_order",        "Sales Order",                   "CRM"),
+]
+DOC_POLICY_LABELS = {k: v for k, v, _ in DOC_POLICY_TYPES}
+
 
 class TermsCondition(Base):
     __tablename__ = "terms_conditions"

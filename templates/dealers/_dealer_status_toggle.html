@@ -1,0 +1,17 @@
+{#- Active / Inactive switch in the Add/Edit Dealer header (2026-12-11, Pankaj).
+    Posts `status`; a Blacklisted dealer stays Blacklisted unless the switch is used. -#}
+<style>#dealerEditModal .modal-header .btn-close { margin-left: 0 !important; }</style>
+<div class="form-check form-switch ms-auto me-3 mb-0 d-flex align-items-center gap-2" title="Active / Inactive">
+  <input type="hidden" name="status" id="deStatus" value="active">
+  <input class="form-check-input m-0" type="checkbox" role="switch" id="deStatusSw" checked>
+  <label class="form-check-label small fw-semibold" for="deStatusSw" id="deStatusLbl">Active</label>
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var sw = document.getElementById('deStatusSw'), hid = document.getElementById('deStatus'), lbl = document.getElementById('deStatusLbl');
+  function show() { lbl.textContent = sw.checked ? 'Active' : (hid.value === 'blacklisted' ? 'Blacklisted' : 'Inactive'); lbl.classList.toggle('text-success', sw.checked); lbl.classList.toggle('text-muted', !sw.checked); }
+  sw.addEventListener('change', function () { hid.value = sw.checked ? 'active' : 'inactive'; show(); });
+  window.deStatusSet = function (st) { hid.value = st || 'active'; sw.checked = hid.value === 'active'; show(); };
+  show();
+})();
+</script>

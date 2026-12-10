@@ -800,9 +800,11 @@ fieldset:disabled .btn {
    hover/press (2026-11-12, Pankaj): a light tint of their own colour with the
    text kept in that colour. Before, the hover background stayed near-white
    while Bootstrap turned the text white, so the label vanished. */
-.hdr-btn-other.bg-white:is(:hover, :focus-visible, :active, .active):not(:disabled):not(.disabled) {
+/* + .show (2026-12-11): an open dropdown button (Follow Ups, Export…) kept Bootstrap's
+   white "open" text on the near-white background once the mouse moved off — faded label. */
+.hdr-btn-other.bg-white:is(:hover, :focus-visible, :active, .active, .show):not(:disabled):not(.disabled) {
   background-color: rgba(var(--bs-primary-rgb), .12) !important; color: var(--bs-primary) !important; border-color: var(--bs-primary) !important; }
-.hdr-btn-other.btn-outline-danger.bg-white:is(:hover, :focus-visible, :active, .active):not(:disabled):not(.disabled) {
+.hdr-btn-other.btn-outline-danger.bg-white:is(:hover, :focus-visible, :active, .active, .show):not(:disabled):not(.disabled) {
   background-color: rgba(var(--bs-danger-rgb), .1) !important; color: var(--bs-danger) !important; border-color: var(--bs-danger) !important; }
 /* Stays at the top while the options scroll (see the standard menu rules at the end). */
 .dropdown-menu .ms-search { position: sticky; top: -.5rem; z-index: 2; }
@@ -2720,3 +2722,18 @@ table.gt-pre > tbody > tr:nth-child(n+26) { display: none; }
 .oxt-row.oxt-row-sm .oxt-tile.oxt-single .oxt-label{font-size:.75rem !important; margin:0 !important; padding:0 0 0 1.4rem !important; order:0; align-self:center !important; line-height:1.2}
 .oxt-row-sm .oxt-tile.oxt-tint .oxt-wm{top:50% !important; transform:translateY(-50%); left:.75rem !important}
 .oxt-row-sm .oxt-count{font-size:1.15rem !important; letter-spacing:-.5px; margin:0 !important; order:2}
+
+/* Pulsing tile (2026-12-11, Pankaj): a count that needs attention (Follow-ups
+   Due, Rental / Returnable Overdue) pulses like the OFFLINE server badge: a ring
+   in the tile's own colour (--tc) pulsing out, and its icon dimming in and out.
+   Drawn as an outline because the tile's overflow is hidden and its shadow is
+   set elsewhere. .oxt-on = the tile is the table's active filter. */
+.oxt-tile.oxt-pulse { outline: 4px solid transparent; outline-offset: 0; animation: oxtPulse 1.8s ease-out infinite; }
+.oxt-tile.oxt-pulse .oxt-wm { animation: oxtBlink 1.8s ease-in-out infinite; }
+@keyframes oxtPulse {
+  0%   { outline-color: color-mix(in srgb, var(--tc, #fd7e14) 85%, transparent); outline-offset: 0; }
+  70%  { outline-color: color-mix(in srgb, var(--tc, #fd7e14) 0%, transparent); outline-offset: 10px; }
+  100% { outline-color: transparent; outline-offset: 0; } }
+@keyframes oxtBlink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.oxt-tile.oxt-on { box-shadow: inset 0 0 0 3px rgba(255,255,255,.85) !important; }
+@media (prefers-reduced-motion: reduce) { .oxt-tile.oxt-pulse, .oxt-tile.oxt-pulse .oxt-wm { animation: none; } }

@@ -54,19 +54,32 @@
           <input type="text" class="form-control" value="{{ deal.title }}" readonly>
         </div>
         {% endif %}
-        <div class="col-md-6">
+        {#- Ship To (2026-12-10, Pankaj): Same = goods to the From Entity's own address
+            (Company Setting); Different = the delivery fields below. -#}
+        <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+          <span class="form-label mb-0 fw-semibold">Ship To</span>
+          <div class="form-check form-check-inline mb-0">
+            <input class="form-check-input" type="radio" name="ship_to_different" id="poShipSame" value="0" checked>
+            <label class="form-check-label" for="poShipSame">Same Ship Address <span class="text-muted small">(our entity's address)</span></label>
+          </div>
+          <div class="form-check form-check-inline mb-0">
+            <input class="form-check-input" type="radio" name="ship_to_different" id="poShipDiff" value="1">
+            <label class="form-check-label" for="poShipDiff">Different Ship Address</label>
+          </div>
+        </div>
+        <div class="col-md-6 po-ship">
           <label class="form-label">Delivery Address</label>
           <input type="text" name="delivery_address" id="deliveryAddress" class="form-control" placeholder="Delivery address">
         </div>
-        <div class="col-md-2">
+        <div class="col-md-2 po-ship">
           <label class="form-label">City</label>
           <input type="text" name="delivery_city" id="deliveryCity" class="form-control" placeholder="City">
         </div>
-        <div class="col-md-2">
+        <div class="col-md-2 po-ship">
           <label class="form-label">State</label>
           <input type="text" name="delivery_state" id="deliveryState" class="form-control" placeholder="State">
         </div>
-        <div class="col-md-2">
+        <div class="col-md-2 po-ship">
           <label class="form-label">Pincode</label>
           <input type="text" name="delivery_pincode" id="deliveryPincode" class="form-control" placeholder="Pincode">
         </div>
@@ -192,6 +205,15 @@ function addLineItem(){
 function removeLineItem(i){lineItems.splice(i,1);renderLineItems();}
 renderLineItems();
 
+// Ship To choice (2026-12-10): delivery fields only for Different Ship Address
+(function () {
+  function sync() {
+    var diff = document.getElementById('poShipDiff').checked;
+    document.querySelectorAll('.po-ship').forEach(function (el) { el.classList.toggle('d-none', !diff); });
+  }
+  document.querySelectorAll('[name=ship_to_different]').forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+})();
 // Autofill GSTIN + delivery address/city/state/pincode from selected supplier
 document.getElementById('supplierSelect').addEventListener('change', function(){
   const opt = this.options[this.selectedIndex];

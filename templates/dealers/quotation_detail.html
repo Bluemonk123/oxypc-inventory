@@ -16,7 +16,7 @@
   <div class="me-auto">
     <div class="d-flex gap-1 flex-wrap align-items-center mb-1">
       <span class="badge bg-dark font-monospace" title="Quote No">{{ q.quote_number }}</span>
-      <span class="badge bg-{{ QUOTE_STATUS_COLORS.get(q.status, 'secondary') }}" title="Status">{{ (q.status or 'added') | title }}</span>
+{% if q.payment_status == 'done' and q.status in ('added', 'negotiation') %}<span class="badge bg-warning text-dark" title="Payment recorded — waiting for the manager's approval on the Telecaller Board">Pending at Manager</span>{% else %}<span class="badge bg-{{ QUOTE_STATUS_COLORS.get(q.status, 'secondary') }}" title="Status">{{ (q.status or 'added') | title }}</span>{% endif %}
       {% if q.lead %}<a href="/telecaller-leads/{{ q.lead.id }}" class="badge bg-light text-dark border text-decoration-none font-monospace" title="Open lead">{{ q.lead.lead_number }}</a>{% endif %}
       {% if q.customer_type %}<span class="badge bg-info" title="Customer Type">{{ q.customer_type | title }}</span>{% endif %}
     </div>
@@ -59,7 +59,7 @@
     <div class="card border-0 shadow-sm mb-3 hdr-card acct-light">
       <div class="card-body pt-3">
         {% call sec('Quotation', 'bi-file-earmark-text') %}<code class="acct-sec-chip">{{ q.quote_number }}</code>{% endcall %}
-        {% call kv('Status') %}{{ (q.status or 'added') | title }}{% endcall %}
+        {% call kv('Status') %}{{ 'Pending at Manager' if (q.payment_status == 'done' and q.status in ('added', 'negotiation')) else ((q.status or 'added') | title) }}{% endcall %}
         {% if q.lead %}{% call kv('Lead ID') %}<a href="/telecaller-leads/{{ q.lead.id }}" class="text-decoration-none font-monospace">{{ q.lead.lead_number }}</a>{% endcall %}{% endif %}
         {% call kv('Quote Date') %}{{ q.quote_date.strftime('%d-%m-%Y') if q.quote_date else '—' }}{% endcall %}
         {% call kv('Expected Close') %}{{ q.expected_close_date.strftime('%d-%m-%Y') if q.expected_close_date else '—' }}{% endcall %}

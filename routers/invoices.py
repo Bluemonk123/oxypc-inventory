@@ -146,12 +146,21 @@ async def print_invoice(
         rest = round(gst["taxable"] - (adapter["taxable"] if adapter else 0) - sum(i["taxable"] for i in items[:-1]), 2)
         items[-1]["taxable"] = rest
     lines = {"items": items, "adapter": adapter, "device_taxable": items[0]["taxable"] if items else 0}
+    # Per-line GST columns + totals row (2026-12-10, Pankaj).
+    from utils.tax_lines import split_tax
+    _tx, lines["tax_totals"] = split_tax([i["taxable"] for i in items] + ([adapter["taxable"]] if adapter else []), gst,
+                                         [float(g["sale"].sale_price or 0) for g in group] + ([adp_total] if adapter else []))
+    for _i, _r in zip(items + ([adapter] if adapter else []), _tx):
+        _i["tax"] = _r
+    lines["qty_total"] = len(items) + (adapter["qty"] if adapter else 0)
     invoice_no = getattr(sale, "invoice_no", None) or sale.sale_number
 
     return templates.TemplateResponse("invoices/print.html", {
         "request": request, "current_user": current_user,
         "sale": sale, "device": device, "lot": None,
         "company": company, "invoice_no": invoice_no, "gst": gst, "lines": lines,
+        "policy": await __import__("routers.terms_conditions", fromlist=["x"]).doc_policy(db, "tax_invoice"),
+        "period": __import__("utils.doc_period", fromlist=["x"]).sale_period([g["sale"] for g in group]),
         "brand": await _brand(db, company.get("id") or sale.company_id),
     })
 
@@ -351,4 +360,5 @@ async def print_waybill(
         "sale": sale, "device": device, "lot": None, "items": group, "adapter_qty": adp_qty,
         "company": company, "invoice_no": invoice_no,
         "brand": await _brand(db, company.get("id") or sale.company_id),
+        "policy": await __import__("routers.terms_conditions", fromlist=["x"]).doc_policy(db, "sale_challan"),
     })

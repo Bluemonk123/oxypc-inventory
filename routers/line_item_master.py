@@ -318,6 +318,51 @@ async def add_product(request: Request, item_id: str = Form(""), brand: str = Fo
     return _back("product", msg=f"Product Name \"{name}\" added (also in Product Master).")
 
 
+@router.post("/line-item-master/reload-products", dependencies=[Depends(verify_csrf)])
+async def reload_products(request: Request, db: AsyncSession = Depends(get_db),
+                          current_user: User = Depends(require_module_perm(MODULE, "add"))):
+    """Product Names "Reload" (2026-12-11, Pankaj): works like Master Data → Product
+    Model Names → Reload. Every Make + Model on the tags whose model is not in the
+    list yet is added as "<Make> / <Model>", with its Category (the tags' most-used
+    device type). A model already in the list (the model part of a Product Name,
+    under any Make, capitals / spaces / punctuation ignored) is skipped; nothing is
+    changed or removed."""
+    from services.model_names import tag_models
+    from utils.model_name import model_key
+    from sqlalchemy.exc import IntegrityError
+    rows = (await db.execute(select(LineItemMaster).where(LineItemMaster.item_kind == "product"))).scalars().all()
+    def _model_part(name):
+        bits = [b.strip() for b in (name or "").split(" / ")]
+        return model_key(bits[1] if len(bits) > 1 else bits[0])
+    have = {_model_part(r.name) for r in rows}
+    names_taken = {(r.name or "").lower() for r in rows}
+    added, seen = [], set()
+    for key, v in sorted((await tag_models(db)).items(), key=lambda kv: ((kv[1]["make"] or "~").lower(), kv[1]["name"].lower())):
+        mk = model_key(v["name"])
+        if not mk or mk in have or mk in seen:
+            continue
+        seen.add(mk)
+        name = " / ".join(x for x in [v["make"], v["name"]] if x)[:400]
+        if name.lower() in names_taken:
+            continue
+        try:
+            async with db.begin_nested():
+                db.add(LineItemMaster(item_kind="product", name=name, category=(v["category"] or None) and v["category"][:100],
+                                      created_by=current_user.username))
+                await db.flush()
+        except IntegrityError:
+            continue
+        added.append(name)
+    await audit(db, "LINE_ITEM_RELOAD", user=current_user, table_name="line_item_master",
+                record_id=f"{len(added)} products", new_value={"added": added[:3000], "count": len(added)},
+                request=request)
+    await db.commit()
+    if added:
+        return _back("product", msg=f"{len(added):,} new Product Name(s) from the tags added; "
+                                    f"{len(have):,} already in the list were skipped.")
+    return _back("product", msg="Nothing new — every model on the tags is already in Product Names.")
+
+
 @router.post("/line-item-master/{item_id}/toggle", dependencies=[Depends(verify_csrf)])
 async def toggle_line_item(item_id: str, request: Request, db: AsyncSession = Depends(get_db),
                            current_user: User = Depends(require_module_perm(MODULE, "edit"))):

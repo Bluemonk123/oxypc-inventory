@@ -13,8 +13,8 @@
     <span class="badge bg-{{ status_badge.get(r.status, 'secondary') }} align-middle ms-1">{{ statuses.get(r.status, r.status) }}</span>
   </div>
   <div class="d-flex gap-2">
-    {% if can(current_user, 'rentals', 'export') %}<a href="/rentals/{{ r.id }}/print" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf me-1"></i>Summary (PDF)</a>{% endif %}
-    {% if r.rental_type == 'returnable' and can(current_user, 'rentals', 'export') %}<a href="/rentals/{{ r.id }}/challan" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-truck me-1"></i>Delivery Challan</a>{% endif %}
+    {% if can(current_user, 'rentals', 'export') %}<a href="/rentals/{{ r.id }}/print" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf me-1"></i>{{ 'Summary' if r.rental_type == 'returnable' else 'Rental Invoice' }} (PDF)</a>{% endif %}
+    {% if can(current_user, 'rentals', 'export') %}<a href="/rentals/{{ r.id }}/challan" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-truck me-1"></i>Delivery Challan</a>{% endif %}
     {% if can(current_user, 'rentals', 'export') %}<a href="/rentals/{{ r.id }}/tags.csv" class="btn btn-sm btn-outline-primary"><i class="bi bi-filetype-csv me-1"></i>Tags CSV</a>{% endif %}
     {% if r.status in ('active', 'payment_due') %}
     {# Rental Return (2026-10-24) replaces Mark Returned. #}
@@ -69,6 +69,7 @@
         {% if r.phone %}<div><span class="text-muted">Phone:</span> {{ r.phone }}</div>{% endif %}
         {% if r.email %}<div><span class="text-muted">Email:</span> {{ r.email }}</div>{% endif %}
         {% if r.address %}<div><span class="text-muted">Address:</span> {{ r.address }}</div>{% endif %}
+        {% if r.ship_to_different %}<div><span class="text-muted">Ship To:</span> {{ [r.ship_address, r.ship_city, r.ship_state] | select | join(', ') }}</div>{% endif %}
         {% if r.city or r.state %}<div><span class="text-muted">City / State:</span> {{ [r.city, r.state] | select | join(', ') }}</div>{% endif %}
       </div>
     </div>

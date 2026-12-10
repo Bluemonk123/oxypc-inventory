@@ -38,6 +38,12 @@ class Dealer(Base):
     last_sale_date = Column(DateTime, nullable=True)
     last_sale_amount = Column(Numeric(14, 2), nullable=True)
     preferred_categories = Column(String(200), nullable=True)  # comma-separated: Laptop, Desktop
+    # Dealer capacity (2026-12-11, Pankaj; approved): how many units / how much
+    # money the dealer can take per order, and the Device Brands they deal in
+    # (comma-separated master 'brand' values).
+    quantity_capacity = Column(Integer, nullable=True)
+    amount_capacity = Column(Numeric(14, 2), nullable=True)
+    brands = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
     status = Column(String(20), default="active")  # active, inactive, blacklisted
     assigned_to = Column(String(50), nullable=True)  # sales exec username

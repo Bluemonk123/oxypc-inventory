@@ -40,7 +40,13 @@
     {% include "sales/_customer_state_select.html" %}
   </div>
 </div>
-{% include "sales/_billing_from.html" %}
+{% set ship_sm = false %}{% set ship_card = true %}{% include "_ship_to_fields.html" %}{% set ship_card = false %}
+{#- Billing From on the left, the Different Ship Address box on its right (2026-12-11) -#}
+<div class="row g-3">
+  <div class="col-md">{% include "sales/_billing_from.html" %}</div>
+  {% include "sales/_ship_to_box.html" %}
+</div>
+{% include "_dispatch_from.html" %}
 </div>
 </div>{# /billingToBox #}
 <script nonce="{{ csp_nonce() }}">

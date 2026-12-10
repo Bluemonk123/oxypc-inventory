@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from utils.timezone import app_now
-from sqlalchemy import Column, String, DateTime, Numeric, ForeignKey, Text, Integer
+from sqlalchemy import Column, String, DateTime, Numeric, ForeignKey, Text, Integer, Boolean
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from database import Base
@@ -45,6 +45,18 @@ class Sale(Base):
     # ── Transport ────────────────────────────────────────────────────────────────
     payment_reference = Column(String(100), nullable=True)   # cheque no / UTR / NEFT ref
     transport_mode    = Column(String(30), nullable=True)    # courier / hand_delivery / self_pickup
+    # Dispatch From (2026-12-10, approved): the Dispatch Location picked, and a copy
+    # of its details at save time (printed in place of Transport).
+    dispatch_location_id = Column(UUID(as_uuid=True), ForeignKey("dispatch_locations.id"), nullable=True)
+    dispatch_name        = Column(String(200), nullable=True)
+    dispatch_address     = Column(Text, nullable=True)
+    dispatch_state       = Column(String(100), nullable=True)
+    # Ship To (2026-12-10, Pankaj): False / NULL = same as the customer (Bill To)
+    # address; True = the separate shipping address below, printed under Ship To.
+    ship_to_different    = Column(Boolean, nullable=True, default=False)
+    ship_address         = Column(Text, nullable=True)
+    ship_city            = Column(String(100), nullable=True)
+    ship_state           = Column(String(100), nullable=True)
     transport_via     = Column(String(100), nullable=True)   # courier company name
     tracking_number   = Column(String(100), nullable=True)   # AWB / tracking number
     dispatch_date     = Column(DateTime, nullable=True)      # when dispatched
