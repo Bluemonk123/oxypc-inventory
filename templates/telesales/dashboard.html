@@ -79,7 +79,8 @@
     </div>
     {# Entity (2026-11-12): the tags' entity, opens on OxyPC + Renew Circuits. #}
     <div>{{ ms.multiselect_inline('entity', 'Entity', entity_choices, entity_sel) }}</div>
-    <div><select id="fRep" class="form-select form-select-sm" title="Salesperson"></select></div>
+    {# Salesperson: multi-select (2026-12-10, Pankaj) #}
+    <div>{{ ms.multiselect_inline('rep', 'Salesperson', rep_choices, request.query_params.get('rep', '')) }}</div>
     <div><select id="fMat" class="form-select form-select-sm" title="Stock type"></select></div>
     <div><select id="fMake" class="form-select form-select-sm" title="Brand"></select></div>
     <div>
@@ -250,7 +251,7 @@
     sel.innerHTML = '<option value="">All</option>' + keys.map(function (k) {
       return '<option value="' + esc(k) + '">' + esc(col === 'mat' ? MAT_LABEL[k] : k) + '</option>'; }).join('');
   }
-  fill($('fRep'), 'rep'); fill($('fMat'), 'mat', ['Ready', 'As-is lot', 'Other']); fill($('fMake'), 'make');
+  fill($('fMat'), 'mat', ['Ready', 'As-is lot', 'Other']); fill($('fMake'), 'make');
 
   function agg(rows, key) {
     var m = new Map();
@@ -341,13 +342,14 @@
     });
   }
 
-  var state = { rep: '', mat: '', make: '' }, current = [];
+  var state = { rep: [], mat: '', make: '' }, current = [];
+  function repSel() { var e = $('ms_val_rep'); return e && e.value ? e.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : []; }
   function render() {
     var rows = D.rows.filter(function (r) {
-      return (!state.rep || dict('rep', r[C.rep]) === state.rep) && (!state.mat || dict('mat', r[C.mat]) === state.mat) &&
+      return (!state.rep.length || state.rep.indexOf(dict('rep', r[C.rep])) !== -1) && (!state.mat || dict('mat', r[C.mat]) === state.mat) &&
              (!state.make || dict('make', r[C.make]) === state.make); });
     current = rows;
-    $('tsdScope').textContent = [state.rep || 'All salespeople', state.mat ? MAT_LABEL[state.mat] : 'all stock', state.make || 'all brands'].join(' · ');
+    $('tsdScope').textContent = [state.rep.length === 1 ? state.rep[0] : state.rep.length ? state.rep.length + ' salespeople' : 'All salespeople', state.mat ? MAT_LABEL[state.mat] : 'all stock', state.make || 'all brands'].join(' · ');
 
     var tot = rows.reduce(function (a, r) { return a + val(r); }, 0), units = rows.length;
     var inv = new Set(rows.map(function (r) { return r[C.inv]; })).size, cust = new Set(rows.map(function (r) { return r[C.party]; })).size;
@@ -536,19 +538,23 @@
   // Filters apply on Apply (2026-11-12). Month / Entity reload the page's
   // data; Salesperson / Stock type / Brand filter in the browser and ride
   // along in the URL so a reload keeps them. Reset = the page's defaults.
-  var FKEYS = [['fRep', 'rep'], ['fMat', 'mat'], ['fMake', 'make']];
+  var FKEYS = [['fMat', 'mat'], ['fMake', 'make']];   // Salesperson: multi-select, read by repSel()
   var qs = new URLSearchParams(location.search);
   FKEYS.forEach(function (f) { var v = qs.get(f[1]) || '', sel = $(f[0]);
     if (v && Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) { sel.value = v; state[f[1]] = v; } });
+  state.rep = repSel();
   var INIT_MONTH = $('tsdMonth').value, entEl = $('ms_val_entity'), INIT_ENT = entEl ? entEl.value : '';
   $('tsdApply').addEventListener('click', function () {
     var m = $('tsdMonth').value, e = entEl ? entEl.value : '';
     if (m !== INIT_MONTH || e !== INIT_ENT) {
       var p = new URLSearchParams({ month: m, entity: e });
       FKEYS.forEach(function (f) { if ($(f[0]).value) p.set(f[1], $(f[0]).value); });
+      if (repSel().length) p.set('rep', repSel().join(','));
+      var sam = qs.get('sam'); if (sam) p.set('sam', sam);   // keep the Sales Account Manager picked
       location.href = '/telesales-dashboard?' + p.toString(); return;
     }
     FKEYS.forEach(function (f) { state[f[1]] = $(f[0]).value; });
+    state.rep = repSel();
     render();
   });
   $('tsdReset').addEventListener('click', function () { location.href = '/telesales-dashboard'; });

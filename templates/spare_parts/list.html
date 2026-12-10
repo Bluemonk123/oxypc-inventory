@@ -1190,7 +1190,12 @@ function spPatchRow(p) {
   if (td[3]) { td[3].innerHTML = ''; var b = document.createElement('span'); b.className = 'badge bg-secondary'; b.textContent = p.category; td[3].appendChild(b); }
   txt(5, p.name); txt(6, dash(p.make)); txt(7, dash(p.model)); txt(8, p.min);
   if (td[10]) { td[10].innerHTML = ''; var s = document.createElement('span'); s.className = 'badge ' + (low ? 'bg-danger' : 'bg-success'); s.textContent = p.live; td[10].appendChild(s); }   // +1: Purchased Qty (2026-12-10)
-  if (tr.hasAttribute('data-val')) { txt(13, p.price_txt); txt(14, p.value_txt); tr.setAttribute('data-val', p.value); }
+  if (tr.hasAttribute('data-val')) {
+    // amt() can return markup (short form like "2.40 Lk" with the full figure in a
+    // tooltip), so these two cells take HTML — server-made from numbers only (2026-12-10 fix).
+    if (td[13]) td[13].innerHTML = p.price_txt; if (td[14]) td[14].innerHTML = p.value_txt;
+    tr.setAttribute('data-val', p.value);
+  }
   tr.classList.toggle('table-danger', low);
   tr.setAttribute('data-category', p.category); tr.setAttribute('data-partname', p.name);
   tr.setAttribute('data-live', p.live); tr.setAttribute('data-min', p.min);

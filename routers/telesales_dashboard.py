@@ -53,7 +53,20 @@ async def telesales_dashboard(
     # A Sales Account Manager's data = theirs + everyone under them in Report To
     # (their salespeople), any depth (2026-12-10 fix: was the manager alone, so 0).
     from services.report_chain import subordinates as _subs
-    sam_teams = {u.username: ({u.username} | set(await _subs(db, u.username))) for u in sam_users}
+    # Same person, several logins (2026-12-10 fix): e.g. "Somesh Chauhan" has a
+    # Sales Account Manager login and a Sales Manager login that his team reports
+    # to. Every account with the same full name counts as that person.
+    _nk = lambda t: " ".join((t or "").split()).lower()
+    _by_full: dict = {}
+    for _u, _f in (await db.execute(select(User.username, User.full_name))).all():
+        _by_full.setdefault(_nk(_f) or _nk(_u), set()).add(_u)
+    sam_teams = {}
+    for u in sam_users:
+        same = _by_full.get(_nk(u.full_name) or _nk(u.username), set()) | {u.username}
+        tm = set(same)
+        for acc in same:
+            tm |= set(await _subs(db, acc))
+        sam_teams[u.username] = tm
     scope_team = sam_teams[sam] if sam else {current_user.username}
 
     # Dealers
@@ -209,6 +222,10 @@ async def telesales_dashboard(
         "sales_data": sales_data, "month_options": month_options, "month_sel": month_sel,
         "sales_scope": sales_scope,
         "sam_users": sam_users, "sam": sam,
+        # Salesperson multi-select (2026-12-10): names by units sold, most first.
+        "rep_choices": [n for n, _ in sorted(
+            ((sales_data["dicts"]["rep"][i], c) for i, c in __import__("collections").Counter(r[3] for r in sales_data["rows"]).items()),
+            key=lambda t: -t[1])],
         "sam_base_qs": __import__("urllib.parse", fromlist=["urlencode"]).urlencode(
             [(k, v) for k, v in request.query_params.multi_items() if k != "sam"]),
         "sam_counts": sam_counts,

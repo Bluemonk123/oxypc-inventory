@@ -1047,7 +1047,46 @@ async def update_part(
     part.crate_number = crate_number.strip() or None
     part.make = make.strip() or None
     part.model = model.strip() or None
-    if qty_in_stock is not None and shown_stock.strip().lstrip("-").isdigit():
+    # Consumed overwrite (2026-12-10): only when the number was changed in the form.
+    if consumed_qty.strip().isdigit() and consumed_qty.strip() != shown_consumed.strip():
+        from models.settings import AppSetting
+        new_c = int(consumed_qty.strip())
+        real_c = await _consumed_real(db, part.id)
+        key = _SPC + str(part.id)
+        row = (await db.execute(select(AppSetting).where(AppSetting.key == key))).scalar_one_or_none()
+        if new_c == real_c:
+            if row is not None:
+                await db.delete(row)
+        elif row is None:
+            db.add(AppSetting(key=key, value=str(new_c), description=f"Consumed overwrite {part.part_code}"[:200],
+                              updated_by=current_user.username))
+        else:
+            row.value = str(new_c); row.updated_by = current_user.username
+        # Balance follows (2026-12-10, Pankaj): consuming more takes the same number
+        # off this crate's stock (less consumed puts it back), with a ledger line.
+        try:
+            old_c = int(shown_consumed.strip())
+        except ValueError:
+            old_c = new_c
+        diff = new_c - old_c
+        if diff:
+            part.qty_in_stock = max(0, int(part.qty_in_stock or 0) - diff)
+            db.add(SparePartsLedger(
+                part_id=part.id, entry_type="OUT" if diff > 0 else "IN", qty=abs(diff),
+                cost_per_unit=float(part.unit_price or 0), total_cost=abs(diff) * float(part.unit_price or 0),
+                reference_type="adjustment", reference_id=None, created_by=current_user.username,
+                notes=f"Edit Part consumed crate {part.crate_number or '-'}: {old_c} -> {new_c}",
+            ))
+        await audit(db, action="PART_CONSUMED_OVERWRITTEN", user=current_user, table_name="spare_parts",
+                    record_id=str(part.id), old_value={"consumed": shown_consumed.strip(), "handed_over": real_c},
+                    new_value={"consumed": new_c, "part_code": part.part_code, "crate": part.crate_number},
+                    notes=(count_reason or "").strip()[:500] or None, request=request)
+    # Balance box: applied only when its number was changed (2026-12-10) — after a
+    # Consumed change it is set exactly to what was typed.
+    if (qty_in_stock is not None and shown_stock.strip().lstrip("-").isdigit()
+            and int(qty_in_stock) == int(shown_stock.strip())):
+        pass
+    elif qty_in_stock is not None and shown_stock.strip().lstrip("-").isdigit():
         # In Stock shown as the live count (2026-11-05, replaces Update Count):
         # In Stock becomes exactly the typed number — qty_in_stock moves by
         # the difference from the live figure, as Update Count did.
@@ -1092,25 +1131,6 @@ async def update_part(
                         table_name="spare_parts_ledger", record_id=str(part.id),
                         notes=f"Adjust {old_qty} -> {new_qty} ({'+' if delta>0 else ''}{delta})")
         part.qty_in_stock = new_qty
-    # Consumed overwrite (2026-12-10): only when the number was changed in the form.
-    if consumed_qty.strip().isdigit() and consumed_qty.strip() != shown_consumed.strip():
-        from models.settings import AppSetting
-        new_c = int(consumed_qty.strip())
-        real_c = await _consumed_real(db, part.id)
-        key = _SPC + str(part.id)
-        row = (await db.execute(select(AppSetting).where(AppSetting.key == key))).scalar_one_or_none()
-        if new_c == real_c:
-            if row is not None:
-                await db.delete(row)
-        elif row is None:
-            db.add(AppSetting(key=key, value=str(new_c), description=f"Consumed overwrite {part.part_code}"[:200],
-                              updated_by=current_user.username))
-        else:
-            row.value = str(new_c); row.updated_by = current_user.username
-        await audit(db, action="PART_CONSUMED_OVERWRITTEN", user=current_user, table_name="spare_parts",
-                    record_id=str(part.id), old_value={"consumed": shown_consumed.strip(), "handed_over": real_c},
-                    new_value={"consumed": new_c, "part_code": part.part_code, "crate": part.crate_number},
-                    notes=(count_reason or "").strip()[:500] or None, request=request)
     await db.commit()
     if ajax:
         from services.parts_stock import live_map as _lm

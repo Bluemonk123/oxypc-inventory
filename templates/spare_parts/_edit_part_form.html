@@ -74,7 +74,7 @@
             <input type="hidden" name="unit_price" value="">{# server keeps the stored price (2026-11-03) #}
             {% endif %}
             <div class="col-md-4">
-              <label class="form-label fw-semibold">In Stock (qty)</label>
+              <label class="form-label fw-semibold">Balance Qty</label>
               {# 2026-11-05: the count shown in the Part Master table (after
                  handovers / sales) — changing it works like the old Update
                  Count button: In Stock becomes exactly this number. #}
@@ -87,7 +87,7 @@
               <label class="form-label fw-semibold">Consumed (qty)</label>
               <input type="number" name="consumed_qty" class="form-control" value="{{ consumed_shown }}" min="0">
               <input type="hidden" name="shown_consumed" value="{{ consumed_shown }}">
-              <div class="form-text">Changes the Consumed count only; In Stock stays as set above.</div>
+              <div class="form-text">Balance goes down by the same number when Consumed goes up (and back up if it goes down). Sold is already taken off Balance.</div>
             </div>
             {% endif %}
             <div class="col-md-4">
