@@ -2710,3 +2710,13 @@ table.gt-pre > tbody > tr:nth-child(n+26) { display: none; }
 .modal-dialog:not(.modal-noscroll) .modal-header,
 .modal-dialog:not(.modal-noscroll) .modal-footer { flex-shrink: 0; }
 .modal-dialog:not(.modal-noscroll) .modal-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+
+/* Compact tiles (2026-12-10, Pankaj): Dealer Management call-outcome row —
+   one line per tile: icon + label on the left, count on the right. */
+.oxt-row.oxt-row-sm{gap:.5rem !important; padding-bottom:6px !important}
+.oxt-row.oxt-row-sm > div{min-width:120px}
+.oxt-row-sm .oxt-tile{min-height:0 !important; height:auto !important; padding:.4rem .75rem !important; border-radius:8px !important;
+                      flex-direction:row !important; align-items:center !important; justify-content:space-between !important; gap:.5rem}
+.oxt-row.oxt-row-sm .oxt-tile.oxt-single .oxt-label{font-size:.75rem !important; margin:0 !important; padding:0 0 0 1.4rem !important; order:0; align-self:center !important; line-height:1.2}
+.oxt-row-sm .oxt-tile.oxt-tint .oxt-wm{top:50% !important; transform:translateY(-50%); left:.75rem !important}
+.oxt-row-sm .oxt-count{font-size:1.15rem !important; letter-spacing:-.5px; margin:0 !important; order:2}

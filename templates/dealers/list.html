@@ -59,9 +59,20 @@
 
     {# India Zone filter (2026-12-08): dealers whose State maps to the zone (Master Data "India Zones") #}
     <div>
-      <select name="india_zone" class="form-select form-select-sm" title="India Zone">
+      {# Zone -> State -> City in one menu (2026-12-10, Pankaj); the search box finds any of them. #}
+      <select name="india_zone" class="form-select form-select-sm" title="India Zone / State / City">
         <option value="">All India Zones</option>
-        {% for z in india_zones or [] %}<option value="{{ z }}" {% if india_zone == z %}selected{% endif %}>{{ z }}</option>{% endfor %}
+        {% for z, states in zone_tree or [] %}
+        <option value="{{ z }}" {% if india_zone == z %}selected{% endif %}>{{ z }} Zone</option>
+        {% for st, cities in states %}
+        {% set _sv = 's:' ~ st %}
+        <option value="{{ _sv }}" {% if india_zone == _sv %}selected{% endif %}>&nbsp;&nbsp;&nbsp;&nbsp;{{ st }}</option>
+        {% for ct in cities %}{% set _cv = 'c:' ~ st ~ '|' ~ ct %}
+        <option value="{{ _cv }}" {% if india_zone == _cv %}selected{% endif %}>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;· {{ ct }}</option>
+        {% endfor %}
+        {% endfor %}
+        {% endfor %}
+        <option value="__none__" {% if india_zone == '__none__' %}selected{% endif %}>No Zone</option>
       </select>
     </div>
 
@@ -75,14 +86,7 @@
     </div>
     {% if assign_from %}<input type="hidden" name="assign_from" value="{{ assign_from }}">{% endif %}
     {% if assign_to %}<input type="hidden" name="assign_to" value="{{ assign_to }}">{% endif %}
-    {# Not Contacted Yet (2026-11-03) moved here from the table's search bar (2026-12-08, Pankaj):
-       only dealers whose Status column is empty ("—"); applied with the other filters. #}
-    <div class="filter-bar-check d-flex align-items-center">
-      <div class="form-check mb-0 text-nowrap">
-        <input class="form-check-input" type="checkbox" name="not_contacted" value="1" id="dlNotContacted" {% if request.query_params.get('not_contacted') == '1' %}checked{% endif %}>
-        <label class="form-check-label small" for="dlNotContacted">Not Contacted Yet</label>
-      </div>
-    </div>
+    {# Not Contacted Yet moved to the table header with Unassigned / Assigned (2026-12-10, Pankaj). #}
     {# Hidden on request (2026-11-10): Calling Date range, Req / Purch / Sell Qty.
        Kept as hidden inputs so a link that already carries them still filters. #}
     {% if calling_date_from %}<input type="hidden" name="calling_date_from" value="{{ calling_date_from }}">{% endif %}
@@ -125,13 +129,14 @@
   {{ tl.single(n, z ~ ' Zone', _zc[loop.index0 % _zc|length], 'bi-geo-alt-fill', href=href,
                title_attr='Dealers whose State is in the ' ~ z ~ ' zone — click to filter', cls=('oxt-sel' if india_zone == z else '')) }}
   {% endfor %}
-  {% if zone_unmapped %}{{ tl.single(zone_unmapped, 'No Zone', '#adb5bd', 'bi-question-circle', title_attr='Dealers with no State, or a State not mapped in Master Data India Zones') }}{% endif %}
+  {% if zone_unmapped or india_zone == '__none__' %}{{ tl.single(zone_unmapped, 'No Zone', '#adb5bd', 'bi-question-circle', href=zone_unmapped_href, title_attr='Dealers with no State, or a State not mapped in Master Data India Zones — click to filter', cls=('oxt-sel' if india_zone == '__none__' else '')) }}{% endif %}
 </div>
 {% endif %}
 
 <!-- Call outcome tiles — tint single-count tiles (2026-11-06, _tiles.html); based on each
      dealer's LATEST call log status (matches table below) -->
-<div class="oxt-row mb-3">
+{# Compact outcome tiles (2026-12-10, Pankaj): app.css .oxt-row.oxt-row-sm #}
+<div class="oxt-row oxt-row-sm mb-3">
   {% set base_qs = '?' ~ request.query_string.decode() %}
   {% for outcome_key, label, color, icon in [
     ('interested',     'Interested',     '#0F7A37', 'bi-hand-thumbs-up-fill'),
@@ -458,12 +463,17 @@ function openDealerAddModal(){
 // scroll with the first column(s) frozen, standard toolbar and pager. The
 // table's own search box is passed to /dealers/data as search[value] and
 // narrows the filtered set further.
+var dlAssignState = '';
+var dlNotContact = new URLSearchParams(window.location.search).get('not_contacted') === '1';   // old links still work
 var dealersDt = initGlobalTable('#dealersTable', {
   serverSide: true,
   processing: true,
   order: [],
   searchDelay: 400,
-  ajax: { url: '/dealers/data' + window.location.search },   // carries not_contacted=1 from the filter bar (2026-12-08)
+  // Table-header checkboxes (2026-12-10): Unassigned / Assigned / Not Contacted ride
+  // along with the page's own filters.
+  ajax: { url: '/dealers/data?' + (function () { var q = new URLSearchParams(window.location.search); q.delete('not_contacted'); return q.toString(); })(),
+          data: function (d) { if (dlAssignState) d.assign_state = dlAssignState; if (dlNotContact) d.not_contacted = '1'; } },
   // With the select column present every index shifts +1 (checkbox col 0
   // non-orderable, Added On col 22, Assigned On col 23, Assigned col 24); without it,
   // 21 / 22 / 23 (Added On column + India Zone after State, 2026-12-08).
@@ -472,15 +482,38 @@ var dealersDt = initGlobalTable('#dealersTable', {
                { className: 'dl-biz', targets: {{ 1 if _has_chk else 0 }} }],
 });
 
-// "Not Contacted Yet" (2026-11-03): now a checkbox in the filter bar (2026-12-08),
-// applied with Apply like the other filters, so it rides in the page's own query string.
-function dealerNotContacted() { return new URLSearchParams(window.location.search).get('not_contacted') === '1'; }
+// Unassigned / Assigned / Not Contacted (2026-12-10, Pankaj): checkboxes in the
+// table header, like Assign Dealer Leads. Unassigned and Assigned exclude each other.
+// They narrow the table, the select-all and Export (dealerIdsParams).
+function dealerNotContacted() { return dlNotContact; }
 function dealerIdsParams() {
   var params = new URLSearchParams(window.location.search);
   params.set('search[value]', dealersDt.search());
-  if (dealerNotContacted()) params.set('not_contacted', '1');
+  params.delete('not_contacted');
+  if (dlNotContact) params.set('not_contacted', '1');
+  if (dlAssignState) params.set('assign_state', dlAssignState);
   return params;
 }
+(function () {
+  var $f = gtWhere(dealersDt, '.dataTables_filter');
+  if (!$f.length || $f.find('#dlUnassignedOnly').length) return;
+  var box = function (id, label, on) {
+    return $('<div class="form-check form-check-inline mb-0 me-3 text-nowrap">' +
+      '<input class="form-check-input" type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>' +
+      '<label class="form-check-label small ms-2" for="' + id + '">' + label + '</label></div>');
+  };
+  var $un = box('dlUnassignedOnly', 'Unassigned Dealers', dlAssignState === 'unassigned');
+  var $as = box('dlAssignedOnly', 'Assigned Dealers', dlAssignState === 'assigned');
+  var $nc = box('dlNotContactedBox', 'Not Contacted', dlNotContact);
+  var redraw = function () {
+    if (typeof dealerSel !== 'undefined') { dealerSel.clear(); }
+    dealersDt.ajax.reload();
+  };
+  $un.find('input').on('change', function () { dlAssignState = this.checked ? 'unassigned' : ''; if (this.checked) $as.find('input').prop('checked', false); redraw(); });
+  $as.find('input').on('change', function () { dlAssignState = this.checked ? 'assigned' : ''; if (this.checked) $un.find('input').prop('checked', false); redraw(); });
+  $nc.find('input').on('change', function () { dlNotContact = this.checked; redraw(); });
+  $f.addClass('d-flex align-items-center').prepend($nc).prepend($as).prepend($un);
+})();
 
 // Export — the selected dealers, or (nothing selected) every dealer matching
 // the page filters + the table's search box, on all pages (ids from

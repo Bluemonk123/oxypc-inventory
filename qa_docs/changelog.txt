@@ -1,3 +1,5 @@
+c439f31|2026-12-10|Dealer table filters, Zone/State/City menu, TeleSales SAM switcher
+5dd17c6|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
 dad0fef|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
 e110cb3|2026-12-09|Line Item Master, deal GTM/OEM, quotation line types, ReOpen decisions, mobile polish
 6a05b02|2026-12-09|Login card animation, app loading screen on launch, responsive stock card

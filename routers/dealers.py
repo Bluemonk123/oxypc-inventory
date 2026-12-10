@@ -14,7 +14,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, Form, Request, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, Integer, delete as sa_delete, text as sa_text
+from sqlalchemy import select, func, Integer, or_, delete as sa_delete, text as sa_text
 from sqlalchemy.orm import selectinload
 from database import get_db
 from utils.csv_decode import decode_csv_bytes
@@ -263,6 +263,7 @@ def _dealer_base_query(
     dealer_type: str = "", sub_category: str = "",
     assign_from: str = "", assign_to: str = "", not_contacted: str = "",
     quotes_shared: str = "", india_zone: str = "", call_outcome: str = "",
+    assign_state: str = "",
 ):
     """Builds the filtered Dealer select — shared by the page (for its count
     cards) and /dealers/data (for the paginated rows), so the two can never
@@ -273,13 +274,31 @@ def _dealer_base_query(
         base_query = base_query.where(Dealer.status == status)
     if assigned:
         base_query = base_query.where(Dealer.assigned_to == assigned)
+    # Unassigned / Assigned checkboxes in the table header (2026-12-10, Pankaj).
+    if assign_state == "unassigned":
+        base_query = base_query.where(or_(Dealer.assigned_to.is_(None), func.trim(Dealer.assigned_to) == ""))
+    elif assign_state == "assigned":
+        base_query = base_query.where(Dealer.assigned_to.isnot(None), func.trim(Dealer.assigned_to) != "")
     # India Zone filter (2026-12-08): dealers whose State is mapped to the zone in
     # Master Data "India Zones" (state names compared ignoring capitals / spaces).
     if india_zone:
-        from utils.master_data import states_in_zone, _pkey
-        keys = [_pkey(st) for st in states_in_zone(india_zone)]
-        base_query = base_query.where(
-            func.lower(func.regexp_replace(func.coalesce(Dealer.state, ""), "[^a-zA-Z0-9]", "", "g")).in_(keys or ["-"]))
+        from utils.master_data import states_in_zone, india_zones as _all_zones, _pkey
+        _skey = func.lower(func.regexp_replace(func.coalesce(Dealer.state, ""), "[^a-zA-Z0-9]", "", "g"))
+        _ckey = lambda col: func.lower(func.regexp_replace(func.coalesce(col, ""), "[^a-zA-Z0-9]", "", "g"))
+        if india_zone.startswith("s:"):
+            # A State picked under its zone in the India Zone menu (2026-12-10, Pankaj)
+            base_query = base_query.where(_skey == _pkey(india_zone[2:]))
+        elif india_zone.startswith("c:"):
+            # A City picked under its State: "c:<State>|<City>"
+            _st, _, _ct = india_zone[2:].partition("|")
+            base_query = base_query.where(_skey == _pkey(_st), _ckey(Dealer.city) == _pkey(_ct))
+        elif india_zone == "__none__":
+            # No Zone (2026-12-10, Pankaj): no State, or a State not mapped to any zone.
+            mapped = [_pkey(st) for z in _all_zones() for st in states_in_zone(z)]
+            base_query = base_query.where(_skey.notin_(mapped or ["-"]))
+        else:
+            keys = [_pkey(st) for st in states_in_zone(india_zone)]
+            base_query = base_query.where(_skey.in_(keys or ["-"]))
     # 2026-12-09: was an "elif" of the India Zone filter, so a Telecaller who
     # picked a zone saw every dealer in it. The role scope always applies.
     if current_user.role == UserRole.telecaller:
@@ -521,6 +540,7 @@ async def list_dealers(
     india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
     call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
+    assign_state: str = Query(default=""),   # Unassigned / Assigned checkboxes (2026-12-10)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -529,7 +549,7 @@ async def list_dealers(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared, call_outcome=call_outcome,
+        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state,
     )
 
     # Total count
@@ -584,6 +604,24 @@ async def list_dealers(
     _qs = [(k, v) for k, v in request.query_params.multi_items() if k not in ("india_zone", "page")]
     zone_tiles = [(z, n, "/dealers?" + _ue(_qs + [("india_zone", z)])) for z, n in zone_stats.items()]
     zone_unmapped = _unmapped
+    # India Zone menu tree (2026-12-10, Pankaj): zone -> its States -> the cities
+    # dealers (in this user's scope) have in that State; spelling = the most common one.
+    from utils.master_data import states_in_zone as _siz, _pkey as _pk
+    _city_rows = (await db.execute(
+        _dealer_base_query(current_user).with_only_columns(Dealer.state, Dealer.city, func.count())
+        .where(Dealer.city.isnot(None), func.trim(Dealer.city) != "")
+        .group_by(Dealer.state, Dealer.city))).all()
+    _cities: dict = {}
+    for st, ct, n in _city_rows:
+        k = (_pk(st), _pk(ct))
+        if not k[0] or not k[1] or len(ct.strip()) > 40 or re.search(r"[0-9·|+]", ct):
+            continue   # not a city name (e.g. "10+ years in business · ...")
+        best = _cities.setdefault(k[0], {}).get(k[1])
+        if not best or n > best[1]:
+            _cities[k[0]][k[1]] = (ct.strip(), n)
+    zone_tree = [(z, [(st, sorted((v[0] for v in _cities.get(_pk(st), {}).values()), key=str.lower))
+                      for st in sorted(_siz(z), key=str.lower)]) for z in _izs()]
+    zone_unmapped_href = "/dealers?" + _ue(_qs + [("india_zone", "__none__")])   # No Zone tile filters (2026-12-10)
 
     # ── Follow-up counts — scoped to the logged-in user's own dealers unless
     # admin/Sourcing Sales (see the count across all dealers, ignoring assignment) ───
@@ -686,7 +724,7 @@ async def list_dealers(
         "assign_to": assign_to,
         "quotes_shared": quotes_shared,
         "india_zone": india_zone, "india_zones": __import__("utils.master_data", fromlist=["india_zones"]).india_zones(),   # 2026-12-08
-        "zone_tiles": zone_tiles, "zone_unmapped": zone_unmapped,
+        "zone_tiles": zone_tiles, "zone_unmapped": zone_unmapped, "zone_unmapped_href": zone_unmapped_href, "zone_tree": zone_tree,
         "dealer_type_options": await master_values(db, "dealer_dealer_type"),
         "total_count": total_count,
         "active_count": active_count,
@@ -738,6 +776,7 @@ async def dealers_data(
     india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
     call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
+    assign_state: str = Query(default=""),   # Unassigned / Assigned checkboxes (2026-12-10)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -749,7 +788,7 @@ async def dealers_data(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared, call_outcome=call_outcome,
+        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state,
     )
     # The table's own search box narrows the page's filtered set further.
     base_query = _dealer_text_search(base_query, search_value)
@@ -944,6 +983,7 @@ async def dealers_ids(
     india_zone: str = Query(default=""),   # India Zone filter (2026-12-08)
     quotes_shared: str = Query(default=""),
     call_outcome: str = Query(default=""),   # Call Outcome filter (2026-12-10)
+    assign_state: str = Query(default=""),   # Unassigned / Assigned checkboxes (2026-12-10)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_sales),
 ):
@@ -955,7 +995,7 @@ async def dealers_ids(
         filter_qty, filter_purchase_qty, filter_sale_qty, filter_whom_to_sell,
         filter_deals_in, followup_from, followup_to, dealer_type, sub_category,
         assign_from=assign_from, assign_to=assign_to, not_contacted=not_contacted, india_zone=india_zone,
-        quotes_shared=quotes_shared, call_outcome=call_outcome,
+        quotes_shared=quotes_shared, call_outcome=call_outcome, assign_state=assign_state,
     )
     base_query = _dealer_text_search(base_query, search_value)
     sub = base_query.subquery()

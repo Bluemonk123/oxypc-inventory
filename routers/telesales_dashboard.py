@@ -6,7 +6,7 @@ from utils.timezone import app_now
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, case as sa_case
+from sqlalchemy import select, func, case as sa_case, String as sa_String
 from sqlalchemy.orm import selectinload
 from database import get_db
 from models.dealers import Dealer
@@ -33,12 +33,31 @@ async def telesales_dashboard(
     is_manager_view = current_user.role in (UserRole.admin, UserRole.sales_manager)
     month_start = today.replace(day=1)
 
+    # Sales Account Manager switcher (2026-12-10, Pankaj): someone who sees more
+    # than their own data can narrow the whole dashboard to one Sales Account
+    # Manager (custom role sales_account_manager) — ?sam=<username>.
+    from utils.attendance_groups import is_group_manager, managed_usernames
+    _rv0 = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    _my_team = None
+    if _rv0 != "admin" and await is_group_manager(db, current_user.username):
+        _my_team = set(await managed_usernames(db, current_user.username)) | {current_user.username}
+    sam_users = []
+    if is_manager_view or _my_team:
+        _q = select(User).where(User.status == True, func.lower(func.cast(User.role, sa_String)) == "sales_account_manager")
+        sam_users = [u for u in (await db.execute(_q.order_by(User.full_name))).scalars().all()
+                     if _my_team is None or u.username in _my_team]
+    sam = request.query_params.get("sam", "")
+    if sam not in {u.username for u in sam_users}:
+        sam = ""
+    view_all = is_manager_view and not sam          # the per-card "everyone" switch below
+    scope_user = sam or current_user.username       # whose data the cards show when not view_all
+
     # Dealers
     dealer_q = select(func.count(Dealer.id))
     active_dealer_q = select(func.count(Dealer.id)).where(Dealer.status == "active")
-    if not is_manager_view:
-        dealer_q = dealer_q.where(Dealer.assigned_to == current_user.username)
-        active_dealer_q = active_dealer_q.where(Dealer.assigned_to == current_user.username)
+    if not view_all:
+        dealer_q = dealer_q.where(Dealer.assigned_to == scope_user)
+        active_dealer_q = active_dealer_q.where(Dealer.assigned_to == scope_user)
     dealer_stats = {
         "total": int((await db.execute(dealer_q)).scalar() or 0),
         "active": int((await db.execute(active_dealer_q)).scalar() or 0),
@@ -50,8 +69,8 @@ async def telesales_dashboard(
         func.count(sa_case((TelecallerDispatchRequest.status == "requested", 1))),
         func.count(sa_case((TelecallerDispatchRequest.status == "approved", 1))),
     )
-    if not is_manager_view:
-        dr_stmt = dr_stmt.where(TelecallerDispatchRequest.telecaller_username == current_user.username)
+    if not view_all:
+        dr_stmt = dr_stmt.where(TelecallerDispatchRequest.telecaller_username == scope_user)
     dr_row = (await db.execute(dr_stmt)).one()
     device_request_stats = {
         "total":    int(dr_row[0] or 0),
@@ -64,8 +83,8 @@ async def telesales_dashboard(
         .order_by(TelecallerDispatchRequest.created_at.desc())
         .limit(8)
     )
-    if not is_manager_view:
-        dr_list_stmt = dr_list_stmt.where(TelecallerDispatchRequest.telecaller_username == current_user.username)
+    if not view_all:
+        dr_list_stmt = dr_list_stmt.where(TelecallerDispatchRequest.telecaller_username == scope_user)
     recent_device_requests = (await db.execute(dr_list_stmt)).scalars().all()
 
     # Sales List (today + month-to-date)
@@ -75,8 +94,8 @@ async def telesales_dashboard(
         func.count(sa_case((Sale.sold_at >= month_start, 1))),
         func.coalesce(func.sum(sa_case((Sale.sold_at >= month_start, Sale.sale_price), else_=0)), 0),
     )
-    if not is_manager_view:
-        sales_stmt = sales_stmt.where(Sale.sold_by == current_user.username)
+    if not view_all:
+        sales_stmt = sales_stmt.where(Sale.sold_by == scope_user)
     sales_row = (await db.execute(sales_stmt)).one()
     sales_stats = {
         "today_count":   int(sales_row[0] or 0),
@@ -85,8 +104,8 @@ async def telesales_dashboard(
         "month_revenue": float(sales_row[3] or 0),
     }
     recent_sales_stmt = select(Sale).order_by(Sale.sold_at.desc()).limit(8)
-    if not is_manager_view:
-        recent_sales_stmt = recent_sales_stmt.where(Sale.sold_by == current_user.username)
+    if not view_all:
+        recent_sales_stmt = recent_sales_stmt.where(Sale.sold_by == scope_user)
     recent_sales = (await db.execute(recent_sales_stmt)).scalars().all()
 
     # Returns (month-to-date, tied back to the agent via Sale.sold_by)
@@ -95,8 +114,8 @@ async def telesales_dashboard(
         .join(Sale, Return.sale_id == Sale.id)
         .where(Return.return_date >= month_start)
     )
-    if not is_manager_view:
-        returns_count_stmt = returns_count_stmt.where(Sale.sold_by == current_user.username)
+    if not view_all:
+        returns_count_stmt = returns_count_stmt.where(Sale.sold_by == scope_user)
     returns_month_count = int((await db.execute(returns_count_stmt)).scalar() or 0)
 
     recent_returns_stmt = (
@@ -105,8 +124,8 @@ async def telesales_dashboard(
         .order_by(Return.return_date.desc())
         .limit(8)
     )
-    if not is_manager_view:
-        recent_returns_stmt = recent_returns_stmt.where(Sale.sold_by == current_user.username)
+    if not view_all:
+        recent_returns_stmt = recent_returns_stmt.where(Sale.sold_by == scope_user)
     recent_returns = (await db.execute(recent_returns_stmt)).all()
 
     # Quotation Shared — most recent dealer quotations (read-only here; the
@@ -117,8 +136,8 @@ async def telesales_dashboard(
         .order_by(DealerQuotation.created_at.desc())
         .limit(20)
     )
-    if not is_manager_view:
-        quotations_stmt = quotations_stmt.where(Dealer.assigned_to == current_user.username)
+    if not view_all:
+        quotations_stmt = quotations_stmt.where(Dealer.assigned_to == scope_user)
     recent_quotations = (await db.execute(quotations_stmt)).scalars().all()
 
     # Telecalling Quotations waiting for Level 1 approval (2026-11-10):
@@ -140,11 +159,12 @@ async def telesales_dashboard(
     # Who the sales analysis covers (2026-11-12, Pankaj): admin → everyone; a
     # Group Config manager → only their team (every level down, plus
     # themselves); otherwise Sales Manager → everyone, anyone else → their own.
-    from utils.attendance_groups import is_group_manager, managed_usernames
-    _rv = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    _rv = _rv0
     team = None
-    if _rv != "admin" and await is_group_manager(db, current_user.username):
-        team = set(await managed_usernames(db, current_user.username)) | {current_user.username}
+    if sam:
+        team = {sam}
+    elif _my_team:
+        team = _my_team
     elif not is_manager_view:
         team = {current_user.username}
     # Entity filter (2026-11-12, Pankaj): the tags' entity; with no Entity in
@@ -159,10 +179,21 @@ async def telesales_dashboard(
         db, request.query_params.get("month", ""), today, team,
         with_price=can_pricing(current_user), entities=entity_list)
     sales_scope = ("all" if team is None else "team" if len(team) > 1 else "own")
+    sam_counts = {}
+    if sam_users:
+        # Count on each button = that person's sales this month.
+        sam_counts = {u: int(n) for u, n in (await db.execute(
+            select(Sale.sold_by, func.count(Sale.id))
+            .where(Sale.sold_by.in_([u.username for u in sam_users]), Sale.sold_at >= month_start)
+            .group_by(Sale.sold_by))).all()}
 
     return templates.TemplateResponse("telesales/dashboard.html", {
         "sales_data": sales_data, "month_options": month_options, "month_sel": month_sel,
         "sales_scope": sales_scope,
+        "sam_users": sam_users, "sam": sam,
+        "sam_base_qs": __import__("urllib.parse", fromlist=["urlencode"]).urlencode(
+            [(k, v) for k, v in request.query_params.multi_items() if k != "sam"]),
+        "sam_counts": sam_counts,
         "entity_choices": await entity_values(db), "entity_sel": entity_sel,
         "request": request,
         "current_user": current_user,
