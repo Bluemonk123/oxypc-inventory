@@ -97,7 +97,7 @@
   <a href="/telesales-dashboard{{ '?' ~ _qs if _qs else '' }}" class="tsd-sam-btn{% if not sam %} active{% endif %}">All</a>
   {% for u in sam_users %}
   <a href="/telesales-dashboard?{{ (_qs ~ '&' if _qs else '') ~ 'sam=' ~ (u.username | urlencode) }}" class="tsd-sam-btn{% if sam == u.username %} active{% endif %}"
-     title="Sales this month: {{ sam_counts.get(u.username, 0) }}">{{ u.full_name or u.username }} - {{ sam_counts.get(u.username, 0) }}</a>
+     title="Invoices in {{ sales_data.label }} by {{ u.full_name or u.username }} and their team: {{ sam_counts.get(u.username, 0) }}">{{ u.full_name or u.username }} - {{ sam_counts.get(u.username, 0) }}</a>
   {% endfor %}
 </div>
 <style>

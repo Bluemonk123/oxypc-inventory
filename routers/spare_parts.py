@@ -300,15 +300,21 @@ async def parts_list(request: Request, db: AsyncSession = Depends(get_db),
             group_totals[key]["purchased"] += int(qty or 0)
     # A part name with no GRN at all (added by hand or Upload New): Purchased =
     # what its New crates were added with = In Stock + Consumed + Sold
-    # (2026-12-10, Pankaj). Harvest crates are never counted as purchased.
+    # (2026-12-10, Pankaj). Harvest crates: added below.
+    # Harvest crates (2026-12-10, Pankaj): counted too, with what they were added
+    # with (In Stock + Consumed + Sold) — harvested parts never have a GRN — on top
+    # of the GRN total / New-crate figure.
     _added: dict = {}
+    _harv: dict = {}
     for p in all_parts:
-        if p.source != "harvest":
-            k, pid = _group_key(p), str(p.id)
-            _added[k] = _added.get(k, 0) + _live(p) + consumed_by_part.get(pid, 0) + int(sold_by_part.get(pid, 0) or 0)
+        k, pid = _group_key(p), str(p.id)
+        n = _live(p) + consumed_by_part.get(pid, 0) + int(sold_by_part.get(pid, 0) or 0)
+        bucket = _harv if p.source == "harvest" else _added
+        bucket[k] = bucket.get(k, 0) + n
     for k, g in group_totals.items():
         if not g["purchased"] and _added.get(k):
             g["purchased"] = _added[k]
+        g["purchased"] += _harv.get(k, 0)
     part_group = {str(p.id): group_totals[_group_key(p)] for p in all_parts}
 
     # Summary stats

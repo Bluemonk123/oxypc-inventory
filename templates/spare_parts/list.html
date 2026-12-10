@@ -229,7 +229,7 @@
                Crate Number and GRN swapped. #}
             <th>Crate Number</th><th>Added As</th><th>Category</th>
             <th>GRN</th><th>Name</th><th>Make</th><th>Model</th>
-            <th>Min Alert</th><th title="Total bought for this part name (name + make + model) on Parts GRNs so far">Purchased Qty</th><th>In Stock</th><th>Consumed</th><th>Sold</th>
+            <th>Min Alert</th><th title="For this part name (name + make + model): bought on Parts GRNs (or, with no GRN, what its New crates were added with) plus what its Harvest crates were added with">Inward Qty</th><th title="Quantity in this crate now (was In Stock)">Balance Qty</th><th>Consumed</th><th>Sold</th>
             {% if can(current_user, 'spare_parts', 'pricing') %}<th>Unit Price</th>
             <th>Stock Value</th>{% endif %}
             <th>Added On</th>
@@ -1125,7 +1125,7 @@ function spPartGroups(settings) {
         '<span class="ms-3 badge bg-success">New ' + n + '</span>' +
         '<span class="ms-1 badge bg-warning text-dark">Harvest ' + h + '</span>' +
         '<span class="ms-2 text-muted small">' + c + ' crate' + (c == 1 ? '' : 's') + '</span>' +
-        '<span class="ms-2 text-muted small">Purchased ' + (tr.getAttribute('data-grppurch') || 0) + '</span></td></tr>');
+        '<span class="ms-2 text-muted small">Inward ' + (tr.getAttribute('data-grppurch') || 0) + '</span></td></tr>');
       last = g;
     }
     tr.style.display = SP_COLLAPSED[g] ? 'none' : '';

@@ -50,14 +50,18 @@ async def telesales_dashboard(
     if sam not in {u.username for u in sam_users}:
         sam = ""
     view_all = is_manager_view and not sam          # the per-card "everyone" switch below
-    scope_user = sam or current_user.username       # whose data the cards show when not view_all
+    # A Sales Account Manager's data = theirs + everyone under them in Report To
+    # (their salespeople), any depth (2026-12-10 fix: was the manager alone, so 0).
+    from services.report_chain import subordinates as _subs
+    sam_teams = {u.username: ({u.username} | set(await _subs(db, u.username))) for u in sam_users}
+    scope_team = sam_teams[sam] if sam else {current_user.username}
 
     # Dealers
     dealer_q = select(func.count(Dealer.id))
     active_dealer_q = select(func.count(Dealer.id)).where(Dealer.status == "active")
     if not view_all:
-        dealer_q = dealer_q.where(Dealer.assigned_to == scope_user)
-        active_dealer_q = active_dealer_q.where(Dealer.assigned_to == scope_user)
+        dealer_q = dealer_q.where(Dealer.assigned_to.in_(scope_team))
+        active_dealer_q = active_dealer_q.where(Dealer.assigned_to.in_(scope_team))
     dealer_stats = {
         "total": int((await db.execute(dealer_q)).scalar() or 0),
         "active": int((await db.execute(active_dealer_q)).scalar() or 0),
@@ -70,7 +74,7 @@ async def telesales_dashboard(
         func.count(sa_case((TelecallerDispatchRequest.status == "approved", 1))),
     )
     if not view_all:
-        dr_stmt = dr_stmt.where(TelecallerDispatchRequest.telecaller_username == scope_user)
+        dr_stmt = dr_stmt.where(TelecallerDispatchRequest.telecaller_username.in_(scope_team))
     dr_row = (await db.execute(dr_stmt)).one()
     device_request_stats = {
         "total":    int(dr_row[0] or 0),
@@ -84,7 +88,7 @@ async def telesales_dashboard(
         .limit(8)
     )
     if not view_all:
-        dr_list_stmt = dr_list_stmt.where(TelecallerDispatchRequest.telecaller_username == scope_user)
+        dr_list_stmt = dr_list_stmt.where(TelecallerDispatchRequest.telecaller_username.in_(scope_team))
     recent_device_requests = (await db.execute(dr_list_stmt)).scalars().all()
 
     # Sales List (today + month-to-date)
@@ -95,7 +99,7 @@ async def telesales_dashboard(
         func.coalesce(func.sum(sa_case((Sale.sold_at >= month_start, Sale.sale_price), else_=0)), 0),
     )
     if not view_all:
-        sales_stmt = sales_stmt.where(Sale.sold_by == scope_user)
+        sales_stmt = sales_stmt.where(Sale.sold_by.in_(scope_team))
     sales_row = (await db.execute(sales_stmt)).one()
     sales_stats = {
         "today_count":   int(sales_row[0] or 0),
@@ -105,7 +109,7 @@ async def telesales_dashboard(
     }
     recent_sales_stmt = select(Sale).order_by(Sale.sold_at.desc()).limit(8)
     if not view_all:
-        recent_sales_stmt = recent_sales_stmt.where(Sale.sold_by == scope_user)
+        recent_sales_stmt = recent_sales_stmt.where(Sale.sold_by.in_(scope_team))
     recent_sales = (await db.execute(recent_sales_stmt)).scalars().all()
 
     # Returns (month-to-date, tied back to the agent via Sale.sold_by)
@@ -115,7 +119,7 @@ async def telesales_dashboard(
         .where(Return.return_date >= month_start)
     )
     if not view_all:
-        returns_count_stmt = returns_count_stmt.where(Sale.sold_by == scope_user)
+        returns_count_stmt = returns_count_stmt.where(Sale.sold_by.in_(scope_team))
     returns_month_count = int((await db.execute(returns_count_stmt)).scalar() or 0)
 
     recent_returns_stmt = (
@@ -125,7 +129,7 @@ async def telesales_dashboard(
         .limit(8)
     )
     if not view_all:
-        recent_returns_stmt = recent_returns_stmt.where(Sale.sold_by == scope_user)
+        recent_returns_stmt = recent_returns_stmt.where(Sale.sold_by.in_(scope_team))
     recent_returns = (await db.execute(recent_returns_stmt)).all()
 
     # Quotation Shared — most recent dealer quotations (read-only here; the
@@ -137,7 +141,7 @@ async def telesales_dashboard(
         .limit(20)
     )
     if not view_all:
-        quotations_stmt = quotations_stmt.where(Dealer.assigned_to == scope_user)
+        quotations_stmt = quotations_stmt.where(Dealer.assigned_to.in_(scope_team))
     recent_quotations = (await db.execute(quotations_stmt)).scalars().all()
 
     # Telecalling Quotations waiting for Level 1 approval (2026-11-10):
@@ -161,9 +165,7 @@ async def telesales_dashboard(
     # themselves); otherwise Sales Manager → everyone, anyone else → their own.
     _rv = _rv0
     team = None
-    if sam:
-        team = {sam}
-    elif _my_team:
+    if _my_team:
         team = _my_team
     elif not is_manager_view:
         team = {current_user.username}
@@ -178,14 +180,30 @@ async def telesales_dashboard(
     sales_data, month_options, month_sel = await _sales_month_data(
         db, request.query_params.get("month", ""), today, team,
         with_price=can_pricing(current_user), entities=entity_list)
+    # SAM switcher: counts = invoices this month credited to each SAM's team; a
+    # picked SAM narrows the rows (same month query, filtered here — no second query).
+    _ru = sales_data.get("rep_user") or []
+    def _rows_for(tm):   # row = [day, inv, party, rep, ...]
+        reps = {i for i, u in enumerate(_ru) if u and u in tm}
+        return [r for r in sales_data["rows"] if r[3] in reps]
+    sam_counts = {u: len({r[1] for r in _rows_for(tm)}) for u, tm in sam_teams.items()}
+    if sam:
+        rows = _rows_for(sam_teams[sam])
+        # Re-index the text lists to the rows kept, so invoice / filter counts match.
+        cols = sales_data["cols"]          # ["day", inv, party, rep, ..., "price"]
+        for ci in range(1, len(cols) - 1):
+            c = cols[ci]
+            used = sorted({r[ci] for r in rows})
+            remap = {old: new for new, old in enumerate(used)}
+            if c == "rep":
+                sales_data["rep_info"] = [sales_data["rep_info"][o] for o in used]
+                sales_data["rep_user"] = [_ru[o] for o in used]
+            sales_data["dicts"][c] = [sales_data["dicts"][c][o] for o in used]
+            for r in rows:
+                r[ci] = remap[r[ci]]
+        sales_data["rows"] = rows
+        team = sam_teams[sam]
     sales_scope = ("all" if team is None else "team" if len(team) > 1 else "own")
-    sam_counts = {}
-    if sam_users:
-        # Count on each button = that person's sales this month.
-        sam_counts = {u: int(n) for u, n in (await db.execute(
-            select(Sale.sold_by, func.count(Sale.id))
-            .where(Sale.sold_by.in_([u.username for u in sam_users]), Sale.sold_at >= month_start)
-            .group_by(Sale.sold_by))).all()}
 
     return templates.TemplateResponse("telesales/dashboard.html", {
         "sales_data": sales_data, "month_options": month_options, "month_sel": month_sel,
@@ -374,6 +392,7 @@ async def _sales_month_data(db, month: str, today, team, with_price: bool, entit
             rep_info.append(["", 99])
     days_in_month = (end - start).days
     return ({"cols": ["day"] + cols + ["price"], "dicts": dicts, "rows": out, "rep_info": rep_info,
+             "rep_user": [rep_user.get(r, "") for r in dicts["rep"]],   # username per Salesperson (SAM switcher)
              "price": with_price, "year": start.year, "month": start.month,
              "days": days_in_month, "label": start.strftime("%B %Y")},
             opts, start.strftime("%Y-%m"))

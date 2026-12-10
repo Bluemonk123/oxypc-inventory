@@ -1,6 +1,8 @@
-302bf7c|2026-12-10|iPhone install prompt, Purchased Qty fallback, Consumed overwrite
+3a38484|2026-12-10|SAM switcher covers team, Inward / Balance Qty, harvest in Inward
+d720d02|2026-12-10|iPhone install prompt, Purchased Qty fallback, Consumed overwrite
 695a0bb|2026-12-10|Dealer table filters, Zone/State/City menu, TeleSales SAM switcher
 5dd17c6|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
+302bf7c|2026-12-10|iPhone install prompt, Purchased Qty fallback, Consumed overwrite
 c439f31|2026-12-10|Dealer table filters, Zone/State/City menu, TeleSales SAM switcher
 dad0fef|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
 e110cb3|2026-12-09|Line Item Master, deal GTM/OEM, quotation line types, ReOpen decisions, mobile polish
