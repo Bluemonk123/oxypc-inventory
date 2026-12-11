@@ -109,7 +109,7 @@ async def tile_sets(db, device_ids):
 
 async def assigned_tag_count(db, lo=None, hi=None) -> int:
     """Tags in the Pre-Sale IQC page's Assigned table right now: Ready for
-    Sale, not trashed, not in an As-Is sub-lot, queued and latest WorkID not
+    Sale, not trashed (As-Is sub-lot tags included, 2026-12-11), queued and latest WorkID not
     completed — the same rows as ready_feed(psiqc=True). With lo/hi, only
     tags whose current Pre-Sale IQC WorkID was created (moved from Ready for
     Sale) in that window. WorkID Status's Pre-Sale IQC tile shows it as
@@ -119,8 +119,7 @@ async def assigned_tag_count(db, lo=None, hi=None) -> int:
     ids = (await db.execute(
         select(Device.id).join(Lot, Device.lot_id == Lot.id)
         .where(Device.current_stage == DeviceStage.ready_to_sale, Device.is_trashed == False,  # noqa: E712
-               or_(Device.sub_lot_number.is_(None), Device.sub_lot_number == ""),
-               Device.id.in_(queue_device_ids())))).scalars().all()
+               Device.id.in_(queue_device_ids())))).scalars().all()   # As-Is sub-lot tags count too (2026-12-11)
     _counts, sets = await tile_sets(db, ids)
     if lo is None and hi is None:
         return len(sets["assigned"])

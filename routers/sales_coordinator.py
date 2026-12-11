@@ -23,7 +23,7 @@ follow a showroom tag from Floor Movement to the gate.
 
 Who sees what (2026-11-14): a user sees only the tags Floor Movement
 assigned to them (the movement's Assigned To employee, its "asgn" WorkID) —
-those tags through Pre-Sale QC, Sales and Exits. Admin sees every tag.
+those tags through Pre-Sale QC, Sales and Exits. Admin sees every coordinator's tags together (2026-12-11; was every tag).
 Since 2026-11-17 any showroom move assigned to them counts, not only the
 tag's latest move, so a later move elsewhere doesn't hide their past sales.
 
@@ -374,7 +374,7 @@ async def _export_rows(db, scope, f: Filters):
     return out
 
 
-async def _context(db, user, entity, date_from, date_to, category, sales_person):
+async def _context(db, user, entity, date_from, date_to, category, sales_person, coord=""):
     """Filters + who-sees-what, shared by the page and the export feed.
     Entity: the user's profile Entity until they pick another (an empty
     value in the URL means all entities)."""
@@ -382,8 +382,40 @@ async def _context(db, user, entity, date_from, date_to, category, sales_person)
         entity = ",".join(getattr(user, "all_entities", None) or [user.entity or ""])   # all profile entities (2026-11-17)
     f = Filters(entity, date_from, date_to, category, sales_person)
     admin = _is_admin(user)
+    if admin and coord:   # admin views one coordinator's page exactly as they see it (2026-12-11)
+        moves = await _showroom_moves(db, coord)
+        return entity, f, admin, moves, set(moves) | await _direct_ids(db, coord)
     moves = await _showroom_moves(db, None if admin else user.username)
-    return entity, f, admin, moves, (None if admin else set(moves) | await _direct_ids(db, user.username))
+    return entity, f, admin, moves, await _scope_ids(db, user, moves)
+
+
+async def _scope_ids(db, user, moves=None) -> set:
+    """The tags this user's cards cover. A coordinator: their own showroom
+    moves + tags they added to Pre-Sale QC. Admin (2026-12-11, Pankaj): the same
+    rule for EVERY coordinator together — every showroom move + every tag a
+    Sales Coordinator user added — instead of every tag in the system, so the
+    admin's counts are the coordinators' counts added up."""
+    if moves is None:
+        moves = await _showroom_moves(db, None if _is_admin(user) else user.username)
+    if not _is_admin(user):
+        return set(moves) | await _direct_ids(db, user.username)
+    out = set(moves)
+    for name in await _coordinator_names(db, moves):
+        out |= await _direct_ids(db, name)
+    return out
+
+
+async def _coordinator_names(db, moves) -> set:
+    """Usernames that work as Sales Coordinators: anyone a showroom move was
+    assigned to, plus active non-admin users whose role has the Sales
+    Coordinator page switched on in the Permission Matrix."""
+    from models.role_permissions import has_perm
+    names = {a for lst in moves.values() for _t, a, _n in lst if a}
+    for uname, role in (await db.execute(select(User.username, User.role).where(User.status.is_(True)))).all():
+        r = getattr(role, "value", role)
+        if r != UserRole.admin.value and has_perm(r, MODULE, "enable"):
+            names.add(uname)
+    return names
 
 
 async def _direct_ids(db, username: str) -> set:
@@ -507,12 +539,18 @@ async def _dashboard(db, scope, f: Filters, show_pending, show_done, psqc, gate_
 @router.get("/sales-coordinator", response_class=HTMLResponse)
 async def sales_coordinator(request: Request,
                             entity: str | None = Query(default=None), date_from: str = "", date_to: str = "",
-                            category: str = "", sales_person: str = "",
+                            category: str = "", sales_person: str = "", coord: str = "",
                             db: AsyncSession = Depends(get_db),
                             current_user: User = Depends(view_perm)):
     from utils.master_data import entity_values
+    coord = coord if _is_admin(current_user) else ""
     entity, f, admin, moves, scope = await _context(db, current_user, entity, date_from, date_to,
-                                                    category, sales_person)
+                                                    category, sales_person, coord)
+    coord_opts = []
+    if admin:
+        _names = await _coordinator_names(db, await _showroom_moves(db, None))
+        _full = dict((await db.execute(select(User.username, User.full_name).where(User.username.in_(list(_names) or [""])))).all())
+        coord_opts = sorted(((n, _full.get(n) or n) for n in _names), key=lambda x: x[1].lower())
     show_pending, show_done = await _showroom_rows(db, moves, f)
     gate_pending, gate_done = await _gate_rows(db, scope, f)
     persons = [p for (p,) in (await db.execute(
@@ -524,6 +562,7 @@ async def sales_coordinator(request: Request,
     dash_kpis, dash_widgets = await _dashboard(db, scope, f, show_pending, show_done, psqc, gate_pending, sales)
     return templates.TemplateResponse("sales_coordinator/index.html", {
         "request": request, "current_user": current_user, "is_admin": admin,
+        "coord": coord, "coord_opts": coord_opts,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,
         "show_pending": show_pending, "show_done": show_done,
         "sales": sales,
@@ -539,12 +578,11 @@ async def sales_coordinator(request: Request,
 @router.get("/sales-coordinator/invoice")
 async def sales_coordinator_invoice(no: str = Query(...), db: AsyncSession = Depends(get_db),
                                     current_user: User = Depends(view_perm)):
-    """Sales IDs modal: every sale on one invoice number (a non-admin sees
-    only their own Floor Movement tags on it)."""
+    """Sales IDs modal: every sale on one invoice number, limited to the
+    tags the page covers for this user (admin: every coordinator's)."""
     q = select(Sale, Device).join(Device, Device.id == Sale.device_id).where(Sale.invoice_no == no)
-    if not _is_admin(current_user):
-        mine = set(await _showroom_moves(db, current_user.username)) | await _direct_ids(db, current_user.username)
-        q = q.where(Sale.device_id.in_(list(mine) or [None]))
+    mine = await _scope_ids(db, current_user)   # admin: every coordinator's tags (2026-12-11)
+    q = q.where(Sale.device_id.in_(list(mine) or [None]))
     rows = (await db.execute(q.order_by(Sale.sale_number))).all()
     return JSONResponse({"invoice": no, "rows": [{
         "sale_id": s.sale_number, "customer": s.customer_name or "", "category": category_of(d),
@@ -593,10 +631,12 @@ async def sales_coordinator_search_tags(q: str = Query(default=""), db: AsyncSes
 @router.get("/sales-coordinator/export-data")
 async def sales_coordinator_export_data(entity: str | None = Query(default=None), date_from: str = "",
                                         date_to: str = "", category: str = "", sales_person: str = "",
+                                        coord: str = "",
                                         db: AsyncSession = Depends(get_db),
                                         current_user: User = Depends(require_module_perm(MODULE, "export"))):
     """Export Report rows, loaded when its modal opens (the page used to
     carry all of them, 6.7 MB on production-size data)."""
-    _e, f, _a, _m, scope = await _context(db, current_user, entity, date_from, date_to, category, sales_person)
+    _e, f, _a, _m, scope = await _context(db, current_user, entity, date_from, date_to, category, sales_person,
+                                          coord if _is_admin(current_user) else "")
     rows = await _export_rows(db, scope, f)
     return JSONResponse({"rows": rows, "capped": False})

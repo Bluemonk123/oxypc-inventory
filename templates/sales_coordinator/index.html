@@ -32,7 +32,8 @@
 <div class="dash">
 {% set _actions %}{% if can(current_user, 'sales_coordinator', 'export') %}<button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#scExportModal"><i class="bi bi-download me-1"></i>Export Report</button>{% endif %}{% endset %}
 {% call dash.hero('Sales Coordinator', 'Sales  ›  Coordinator',
-                  ('Every tag from floor movement to the gate' if is_admin else 'Your Floor Movement tags, from showroom to the gate'),
+                  (('Viewing ' ~ (coord_opts | selectattr(0, 'equalto', coord) | map(attribute=1) | first | default(coord)) ~ '’s page, as they see it') if coord
+                   else ('Every coordinator’s tags together, from floor movement to the gate' if is_admin else 'Your Floor Movement tags, from showroom to the gate')),
                   view_data=True, actions=_actions) %}
   <form method="get" class="filter-bar" id="scFilters">
     <div class="filter-bar-row">
@@ -41,6 +42,11 @@
       <div><input type="date" name="date_to" value="{{ f_to }}" class="form-control form-control-sm" title="Date To"></div>
       <div>{{ ms.multiselect_inline('category', 'Categories', category_opts, f_category) }}</div>
       <div>{{ ms.multiselect_inline('sales_person', 'Sales Persons', person_opts, f_person) }}</div>
+      {% if is_admin %}{# admin: one coordinator's page as they see it (2026-12-11) #}
+      <div><select name="coord" class="form-select form-select-sm" title="Coordinator" style="min-width:190px">
+        <option value="">All coordinators</option>
+        {% for u, n in coord_opts %}<option value="{{ u }}" {{ 'selected' if coord == u else '' }}>{{ n }}</option>{% endfor %}
+      </select></div>{% endif %}
       <div><button type="submit" class="btn btn-sm btn-primary">Apply</button>
            <a href="{{ request.url.path }}" class="btn btn-sm btn-outline-secondary bg-white">Reset</a></div>
     </div>

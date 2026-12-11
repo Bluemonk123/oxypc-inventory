@@ -19,7 +19,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Resp
 from sqlalchemy.ext.asyncio import AsyncSession
 import csv
 import io
-from sqlalchemy import select, func, text, or_, update, case
+from sqlalchemy import select, func, text, or_, update, case, true
 from utils.stage_page_filters import live_tag_filters
 from fastapi.responses import StreamingResponse
 
@@ -361,6 +361,12 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
     # Lot table until released via "Open Tag" — excluded here so they never
     # also show in the Tag Table while still grouped.
     not_as_is = or_(Device.sub_lot_number.is_(None), Device.sub_lot_number == "")
+    if psiqc:
+        # Pre-Sale QC page (2026-12-11, Pankaj): a tag queued for Pre-Sale QC shows
+        # there even when it sits in an As-Is sub-lot — otherwise Sales
+        # Coordinator / Add Tags queues it but the page never lists it, and adding
+        # it again says "already added".
+        not_as_is = true()
     # Entity filter (multi-select above the table): applies to the rows, the
     # totals and the paging alike, so the table and its counts always agree.
     entities = _entity_values(entity)
