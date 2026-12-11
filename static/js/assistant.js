@@ -169,7 +169,13 @@
     get(url).then(function (d) { w.remove(); addBot(d); })
       .catch(function (e) { w.remove(); addBot({ text: 'Sorry — ' + e.message }); });
   }
-  function send(q) { if (q) addMe(q); var w = typing(); get('/assistant/ask?q=' + encodeURIComponent(q || '')).then(function (d) { w.remove(); addBot(d); }).catch(function (e) { w.remove(); addBot({ text: 'Sorry — ' + e.message }); }); }
+  // The last question that was answered (2026-12-11): sent along as prev so a
+  // short follow-up ("and last month?", "only grade A") carries on from it.
+  function lastAsked() {
+    for (var i = history.length - 1; i >= 0; i--) { if (history[i].bot && history[i].bot.asked) return history[i].bot.asked; }
+    return '';
+  }
+  function send(q) { var pv = q ? lastAsked() : ''; if (q) addMe(q); var w = typing(); get('/assistant/ask?q=' + encodeURIComponent(q || '') + (pv ? '&prev=' + encodeURIComponent(pv) : '')).then(function (d) { w.remove(); addBot(d); }).catch(function (e) { w.remove(); addBot({ text: 'Sorry — ' + e.message }); }); }
   function askUrl(a) {
     var p = new URLSearchParams(); p.set('cat', a.cat); p.set('offset', a.offset || 0);
     Object.keys(a.filters || {}).forEach(function (k) { if (a.filters[k] !== '' && a.filters[k] != null) p.set('f_' + k, a.filters[k]); });
@@ -223,7 +229,32 @@
       q.focus();
     }).catch(function (e) { if (modal) { bd.textContent = ''; bd.appendChild(el('div', 'oxa-mnote oxa-deny', 'Sorry — ' + e.message)); } });
   }
-  function openRef(ref, label) { run('/assistant/open?ref=' + encodeURIComponent(ref), label); }
+  // Learning (2026-12-11): the answer's id (qid) goes with the first record opened from
+  // it and with its thumbs up / down, so the Assistant knows which answers helped.
+  function lastQid() {
+    for (var i = history.length - 1; i >= 0; i--) { if (history[i].bot && history[i].bot.qid) return history[i].bot.qid; if (history[i].me) break; }
+    return '';
+  }
+  function openRef(ref, label) { var q = lastQid(); run('/assistant/open?ref=' + encodeURIComponent(ref) + (q ? '&qid=' + encodeURIComponent(q) : ''), label); }
+  function thumbs(d) {
+    var w = el('div', 'oxa-fb'); w.appendChild(el('span', null, 'Was this helpful?'));
+    [[1, 'bi-hand-thumbs-up', 'Yes'], [-1, 'bi-hand-thumbs-down', 'No']].forEach(function (x) {
+      var bt = el('button'); bt.type = 'button'; bt.title = x[2]; bt.setAttribute('aria-label', x[2]); bt.appendChild(icon(x[1]));
+      if (d.fb === x[0]) bt.classList.add('on');
+      bt.addEventListener('click', function () {
+        var m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/), tok = m ? decodeURIComponent(m[1]) : '';
+        var fd = new FormData(); fd.append('csrf_token', tok); fd.append('qid', d.qid); fd.append('value', x[0]);
+        fetch('/assistant/feedback', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok } })
+          .then(function (r) { if (!r.ok) return;
+            d.fb = x[0]; save();
+            w.querySelectorAll('button').forEach(function (o) { o.classList.toggle('on', o === bt); });
+            w.firstChild.textContent = x[0] === 1 ? 'Thanks!' : 'Thanks \u2014 noted.'; })
+          .catch(function () {});
+      });
+      w.appendChild(bt);
+    });
+    return w;
+  }
 
   // ── rendering ──
   function render(b, d) {
@@ -238,6 +269,7 @@
       a.appendChild(document.createTextNode(' ' + l.name)); b.appendChild(a);
     });
     if (d.open_table && !b.__restoring) setTimeout(function () { showAll(d.open_table.t, d.open_table.title); }, 50);
+    if (d.qid) b.appendChild(thumbs(d));
     if (d.chips && d.chips.length) {
       var cw = el('div', 'oxa-chips');
       d.chips.forEach(function (c) { var x = el('button', 'oxa-chip', c); x.type = 'button'; x.addEventListener('click', function () { send(c); }); cw.appendChild(x); });

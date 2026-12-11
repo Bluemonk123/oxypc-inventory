@@ -214,3 +214,9 @@
    tint used by the card headers. User's own messages stay purple. */
 .oxa-body { background: var(--oxa-tint); }
 [data-bs-theme="dark"] .oxa-body { background: #1d1429; }
+
+/* Was this helpful? (2026-12-11) — thumbs under a typed question's answer. */
+.oxa-fb { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .74rem; color: var(--bs-secondary-color); }
+.oxa-fb button { border: 0; background: transparent; color: var(--bs-secondary-color); padding: 2px 5px; border-radius: 6px; line-height: 1; }
+.oxa-fb button:hover { background: var(--oxa-tint); color: var(--oxa-c); }
+.oxa-fb button.on { color: var(--oxa-c); background: var(--oxa-tint); }

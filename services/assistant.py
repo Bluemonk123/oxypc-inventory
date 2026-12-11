@@ -233,7 +233,7 @@ def build():
                                                       Device.cpu, Device.sub_category],
         date=Device.created_at, base=dev_base, stage=Device.current_stage,
         fk={"lot": Device.lot_id, "stage": Device.current_stage, "make": Device.brand, "model": Device.model,
-            "active": Device.current_stage},
+            "active": Device.current_stage, "grade": Device.grade, "dtype": Device.device_type},
         row=lambda o: (o.barcode, " · ".join(x for x in (o.brand, o.model, o.serial_no) if x),
                        stage_label(o.current_stage)),
         url=lambda o: f"/devices/{o.barcode}")
@@ -661,6 +661,14 @@ we us our person persons did does sell selling right currently nos qty quantity 
 GENERIC_WORDS = {"item", "items", "unit", "units", "piece", "pieces", "stock", "inventory", "system", "machine",
                  "customer", "customers", "buyer", "buyers", "client", "clients", "party", "parties", "company",
                  "companies", "deal", "deals", "user", "users", "member", "members", "team", "part", "parts"}
+# "laptops", "monitors" … → Device.device_type (2026-12-11)
+DEVICE_TYPE_WORDS = [(r"\b(laptops?|notebooks?)\b", "Laptop"), (r"\b(tft\s+monitors?|monitors?|tfts?)\b", "TFT Monitor"),
+                     (r"\b(desktops?)\b", "Desktop"), (r"\b(tablets?|ipads?)\b", "Tablet"),
+                     (r"\b(mini\s*-?\s*pcs?|tiny pcs?)\b", "Mini PC"),
+                     (r"\b(mobiles?|smartphones?)\b(?!\s*(number|no\b|num\b))", "Mobile"),
+                     (r"\b(servers?)\b", "Server"), (r"\b(all[- ]in[- ]ones?|aios?)\b", "All-in-One"),
+                     (r"\b(routers?)\b", "Router"), (r"\b(printers?)\b", "Printer")]
+
 STATUS_WORDS = {
     "pending": "pending", "approved": "approved", "rejected": "rejected", "open": "open", "closed": "closed",
     "solved": "solved", "won": "won", "lost": "lost", "paid": "paid", "unpaid": "pending", "due": "due",
@@ -778,7 +786,7 @@ def parse(text, user):
     raw = _norm(text)
     low = raw.lower()
     out = {"raw": raw, "intent": "list", "cats": [], "terms": [], "date": None, "status": None,
-           "stage": None, "make": None, "special": None, "tokens": []}
+           "stage": None, "make": None, "special": None, "tokens": [], "grade": None}
     if re.search(r"\b(export|download|excel|csv|xlsx|spreadsheet|extract)\b", low) and not re.search(
             r"\b(invoice|kyc|file|document|eway|e-way|photo)\b", low):
         out["intent"] = "export"
@@ -851,6 +859,21 @@ def parse(text, user):
     if re.search(r"\b(for sale|for sell|to sell|sellable|saleable)\b", low):
         out["for_sale"] = True
         used += [m.group(0) for m in re.finditer(r"\b(ready for sale|ready to sale|ready to sell|for sale|for sell|to sell|sellable|saleable)\b", low)]
+    # Grade (2026-12-11): "grade a", "a grade", "grade b tags" → a Grade filter on tags
+    gm = None if out.get("group") == "grade" else (
+        re.search(r"\bgrade\s*[-:]?\s*([a-e])\b", low) or re.search(r"\b([a-e])\s*[- ]\s*grade\b", low))
+    if gm:
+        out["grade"] = gm.group(1).upper()
+        used.append(gm.group(0))
+    # Device type (2026-12-11): "laptops", "monitors", "desktops" … → a Device Type filter on tags
+    for rx_dt, val in DEVICE_TYPE_WORDS:
+        dm = re.search(rx_dt, low)
+        if dm:
+            out["dtype"] = val
+            out["_dtype_word"] = dm.group(0)
+            if val != "Laptop":          # "laptop(s)" stays a tag word; the others are dropped from the free words
+                used.append(dm.group(0))
+            break
     rest = re.sub(r"^(open|go to|goto|take me to|show)\s+", "", low)   # leading verb, not the "open" status
     for u in sorted(set(used), key=len, reverse=True):
         rest = re.sub(r"(?<![\w-])" + re.escape(u) + r"(?![\w-])", " ", rest)
@@ -951,8 +974,14 @@ def parse(text, user):
                           ("partsrc", "sdeal"), ("spay", "contact"), ("receipt", "sale"), ("dquote", "dealer")):
             if spec in out["cats"] and gen in out["cats"]:
                 out["cats"].remove(gen)
-    if out["stage"] is not None and not out["cats"] and "tag" in allowed:
+    if (out["stage"] is not None or out.get("grade") or out.get("dtype")) and not out["cats"] and "tag" in allowed:
         out["cats"] = ["tag"]
+    if out.get("dtype") and out["cats"] and not set(out["cats"]) & {"tag", "rma", "replacement"}:
+        # the question is about another list ("server ticket", "printer parts"): the word is a search word again
+        if out["dtype"] != "Laptop":
+            out["terms"] = out["terms"] + out["_dtype_word"].split()
+            out["tokens"] = out["terms"]
+        out["dtype"] = None
     m = re.search(r"\b(?:last|latest|recent|top)\s+(\d{1,2})\b", low)
     out["limit"] = min(int(m.group(1)), 25) if m else PAGE
     if out.get("move") and "stagemove" in allowed:
@@ -1059,6 +1088,10 @@ def _where(c, p, filters=None, use_terms=True):
         w.append(c["stage"] == p["stage"])
     if p.get("make") and c["key"] in ("tag", "rma", "replacement"):
         w.append(func.lower(c["model"].brand) == p["make"].lower())
+    if p.get("grade") and c["key"] in ("tag", "rma", "replacement") and "grade" not in (filters or {}):
+        w.append(c["model"].grade == p["grade"])
+    if p.get("dtype") and c["key"] in ("tag", "rma", "replacement") and "dtype" not in (filters or {}):
+        w.append(func.lower(c["model"].device_type) == p["dtype"].lower())
     for k, v in (filters or {}).items():
         col = (c.get("fk") or {}).get(k)
         if col is None or v in (None, "") or k.startswith("_"):
@@ -1415,6 +1448,10 @@ async def _ask_one(db, user, text="", cat_key="", filters=None, offset=0):
         bits.append(stage_label(p["stage"]))
     if p["make"]:
         bits.append(p["make"])
+    if p.get("grade"):
+        bits.append(f"Grade {p['grade']}")
+    if p.get("dtype"):
+        bits.append(p["dtype"])
     if p["terms"]:
         bits.append("“" + " ".join(p["terms"]) + "”")
     head = ", ".join(f"{c['title']}: {c['total']:,}" for c in cards)
@@ -1455,6 +1492,10 @@ def _bits(p):
         bits.append(stage_label(p["stage"]))
     if p.get("make"):
         bits.append(p["make"])
+    if p.get("grade"):
+        bits.append(f"Grade {p['grade']}")
+    if p.get("dtype"):
+        bits.append(p["dtype"])
     if p.get("terms"):
         bits.append("“" + " ".join(p["terms"]) + "”")
     f = p.get("_filters") or {}
@@ -1502,6 +1543,10 @@ def _carry(p):
         f["stage"] = ev(p["stage"])
     if p.get("make"):
         f["make"] = p["make"]
+    if p.get("grade"):
+        f["grade"] = p["grade"]
+    if p.get("dtype"):
+        f["dtype"] = p["dtype"]
     if p.get("include_all"):
         f["all"] = "1"
     return f
@@ -2123,8 +2168,11 @@ async def det_tag(db, user, o, det):
               await _rel(db, user, "sale", {"device": o.id}),
               await _rel(db, user, "return", {"device": o.id}),
               await _rel(db, user, "partreq", {"device": o.id}),
-              await _rel(db, user, "ticket", {"device": o.id})):
-        if g:
+              await _rel(db, user, "ticket", {"device": o.id}),
+              # Interlinks (2026-12-11): the repair work done on it and any Block / Hold
+              await _rel(db, user, "workorder", {"device": o.id}, "Work IDs (repair / QC)"),
+              await _rel(db, user, "block", {"device": o.id}, "Block / Hold")):
+        if g and not (g["title"].endswith("(0)") and g["title"].startswith(("Work IDs", "Block"))):
             det["groups"].append(g)
     if _perm(user, CATS["sale"]["mods"]):
         s = (await db.execute(select(M["Sale"]).where(M["Sale"].device_id == o.id).order_by(M["Sale"].sold_at.desc())
@@ -2246,6 +2294,25 @@ async def det_dealer(db, user, o, det):
                      ("Credit Limit", money(o.credit_limit)), ("Outstanding", money(o.outstanding_amount)),
                      ("Total Purchases", money(o.total_purchases)), ("Last Sale", d(o.last_sale_date)),
                      ("Status", o.status), ("Added", d(o.created_at))]
+    # Interlinks (2026-12-11): the latest call, the follow-up due and open leads
+    try:
+        from models.dealers import DealerCall, DealerOrder
+        from models.dealer_lead import DealerLead
+        call = (await db.execute(select(DealerCall).where(DealerCall.dealer_id == o.id)
+                                 .order_by(DealerCall.call_date.desc()).limit(1))).scalars().first()
+        if call:
+            det["facts"] += [("Last Call", f"{d(call.call_date)} · {nice(call.call_outcome or '')} · {call.called_by}".strip(" ·")),
+                             ("Next Follow-up", d(call.next_followup_date) if call.next_followup_date else "")]
+        leads = (await db.execute(select(func.count()).select_from(DealerLead).where(DealerLead.dealer_id == o.id))).scalar() or 0
+        if leads:
+            det["facts"].append(("Leads", f"{leads:,}"))
+        due = (await db.execute(select(func.count(), func.coalesce(func.sum(DealerOrder.due_amount), 0)).where(
+            DealerOrder.dealer_id == o.id, DealerOrder.due_amount > 0, DealerOrder.payment_due_date.isnot(None),
+            DealerOrder.payment_due_date < app_now()))).first()
+        if due and due[0]:
+            det["facts"].append(("Payments Overdue", f"{due[0]:,} order(s) · {money(due[1])}"))
+    except Exception:
+        await db.rollback()
     for k in ("dquote", "dealercn", "receipt"):
         g = await _rel(db, user, k, {"dealer": o.id})
         if g:

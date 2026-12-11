@@ -840,7 +840,7 @@
       <li class="nav-section" data-sb="sec:ADMIN" style="order: {{ sb_order('sec:ADMIN') }}">ADMIN</li>
       {% if admin_settings_visible %}
 
-      {% set admin_settings_active = '/admin/users' in request.url.path or '/admin/master' in request.url.path or '/admin/extra-settings' in request.url.path or '/admin/company-settings' in request.url.path or '/admin/attendance-config' in request.url.path or '/admin/system/data-fixes' in request.url.path or request.url.path.startswith('/notes-history') %}
+      {% set admin_settings_active = '/admin/users' in request.url.path or '/admin/master' in request.url.path or '/admin/extra-settings' in request.url.path or '/assistant/learning' in request.url.path or '/admin/company-settings' in request.url.path or '/admin/attendance-config' in request.url.path or '/admin/system/data-fixes' in request.url.path or request.url.path.startswith('/notes-history') %}
       <li class="nav-item" data-sb="#adminSettingsCollapse" style="order: {{ sb_order('#adminSettingsCollapse') }}">
         <a href="#adminSettingsCollapse" class="nav-link d-flex align-items-center {% if admin_settings_active %}active{% endif %}"
            data-bs-toggle="collapse" role="button"
@@ -866,6 +866,13 @@
             {# Extra Settings (2026-11-16, Pankaj): System Colors, Email, Sidebar
                Config, Sidebar Alignment and Page Title Config in one page —
                admin only unless ticked in the Permission Matrix. #}
+            {# Assistant Learning (2026-12-11, Pankaj): admin only — what people ask the
+               Assistant, what it could not answer, the words it learned. #}
+            {% if role == 'admin' and not module_hidden('assistant') %}
+            <li data-sb="/assistant/learning" style="order: {{ sb_order('/assistant/learning') }}"><a href="/assistant/learning" class="nav-link py-1 small {% if '/assistant/learning' in request.url.path %}active{% endif %}">
+              <i class="bi bi-mortarboard me-2"></i> Assistant Learning
+            </a></li>
+            {% endif %}
             {% if has_explicit_perm(role, 'extra_settings') and not module_hidden('extra_settings') %}
             <li data-sb="/admin/extra-settings" style="order: {{ sb_order('/admin/extra-settings') }}"><a href="/admin/extra-settings" class="nav-link py-1 small {% if '/admin/extra-settings' in request.url.path %}active{% endif %}">
               <i class="bi bi-gear-wide-connected me-2"></i> {{ sidebar_label('extra_settings', 'Extra Settings') }}

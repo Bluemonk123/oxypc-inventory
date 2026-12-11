@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Assistant Learning — OxyPC{% endblock %}
+{% block page_title %}Assistant Learning{% endblock %}
+{% block content %}
+{# Assistant Learning (2026-12-11, Pankaj; admin only — routers/assistant.py):
+   what people ask the OxyPC Assistant, what it could not answer, and the words
+   it learned or was taught. #}
+{% import "_tiles.html" as tl %}
+{% set csrf = request.cookies.get('csrf_token', '') %}
+{% if msg %}<div class="alert alert-success py-2 small">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-danger py-2 small">{{ err }}</div>{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg">{{ tl.single(stats.total, 'Questions (last ' ~ days ~ ' days)', '#0d6efd', 'bi-chat-dots', variant='dark') }}</div>
+  <div class="col-6 col-lg">{{ tl.single(stats.pct ~ '%', 'Answered', '#198754', 'bi-check2-circle', variant='dark') }}</div>
+  <div class="col-6 col-lg">{{ tl.single(stats.total - stats.found, 'Not answered', '#fd7e14', 'bi-question-circle', variant='dark') }}</div>
+  <div class="col-6 col-lg">{{ tl.single(stats.up ~ ' / ' ~ stats.down, 'Thumbs up / down', '#6f42c1', 'bi-hand-thumbs-up', variant='dark') }}</div>
+  <div class="col-6 col-lg">{{ tl.single(stats.users, 'People asking', '#0b7fa0', 'bi-people', variant='dark') }}</div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header bg-white border-0 fw-semibold">Teach a word</div>
+  <div class="card-body pt-0">
+    <form method="post" action="/assistant/learning/teach" class="row g-2 align-items-end" id="teachForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="col-md-4"><label class="form-label small fw-semibold mb-1">When people type</label>
+        <input type="text" name="phrase" id="teachPhrase" class="form-control form-control-sm" maxlength="80" placeholder="e.g. lappy" required></div>
+      <div class="col-md-5"><label class="form-label small fw-semibold mb-1">It means</label>
+        <input type="text" name="means" id="teachMeans" class="form-control form-control-sm" maxlength="120" placeholder="e.g. laptop" required></div>
+      <div class="col-md-3"><button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-mortarboard me-1"></i>Teach</button></div>
+    </form>
+    <div class="form-text">The meaning must be words the Assistant already answers (it is checked before saving). Taught words work for everyone straight away.</div>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-0">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#alMissed" type="button">Not answered <span class="badge text-bg-warning ms-1">{{ missed | length }}</span></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#alWords" type="button">Learned words <span class="badge text-bg-warning ms-1">{{ words | length }}</span></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#alTop" type="button">Most asked</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#alDown" type="button">Thumbs down <span class="badge text-bg-warning ms-1">{{ disliked | length }}</span></button></li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="alMissed">
+    <div class="card border-0 shadow-sm"><div class="card-body p-0"><div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 align-middle">
+        <thead class="table-light"><tr><th>Question</th><th class="text-end">Times</th><th class="text-end">People</th><th>Last asked</th><th></th></tr></thead>
+        <tbody>
+          {% for q, n, u, at in missed %}
+          <tr><td>{{ q }}</td><td class="text-end">{{ n }}</td><td class="text-end">{{ u }}</td><td class="text-nowrap small">{{ at.strftime('%d-%m-%Y %H:%M') if at else '' }}</td>
+            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary py-0 al-teach" data-q="{{ q }}">Teach</button></td></tr>
+          {% else %}<tr><td colspan="5" class="text-muted small">Nothing went unanswered in the last {{ days }} days.</td></tr>{% endfor %}
+        </tbody>
+      </table></div></div></div>
+  </div>
+  <div class="tab-pane fade" id="alWords">
+    <div class="card border-0 shadow-sm"><div class="card-body p-0"><div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 align-middle">
+        <thead class="table-light"><tr><th>People type</th><th>It means</th><th>Status</th><th>How learned</th><th class="text-end">Seen</th><th>By</th><th></th></tr></thead>
+        <tbody>
+          {% for w in words %}
+          <tr><td class="fw-semibold">{{ w.phrase }}</td><td>{{ w.means }}</td>
+            <td><span class="badge {{ {'approved': 'bg-success', 'pending': 'bg-warning text-dark', 'rejected': 'bg-secondary'}[w.status] }}">{{ w.status | title }}</span></td>
+            <td class="small">{{ 'Taught by admin' if w.source == 'admin' else 'From chats' }}</td><td class="text-end">{{ w.hits }}</td>
+            <td class="small">{{ w.approved_by or w.created_by or '' }}</td>
+            <td class="text-end text-nowrap">
+              {% for st, lab, cls in [('approved', 'Approve', 'btn-outline-success'), ('rejected', 'Reject', 'btn-outline-secondary'), ('delete', 'Remove', 'btn-outline-danger')] %}
+              {% if st != w.status %}<form method="post" action="/assistant/learning/{{ w.id }}/status" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="status" value="{{ st }}">
+                <button type="submit" class="btn btn-sm {{ cls }} py-0">{{ lab }}</button></form>{% endif %}
+              {% endfor %}
+            </td></tr>
+          {% else %}<tr><td colspan="7" class="text-muted small">No learned words yet. They appear when someone re-asks a failed question in other words, or when you teach one above.</td></tr>{% endfor %}
+        </tbody>
+      </table></div></div></div>
+  </div>
+  <div class="tab-pane fade" id="alTop">
+    <div class="card border-0 shadow-sm"><div class="card-body p-0"><div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light"><tr><th>Question</th><th class="text-end">Times</th><th class="text-end">People</th></tr></thead>
+        <tbody>{% for q, n, u in top %}<tr><td>{{ q }}</td><td class="text-end">{{ n }}</td><td class="text-end">{{ u }}</td></tr>
+          {% else %}<tr><td colspan="3" class="text-muted small">No questions yet.</td></tr>{% endfor %}</tbody>
+      </table></div></div></div>
+  </div>
+  <div class="tab-pane fade" id="alDown">
+    <div class="card border-0 shadow-sm"><div class="card-body p-0"><div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light"><tr><th>Question</th><th>Answered as</th><th>By</th><th>When</th></tr></thead>
+        <tbody>{% for q, a, u, at in disliked %}<tr><td>{{ q }}</td><td class="small text-muted">{{ a or '' }}</td><td class="small">{{ u }}</td><td class="text-nowrap small">{{ at.strftime('%d-%m-%Y %H:%M') if at else '' }}</td></tr>
+          {% else %}<tr><td colspan="4" class="text-muted small">No thumbs down in the last {{ days }} days.</td></tr>{% endfor %}</tbody>
+      </table></div></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+// "Teach" on a Not answered row: put the question in the form and jump to it.
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.al-teach'); if (!b) return;
+  document.getElementById('teachPhrase').value = b.getAttribute('data-q');
+  document.getElementById('teachMeans').value = '';
+  document.getElementById('teachForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('teachMeans').focus();
+});
+</script>
+{% endblock %}

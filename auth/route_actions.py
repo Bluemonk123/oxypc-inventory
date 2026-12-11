@@ -39,6 +39,9 @@ ROUTE_ACTIONS = {
     # ===== routers/assistant.py ===== (OxyPC Assistant chatbot, 2026-12-08)
     ('GET', '/assistant/download'): None,  # download: attached file of a record; checks the record's module permission inside
     ('GET', '/assistant/export'): None,  # export: CSV of one list; checks that list's module 'export' tick inside
+    ('POST', '/assistant/feedback'): None,  # feedback: thumbs up / down on the user's own answer (2026-12-11)
+    ('POST', '/assistant/learning/teach'): None,  # learning_teach: admin only, checked inside
+    ('POST', '/assistant/learning/{word_id}/status'): None,  # learning_status: admin only, checked inside
     # ===== routers/auth.py =====
     ('POST', '/auth/logout'): None,  # logout: logout
     ('POST', '/auth/mfa'): None,  # mfa_verify: 2-Step Login code after the password
