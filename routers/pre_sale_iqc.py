@@ -270,8 +270,15 @@ async def _open_wo(db, device_id, statuses=("in_progress",)):
 async def pre_sale_iqc_page(request: Request, db: AsyncSession = Depends(get_db),
                             current_user: User = Depends(view_perm)):
     from routers.sales import _ready_page
+    # Assigned By filter options (2026-12-11): everyone who has put a tag in Pre-Sale QC.
+    names = [u for (u,) in (await db.execute(
+        select(WorkOrder.created_by).where(WorkOrder.stage == STAGE_CODE, WorkOrder.created_by.isnot(None))
+        .distinct())).all() if u]
+    full = dict((await db.execute(select(User.username, User.full_name)
+                                  .where(User.username.in_(names or [""])))).all())
+    opts = sorted(((u, full.get(u) or u) for u in names), key=lambda x: x[1].lower())
     return await _ready_page(request, db, current_user, "sales/ready_list.html",
-                             extra={"psiqc": True, "pm": MODULE, "psiqc_tiles": TILES})
+                             extra={"psiqc": True, "pm": MODULE, "psiqc_tiles": TILES, "assigned_by_opts": opts})
 
 
 @router.get("/pre-sale-iqc/data")

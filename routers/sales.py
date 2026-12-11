@@ -395,6 +395,14 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
         # table to its tags.
         from routers.pre_sale_iqc import queue_device_ids, tile_sets
         entity_filter.append(Device.id.in_(queue_device_ids()))
+        # Assigned By filter (2026-12-11, Pankaj): the user who put the tag in
+        # Pre-Sale QC, read off its latest Pre-Sale QC WorkID.
+        _ab = [x for x in (request.query_params.get("assigned_by") or "").split(",") if x.strip()]
+        if _ab:
+            from models.work_order import WorkOrder as _WO
+            _rn = func.row_number().over(partition_by=_WO.device_id, order_by=_WO.created_at.desc()).label("rn")
+            _lw = select(_WO.device_id, _WO.created_by, _rn).where(_WO.stage == "psiqc").subquery()
+            entity_filter.append(Device.id.in_(select(_lw.c.device_id).where(_lw.c.rn == 1, _lw.c.created_by.in_(_ab))))
         _ids = (await db.execute(
             select(Device.id).join(Lot, Device.lot_id == Lot.id)
             .where(Device.current_stage == DeviceStage.ready_to_sale, Device.is_trashed == False,  # noqa: E712
@@ -466,6 +474,11 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
         # Notes after Tag (2026-11-14) shifts the rest by one more.
         col_map = {1: Device.barcode, 4: Lot.lot_number, 6: Device.brand, 7: Device.model,
                    8: Device.cpu, 9: Device.generation, 12: Device.grade}
+    if psiqc:   # Assigned By sorts by the date the tag was put in Pre-Sale QC (2026-12-11)
+        from models.work_order import WorkOrder as _WO2
+        col_map[19 if show_pricing else 18] = (select(func.max(_WO2.created_at))
+                                               .where(_WO2.device_id == Device.id, _WO2.stage == "psiqc")
+                                               .scalar_subquery())
     try:
         order_col = int(request.query_params.get("order[0][column]", 0))
     except ValueError:
@@ -560,6 +573,11 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
         _ps_state, _ps_parts = await psiqc_state_map(db, device_ids)
         _ps_result = await psiqc_result_map(db, _ps_state)
         _ps_notes = await psiqc_notes_map(db, device_ids)
+        # Assigned By (2026-12-11, Pankaj): who moved / assigned / added the tag to
+        # Pre-Sale QC — the current WorkID's requester — and when.
+        _ps_unames = {w.created_by for w in _ps_state.values() if w is not None and w.created_by}
+        _ps_full = dict((await db.execute(select(User.username, User.full_name)
+                                          .where(User.username.in_(list(_ps_unames) or [""])))).all()) if _ps_unames else {}
         _ps_edit = _hp(role, "pre_sale_iqc", "edit")
         # Edit pencil next to the Tag Number, same as L1/L2 (2026-11-16, Pankaj)
         from templates_config import templates as _tpl
@@ -673,6 +691,11 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
         else:
             cells.append('<span class="text-muted">—</span>')
         if psiqc:
+            _w = _ps_state.get(d.id)
+            _by = (_w.requested_by_name or _ps_full.get(_w.created_by) or _w.created_by) if _w is not None else None
+            _at = (_w.assigned_at or _w.created_at) if _w is not None else None
+            cells.append((f'<div class="text-nowrap">{esc(_by)}</div>' if _by else '<span class="text-muted">—</span>')
+                         + (f'<div class="small text-muted text-nowrap">{_at.strftime("%d %b %Y %H:%M")}</div>' if _at else ''))
             cells.append(psiqc_parts_cell(d.barcode, _ps_parts.get(d.id)))
             cells.append(psiqc_action_cell(d.barcode, _ps_state.get(d.id), _ps_edit))
             data.append(cells)

@@ -179,10 +179,15 @@
       {{ ms.multiselect_inline('entity', 'Entity', entity_options, entity_default | default('')) }}
       {{ ms.multiselect_inline('device_type', 'Device Types', device_type_options, '') }}
       {{ ms.multiselect_inline('grade', 'Grades', summary_grade_options, '') }}
+      {% if _ps and assigned_by_opts is defined %}{{ ms.multiselect_inline('assigned_by', 'Assigned By', assigned_by_opts, '') }}{% endif %}
+      {# Pre-Sale QC (2026-12-11, Pankaj): no Touch Type / Availability / Location
+         filters — kept hidden so the shared scripts still find them. #}
+      {% if _ps %}<div class="d-none">{% endif %}
       {{ touch_select('readyTouch') }}
       {{ avail_select('readyAvail') }}
       {# Location zone (2026-11-13, Pankaj) — Location ID column's zone. #}
       {% if location_options is defined %}{{ ms.multiselect_inline('location', 'Locations', location_options, '') }}{% endif %}
+      {% if _ps %}</div>{% endif %}
       {# Search / Reset removed (2026-10-27): every filter already reloads the
          table as soon as it changes. #}
       {# Export (2026-10-27): every tag matching the filters above, in the
@@ -258,7 +263,7 @@
           <th>Assigned To</th>
           <th>Min Selling Price</th><th>Max Selling Price</th>
           <th>QC Report</th>
-          {% if _ps %}<th title="Parts requested during Pre-Sale IQC — click the count to list them">Parts Requested</th>{% endif %}
+          {% if _ps %}<th title="Who moved, assigned or added the tag to Pre-Sale QC, and when">Assigned By</th><th title="Parts requested during Pre-Sale IQC — click the count to list them">Parts Requested</th>{% endif %}
           <th>Action</th>
         </tr>
       </thead>
@@ -671,6 +676,7 @@ $(document).ready(function(){
         d.device_type = (document.getElementById('ms_val_device_type') || {}).value || '';
         d.availability = (document.getElementById('readyAvail') || {}).value || '';
         d.grade = (document.getElementById('ms_val_grade') || {}).value || '';
+        d.assigned_by = (document.getElementById('ms_val_assigned_by') || {}).value || '';
         d.location = (document.getElementById('ms_val_location') || {}).value || '';
         {% if _ps %}d.tile = window.psiqcTile || ''; d.view = window.psiqcView || 'assigned';{% endif %}
       },
@@ -686,7 +692,7 @@ $(document).ready(function(){
          Location ID, Unit Cost, Warranty, Assigned To, Min / Max Selling Price and
          QC Report hidden. #}
       {# Notes (col 2, 2026-11-14); Status (col 3, 2026-11-03) shows on the Completed tab only (psiqcSetView). #}
-      { orderable: false, targets: [0, 2, 3, -3, -2, -1] },
+      { orderable: false, targets: [0, 2, 3, -4, -2, -1] },   {# Assigned By (-3) sorts by assign date (2026-12-11) #}
       {# Notes (col 2) hidden (2026-11-23, Pankaj: Pre-Sale QC notes not required). #}
       { visible: false, targets: [{{ '2, 3, 4, 5, 13, 14, 15, 16, 17, 18' if can(current_user, _pm, 'pricing') else '2, 3, 4, 5, 13, 14, 15, 16, 17' }}] },
       {% else %}
@@ -731,6 +737,8 @@ $(document).ready(function(){
   document.getElementById('ms_val_grade').addEventListener('ms:change', function () {
     readyDt.ajax.reload(null, true);
   });
+  var _abEl = document.getElementById('ms_val_assigned_by');   // Pre-Sale QC Assigned By (2026-12-11)
+  if (_abEl) _abEl.addEventListener('ms:change', function () { readyDt.ajax.reload(null, true); });
   var _locEl = document.getElementById('ms_val_location');
   if (_locEl) _locEl.addEventListener('ms:change', function () { readyDt.ajax.reload(null, true); });
   // (Search / Reset buttons removed 2026-10-27 — the filters auto-apply.)

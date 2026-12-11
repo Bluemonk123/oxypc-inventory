@@ -83,7 +83,10 @@
     // data-models-first, templates_config.models_first) the Models tab moves to
     // the front and opens on load, unless this browser tab already remembers
     // another tab of the page (All Inventories keeps the last-open tab).
-    if (document.body.dataset.modelsFirst === '1') {
+    // Not where the page hides its tab bar (Pre-Sale QC reuses Ready for Sale's
+    // page with the tabs hidden: it must stay on its Tags table, 2026-12-11).
+    var bar = cardBtn.closest('ul');
+    if (document.body.dataset.modelsFirst === '1' && !(bar && bar.closest('.d-none'))) {
       var myLi = cardBtn.closest('li'), ul = myLi && myLi.parentElement;
       if (ul && ul.firstElementChild !== myLi) ul.insertBefore(myLi, ul.firstElementChild);
       // The remembered tab (All Inventories) only counts when the page reloads
