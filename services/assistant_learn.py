@@ -198,6 +198,8 @@ async def compare_line(db, A, user, text) -> str:
     p = dict(p, terms=terms, make=make)
     if p.get("mine"):
         p["_filters"] = {"user": user.username, "_uid": str(user.id), "_fname": user.full_name or ""}
+    elif A._PEOPLE.get():      # "X and his team": compare the same team
+        p["_filters"] = {"people": A._PEOPLE.get()["people"]}
     prev = dict(p, date=(a - timedelta(days=days), a - timedelta(days=1)))
     model = c["model"]
 
@@ -243,6 +245,54 @@ _TALK = {k: v for ks, v in (
 
 
 # ── The wrapper ──────────────────────────────────────────────────────────────
+# "sales of somesh and his team", "somesh's team sales", "team of somesh" (2026-12-11, Pankaj)
+_TEAM_RX = [
+    re.compile(r"((?:[a-z][a-z.]*\s+){1,3})(?:and|&|with|\+)\s+(?:his|her|their|the)\s+team\b", re.I),
+    re.compile(r"((?:[a-z][a-z.]*\s+){0,2}[a-z][a-z.]*)['’]s\s+team\b", re.I),
+    re.compile(r"\bteam\s+of\s+((?:[a-z][a-z.]*\s*){1,3})", re.I),
+]
+# "complete / full sales report" is not the status "complete"
+_FULL_RX = re.compile(r"\b(complete|full|entire|whole|detailed)\s+(?=(?:\w+\s+){0,2}(?:report|reports|list|summary|details|data)\b)", re.I)
+
+
+async def team_of(db, text):
+    """(text without the "X and his team" words, {"people","label"}) or (text, None).
+    X is matched on users' names; the team is everyone below X in Report To."""
+    from models.user import User
+    from services.report_chain import subordinates
+    for rx in _TEAM_RX:
+        m = rx.search(text)
+        if not m:
+            continue
+        words = m.group(1).split()
+        after = rx is _TEAM_RX[2]            # "team of manoj chauhan sales": the name starts the words
+        for i in range(len(words)):          # longest name first: "report of somesh" → "somesh"
+            name = " ".join(words[:len(words) - i] if after else words[i:]).strip().lower()
+            if len(name) < 3 or name in ("the", "and", "for", "all", "our", "sales"):
+                continue
+            rows = (await db.execute(select(User.username, User.full_name).where(
+                func.lower(func.coalesce(User.full_name, "")).like(f"%{name}%")
+                | func.lower(User.username).like(f"%{name.replace(' ', '_')}%")).limit(6))).all()
+            if not rows or len(rows) > 5:
+                continue
+            fulls = {(fn or "").strip().lower() for _u, fn in rows if fn}
+            if len(fulls) > 1:               # two different people share the word: not sure who
+                continue
+            users = {u for u, _fn in rows}
+            for u in list(users):
+                users |= await subordinates(db, u)
+            fn = (await db.execute(select(User.full_name).where(User.username.in_(users)))).scalars().all()
+            people = ",".join(sorted(users)) + "|" + "|".join(sorted({x for x in fn if x}))
+            if after:
+                start, end = m.start(), m.start(1) + len(name)
+            else:
+                start, end = text.lower().rfind(name.split()[0], 0, m.end()), m.end()
+            head = re.sub(r"\b(of|by|for|from)\s*$", "", text[:start].rstrip(), flags=re.I)
+            new = (head + " " + text[end:]).strip()
+            return re.sub(r"\s+", " ", new), {"people": people, "label": f"{rows[0][1] or rows[0][0]} and team"}
+    return text, None
+
+
 async def smart_ask(db, A, user, text, prev=""):
     """assistant.ask() with follow-up context, a spelling retry from platform
     words, and the period comparison. Returns the reply dict (+ "asked": the
@@ -260,6 +310,15 @@ async def smart_ask(db, A, user, text, prev=""):
     m = _INFO_OF.search(text)
     if m and text[m.end():].strip():
         text = (text[:m.start()] + " " + text[m.end():]).strip()
+    text = _FULL_RX.sub("", text).strip() or text
+    people = None
+    try:
+        text, people = await team_of(db, text)
+    except Exception:
+        await db.rollback()
+    A._PEOPLE.set(people)
+    if people:
+        note += f"Showing {people['label']}. "
     asked = text
     try:
         fu = await follow_up(db, A, user, text, prev)
@@ -269,6 +328,13 @@ async def smart_ask(db, A, user, text, prev=""):
     if low in _TALK:           # small talk: a short reply, not a search
         return {"text": _TALK[low], "chips": ["Help", "Sales today", "Pending approvals"], "asked": prev or ""}
     if fu:                     # a continuation is answered as one, even when it finds nothing
+        try:                   # the earlier question's "X and his team" carries over
+            fu2, ppl2 = await team_of(db, fu)
+            if ppl2 and not people:
+                fu, people = fu2, ppl2
+                A._PEOPLE.set(people)
+        except Exception:
+            await db.rollback()
         r = await A.ask(db, user, text=fu)
         asked, note = fu, note + f"(continuing: “{fu}”) "
     else:
@@ -287,8 +353,8 @@ async def smart_ask(db, A, user, text, prev=""):
                     note += "Showing results for " + ", ".join(f"“{m}” (you typed “{t}”)" for t, m in changes[:3]) + ". "
         except Exception:
             await db.rollback()
-    if not is_miss(r) and not r.get("deny"):
-        try:
+    if not is_miss(r) and not r.get("deny") and not r.get("form") and not r.get("detail"):
+        try:                   # a list answer only: not the export form, not one record
             line = await compare_line(db, A, user, asked)
             if line and r.get("text"):
                 r["text"] = r["text"].rstrip() + line
@@ -296,6 +362,9 @@ async def smart_ask(db, A, user, text, prev=""):
             await db.rollback()
     if note and r.get("text"):
         r["text"] = note + r["text"]
+    if people:                 # remembered with the team, so "and last month?" keeps it
+        asked = f"{asked} of {people['label'].replace(' and team', '')} and his team"
+    A._PEOPLE.set(None)
     r["asked"] = asked
     return r
 

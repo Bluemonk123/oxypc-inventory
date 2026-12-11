@@ -30,6 +30,9 @@ PAGE = 5
 SCOPED = {"sale", "return", "creditnote", "dealercn", "contact", "dealer", "sdeal", "cdeal", "quote", "dquote", "po", "so",
           "spay", "receipt", "reopen", "partreq", "partsrc", "partsale", "ticket", "rental", "workorder"}
 _SCOPE = contextvars.ContextVar("oxa_scope", default=None)
+# "sales of Somesh and his team" (2026-12-11, Pankaj): set by assistant_learn.smart_ask for one
+# question — {"people": "user1,user2|Full Name", "label": "Somesh Chauhan and team"} or None.
+_PEOPLE = contextvars.ContextVar("oxa_people", default=None)
 DENY = "You don't have rights to access this information."
 
 
@@ -1093,6 +1096,21 @@ def _where(c, p, filters=None, use_terms=True):
     if p.get("dtype") and c["key"] in ("tag", "rma", "replacement") and "dtype" not in (filters or {}):
         w.append(func.lower(c["model"].device_type) == p["dtype"].lower())
     for k, v in (filters or {}).items():
+        if k == "people" and v:   # a person + their team: any of the list's owner columns
+            ucols = (c.get("fk") or {}).get("user")
+            if ucols is not None:
+                ucols = ucols if isinstance(ucols, tuple) else (ucols,)
+                names = {x.strip().lower() for x in re.split(r"[,|]", str(v)) if x.strip()}
+                ors = []
+                for cc in ucols:
+                    try:
+                        pt = cc.type.python_type
+                    except NotImplementedError:
+                        pt = str
+                    if pt is not uuid.UUID:
+                        ors.append(func.lower(func.cast(cc, String)).in_(names))
+                w.append(or_(*ors) if ors else False)
+            continue
         col = (c.get("fk") or {}).get(k)
         if col is None or v in (None, "") or k.startswith("_"):
             continue
@@ -1353,6 +1371,9 @@ async def _ask_one(db, user, text="", cat_key="", filters=None, offset=0):
     if p["special"] == "documents":
         return await documents(db, user, p)
     extra = dict(p.get("_filters") or {})
+    ppl = _PEOPLE.get()
+    if ppl and not p.get("mine"):
+        extra["people"], extra["_plabel"] = ppl["people"], ppl["label"]
     if p.get("available"):   # "available / in stock": spare parts with stock, live tags
         if not p["cats"]:
             p["cats"] = [k for k in ("part", "tag") if _perm(user, CATS[k]["mods"])]
@@ -1501,6 +1522,8 @@ def _bits(p):
     f = p.get("_filters") or {}
     if f.get("user"):
         bits.append("mine")
+    if f.get("people"):
+        bits.append(f.get("_plabel") or "selected team")
     labels = {"outstanding": "with outstanding", "stock": "in stock", "active": "live stock", "paystatus": "payment pending",
               "paydue": "payment due", "kyc": "KYC not verified", "verified": "not verified"}
     bits += [lab for k, lab in labels.items() if k in f]
