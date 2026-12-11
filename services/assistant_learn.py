@@ -99,6 +99,10 @@ def is_miss(r) -> bool:
     if not r or r.get("deny") or r.get("detail") or r.get("form"):
         return False
     t = (r.get("text") or "")
+    if "(no match for" in t:
+        return True
+    if r.get("zero"):          # understood, and the true answer is none
+        return False
     if t.startswith(("Nothing found", "I couldn't find anything", "No ")) or "(no match for" in t:
         return True
     cards = r.get("cards") or []

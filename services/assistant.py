@@ -1696,7 +1696,19 @@ async def related(db, user, p):
                 more = {"cat": k, "filters": dict(_carry(q), **(q.get("_filters") or {})), "offset": PAGE} if total > PAGE else None
                 cards.append({"title": f"{CATS[k]['label']} — {lab}", "icon": CATS[k]["icon"], "total": total,
                               "items": items, "more": more, "table": table_ref(k, q, user)})
+        if cards and key != "terms" and not p.get("ignored"):
+            # The question was understood and the honest answer is zero ("sales today" on a day
+            # with no sales) — say so plainly; it is not a failed question (2026-12-11, Pankaj).
+            labs = " / ".join(CATS[k]["label"].lower() for k in p["cats"][:2])
+            w2 = what
+            if p.get("date") and p["date"][0] == p["date"][1] == app_now().date():
+                w2 = what.replace(d(p["date"][0]), "today", 1)
+            head = f"No {labs} today" + w2[5:] if w2.startswith("today") else f"No {labs} for {w2}"
+            return {"text": f"{head}. Here's related data ({lab}):", "cards": cards, "zero": True,
+                    "links": _download_links(user, [p["cats"][0]], q)}
         if cards:
+            if p.get("ignored"):   # the words matched nothing either: say so, and it stays a miss
+                what = f"{what} · “{p['ignored']}”" if what != "that" else f"“{p['ignored']}”"
             return {"text": f"Nothing found for {what}. Here's related data ({lab}):", "cards": cards,
                     "links": _download_links(user, [p["cats"][0]], q)}
     if mine:   # "my …" found nothing: show what this user does have, never other people's records

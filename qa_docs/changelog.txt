@@ -1,9 +1,11 @@
-8178421|2026-12-11|OxyPC Assistant: "X and his team" questions, and "complete report" is not a status
+0f94d8a|2026-12-11|OxyPC Assistant: a true zero is an answer, not a miss
+5001140|2026-12-11|OxyPC Assistant: "X and his team" questions, and "complete report" is not a status
 9f89a9c|2026-12-11|OxyPC Assistant: learns from chats and platform data, follow-ups, interlinked answers
 e0c166b|2026-12-11|Overdue & Pending alarm, Ready for Sale page filter, Pre-Sale QC Start Again, top search for models and documents
 4ffd164|2026-12-11|Pre-Sale QC: table shows for every role, Assigned By column (sort + filter), fewer filters
 a2395e1|2026-12-11|Sales Coordinator: admin counts only Sales Coordinator-role users; No Floor pill; Report button in the filter row
 7d4bda6|2026-12-11|Sales Coordinator admin view = coordinators' tags + coordinator picker; Pre-Sale QC lists queued As-Is sub-lot tags
+8178421|2026-12-11|OxyPC Assistant: "X and his team" questions, and "complete report" is not a status
 933cc5b|2026-12-11|OxyPC Assistant: learns from chats and platform data, follow-ups, interlinked answers
 6f95e44|2026-12-11|Overdue & Pending alarm, Ready for Sale page filter, Pre-Sale QC Start Again, top search for models and documents
 0215a46|2026-12-11|Pre-Sale QC: table shows for every role, Assigned By column (sort + filter), fewer filters
