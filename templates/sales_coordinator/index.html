@@ -30,7 +30,7 @@
    four cards below. templates/_dash.html, routers/sales_coordinator.py _dashboard #}
 {% import "_dash.html" as dash %}
 <div class="dash">
-{% set _actions %}{% if can(current_user, 'sales_coordinator', 'export') %}<button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#scExportModal"><i class="bi bi-download me-1"></i>Export Report</button>{% endif %}{% endset %}
+{% set _actions = '' %}{# Report button now sits after Reset in the filter row (2026-12-11) #}
 {% call dash.hero('Sales Coordinator', 'Sales  ›  Coordinator',
                   (('Viewing ' ~ (coord_opts | selectattr(0, 'equalto', coord) | map(attribute=1) | first | default(coord)) ~ '’s page, as they see it') if coord
                    else ('Every coordinator’s tags together, from floor movement to the gate' if is_admin else 'Your Floor Movement tags, from showroom to the gate')),
@@ -48,7 +48,8 @@
         {% for u, n in coord_opts %}<option value="{{ u }}" {{ 'selected' if coord == u else '' }}>{{ n }}</option>{% endfor %}
       </select></div>{% endif %}
       <div><button type="submit" class="btn btn-sm btn-primary">Apply</button>
-           <a href="{{ request.url.path }}" class="btn btn-sm btn-outline-secondary bg-white">Reset</a></div>
+           <a href="{{ request.url.path }}" class="btn btn-sm btn-outline-secondary bg-white">Reset</a>
+           {% if can(current_user, 'sales_coordinator', 'export') %}<button type="button" class="btn btn-sm btn-light sc-report-btn d-inline-flex align-items-center" style="height:44px;padding:0 16px" data-bs-toggle="modal" data-bs-target="#scExportModal"><i class="bi bi-download me-1"></i>Report</button>{% endif %}</div>
     </div>
   </form>
 {% endcall %}
@@ -117,7 +118,7 @@
             <tbody>
             {% for r in psqc[key] %}
               <tr>
-                <td>{{ tag_cell(r.d, r.spec) }}{% if r.d.id not in moved_ids %}<div><span class="badge bg-light text-secondary border mt-1" title="Added with Add Tags — no Floor Movement">No floor movement</span></div>{% endif %}</td>
+                <td><a href="/devices/{{ r.d.barcode }}" class="sc-tag">{{ r.d.barcode }}</a>{% if r.d.id not in moved_ids %} <span class="badge rounded-pill bg-light text-secondary border align-middle ms-1" style="font-size:.68rem" title="Added with Add Tags — no Floor Movement">No Floor</span>{% endif %}<div class="sc-spec">{{ r.spec }}</div></td>
                 <td><div class="sc-notes">{{ r.notes or '—' }}</div></td>
                 <td class="text-nowrap">
                   {% if r.wo.status == 'pending' %}<span class="badge bg-secondary">Queued</span>

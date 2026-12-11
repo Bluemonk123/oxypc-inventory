@@ -386,6 +386,10 @@ async def _context(db, user, entity, date_from, date_to, category, sales_person,
         moves = await _showroom_moves(db, coord)
         return entity, f, admin, moves, set(moves) | await _direct_ids(db, coord)
     moves = await _showroom_moves(db, None if admin else user.username)
+    if admin:   # only the moves assigned to Sales Coordinator users (2026-12-11)
+        names = await _coordinator_names(db)
+        moves = {did: kept for did, lst in moves.items()
+                 if (kept := [m for m in lst if m[1] in names])}
     return entity, f, admin, moves, await _scope_ids(db, user, moves)
 
 
@@ -395,26 +399,42 @@ async def _scope_ids(db, user, moves=None) -> set:
     rule for EVERY coordinator together — every showroom move + every tag a
     Sales Coordinator user added — instead of every tag in the system, so the
     admin's counts are the coordinators' counts added up."""
-    if moves is None:
-        moves = await _showroom_moves(db, None if _is_admin(user) else user.username)
     if not _is_admin(user):
+        if moves is None:
+            moves = await _showroom_moves(db, user.username)
         return set(moves) | await _direct_ids(db, user.username)
+    names = await _coordinator_names(db)
+    if moves is None:
+        moves = {did: lst for did, lst in (await _showroom_moves(db, None)).items()
+                 if any(m[1] in names for m in lst)}
     out = set(moves)
-    for name in await _coordinator_names(db, moves):
+    for name in names:
         out |= await _direct_ids(db, name)
     return out
 
 
-async def _coordinator_names(db, moves) -> set:
-    """Usernames that work as Sales Coordinators: anyone a showroom move was
-    assigned to, plus active non-admin users whose role has the Sales
-    Coordinator page switched on in the Permission Matrix."""
-    from models.role_permissions import has_perm
-    names = {a for lst in moves.values() for _t, a, _n in lst if a}
-    for uname, role in (await db.execute(select(User.username, User.role).where(User.status.is_(True)))).all():
-        r = getattr(role, "value", role)
-        if r != UserRole.admin.value and has_perm(r, MODULE, "enable"):
-            names.add(uname)
+async def _coordinator_names(db, moves=None) -> set:
+    """Usernames of the Sales Coordinators (2026-12-11, Pankaj): active users
+    whose role is a Sales Coordinator role — a role whose name or display
+    name says "coordinator" (also the common spelling "cordinator"). Showroom
+    moves assigned to salespeople or anyone else no longer count for admin.
+    If no such role exists, falls back to users whose role has the Sales
+    Coordinator page switched on (admin excluded)."""
+    from sqlalchemy import text as _t
+    roles = set()
+    try:
+        roles = {r for (r,) in (await db.execute(_t(
+            "select role_name from custom_roles where role_name ilike '%co_rdinator%' or role_name ilike '%cordinator%' "
+            "or display_name ilike '%co_rdinator%' or display_name ilike '%cordinator%' "
+            "or role_name ilike '%sales_coord%'"))).all()}
+    except Exception:
+        await db.rollback()
+    users = (await db.execute(select(User.username, User.role).where(User.status.is_(True)))).all()
+    names = {u for u, r in users if getattr(r, "value", r) in roles}
+    if not names:
+        from models.role_permissions import has_perm
+        names = {u for u, r in users
+                 if getattr(r, "value", r) != UserRole.admin.value and has_perm(getattr(r, "value", r), MODULE, "enable")}
     return names
 
 
@@ -548,7 +568,7 @@ async def sales_coordinator(request: Request,
                                                     category, sales_person, coord)
     coord_opts = []
     if admin:
-        _names = await _coordinator_names(db, await _showroom_moves(db, None))
+        _names = await _coordinator_names(db)
         _full = dict((await db.execute(select(User.username, User.full_name).where(User.username.in_(list(_names) or [""])))).all())
         coord_opts = sorted(((n, _full.get(n) or n) for n in _names), key=lambda x: x[1].lower())
     show_pending, show_done = await _showroom_rows(db, moves, f)
