@@ -336,11 +336,11 @@ async def _items_of(db, rental_ids) -> dict:
 # Returned) counts as Complete.
 RENTAL_TABS = [("active", "Active", ("active",)), ("complete", "Complete", ("complete", "returned")),
                ("cancelled", "Cancelled", ("cancelled",)), ("payment_due", "Payment Due", ("payment_due",))]
-# Returnables sub tabs (2026-11-28, Pankaj): Active = out, return date not
-# passed; Due = out and the return date has passed; Completed = returned;
-# Cancelled = cancelled.
+# Returnables sub tabs (2026-11-28, Pankaj): Active = out (overdue ones
+# included, like Rentals — the separate Due tab was dropped 2026-12-11);
+# Completed = returned; Cancelled = cancelled.
 RETURNABLE_TABS = [("active", "Active", ("active",)), ("complete", "Completed", ("complete", "returned")),
-                   ("cancelled", "Cancelled", ("cancelled",)), ("due", "Due", ("active",))]
+                   ("cancelled", "Cancelled", ("cancelled",))]
 RETURNABLE_DAYS = (5, 10, 15)
 
 
@@ -369,11 +369,6 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
     counts = dict((await db.execute(
         select(RentalRecord.status, func.count()).where(kind_cond).group_by(RentalRecord.status))).all())
     tab_counts = {k: sum(counts.get(x, 0) for x in st) for k, st in tabs.items()}
-    if kind == "returnable":
-        _due = (await db.execute(select(func.count()).where(
-            kind_cond, RentalRecord.status == "active", overdue))).scalar() or 0
-        tab_counts["due"] = _due
-        tab_counts["active"] = max(tab_counts["active"] - _due, 0)
     kind_counts = {}
     for _k, _c in (("rental", or_(RentalRecord.rental_type.is_(None), RentalRecord.rental_type != "returnable")),
                    ("returnable", _is_returnable())):
@@ -394,10 +389,6 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
     if od:
         q = (select(RentalRecord).where(kind_cond, _out, overdue)
              .order_by(RentalRecord.end_date.asc()))
-    elif kind == "returnable" and tab == "due":
-        q = q.where(overdue)
-    elif kind == "returnable" and tab == "active":
-        q = q.where(~overdue)
     rentals = (await db.execute(q)).scalars().all()
     items = await _items_of(db, [r.id for r in rentals])
     returns = await _returns_of(db, [r.id for r in rentals])
@@ -967,6 +958,45 @@ async def rental_mark_paid(request: Request, rental_id: str, payment_reference: 
     return RedirectResponse(url=f"/rentals?tab={tab}&success=" + quote(
         f"{r.rental_number} marked paid ({ref}) — now {dict(RENTAL_STATUSES).get(r.status, r.status)}."),
         status_code=302)
+
+
+@router.post("/{rental_id}/extend")
+async def rental_extend(request: Request, rental_id: str, new_end_date: str = Form(""),
+                        notes: str = Form(""), db: AsyncSession = Depends(get_db),
+                        current_user: User = Depends(allowed)):
+    """Extend the return date of an overdue rental / returnable (2026-12-11,
+    Pankaj): the Overdue badge's button. New End Date (today or later), the
+    Duration recounted in days from the Start Date, a note added to the
+    record's Notes (dated, with who extended it). The price is not changed."""
+    r = await _get_rental(db, rental_id)
+    back = "/rentals?kind=returnable" if (r.rental_type or "") == "returnable" else "/rentals?kind=rental"
+    if r.status != "active":
+        return RedirectResponse(url=back + "&error=" + quote(f"{r.rental_number} is not Active."), status_code=302)
+    try:
+        new_end = date.fromisoformat((new_end_date or "").strip())
+    except ValueError:
+        return RedirectResponse(url=back + "&error=" + quote("Pick the new return date."), status_code=302)
+    today = app_today()
+    if new_end < today or new_end <= r.start_date:
+        return RedirectResponse(url=back + "&error=" + quote("The new return date must be today or later."),
+                                status_code=302)
+    old = {"end_date": str(r.end_date), "duration": _duration_text(r)}
+    r.end_date = new_end
+    r.duration_value = (new_end - r.start_date).days
+    r.duration_unit = "days"
+    who = (current_user.full_name or current_user.username or "").strip()
+    note = (notes or "").strip()[:1000]
+    line = (f"[{today.strftime('%d-%m-%Y')}] Return date extended from "
+            f"{date.fromisoformat(old['end_date']).strftime('%d-%m-%Y')} to {new_end.strftime('%d-%m-%Y')} by {who}"
+            + (f": {note}" if note else ""))
+    r.notes = ((r.notes or "").rstrip() + "\n" + line).strip()
+    await audit(db, user=current_user, action="RENTAL_EXTENDED", table_name="rental_records",
+                record_id=r.rental_number, old_value=old,
+                new_value={"end_date": str(new_end), "duration": _duration_text(r), "note": note},
+                request=request)
+    await db.commit()
+    return RedirectResponse(url=back + "&success=" + quote(
+        f"{r.rental_number}: return date extended to {new_end.strftime('%d-%m-%Y')}."), status_code=302)
 
 
 @router.get("/{rental_id}", response_class=HTMLResponse)

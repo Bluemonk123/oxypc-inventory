@@ -11,12 +11,30 @@
 </select>
 {% endmacro %}
 {# Entity is the first filter in all four tabs (2026-10-22). Availability filter (2026-10-22): Blocked = held by Block Tags OR assigned to a user; Open = neither. #}
+{#- Availability (2026-12-11, Pankaj): Open / Blocked checkboxes, as on the
+    Models tab (both ticked = all). The select stays, hidden, with the same id,
+    so the page scripts still read its value and hear its change event. -#}
 {% macro avail_select(id, value='') %}
-<select id="{{ id }}" class="form-select form-select-sm ready-avail-filter" style="width:auto;min-width:150px" title="Availability">
+<select id="{{ id }}" class="d-none ready-avail-filter" aria-hidden="true" tabindex="-1" data-no-sheet>
   <option value="" {{ 'selected' if not value }}>All Availability</option>
   <option value="open" {{ 'selected' if value == 'open' }}>Open</option>
   <option value="blocked" {{ 'selected' if value == 'blocked' }}>Blocked</option>
 </select>
+<div class="d-flex align-items-center gap-2 ready-avail-cb" data-avail-for="{{ id }}" title="Availability">
+  <div class="form-check mb-0 me-0"><input class="form-check-input" type="checkbox" id="{{ id }}_o" value="open" {{ 'checked' if value != 'blocked' }}><label class="form-check-label small" for="{{ id }}_o">Open</label></div>
+  <div class="form-check mb-0 me-0"><input class="form-check-input" type="checkbox" id="{{ id }}_b" value="blocked" {{ 'checked' if value != 'open' }}><label class="form-check-label small" for="{{ id }}_b">Blocked</label></div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+if (!window.__availCb) { window.__availCb = true;
+  document.addEventListener('change', function (e) {
+    var box = e.target.closest && e.target.closest('.ready-avail-cb'); if (!box) return;
+    var o = box.querySelector('input[value=open]'), b = box.querySelector('input[value=blocked]');
+    var sel = document.getElementById(box.getAttribute('data-avail-for')); if (!sel) return;
+    var v = o.checked === b.checked ? '' : (o.checked ? 'open' : 'blocked');
+    if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
+}
+</script>
 {% endmacro %}
 {# Model Summary grade tabs (2026-11-17, Pankaj): All + one tab per grade that
    has tags, with counts (the other filters apply, the grade itself not).

@@ -259,6 +259,7 @@ def _psiqc_queue():
 
 @router.get("/sales/ready/barcodes")
 async def ready_list_barcodes(
+    request: Request,
     entity: str = "",
     touch: str = "",
     device_type: str = "",
@@ -296,6 +297,8 @@ async def ready_list_barcodes(
             *([_location_clause(location)] if _location_clause(location) is not None else []),
             # Pre-Sale IQC page (2026-10-29): only its queued tags
             *([Device.id.in_(_psiqc_queue())] if psiqc == "1" else []),
+            # Ready for Sale page filter (2026-12-11); not on Pre-Sale QC
+            *([] if psiqc == "1" else _ready_pf(request.query_params)),
         )
     )).scalars().all()
     if psiqc == "1" and (tile or view):
@@ -387,6 +390,8 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
     _loc_c = _location_clause(request.query_params.get("location", ""))
     if _loc_c is not None:
         entity_filter.append(_loc_c)
+    if not psiqc:                    # Ready for Sale page filter (2026-12-11)
+        entity_filter += _ready_pf(request.query_params)
 
     psiqc_counts = None
     if psiqc:
@@ -738,7 +743,8 @@ async def ready_list(request: Request, db: AsyncSession = Depends(get_db),
                                                        or await default_entity_selection(db)),
                                     # Counter Sales opens on the Tags tab; everyone
                                     # else on Model Summary (2026-11-12, Pankaj).
-                                    "tags_first": getattr(current_user.role, "value", current_user.role) == "counter_sales"})
+                                    "tags_first": getattr(current_user.role, "value", current_user.role) == "counter_sales"},
+                             page_filter=True)
 
 
 @router.get("/sales/lots", response_class=HTMLResponse)
@@ -747,11 +753,16 @@ async def ready_lots(request: Request, db: AsyncSession = Depends(get_db),
     """Ready for Sale - Lots (2026-10-27): the As-Is Lot table and the As-Is
     Model Summary, moved off /sales/ready onto their own page. Same data and
     filters (al_* / am_* query params) as before."""
-    return await _ready_page(request, db, current_user, "sales/ready_lots.html")
+    return await _ready_page(request, db, current_user, "sales/ready_lots.html", page_filter=True)
+
+
+def _ready_pf(qp) -> list:
+    from routers.devices import ready_pf_clauses
+    return ready_pf_clauses(qp)
 
 
 async def _ready_page(request: Request, db: AsyncSession, current_user: User, template: str,
-                      extra: dict | None = None):
+                      extra: dict | None = None, page_filter: bool = False):
     # Per-tab filters (Touch Type + Entity) for the three server-rendered tabs:
     # ms_* = Ready for Sale Model Summary, al_* = As-Is Lot, am_* = As-Is
     # Model Summary. The Tag table filters through /sales/ready/data instead.
@@ -760,6 +771,18 @@ async def _ready_page(request: Request, db: AsyncSession, current_user: User, te
     # a present-but-empty value (filter cleared) means all entities.
     _pe = await _profile_entity(db, current_user)
     ent = {k: (qp.get(k, "") if k in qp else _pe) for k in ("ms_entity", "al_entity", "am_entity")}
+    # Page filter (2026-12-11, Pankaj; Ready for Sale Tags / Lots, not Pre-Sale
+    # QC): All Inventories' filters on top of the page, applied to every tab;
+    # Entity opens on the profile Entity. The tabs' own Entity filters go.
+    pf, pf_where = {}, []
+    if page_filter:
+        from routers.devices import READY_PF_KEYS, ready_pf_clauses
+        pf = {k: (qp.get(k, "") or "").strip() for k in READY_PF_KEYS}
+        if "pf_entity" not in qp:          # same opening Entity as All Inventories
+            from utils.master_data import default_entity_selection
+            pf["pf_entity"] = _pe or await default_entity_selection(db) or ""
+        pf_where = ready_pf_clauses(pf)
+        ent = {k: qp.get(k, "") for k in ("ms_entity", "al_entity", "am_entity")}
     ms_touch, ms_entities = qp.get("ms_touch", ""), _entity_values(ent["ms_entity"])
     al_touch, al_entities = qp.get("al_touch", ""), _entity_values(ent["al_entity"])
     am_touch, am_entities = qp.get("am_touch", ""), _entity_values(ent["am_entity"])
@@ -782,7 +805,7 @@ async def _ready_page(request: Request, db: AsyncSession, current_user: User, te
     result = await db.execute(
         select(Device, Lot.lot_number, Lot.buying_price, Lot.qty, Lot.selling_price)
         .join(Lot, Device.lot_id == Lot.id)
-        .where(Device.current_stage == DeviceStage.ready_to_sale, Device.is_trashed == False)
+        .where(Device.current_stage == DeviceStage.ready_to_sale, Device.is_trashed == False, *pf_where)
         .order_by(Device.updated_at.desc())
     )
     devices = result.all()
@@ -1167,8 +1190,24 @@ async def _ready_page(request: Request, db: AsyncSession, current_user: User, te
         "as_is_assign_users": (await db.execute(
             select(User).where(User.status == True).order_by(User.full_name)  # noqa: E712
         )).scalars().all() if current_user.role == UserRole.admin else [],
+        "page_filter": page_filter, "pf": pf,
+        **(await _pf_options(db) if page_filter else {}),
         **(extra or {}),
     })
+
+
+async def _pf_options(db) -> dict:
+    """Choices for the Ready for Sale page filter — the same lists All
+    Inventories uses (Lot: lots that have Ready-for-Sale tags)."""
+    from routers.devices import _zone_dropdown_options
+    from models.location import ZONE_LABELS
+    from utils.master_data import master_values
+    lots = (await db.execute(
+        select(Lot.lot_number).join(Device, Device.lot_id == Lot.id)
+        .where(Device.current_stage == DeviceStage.ready_to_sale, Device.is_trashed == False)  # noqa: E712
+        .distinct().order_by(Lot.lot_number))).scalars().all()
+    return {"pf_lot_choices": [l for l in lots if l], "pf_zone_choices": await _zone_dropdown_options(db),
+            "pf_zone_labels": ZONE_LABELS, "pf_device_type_options": await master_values(db, "device_type")}
 
 
 def _role_can_set_price(user) -> bool:

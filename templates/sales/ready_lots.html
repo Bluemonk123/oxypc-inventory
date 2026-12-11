@@ -5,6 +5,8 @@
 {% block title %}Ready for Sale - Lots — OxyPC{% endblock %}
 {% block page_title %}Ready for Sale - Lots{% endblock %}
 {% block content %}
+{% if page_filter is defined and page_filter %}{% include "sales/_ready_page_filter.html" %}{% endif %}
+{% set _pfh = page_filter is defined and page_filter %}{# page filter covers the header filters (2026-12-11) #}
 {# Ready for Sale - Lots (2026-10-27): the As-Is Lot table and the As-Is Model
    Summary, moved here from Ready for Sale - Tags (/sales/ready). Same data
    (routers/sales.py _ready_page), same buttons and modals. #}
@@ -86,10 +88,12 @@
       <div class="d-flex justify-content-end align-items-center flex-wrap gap-2">
       {# Same filters and order as Ready for Sale - Tags (2026-10-28):
          Entity, Device Types, Grades, Touch Type, Availability. #}
+      {% if _pfh %}<div class="d-none" data-no-sheet>{% endif %}
       {{ ms.multiselect_inline('al_entity', 'Entity', entity_options, f.al_entity) }}
       {{ ms.multiselect_inline('al_dtype', 'Device Types', device_type_options, f.al_dtype) }}
       {{ ms.multiselect_inline('al_grade', 'Grades', summary_grade_options, f.al_grade) }}
       {{ touch_select('alTouch', f.al_touch) }}
+      {% if _pfh %}</div>{% endif %}
       {{ avail_select('alAvail', f.al_avail) }}
       {% if can(current_user, 'sales', 'export') %}<button type="button" id="alExportBtn" class="btn btn-primary btn-sm text-nowrap" title="Export the tags of the rows shown (filters and search) — All Inventory format"><i class="bi bi-file-earmark-arrow-down me-1"></i>Export</button>{% endif %}
       </div>
@@ -203,12 +207,14 @@
       <div class="d-flex justify-content-end align-items-center flex-wrap gap-2">
       {# Same 8 filters, same order, on All Inventory / Tags / Lots (2026-11-16, Pankaj) #}
       {{ header_search('asIsModelSummaryTable') }}
+      {% if _pfh %}<div class="d-none" data-no-sheet>{% endif %}
       {{ ms.multiselect_inline('am_entity', 'Entity', entity_options, f.am_entity) }}
       {{ ms.multiselect_inline('am_dtype', 'Device Types', device_type_options, f.am_dtype) }}
       {# Grades: the tabs inside the card (2026-11-17, Pankaj). #}
       {{ ms.multiselect_inline('am_make', 'Make', make_options, f.am_make) }}
       {# Touch Type + Stock Type removed from Model Summary (2026-11-17, Pankaj). #}
       {{ ms.multiselect_inline('am_loc', 'Locations', location_options, f.am_loc) }}
+      {% if _pfh %}</div>{% endif %}
       {{ avail_select('amAvail', f.am_avail) }}
       {% if can(current_user, 'sales', 'export') %}<button type="button" id="amExportBtn" class="btn btn-primary btn-sm text-nowrap" title="Export the tags of the rows shown (filters and search) — All Inventory format"><i class="bi bi-file-earmark-arrow-down me-1"></i><span class="ms-export-count">0</span></button>{% endif %}
       </div>

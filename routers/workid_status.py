@@ -672,7 +672,8 @@ def _tag_day_keep(entries) -> set:
     scrap), else its latest one. So a tag counts once on each card it went
     through, with its latest result there, and matches the Team Productivity
     Tag Summary; a tag that passed and is back waiting still counts its pass.
-    The Staff Summary still credits every engineer's visit."""
+    The Staff Summary credits the same rows to the engineer of the final result
+    (2026-12-11; it used to credit every visit)."""
     best = {}
     for k, g, t, w, done in entries:
         kk = (g, t)
@@ -2037,6 +2038,7 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         by_mover: dict = {}
         credit: dict = {}          # work_id (or "dev:<id>") -> verdict, for the Tag Summary
         credit_nowid: dict = {}    # device_id -> (verdict, mover, moved_at): no Cosmetic WorkID
+        fail_credit: list = []     # (device_id, moved_at, who, work_id) — each Fail the card counts (2026-12-11)
         _pass = _fail = 0
         _exited: set = set()        # laptops that left Cosmetic in the range (2026-11-21)
         for (did, _to), (at, mover, v, frm_v) in _last.items():
@@ -2053,6 +2055,8 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
             credit[top[2] if top else f"dev:{did}"] = v
             if not top:
                 credit_nowid[did] = (v, who, at)
+            if v == "fail":
+                fail_credit.append((did, at, who, top[2] if top else None))
             if v == "pass":
                 _pass += 1
             else:
@@ -2135,6 +2139,7 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         stage_tiles["cosmetic"]["by_mover"] = by_mover
         stage_tiles["cosmetic"]["credit"] = credit
         stage_tiles["cosmetic"]["credit_nowid"] = credit_nowid
+        stage_tiles["cosmetic"]["fail_credit"] = fail_credit
 
     # Cosmetic card (2026-11-22, Pankaj): tags sitting in Cosmetic on the last
     # date — Pending = any Cosmetic stage (Received .. Completed), Started =
@@ -2402,24 +2407,31 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             b["pass"] += v["pass"]
             b["fail"] += v["fail"]
 
-    cos_credit = (cos_moves or {}).get("credit") or {}
-    # Cosmetic Pass (2026-12-04): the card's own tags (pass_credit — a tag
-    # once per day, moved out of a Cosmetic step to Cosmetic Completed /
-    # Final QC), each on the WorkID it was credited to; Fail as before. Each
-    # WorkID carries one verdict; a second one (another day) and tags with no
-    # Cosmetic WorkID get their own row below.
-    cos_nowid = [(did, v, who, at) for did, (v, who, at) in
-                 ((cos_moves or {}).get("credit_nowid") or {}).items()]
+    # Cosmetic (2026-12-11, Pankaj): exactly the card's tags — each Fail (a
+    # tag sent back to L1/L2 / L3/L4) and each Pass (its latest pass move) —
+    # dated by the MOVE (not the WorkID's completed date) and credited to the
+    # engineer of the tag's last Cosmetic WorkID. A WorkID shows one verdict;
+    # a second one (failed, then passed on the same WorkID) or a tag with no
+    # Cosmetic WorkID gets its own row. Was keyed by WorkID only, so a fail
+    # and a later pass on one WorkID lost the fail, and the day was the
+    # WorkID's completed date, so fails landed on other days or nowhere.
     _pc = _cos.get("pass_credit")
-    _pcd = _cos.get("pass_credit_days") if _pc is not None else None
-    if _pc is not None:
-        cos_credit = {w: v for w, v in cos_credit.items() if v == "fail"}
-        cos_nowid = [r for r in cos_nowid if r[1] == "fail"]
-        for _did, _at, _who, _wid in _pc:
-            if _wid and _wid not in cos_credit:
-                cos_credit[_wid] = "pass"
-            else:
-                cos_nowid.append((_did, "pass", _who, _at))
+    cos_mode = _pc is not None or cos_moves is not None
+    cos_counted = ([(d, "fail", w, a, wid) for d, a, w, wid in (_cos.get("fail_credit") or [])]
+                   + [(d, "pass", w, a, wid) for d, a, w, wid in (_pc or [])])
+    _cos_row: dict = {}        # item index -> (verdict, moved_at)
+    cos_extra: list = []
+    _first_idx: dict = {}
+    for _i, _it in enumerate(items):
+        if (_stage_group(_it.get("stage_value")) == "cosmetic" and not _it.get("reassigned_at")
+                and _it.get("work_id")):
+            _first_idx.setdefault(_it["work_id"], _i)
+    for _e in sorted(cos_counted, key=lambda e: e[3] or datetime.min):
+        _ix = _first_idx.get(_e[4]) if _e[4] else None
+        if _ix is not None and _ix not in _cos_row:
+            _cos_row[_ix] = (_e[1], _e[3])
+        else:
+            cos_extra.append(_e)
     # WorkIDs each card counted (2026-12-04): work_id -> pass / fail. The
     # Stage / Staff Summary count only these, so they add up to the cards
     # (a tag once per day per card; extra WorkIDs of the same visit — a
@@ -2432,11 +2444,11 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
                 card_counted[(_g, _w)] = _v
     _code_stage = _build_code_stage()
 
-    def _cos_result(it):
+    def _cos_result(it, idx=None):
         if _stage_group(it.get("stage_value")) != "cosmetic":
             return ""
-        if cos_moves is not None or _pc is not None:
-            return {"pass": "Pass", "fail": "Fail"}.get(cos_credit.get(it.get("work_id")) or "", "")
+        if cos_mode:
+            return {"pass": "Pass", "fail": "Fail"}.get((_cos_row.get(idx) or ("",))[0], "")
         return {"pass": "Pass", "fail": "Fail"}.get(it.get("qc_result") or "", "")
 
     hdr_font = Font(bold=True, color="FFFFFF")
@@ -2466,7 +2478,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             return "Scrap"          # closed by an L3/L4 scrap decision — apart from Completed
         return "Completed" if _count_status(it) == "completed" else "Open"
 
-    def _card_verdict(it):
+    def _card_verdict(it, idx=None):
         """Pass / Fail when this WorkID is one the stage card counted (the
         Stage / Staff Summary add these up), else blank (2026-12-04)."""
         if it.get("reassigned_at"):
@@ -2476,7 +2488,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         if sv == "rma":         # Returned card: Completed / Scrap
             return "Fail" if it.get("scrap") else ("Pass" if _count_status(it) == "completed" else "")
         if g == "cosmetic":
-            return _cos_result(it)
+            return _cos_result(it, idx)
         return {"pass": "Pass", "fail": "Fail"}.get(card_counted.get((g, it.get("work_id"))) or "", "")
 
     wb = Workbook()
@@ -2487,7 +2499,8 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     ws.title = "All Tags with Repeats"
     ws_tags = wb.create_sheet("Tag Summary")
     tag_rows = []
-    for it in items:
+    _cnt_at: dict = {}          # id(row) -> the day it counts on (Cosmetic: the move)
+    for _ix, it in enumerate(items):
         tag_rows.append([
             it.get("barcode") or "",
             it.get("lot_number") or "",
@@ -2513,61 +2526,48 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
              if _stage_group(it.get("stage_value")) == "stress" else ""),
             ({"pass": "Pass", "fail": "Fail"}.get(it.get("qc_result") or "", "")
              if _stage_group(it.get("stage_value")) == "final_qc" else ""),
-            _cos_result(it),
+            _cos_result(it, _ix),
             "Yes" if it.get("pna") else "No",
             it.get("pna_history_text") or "",
-            _card_verdict(it),
+            _card_verdict(it, _ix),
         ])
-    # Cosmetic Result (2026-11-03): with a Work Date range, Pass / Fail sits on
-    # the WorkID credited for the move out of Cosmetic (the tag's last Cosmetic
-    # WorkID) — the same tags as the Cosmetic tile and Staff Summary. When that
-    # WorkID closed before the range (the tag waited in Cosmetic Completed) it
-    # is not among the rows above, so it is added here.
-    if cos_credit:
-        _shown = {it.get("work_id") for it in items}
-        _extra = [w for w in cos_credit if not w.startswith("dev:") and w not in _shown]
-        if _extra:
-            from models.lot import Lot as _Lot
-            _names = {}
-            _ex = (await db.execute(
-                select(WorkOrder, Device.barcode, Device.brand, Device.model, _Lot.lot_number)
-                .join(Device, WorkOrder.device_id == Device.id)
-                .outerjoin(_Lot, Device.lot_id == _Lot.id)
-                .where(WorkOrder.work_id.in_(_extra)))).all()
-            _un = {r[0].assigned_username for r in _ex if r[0].assigned_username}
-            if _un:
-                _names = dict((await db.execute(select(User.username, User.full_name)
-                                                .where(User.username.in_(_un)))).all())
-            for wo, bc, br, mdl, lotno in sorted(_ex, key=lambda r: r[0].completed_at or r[0].created_at):
-                st = _code_stage.get(wo.stage)
-                tag_rows.append([
-                    bc or wo.barcode or "", lotno or "", br or "", mdl or br or "",
-                    _names.get(wo.assigned_username) or wo.assigned_name or wo.assigned_username or "",
-                    STAGE_LABELS.get(st, getattr(st, "value", wo.stage or "")) if st else (wo.stage or ""),
-                    wo.created_at, wo.assigned_at or wo.created_at, wo.completed_at,
-                    "Completed (before date range)" if wo.status == "completed" else (wo.status or "").title(),
-                    "", "", "", {"pass": "Pass", "fail": "Fail"}[cos_credit[wo.work_id]], "No", "",
-                    {"pass": "Pass", "fail": "Fail"}[cos_credit[wo.work_id]],
-                ])
-    # Tags that left Cosmetic without any Cosmetic WorkID (or a second
-    # verdict on the same WorkID): one row each, under the person credited.
-    if cos_nowid:
-        _nw = cos_nowid
-        if _nw:
-            _devs = {d.id: (d, ln) for d, ln in (await db.execute(
-                select(Device, Lot.lot_number).outerjoin(Lot, Device.lot_id == Lot.id)
-                .where(Device.id.in_(list({r[0] for r in _nw}))))).all()}
-            _mn = dict((await db.execute(select(User.username, User.full_name).where(
-                User.username.in_({w for _d, _v, w, _a in _nw if w})))).all())
-            for did, v, who, at in sorted(_nw, key=lambda e: e[3]):
-                d, ln = _devs.get(did, (None, None))
-                tag_rows.append([
-                    d.barcode if d else "", ln or "", (d.brand if d else "") or "",
-                    ((d.model or d.brand) if d else "") or "", _mn.get(who) or who or "",
-                    "Cosmetic (no WorkID)", at, None, None, "Moved out of Cosmetic",
-                    "", "", "", {"pass": "Pass", "fail": "Fail"}[v], "No", "",
-                    {"pass": "Pass", "fail": "Fail"}[v],
-                ])
+        if _ix in _cos_row and _cos_row[_ix][1]:
+            _cnt_at[id(tag_rows[-1])] = _cos_row[_ix][1]
+    # Cosmetic verdicts not on a row above (2026-12-11): the WorkID closed
+    # before the dates, a second verdict on the same WorkID, or no Cosmetic
+    # WorkID at all — one row each, dated by the move.
+    if cos_extra:
+        from models.lot import Lot as _Lot
+        _wids = list({e[4] for e in cos_extra if e[4]})
+        _wo_by = {}
+        if _wids:
+            _wo_by = {wo.work_id: wo for wo in (await db.execute(
+                select(WorkOrder).where(WorkOrder.work_id.in_(_wids)))).scalars().all()}
+        _devs = {d.id: (d, ln) for d, ln in (await db.execute(
+            select(Device, _Lot.lot_number).outerjoin(_Lot, Device.lot_id == _Lot.id)
+            .where(Device.id.in_(list({e[0] for e in cos_extra}))))).all()}
+        _mn = {}
+        _un = {e[2] for e in cos_extra if e[2]}
+        if _un:
+            _mn = dict((await db.execute(select(User.username, User.full_name)
+                                         .where(User.username.in_(_un)))).all())
+        for did, v, who, at, wid in cos_extra:
+            d, ln = _devs.get(did, (None, None))
+            wo = _wo_by.get(wid) if wid else None
+            st = _code_stage.get(wo.stage) if wo else None
+            V = {"pass": "Pass", "fail": "Fail"}[v]
+            tag_rows.append([
+                (d.barcode if d else "") or (wo.barcode if wo else "") or "", ln or "",
+                (d.brand if d else "") or "", ((d.model or d.brand) if d else "") or "",
+                (_mn.get(who) or "").strip() or who or "",
+                (STAGE_LABELS.get(st, getattr(st, "value", wo.stage or "")) if st else (wo.stage or ""))
+                if wo else "Cosmetic (no WorkID)",
+                at, (wo.assigned_at or wo.created_at) if wo else None, wo.completed_at if wo else None,
+                "Sent back to repair" if v == "fail" else "Passed Cosmetic",
+                "", "", "", V, "No", "", V,
+            ])
+            if at:
+                _cnt_at[id(tag_rows[-1])] = at
     _sheet(ws, ["Tag Number", "Lot Number", "Make", "Model", "Engineer Name", "Stage",
                 "Movement Date", "Start Date", "Completed Date", "Status", "Scrap", "Stress Result", "Final QC Result", "Cosmetic Result", "PNA",
                 "PNA History", "Counted in Card"], tag_rows)
@@ -2601,9 +2601,9 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     # Cosmetic Pass and Fail are separate columns (2026-12-04, Pankaj): the
     # card counts them apart — a tag sent back from Cosmetic and passed
     # later sits in both.
-    _cols = []
-    for k, lbl in _cards:
-        _cols += [(k, "Pass", "Cosmetic Pass"), (k, "Fail", "Cosmetic Fail")] if k == "cosmetic" else [(k, None, lbl)]
+    # One Cosmetic column again (2026-12-11, Pankaj): Pass, Fail or
+    # "Pass & Fail" (sent back, passed later), like every other card.
+    _cols = [(k, None, lbl) for k, lbl in _cards]
 
     def _card_cols(tagno):
         got = _per_tag.get(tagno or "", {})
@@ -2675,10 +2675,14 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         res = r[16] if len(r) > 16 else ""
         if res not in ("Pass", "Fail"):
             return None
-        when = r[8] if isinstance(r[8], datetime) else r[6]
+        when = _cnt_at.get(id(r)) or (r[8] if isinstance(r[8], datetime) else r[6])
         return g, (when.date() if isinstance(when, datetime) else None), res == "Pass"
 
     # Stage Summary = the cards (a tag once per stage for the dates).
+    # Staff Summary (2026-12-11, Pankaj) = the same rows, credited to the
+    # engineer who gave the tag its final result on that stage — so over a date
+    # range it adds up to the Stage and Tag Summary (repeat visits and earlier
+    # failed attempts are no longer counted again). Was: every finished visit.
     by_staff, by_stage = {}, {}
     for r in tag_rows:
         res = _result(r)
@@ -2687,60 +2691,8 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         g, day, ok = res
         b = by_stage.setdefault((g, day), [0, 0])
         b[0 if ok else 1] += 1
-
-    # Staff Summary = every engineer's finished visit (2026-12-04, Pankaj):
-    # a tag back on the same stage later counts again for whoever did it,
-    # so nobody's rework is lost — its total can be above the card's. A tag
-    # once per engineer, stage and day (old duplicate WorkIDs of one visit
-    # don't add up). Cosmetic Pass: every day's move out of a Cosmetic step,
-    # credited as on the card.
-    _seen_visit = set()
-
-    def _staff_add(eng, g, tagno, day, ok):
-        k = (eng, g, (tagno or "").upper(), day, ok)
-        if k in _seen_visit:
-            return
-        _seen_visit.add(k)
-        b = by_staff.setdefault((eng, g, day), [0, 0])
-        b[0 if ok else 1] += 1
-
-    for r in tag_rows:
-        status = str(r[9] or "")
-        if status.startswith("Reassigned"):
-            continue
-        g = _label_grp.get(r[5] or "") or ("cosmetic" if r[13] else "other")
-        if g == "cosmetic":
-            if r[13] == "Fail" or (r[13] == "Pass" and _pcd is None):
-                res = r[13]
-            else:
-                continue
-        elif g in ("stress", "final_qc"):
-            res = r[11] if g == "stress" else r[12]
-            if not status.startswith("Completed"):
-                res = ""
-        elif g == "other":
-            continue
-        else:
-            res = "Pass" if status.startswith("Completed") else ("Fail" if status == "Scrap" else "")
-        if res not in ("Pass", "Fail"):
-            continue
-        when = r[8] if isinstance(r[8], datetime) else r[6]
-        _staff_add(r[4] or "—", g, r[0], when.date() if isinstance(when, datetime) else None, res == "Pass")
-    if _pcd:
-        _pn = {}
-        _pu = {w for _d, _a, w, _x in _pcd if w and w != "—"}
-        if _pu and db is not None:
-            _pn = dict((await db.execute(select(User.username, User.full_name)
-                                         .where(User.username.in_(_pu)))).all())
-        _pbc = {}
-        if db is not None:
-            _pdids = list({d for d, *_ in _pcd})
-            for i in range(0, len(_pdids), 2000):
-                _pbc.update(dict((await db.execute(select(Device.id, Device.barcode)
-                                                   .where(Device.id.in_(_pdids[i:i + 2000])))).all()))
-        for _did, _at, _who, _wid in _pcd:
-            _staff_add((_pn.get(_who) or "").strip() or _who or "—", "cosmetic",
-                       _pbc.get(_did) or str(_did), _at.date(), True)
+        e = by_staff.setdefault((r[4] or "—", g, day), [0, 0])
+        e[0 if ok else 1] += 1
 
     # Staff present per stage per day (one day at a time, at most a year).
     # Days: the Work Date range (today when none), plus any day with results.

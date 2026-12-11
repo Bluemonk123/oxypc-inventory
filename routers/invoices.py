@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from templates_config import templates
 from database import get_db
 from auth.dependencies import get_current_user
-from models.user import User
+from models.user import User, UserRole
 from models.sales import Sale
 from models.device import Device
 from models.lot import Lot
@@ -301,6 +301,107 @@ async def invoice_by_number(q: str = "", db: AsyncSession = Depends(get_db),
                 "docs": [["Barcode Label", f"/block-tags/{b.id}/barcode?inline=1"],
                          ["Open Block / Hold Tags", f"/block-tags?q={b.block_id}"]],
                 "columns": ["Status", "RAM · Storage"], "count": len(tags), "tags": tags})
+
+    # Quotations, Purchase Orders and Sales Orders (2026-12-11, Pankaj): the
+    # number printed as the barcode on their PDF opens the same modal — the
+    # document's details, its line items and a button for the printed copy.
+    def _amt(v):
+        try:
+            return f"₹{float(v or 0):,.2f}"
+        except (TypeError, ValueError):
+            return ""
+
+    def _d(v):
+        return v.strftime("%d-%m-%Y") if v else ""
+
+    def _doc(kind, label, title, number, info, docs, lines):
+        return JSONResponse({
+            "found": True, "kind": kind, "label": label, "title": title,
+            "number": number, "invoice_no": number, "customer": next((v for k, v in info if k in ("Dealer", "Customer", "Supplier") and v), ""),
+            "info": [[k, v] for k, v in info if v], "docs": docs,
+            "lines": lines, "count": len(lines), "count_word": "item", "tags": []})
+
+    def _spec(*parts):
+        return " · ".join(str(x) for x in parts if x)
+
+    # Telecaller Quotation (QTN-…)
+    if has_perm(role, "quotations", "enable") or has_perm(role, "dealers", "enable"):
+        from models.dealer_quotation import DealerQuotation, DealerQuotationItem
+        dq = (await db.execute(select(DealerQuotation).where(
+            func.upper(func.trim(DealerQuotation.quote_number)) == num.upper()))).scalars().first()
+        if dq is not None:
+            ok = True
+            if current_user.role == UserRole.telecaller:     # own dealers only, like the Dealers page
+                from models.dealers import Dealer
+                owner = (await db.execute(select(Dealer.assigned_to).where(Dealer.id == dq.dealer_id))).scalar_one_or_none()
+                ok = current_user.username in (owner, dq.created_by)
+            if ok:
+                its = (await db.execute(select(DealerQuotationItem).where(DealerQuotationItem.quotation_id == dq.id)
+                                        .order_by(DealerQuotationItem.sort_order))).scalars().all()
+                lines = [{"name": it.product_name or "", "detail": _spec(it.device_category, it.cpu, it.cpu_gen, it.ram, it.storage, it.grade),
+                          "qty": it.quantity or 0, "price": _amt(it.unit_price), "total": _amt(it.total_price)} for it in its]
+                return _doc("quote", "Telecaller Quotation", "Quotation", dq.quote_number,
+                            [("Dealer", dq.customer_name or ""), ("Phone", dq.dealer_phone or ""),
+                             ("Date", _d(dq.quote_date)), ("Status", (dq.status or "").title()),
+                             ("Payment", (dq.payment_status or "").title()), ("Total", _amt(dq.total_price)),
+                             ("Created By", dq.created_by or "")],
+                            [["Quotation PDF", f"/dealer-quotations/{dq.id}/print"],
+                             ["Open Quotation", f"/dealer-quotations/{dq.id}"]], lines)
+
+    from models.crm import CRMQuote, CRMQuoteItem, CRMContact, CRMPurchaseOrder, CRMPOLineItem, CRMSalesOrder, CRMSalesOrderItem
+
+    async def _contact(cid):
+        if not cid:
+            return ""
+        return (await db.execute(select(CRMContact.company_name).where(CRMContact.id == cid))).scalar_one_or_none() or ""
+
+    # Procurement Quotation and Sales Order (Buyer Deals access)
+    if has_perm(role, "crm_sales_opp", "enable"):
+        cq = (await db.execute(select(CRMQuote).where(
+            func.upper(func.trim(CRMQuote.quote_number)) == num.upper()))).scalars().first()
+        if cq is not None:
+            its = (await db.execute(select(CRMQuoteItem).where(CRMQuoteItem.quote_id == cq.id)
+                                    .order_by(CRMQuoteItem.line_number))).scalars().all()
+            lines = [{"name": it.device_type or "", "detail": _spec(it.device_category, it.cpu, it.cpu_gen, it.ram, it.storage, it.grade, it.specs_note),
+                      "qty": it.quantity or 0, "price": _amt(it.unit_price), "total": _amt(it.total_price)} for it in its]
+            return _doc("quote", "Quotation", "Procurement Quotation", cq.quote_number,
+                        [("Customer", await _contact(cq.contact_id)), ("Date", _d(cq.quote_date)),
+                         ("Valid Until", _d(cq.valid_until)), ("Status", (cq.status or "").title()),
+                         ("Payment", (cq.payment_status or "").title()), ("Total", _amt(cq.total_amount)),
+                         ("Created By", cq.created_by or "")],
+                        [["Quotation PDF", f"/crm/quotes/{cq.id}/print"], ["Open Quotation", f"/crm/quotes/{cq.id}"]], lines)
+        so = (await db.execute(select(CRMSalesOrder).where(
+            func.upper(func.trim(CRMSalesOrder.so_number)) == num.upper()))).scalars().first()
+        if so is not None:
+            show_price = has_perm(role, "crm_sales_opp", "pricing") or has_perm(role, "crm_sales_opp", "edit")
+            its = (await db.execute(select(CRMSalesOrderItem).where(CRMSalesOrderItem.so_id == so.id)
+                                    .order_by(CRMSalesOrderItem.line_number))).scalars().all()
+            lines = [{"name": it.device_type or "", "detail": _spec(it.grade, it.specs_note), "qty": it.quantity or 0,
+                      "price": _amt(it.unit_price) if show_price else "—",
+                      "total": _amt(it.total_price) if show_price else "—"} for it in its]
+            return _doc("so", "Sales Order", "Sales Order", so.so_number,
+                        [("Customer", await _contact(so.contact_id)), ("Date", _d(so.so_date)),
+                         ("Delivery", _d(so.expected_delivery_date)), ("Status", (so.status or "").title()),
+                         ("Verified", "Yes" if so.verified else "No"),
+                         ("Total", _amt(so.total_amount) if show_price else ""), ("Created By", so.created_by or "")],
+                        [["Sales Order PDF", f"/crm/sales-orders/{so.id}/print"], ["Open Sales Order", f"/crm/sales-orders/{so.id}"]], lines)
+
+    # Purchase Order
+    if has_perm(role, "crm_purchase_orders", "enable"):
+        po = (await db.execute(select(CRMPurchaseOrder).where(
+            func.upper(func.trim(CRMPurchaseOrder.po_number)) == num.upper()))).scalars().first()
+        if po is not None:
+            its = (await db.execute(select(CRMPOLineItem).where(CRMPOLineItem.po_id == po.id)
+                                    .order_by(CRMPOLineItem.sort_order))).scalars().all()
+            lines = [{"name": it.item_name or it.device_type or "", "detail": _spec(it.description, it.lot_number, it.grade),
+                      "qty": it.quantity or 0, "price": _amt(it.unit_price), "total": _amt(it.total_price)} for it in its]
+            return _doc("po", "Purchase Order", "Purchase Order", po.po_number,
+                        [("Supplier", await _contact(po.contact_id)), ("Date", _d(po.po_date)),
+                         ("Delivery", _d(po.expected_delivery_date)), ("Status", (po.status or "").title()),
+                         ("Payment", (po.payment_status or "").title()), ("Total", _amt(po.total_amount)),
+                         ("Created By", po.created_by or "")],
+                        [["Purchase Order PDF", f"/crm/purchase-orders/{po.id}/print"],
+                         ["Open Purchase Order", f"/crm/purchase-orders/{po.id}"]], lines)
     return JSONResponse({"found": False})
 
 

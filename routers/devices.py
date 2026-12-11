@@ -230,7 +230,62 @@ async def quick_search(q: str = "", db: AsyncSession = Depends(get_db),
             "stage_color": device.stage_color or "secondary",
             "exact": (device.barcode or "").upper() == q.upper(),
         })
-    return JSONResponse({"results": results})
+    # Model names (2026-12-11, Pankaj): up to 5 models whose name matches,
+    # with how many of their tags are in stock (not sold, not in Trash).
+    models = []
+    if len(q) >= 3:
+        for brand, model, n in (await db.execute(
+                select(_func.max(Device.brand), _func.max(Device.model), _func.count(Device.id))
+                .where(Device.model.ilike(like), Device.is_trashed.isnot(True),
+                       Device.current_stage != DeviceStage.sold)
+                .group_by(_func.upper(_func.coalesce(Device.brand, "")), _func.upper(Device.model))
+                .order_by(_func.count(Device.id).desc()).limit(5))).all():
+            if model:
+                models.append({"brand": brand or "", "model": model, "count": n})
+    return JSONResponse({"results": results, "models": models})
+
+
+@router.get("/api/model-summary")
+async def model_summary(model: str = "", brand: str = "", db: AsyncSession = Depends(get_db),
+                        current_user: User = Depends(view_allowed)):
+    """Top-bar search → Model row (2026-12-11, Pankaj): the model's tags in
+    stock (not sold, not in Trash), counts by stage and grade, and up to 500
+    tags, for the same Document modal the invoice lookup uses."""
+    model = (model or "").strip()
+    if not model:
+        return JSONResponse({"found": False})
+    q = (select(Device, Lot.lot_number).join(Lot, Device.lot_id == Lot.id, isouter=True)
+         .where(func.upper(Device.model) == model.upper(), Device.is_trashed.isnot(True),
+                Device.current_stage != DeviceStage.sold))
+    if brand.strip():
+        q = q.where(func.upper(func.coalesce(Device.brand, "")) == brand.strip().upper())
+    rows = (await db.execute(q.order_by(Device.grade, Device.barcode))).all()
+    if not rows:
+        return JSONResponse({"found": False})
+    by_stage, by_grade = {}, {}
+    for d, _ln in rows:
+        st = str(d.stage_label or "—")
+        by_stage[st] = by_stage.get(st, 0) + 1
+        g = d.grade.value if d.grade else "—"
+        by_grade[g] = by_grade.get(g, 0) + 1
+
+    def _top(m):
+        return " · ".join(f"{k} {v}" for k, v in sorted(m.items(), key=lambda kv: -kv[1]))
+    tags = []
+    for d, ln in rows[:500]:
+        storage = (_gb_text(d.storage_gb) + (f" {d.storage_type}" if d.storage_type else "")) if d.storage_gb else ""
+        tags.append({"barcode": d.barcode, "brand": d.brand or "", "model": d.model or "",
+                     "sale_number": d.grade.value if d.grade else "—",
+                     "sold_at": " · ".join(x for x in (d.cpu, _gb_text(d.ram_gb), storage) if x),
+                     "stage": str(d.stage_label or ""), "customer": ""})
+    first = rows[0][0]
+    return JSONResponse({
+        "found": True, "kind": "model", "label": "Model", "title": "Tags in stock for this model",
+        "number": first.model, "invoice_no": first.model,
+        "info": [["Brand", first.brand or "—"], ["In stock", str(len(rows))],
+                 ["By grade", _top(by_grade)], ["By stage", _top(by_stage)]],
+        "docs": [], "columns": ["Grade", "CPU · RAM · Storage"],
+        "count": len(rows), "tags": tags})
 
 
 @router.get("/api/iqc-compare")
@@ -709,6 +764,27 @@ def _device_search_filters(q, stage, lot, grade, category, device_type, date_fro
                 Device.id.in_(select(_latest.c.device_id).where(_latest.c.location_id.in_(_zl))),
                 and_(~Device.id.in_(select(_latest.c.device_id)), Device.location_id.in_(_zl)),
             ))
+    return w
+
+
+READY_PF_KEYS = ("pf_q", "pf_entity", "pf_device_type", "pf_grade", "pf_stock_type", "pf_zone", "pf_lot")
+
+
+def ready_pf_clauses(qp) -> list:
+    """Ready for Sale - Tags / Lots page filter (2026-12-11, Pankaj): the All
+    Inventories page filter (Search, Entity, Device Type, Grade, Stock Type,
+    Zone, Lot — no Stage, no Exclude Sold) sent as pf_* on the page and on
+    every feed the page calls (Tags table, Models cards, Model Summary, As-Is
+    Lot). Same rules as All Inventories (_device_search_filters); Lot is a
+    sub-query here so callers need not join Lot. No pf_* = no clauses."""
+    g = lambda k: (qp.get(k) or "").strip()  # noqa: E731
+    if not any(g(k) for k in READY_PF_KEYS):
+        return []
+    w = _device_search_filters(g("pf_q"), "", "", g("pf_grade"), "", g("pf_device_type"), "", "",
+                               entity=g("pf_entity"), stock_type=g("pf_stock_type"), zone=g("pf_zone"))
+    lots = _multi(g("pf_lot"))
+    if lots:
+        w.append(Device.lot_id.in_(select(Lot.id).where(or_(*[Lot.lot_number.ilike(f"%{v}%") for v in lots]))))
     return w
 
 

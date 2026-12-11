@@ -20,13 +20,29 @@
             <span class="small fw-semibold text-muted">Selected Tags <span class="badge bg-primary ms-1" id="psAdd_count">0</span></span>
             <button type="button" class="btn btn-sm btn-link text-danger p-0" id="psAdd_clear">Clear all</button>
           </div>
-          <div class="table-responsive" style="max-height:260px">
+          {#- Two tables (2026-12-11, Pankaj): tags never through Pre-Sale QC, and
+              tags whose Pre-Sale QC is completed (Start Again). Add Tags puts both
+              in the Assigned table with a fresh Pre-Sale QC, to be started again. -#}
+          <div class="small fw-semibold mt-1 mb-1"><i class="bi bi-plus-circle me-1 text-primary"></i>New to Pre-Sale QC <span class="badge bg-primary-subtle text-primary ms-1" id="psAdd_cNew">0</span></div>
+          <div class="table-responsive" style="max-height:220px">
           <table class="table table-sm mb-0">
             <thead class="table-light">
               <tr><th>Tag Number</th><th>Lot</th><th>Make</th><th>Model</th><th>Last Stage</th><th>Current Stage</th><th>Changed By</th><th>Changed Date</th><th></th></tr>
             </thead>
             <tbody id="psAdd_list"></tbody>
           </table>
+          </div>
+          <div id="psAdd_againWrap" class="d-none">
+          <div class="small fw-semibold mt-3 mb-1"><i class="bi bi-arrow-repeat me-1 text-success"></i>Start Again <span class="badge bg-success-subtle text-success ms-1" id="psAdd_cAgain">0</span>
+            <span class="fw-normal text-muted ms-1">— Pre-Sale QC already completed; it is reset and starts again</span></div>
+          <div class="table-responsive" style="max-height:220px">
+          <table class="table table-sm mb-0">
+            <thead class="table-light">
+              <tr><th>Tag Number</th><th>Lot</th><th>Make</th><th>Model</th><th>Last Stage</th><th>Current Stage</th><th>Completed On</th><th>Completed By</th><th></th></tr>
+            </thead>
+            <tbody id="psAdd_again"></tbody>
+          </table>
+          </div>
           </div>
           {% if ps_add_notes %}
           <label class="form-label small fw-semibold mt-3" for="psAdd_notes">Notes</label>
@@ -65,8 +81,22 @@
     document.getElementById('psAdd_count').textContent = sel.length;
     document.getElementById('psAdd_n').textContent = sel.length;
     submit.disabled = !sel.length;
+    var nNew = 0, nAgain = 0, again = [];
     document.getElementById('psAdd_list').innerHTML = sel.map(function (t, i) {
       var w = function (v) { return esc(v || (t.loaded ? '—' : '…')); };
+      if (t.ps === 'completed') {           // Start Again table
+        nAgain++;
+        again.push('<tr' + (t.err ? ' class="table-danger"' : '') + '>' +
+          '<td class="font-monospace small fw-semibold text-nowrap">' + esc(t.barcode) + '</td>' +
+          '<td class="small">' + esc(t.lot || '—') + '</td><td class="small">' + esc(t.make || '—') + '</td>' +
+          '<td class="small">' + esc(t.model || '—') + '</td><td class="small text-muted">' + w(t.last_stage) + '</td>' +
+          '<td><span class="badge bg-secondary">' + esc(t.stage || '—') + '</span></td>' +
+          '<td class="small text-nowrap">' + esc(t.ps_at || '—') + '</td><td class="small">' + esc(t.ps_by || '—') + '</td>' +
+          '<td class="text-end"><button type="button" class="btn btn-sm btn-link text-danger p-0 ps-remove" data-i="' + i + '" title="Delete"><i class="bi bi-trash"></i></button></td></tr>' +
+          (t.err ? '<tr class="table-danger"><td colspan="9" class="small text-danger py-1">' + esc(t.barcode) + ': ' + esc(t.err) + '</td></tr>' : ''));
+        return '';
+      }
+      nNew++;
       var row = '<tr' + (t.err ? ' class="table-danger"' : '') + '>' +
         '<td class="font-monospace small fw-semibold text-nowrap">' + esc(t.barcode) + '</td>' +
         '<td class="small">' + esc(t.lot || '—') + '</td><td class="small">' + esc(t.make || '—') + '</td>' +
@@ -74,9 +104,14 @@
         '<td><span class="badge bg-secondary">' + esc(t.stage || '—') + '</span></td>' +
         '<td class="small">' + w(t.by) + '</td><td class="small text-nowrap">' + w(t.at) + '</td>' +
         '<td class="text-end"><button type="button" class="btn btn-sm btn-link text-danger p-0 ps-remove" data-i="' + i + '" title="Delete"><i class="bi bi-trash"></i></button></td></tr>';
+      if (t.ps === 'queued' || t.ps === 'started') row += '<tr><td colspan="9" class="small text-warning-emphasis py-1"><i class="bi bi-info-circle me-1"></i>' + esc(t.barcode) + ' is already in Pre-Sale QC (' + (t.ps === 'started' ? 'started' : 'waiting to start') + ') — it will be skipped.</td></tr>';
       if (t.err) row += '<tr class="table-danger"><td colspan="9" class="small text-danger py-1">' + esc(t.barcode) + ': ' + esc(t.err) + '</td></tr>';
       return row;
-    }).join('');
+    }).join('') || '<tr><td colspan="9" class="small text-muted">None</td></tr>';
+    document.getElementById('psAdd_again').innerHTML = again.join('');
+    document.getElementById('psAdd_againWrap').classList.toggle('d-none', !nAgain);
+    document.getElementById('psAdd_cNew').textContent = nNew;
+    document.getElementById('psAdd_cAgain').textContent = nAgain;
   }
   function add(barcode, stage) {
     var key = String(barcode).toUpperCase();
@@ -93,6 +128,9 @@
         if (mv) { t.last_stage = mv.from_stage; t.by = mv.moved_by; t.at = mv.moved_at; }
         t.loaded = true; render();
       }).catch(function () { t.loaded = true; render(); });
+    // Which table: completed Pre-Sale QC -> Start Again (2026-12-11).
+    fetch('/pre-sale-iqc/tag-state?barcode=' + encodeURIComponent(barcode)).then(function (r) { return r.json(); })
+      .then(function (d) { t.ps = d.state; t.ps_at = d.completed_at; t.ps_by = d.by; render(); }).catch(function () {});
   }
   function lookup(q) {
     return fetch('/devices/api/search-tags?q=' + encodeURIComponent(q)).then(function (r) { return r.json(); })
@@ -146,7 +184,7 @@
     var text = (e.clipboardData || window.clipboardData).getData('text');
     if (/[\s,;]/.test(text.trim())) { e.preventDefault(); addTokens(text); }
   });
-  document.getElementById('psAdd_list').addEventListener('click', function (e) {
+  modalEl.addEventListener('click', function (e) {
     var b = e.target.closest('.ps-remove'); if (!b) return;
     sel.splice(parseInt(b.dataset.i, 10), 1); render();
   });

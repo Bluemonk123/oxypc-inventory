@@ -41,3 +41,23 @@
 [data-bs-theme=dark] .np-head, [data-bs-theme=dark] .np-foot, [data-bs-theme=dark] .np-item { border-color: #2b3139; }
 [data-bs-theme=dark] .np-item:hover { background: #3a3315; }
 @media (max-width: 575.98px) { #notifPanel { width: calc(100vw - 16px); } }
+/* (2026-12-11, Pankaj) Bell in the top bar is orange; the Alerts header has no
+   icon and a light orange tint (the arrow takes the same tint). */
+.topbar button[data-on-click="openNotifPanel"] .bi-bell { color: #fd7e14 !important; }
+#notifPanel .al-head { background: #fff2e6; border-top-left-radius: 11px; border-top-right-radius: 11px; color: #a84b00; border-bottom-color: #fbdcc0; }
+#notifPanel .al-head .np-count { background: #fff; color: #a84b00; }
+#notifPanel .np-arrow { background: #fff2e6; }
+[data-bs-theme=dark] #notifPanel .al-head, [data-bs-theme=dark] #notifPanel .np-arrow { background: #3a2a18; color: #ffc48a; border-color: #4a3620; }
+[data-bs-theme=dark] #notifPanel .al-head .np-count { background: #1c232c; color: #ffc48a; }
+/* Dark header (2026-12-11, Pankaj; was a light tint): solid orange, white text. */
+#notifPanel .al-head, [data-bs-theme=dark] #notifPanel .al-head,
+#notifPanel .np-arrow, [data-bs-theme=dark] #notifPanel .np-arrow { background: #e8590c; color: #fff; border-color: #e8590c; }
+#notifPanel .al-head .np-count, [data-bs-theme=dark] #notifPanel .al-head .np-count { background: rgba(255,255,255,.22); color: #fff; }
+#notifPanel .al-head .btn-close { filter: invert(1) grayscale(100%) brightness(200%); opacity: .9; }
+/* (2026-12-11, Pankaj) Header in a solid orange, shorter, smaller title. */
+#notifPanel .al-head { background: #e8590c; color: #fff; border-bottom-color: #e8590c; padding: 6px 10px 6px 12px; font-size: .8rem; }
+#notifPanel .al-head .np-count { background: #fff; color: #c2410c; font-size: .65rem; }
+#notifPanel .al-head .btn-close { filter: invert(1) grayscale(1) brightness(2); opacity: .85; font-size: .6rem; }
+#notifPanel .np-arrow { background: #e8590c; border-color: #e8590c; }
+[data-bs-theme=dark] #notifPanel .al-head, [data-bs-theme=dark] #notifPanel .np-arrow { background: #c2410c; color: #fff; border-color: #c2410c; }
+[data-bs-theme=dark] #notifPanel .al-head .np-count { background: #fff; color: #c2410c; }

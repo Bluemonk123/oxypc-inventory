@@ -368,6 +368,7 @@ ROUTE_ACTIONS = {
     ('POST', '/rentals/{rental_id}/return'): ('rentals', 'edit'),  # rental_return
     ('POST', '/rentals/{rental_id}/convert-to-returnable'): ('rentals', 'edit'),  # rental_convert_to_returnable: admin only, Rental -> Returnable (new RTB- number)
     ('POST', '/rentals/{rental_id}/cancel'): ('rentals', 'edit'),  # rental_cancel: status change
+    ('POST', '/rentals/{rental_id}/extend'): ('rentals', 'edit'),  # rental_extend: Overdue -> new return date + note (2026-12-11)
     ('POST', '/rentals/{rental_id}/delete'): ('rentals', 'delete'),  # rental_delete: currently gated by rentals/edit (can_delete)
     # ===== routers/system_health.py =====
     ('POST', '/admin/system/schema-fix'): None,  # system_schema_fix: system health internals, admin-only

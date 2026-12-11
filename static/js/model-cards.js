@@ -303,6 +303,7 @@
     if (e.target.closest('#mcdReset')) {
       root.querySelectorAll('.mcd-filters .ms-none').forEach(function (b) { b.click(); });
       document.getElementById('mcdAvail').value = ''; document.getElementById('mcdSearch').value = '';
+      ['mcdAvOpen', 'mcdAvBlocked'].forEach(function (id) { var el = document.getElementById(id); if (el) el.checked = true; });
       document.getElementById('mcdGrade').value = '';
       load(false);
     }
@@ -352,7 +353,16 @@
   var filters = root.querySelector('.mcd-filters');
   filters.addEventListener('change', function (e) { if (e.target.classList.contains('ms-opt')) setTimeout(soon, 0); });
   filters.addEventListener('click', function (e) { if (e.target.closest('.ms-all, .ms-none')) setTimeout(soon, 0); });
-  document.getElementById('mcdAvail').addEventListener('change', soon);
+  // Open / Blocked checkboxes (2026-12-11): one ticked = that one, both or
+  // neither = all.
+  function availSync() {
+    var o = document.getElementById('mcdAvOpen'), b = document.getElementById('mcdAvBlocked');
+    var v = (o && o.checked) === (b && b.checked) ? '' : (o && o.checked ? 'open' : 'blocked');
+    var h = document.getElementById('mcdAvail'); if (h.value !== v) { h.value = v; soon(); }
+  }
+  ['mcdAvOpen', 'mcdAvBlocked'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) el.addEventListener('change', availSync);
+  });
   document.getElementById('mcdSort').addEventListener('change', soon);
   var gsel = document.getElementById('mcdGradeSel');
   if (gsel) gsel.addEventListener('change', function () {

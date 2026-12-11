@@ -104,7 +104,18 @@
               <span data-bs-toggle="tooltip" data-bs-html="true"
                     title="Start: {{ r.start_date.strftime('%d-%m-%Y') }}<br>End: {{ r.end_date.strftime('%d-%m-%Y') }}"
                     style="border-bottom:1px dotted #888;cursor:help">{{ row.duration }}</span>
-              {% if r.status == 'active' and r.end_date < today %}<span class="badge bg-danger-subtle text-danger ms-1">Overdue</span>{% endif %}
+              {% if r.status == 'active' and r.end_date < today %}<span class="badge bg-danger-subtle text-danger ms-1">Overdue</span>
+              {#- Extend (2026-12-11, Pankaj): new return date + note -#}
+              {% if can(current_user, 'rentals', 'edit') %}<button type="button" class="btn btn-sm btn-outline-danger ms-1" title="Extend return date"
+                      data-bs-toggle="modal" data-bs-target="#rentalExtendModal"
+                      data-action="/rentals/{{ r.id }}/extend" data-number="{{ r.rental_number }}"
+                      data-customer="{{ r.customer_company or r.person_name or '' }}"
+                      data-person="{{ r.person_name if r.customer_company else '' }}" data-phone="{{ r.phone or '' }}"
+                      data-city="{{ [r.city, r.state] | select | join(', ') }}"
+                      data-start="{{ r.start_date.strftime('%d-%m-%Y') }}" data-end="{{ r.end_date.strftime('%d-%m-%Y') }}"
+                      data-duration="{{ row.duration }}" data-late="{{ (today - r.end_date).days }}"
+                      data-tags="{{ row.tags | length }}" data-notes="{{ r.notes or '' }}"><i class="bi bi-arrow-counterclockwise"></i></button>{% endif %}
+              {% endif %}
             </td>
             <td class="text-end">
               {# Quantity opens the Tags / Model Summary modal (2026-10-24). #}
@@ -140,12 +151,11 @@
               </div>{% endif %}
             </td>
             <td class="text-nowrap">
-              <a href="/rentals/{{ r.id }}" class="btn btn-sm btn-outline-primary" title="View"><i class="bi bi-eye"></i></a>
               {% if r.status in ('active', 'payment_due') and row.out_count %}
               {# Return (2026-10-24): opens Returns > Rental Return with this rental's tags still out. #}
               {% if can(current_user, 'rentals', 'add') %}
               <a href="/returns/new?active_tab=rental&rental={{ r.id }}" class="btn btn-sm btn-outline-success" title="Rental Return">
-                <i class="bi bi-box-arrow-in-down-left"></i></a>
+                <i class="bi bi-box-arrow-in-down-left me-1"></i>Return</a>
               {% endif %}
               {% endif %}
               {% if row.due %}
@@ -242,6 +252,41 @@
     </form>
   </div>
 </div>
+<div class="modal fade" id="rentalExtendModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" class="modal-content" id="rentalExtendForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-arrow-counterclockwise me-2"></i>Extend Return Date — <span data-x="number"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="rounded border bg-body-tertiary p-2 mb-3 small">
+          <div class="row g-2">
+            <div class="col-6"><div class="text-muted">Customer</div><div class="fw-semibold" data-x="customer"></div></div>
+            <div class="col-6"><div class="text-muted">Person / Phone</div><div class="fw-semibold"><span data-x="person"></span> <span data-x="phone"></span></div></div>
+            <div class="col-6"><div class="text-muted">City</div><div class="fw-semibold" data-x="city"></div></div>
+            <div class="col-6"><div class="text-muted">Tags</div><div class="fw-semibold" data-x="tags"></div></div>
+            <div class="col-4"><div class="text-muted">Start</div><div class="fw-semibold" data-x="start"></div></div>
+            <div class="col-4"><div class="text-muted">Return By</div><div class="fw-semibold text-danger" data-x="end"></div></div>
+            <div class="col-4"><div class="text-muted">Duration</div><div class="fw-semibold" data-x="duration"></div></div>
+          </div>
+          <div class="mt-2 text-danger fw-semibold"><i class="bi bi-alarm me-1"></i>Overdue by <span data-x="late"></span> day(s)</div>
+          <div class="mt-2 d-none" data-x-wrap="notes"><div class="text-muted">Notes so far</div><div style="white-space:pre-line;max-height:110px;overflow:auto" data-x="notes"></div></div>
+        </div>
+        <label class="form-label fw-semibold">New Return Date <span class="text-danger">*</span></label>
+        <input type="date" name="new_end_date" class="form-control mb-3" min="{{ today.isoformat() }}" required>
+        <label class="form-label fw-semibold">Notes</label>
+        <textarea name="notes" class="form-control" rows="3" maxlength="1000" placeholder="Why the return date is extended"></textarea>
+        <div class="form-text">The duration is recounted in days from the start date. The price does not change.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-check2 me-1"></i>Extend</button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -263,6 +308,19 @@ $(document).ready(function () {
   paidModal.addEventListener('shown.bs.modal', function () {
     paidModal.querySelector('input[name=payment_reference]').focus();
   });
+  // Extend Return Date modal (2026-12-11): brief of the rental + new date + note.
+  var extModal = document.getElementById('rentalExtendModal');
+  extModal.addEventListener('show.bs.modal', function (e) {
+    var b = e.relatedTarget;
+    document.getElementById('rentalExtendForm').action = b.getAttribute('data-action');
+    extModal.querySelectorAll('[data-x]').forEach(function (el) {
+      el.textContent = b.getAttribute('data-' + el.getAttribute('data-x')) || (el.getAttribute('data-x') === 'phone' ? '' : '—');
+    });
+    extModal.querySelector('[data-x-wrap="notes"]').classList.toggle('d-none', !b.getAttribute('data-notes'));
+    extModal.querySelector('input[name=new_end_date]').value = '';
+    extModal.querySelector('textarea[name=notes]').value = '';
+  });
+  extModal.addEventListener('shown.bs.modal', function () { extModal.querySelector('input[name=new_end_date]').focus(); });
   // Quantity -> Tags / Model Summary modal (2026-10-24).
   function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
   function inr0(n) { return oxyRs(n); }

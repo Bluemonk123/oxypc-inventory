@@ -2109,10 +2109,22 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar::after { order: 9; }
   .topbar .dash-toggle.dash-seg { order: 3; }
   .topbar .dash-seg .seg-l { display: block !important; }
-  .topbar > .tb-right > .btn { order: 4; }
-  .topbar > .tb-right > .position-relative { order: 5; margin-left: 0; }
-  .topbar > .tb-right > .dropdown { order: 6; }
+  /* Same order as the desktop top bar (2026-12-11, Pankaj): bell + alarm (4),
+     assistant (5), Raise Ticket / Change Stage (6), profile (7). */
+  .topbar > .tb-right > .position-relative { order: 4; margin-left: 0; }
+  .topbar .oxa-top.oxa-top-m { order: 5; }
+  .topbar > .tb-right > .btn { order: 6; }
+  .topbar > .tb-right > .dropdown { order: 7; }
   #tbSearchWrap { flex: 1 1 100% !important; }
+}
+/* Phones under 768px (2026-12-11, Pankaj): the bell + alarm sit on row 1 after
+   the connection status, and the Assistant icon moves to row 2 (before the
+   profile), i.e. they swap places. */
+@media (max-width: 767.98px) {
+  .topbar > .tb-right > .position-relative { order: 3; margin-left: -6px; }   /* tighter to the status and each other */
+  .topbar > .tb-right > .position-relative > .btn { width: 30px !important; }
+  #serverStatusBadge { padding-right: 0 !important; }
+  .topbar .oxa-top.oxa-top-m { order: 13; margin-left: 0; width: 36px; height: 36px; }
 }
 /* Card headers on phones + tablets, option C (2026-12-06, Pankaj; roles tagged by
    mobile-sheet.js). Row 1: title on one line (… when long), count, icon-only
@@ -2605,7 +2617,7 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 #mcd .mcd-sw > input { position: absolute; left: 0; top: 0; width: 100% !important; min-width: 0 !important; height: 31px; text-overflow: ellipsis; transition: width .18s ease; }
 #mcd .mcd-sw:focus-within { z-index: 6; }
 #mcd .mcd-sw:focus-within > input { width: 260px !important; box-shadow: 0 4px 14px rgba(15, 23, 42, .18); }
-#mcd > .card-header .mcd-filters { flex: 0 1 auto !important; gap: 4px !important; }
+#mcd > .card-header .mcd-filters { flex: 0 1 auto !important; gap: .5rem !important;   /* standard header spacing (2026-12-11, Pankaj; was 4px) */ }
 #mcd > .card-header .mcd-filters { flex: 1 1 auto !important; min-width: 0; }
 #mcd > .card-header .mcd-filters > :is(.dropdown, .ms-filter, select, div) { min-width: 58px; }
 }
@@ -2643,7 +2655,7 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 /* Phones / tablets (2026-12-09, Pankaj): All Tags entity badges beside the
    title; Models — Grade lives in the Filters sheet, Sort sits before the
    Filters button. Laptops keep the Grade menu and hide the select. */
-@media (min-width: 1180px) { #mcd .mcd-grade-sel { display: none !important; } }
+@media (min-width: 1180px) { #mcd .mcd-grade-sel, #mcd .mcd-filters > .ss-filter:has(.mcd-grade-sel) { display: none !important; } }   /* its search-select wrapper too (2026-12-11: left a blank slot) */
 @media (max-width: 1179.98px) {
   .card-header.mh #entityBadgeArea { order: 2 !important; flex: none !important; width: auto !important; gap: 4px !important; }
   #mcd > .card-header.mh .mcd-grade { display: none !important; }

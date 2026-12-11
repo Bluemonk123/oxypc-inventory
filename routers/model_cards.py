@@ -73,6 +73,9 @@ async def _where(db, scope: str, qp) -> list:
         w += await _ms_page_scope(db, g("q"), g("stage"), g("lot"), g("grade"), g("category"), g("device_type"),
                                   g("date_from"), g("date_to"), g("employee"), g("entity"), g("exclude_sold"),
                                   g("fs"), "", g("stock_type"), g("pna"), g("zone"))
+    if scope in ("ready", "lots"):            # their page filter (2026-12-11)
+        from routers.devices import ready_pf_clauses
+        w += ready_pf_clauses(qp)
     w += _ms_own_filters(g("c_entity"), g("c_make"), g("c_device_type"), g("c_touch"), g("c_stock"), "")
     w += _ms_loc_avail_filters(g("c_loc"), g("c_avail"))
     return w

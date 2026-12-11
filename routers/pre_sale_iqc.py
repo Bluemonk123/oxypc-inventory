@@ -440,6 +440,26 @@ async def pre_sale_iqc_assign(request: Request, barcodes: str = Form(""), notes:
                          "not_ready_reasons": reasons})
 
 
+@router.get("/pre-sale-iqc/tag-state")
+async def pre_sale_iqc_tag_state(barcode: str = Query(...), db: AsyncSession = Depends(get_db),
+                                 current_user: User = Depends(get_current_user)):
+    """Add Tags modal (2026-12-11, Pankaj): where a tag stands in Pre-Sale QC,
+    from its latest PSQC- WorkID — "new" (never), "queued" / "started" (already
+    in), or "completed" (goes to the Start Again table; adding it opens a
+    fresh WorkID, so it lands in Assigned to be started again)."""
+    d = (await db.execute(select(Device).where(Device.barcode == (barcode or "").strip()))).scalar_one_or_none()
+    if d is None:
+        return JSONResponse({"state": "unknown"})
+    wo = (await db.execute(select(WorkOrder).where(WorkOrder.device_id == d.id, WorkOrder.stage == STAGE_CODE)
+                           .order_by(WorkOrder.created_at.desc()).limit(1))).scalar_one_or_none()
+    if wo is None:
+        return JSONResponse({"state": "new"})
+    state = {"completed": "completed", "pending": "queued", "in_progress": "started"}.get(wo.status, "new")
+    return JSONResponse({"state": state, "work_id": wo.work_id,
+                         "completed_at": wo.completed_at.strftime("%d-%m-%Y %H:%M") if wo.completed_at else "",
+                         "by": wo.assigned_name or wo.assigned_username or ""})
+
+
 @router.get("/pre-sale-iqc/parts")
 async def pre_sale_iqc_parts(barcode: str = Query(...), db: AsyncSession = Depends(get_db),
                              current_user: User = Depends(view_perm)):
@@ -619,7 +639,11 @@ def _barcode_list(raw) -> list:
 
 async def _bulk_plan(db, barcodes):
     """Classify the ticked tags for Complete, in batches:
-    ready = [(device, wo, to_verify, to_cancel)], plus the skipped groups."""
+    ready = [(device, wo, to_verify, to_cancel)], plus the skipped groups.
+    Not started (2026-12-11, Pankaj): a tag in Ready for Sale that is not
+    started (queued WorkID, or none) is no longer skipped — it goes in ready
+    with wo=None (or its queued WorkID) and bulk Complete starts it itself.
+    Only tags no longer in Ready for Sale are skipped as "not_ready"."""
     from models.pna_part import DevicePNAPart
     devs = {}
     for i in range(0, len(barcodes), 5000):
@@ -631,9 +655,11 @@ async def _bulk_plan(db, barcodes):
         chunk = ids[i:i + 5000]
         for wo in (await db.execute(
             select(WorkOrder).where(WorkOrder.device_id.in_(chunk), WorkOrder.stage == STAGE_CODE,
-                                    WorkOrder.status == "in_progress")
+                                    WorkOrder.status.in_(("in_progress", "pending")))
             .order_by(WorkOrder.created_at.asc()))).scalars().all():
-            wo_by[wo.device_id] = wo                       # newest open wins
+            cur = wo_by.get(wo.device_id)
+            if cur is None or cur.status != "in_progress" or wo.status == "in_progress":
+                wo_by[wo.device_id] = wo                   # newest open wins; started beats queued
         for did, name in (await db.execute(select(DevicePNAPart.device_id, DevicePNAPart.part_name).where(
                 DevicePNAPart.device_id.in_(chunk), DevicePNAPart.is_active.is_(True)))).all():
             pna_by.setdefault(did, []).append(name)
@@ -643,17 +669,40 @@ async def _bulk_plan(db, barcodes):
     plan = {"ready": [], "not_started": [], "pna": [], "not_found": []}
     for bc in barcodes:
         d = devs.get(bc)
+        wo = wo_by.get(d.id) if d is not None else None
         if d is None:
             plan["not_found"].append(bc)
-        elif d.id not in wo_by:
-            plan["not_started"].append(bc)
+        elif (wo is None or wo.status != "in_progress") and d.current_stage != DeviceStage.ready_to_sale:
+            plan["not_started"].append(bc)                 # not started and no longer in Ready for Sale
         elif pna_by.get(d.id):
             plan["pna"].append((bc, sorted(pna_by[d.id])))
         else:
             prs = prs_by.get(d.id, [])
-            plan["ready"].append((d, wo_by[d.id], [p for p in prs if p.status == "handed_over"],
+            plan["ready"].append((d, wo, [p for p in prs if p.status == "handed_over"],
                                   [p for p in prs if p.status == "requested"]))
     return plan
+
+
+async def _auto_start(db, request, current_user, d, wo, now):
+    """Bulk Complete on a tag not started yet (2026-12-11, Pankaj): start it
+    for the person completing it, the same as Start does (take the queued
+    WorkID, or open a new one), no commit. Audited as started, bulk."""
+    role = getattr(current_user.role, "value", current_user.role)
+    if wo is not None:
+        wo.status, wo.started_at, wo.assigned_at = "in_progress", now, now
+        wo.assigned_user_id, wo.assigned_username = current_user.id, current_user.username
+        wo.assigned_name, wo.assigned_role = current_user.full_name, role
+    else:
+        from routers.repair import _create_work_order_with_unique_id
+        wo = await _create_work_order_with_unique_id(
+            db, WID_PREFIX, device_id=d.id, barcode=d.barcode, stage=STAGE_CODE, assigned_role=role,
+            assigned_user_id=current_user.id, assigned_username=current_user.username,
+            assigned_name=current_user.full_name, status="in_progress", assigned_at=now, started_at=now,
+            requested_by_name=current_user.full_name or current_user.username, created_by=current_user.username)
+    await audit(db, user=current_user, action="PRE_SALE_IQC_STARTED", table_name="work_orders",
+                record_id=str(d.id), new_value={"barcode": d.barcode, "work_id": wo.work_id, "by": "bulk_complete"},
+                request=request)
+    return wo
 
 
 @router.post("/pre-sale-iqc/bulk-complete-precheck", dependencies=[Depends(verify_csrf)])
@@ -662,7 +711,8 @@ async def pre_sale_iqc_bulk_precheck(barcodes: str = Form(""), db: AsyncSession 
     plan = await _bulk_plan(db, _barcode_list(barcodes))
     return JSONResponse({
         "ready": [{"barcode": d.barcode, "to_verify": [f"{p.part_name} ×{p.qty_handed_over}" for p in v],
-                   "to_cancel": [p.part_name for p in c]} for d, _wo, v, c in plan["ready"]],
+                   "to_cancel": [p.part_name for p in c],
+                   "auto_start": wo is None or wo.status != "in_progress"} for d, wo, v, c in plan["ready"]],
         "not_started": plan["not_started"],
         "pna": [{"barcode": bc, "parts": parts} for bc, parts in plan["pna"]],
         "not_found": plan["not_found"],
@@ -675,7 +725,8 @@ async def pre_sale_iqc_bulk_complete(request: Request, barcodes: str = Form(""),
                                      category: str = Form(default=""),
                                      db: AsyncSession = Depends(get_db),
                                      current_user: User = Depends(edit_perm)):
-    """Complete every ticked tag that is started and has no open PNA part —
+    """Complete every ticked tag that has no open PNA part (a tag not started
+    yet is started first, 2026-12-11) —
     the same rules as the row's Mark Complete. Others are skipped and
     listed. Pass / Fail (2026-11-03) is required and applies to every tag
     completed; Fail needs a reason."""
@@ -686,9 +737,12 @@ async def pre_sale_iqc_bulk_complete(request: Request, barcodes: str = Form(""),
         return JSONResponse({"ok": False, "error": err}, status_code=400)
     plan = await _bulk_plan(db, _barcode_list(barcodes))
     now = app_now()
-    verified = cancelled = 0
+    verified = cancelled = started = 0
     moved, kept = {}, []
     for d, wo, to_verify, to_cancel in plan["ready"]:
+        if wo is None or wo.status != "in_progress":
+            wo = await _auto_start(db, request, current_user, d, wo, now)
+            started += 1
         stuck = await _complete_one(db, request, current_user, d, wo, to_verify, to_cancel, now,
                                     result=result, reason=reason[:500] if result == "fail" and reason else None,
                                     category=category if result == "fail" else None)
@@ -700,7 +754,8 @@ async def pre_sale_iqc_bulk_complete(request: Request, barcodes: str = Form(""),
         verified += len(to_verify)
         cancelled += len(to_cancel)
     await db.commit()
-    return JSONResponse({"ok": True, "result": result, "completed": len(plan["ready"]), "verified": verified,
+    return JSONResponse({"ok": True, "result": result, "completed": len(plan["ready"]), "started": started,
+                         "verified": verified,
                          "moved": moved, "kept": kept,
                          "cancelled": cancelled, "not_started": len(plan["not_started"]),
                          "pna": len(plan["pna"]), "not_found": len(plan["not_found"])})

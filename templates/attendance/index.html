@@ -84,7 +84,7 @@
       {% if is_privileged %}
       {% if can(current_user, 'attendance', 'add') %}<button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#markModal"><i class="bi bi-pencil-square me-1"></i>Mark Attendance</button>{% endif %}
       {% endif %}
-      <a href="/attendance/history" class="btn btn-sm btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>History</a>
+      <a href="/attendance/history" class="btn btn-sm btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>Calendar View</a>
       {% if is_privileged %}
       <a href="/attendance/report" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-bar-graph me-1"></i>Report</a>
       {% endif %}

@@ -40,7 +40,40 @@
       </div>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-end mcd-filters">
-      {#- Sort (2026-12-09, Pankaj): the button just says "Sort"; the menu lists the
+      {#- All Inventories (2026-12-11, Pankaj): Entity, Device, Grade, Touch, Stocks
+          and Locations are left to the page filters above (they already feed
+          these cards); the Ready for Sale pages have no such page filters, so
+          they keep them here. -#}
+      {% set _pf = scope == 'inventory' or (page_filter is defined and page_filter) %}{# + Ready for Sale page filter (2026-12-11) #}
+      {% if not _pf %}
+      {{ ms.multiselect_inline('mc_entity', 'Entity', entity_options, entity_default) }}
+      {{ ms.multiselect_inline('mc_dtype', 'Device', dtype_options, '') }}
+      {#- Grade (2026-12-09, Pankaj): was the floating "All" button at the bottom left.
+          One grade at a time, with counts; model-cards.js fills the menu. -#}
+      <div class="dropdown mcd-grade">
+        <button type="button" class="form-select form-select-sm text-start" data-bs-toggle="dropdown" aria-expanded="false" title="Grade" id="mcdGradeBtn">Grade</button>
+        <ul class="dropdown-menu" aria-labelledby="mcdGradeBtn" id="mcdGradeMenu"></ul>
+      </div>
+      {#- Phones / tablets: Grade as a plain select, so it sits in the Filters sheet
+          with the other filters (the menu above is the laptop one). -#}
+      <label for="mcdGradeSel" class="visually-hidden">Grade</label><select id="mcdGradeSel" class="form-select form-select-sm mcd-grade-sel" title="Grade" aria-label="Grade"><option value="">All Grades</option></select>
+      {% endif %}
+      {# Make filter hidden (2026-12-02, Pankaj): the search box already finds makes. Kept in the
+         page (hidden) because model-cards.js reads its value. #}
+      <div class="d-none" data-no-sheet>{{ ms.multiselect_inline('mc_make', 'Make', make_options, '') }}</div>
+      {% if inventory and not _pf %}
+      {{ ms.multiselect_inline('mc_touch', 'Touch', [('touch', 'Touch (T)'), ('non_touch', 'Non-Touch (NT)')], '') }}
+      {{ ms.multiselect_inline('mc_stock', 'Stocks', [('finish_good', 'Finish Good'), ('as_is', 'As-Is'), ('in_progress', 'In Progress')], '') }}
+      {% endif %}
+      {% if not _pf %}{{ ms.multiselect_inline('mc_loc', 'Locations', loc_options, '') }}{% endif %}
+      {#- Availability (2026-12-11, Pankaj): Open / Blocked checkboxes (both ticked
+          = all) instead of the dropdown; #mcdAvail keeps the value for model-cards.js. -#}
+      <input type="hidden" id="mcdAvail" value="">
+      <div class="d-flex align-items-center gap-2 mcd-avail" title="Availability">
+        <div class="form-check mb-0 me-0"><input class="form-check-input" type="checkbox" id="mcdAvOpen" value="open" checked><label class="form-check-label small" for="mcdAvOpen">Open</label></div>
+        <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="mcdAvBlocked" value="blocked" checked><label class="form-check-label small" for="mcdAvBlocked">Blocked</label></div>
+      </div>
+      {#- Sort (2026-12-09, Pankaj; just before Reset since 2026-12-11): the button just says "Sort"; the menu lists the
           orders, the picked one ticked. The hidden select keeps the value for model-cards.js. -#}
       <select id="mcdSort" class="d-none" aria-hidden="true" tabindex="-1" data-no-sheet>
         <option value="stock">Most in stock</option>
@@ -55,28 +88,6 @@
           <li><button type="button" class="dropdown-item" data-sort="az"><i class="bi bi-check2"></i>A–Z</button></li>
         </ul>
       </div>
-      {{ ms.multiselect_inline('mc_entity', 'Entity', entity_options, entity_default) }}
-      {{ ms.multiselect_inline('mc_dtype', 'Device', dtype_options, '') }}
-      {#- Grade (2026-12-09, Pankaj): was the floating "All" button at the bottom left.
-          One grade at a time, with counts; model-cards.js fills the menu. -#}
-      <div class="dropdown mcd-grade">
-        <button type="button" class="form-select form-select-sm text-start" data-bs-toggle="dropdown" aria-expanded="false" title="Grade" id="mcdGradeBtn">Grade</button>
-        <ul class="dropdown-menu" aria-labelledby="mcdGradeBtn" id="mcdGradeMenu"></ul>
-      </div>
-      {#- Phones / tablets: Grade as a plain select, so it sits in the Filters sheet
-          with the other filters (the menu above is the laptop one). -#}
-      <label for="mcdGradeSel" class="visually-hidden">Grade</label><select id="mcdGradeSel" class="form-select form-select-sm mcd-grade-sel" title="Grade" aria-label="Grade"><option value="">All Grades</option></select>
-      {# Make filter hidden (2026-12-02, Pankaj): the search box already finds makes. Kept in the
-         page (hidden) because model-cards.js reads its value. #}
-      <div class="d-none" data-no-sheet>{{ ms.multiselect_inline('mc_make', 'Make', make_options, '') }}</div>
-      {% if inventory %}
-      {{ ms.multiselect_inline('mc_touch', 'Touch', [('touch', 'Touch (T)'), ('non_touch', 'Non-Touch (NT)')], '') }}
-      {{ ms.multiselect_inline('mc_stock', 'Stocks', [('finish_good', 'Finish Good'), ('as_is', 'As-Is'), ('in_progress', 'In Progress')], '') }}
-      {% endif %}
-      {{ ms.multiselect_inline('mc_loc', 'Locations', loc_options, '') }}
-      <select id="mcdAvail" class="form-select form-select-sm" style="width:auto" title="Availability">
-        <option value="">All Availability</option><option value="open">Open</option><option value="blocked">Blocked</option>
-      </select>
       <button type="button" id="mcdReset" class="btn btn-sm btn-outline-secondary bg-white hdr-reset" title="Reset filters" aria-label="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></button>
       {% if can_export %}
       {# Export (2026-11-18): every tag under these filters, search and grade tab. #}

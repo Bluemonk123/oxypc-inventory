@@ -1,6 +1,8 @@
-0215a46|2026-12-11|Pre-Sale QC: table shows for every role, Assigned By column (sort + filter), fewer filters
+6f95e44|2026-12-11|Overdue & Pending alarm, Ready for Sale page filter, Pre-Sale QC Start Again, top search for models and documents
+4ffd164|2026-12-11|Pre-Sale QC: table shows for every role, Assigned By column (sort + filter), fewer filters
 a2395e1|2026-12-11|Sales Coordinator: admin counts only Sales Coordinator-role users; No Floor pill; Report button in the filter row
 7d4bda6|2026-12-11|Sales Coordinator admin view = coordinators' tags + coordinator picker; Pre-Sale QC lists queued As-Is sub-lot tags
+0215a46|2026-12-11|Pre-Sale QC: table shows for every role, Assigned By column (sort + filter), fewer filters
 4f92f6f|2026-12-11|Sales Coordinator: admin counts only Sales Coordinator-role users; No Floor pill; Report button in the filter row
 8e0c19e|2026-12-11|Sales Coordinator admin view = coordinators' tags + coordinator picker; Pre-Sale QC lists queued As-Is sub-lot tags
 312226f|2026-12-10|Documents redesign, quotation Ship To + line-item categories, Dealer Management overhaul, Telecaller End Users, payment-first flow, Rentals tiles

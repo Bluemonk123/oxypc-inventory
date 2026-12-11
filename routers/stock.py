@@ -2704,6 +2704,13 @@ async def change_engineer(
     Manager's own bulk-assign-l1l2 above — no StockTransfer is written here
     since this isn't a location move, so WorkOrder.source_transfer_id is left
     unset (it's nullable, same as cosmetic.py's bulk_assign)."""
+    # Same people as the top-bar Change Stage button (2026-12-11, Pankaj):
+    # Admin, Inventory Manager, Production Manager — not every role this
+    # router lets in.
+    from templates_config import _can_change_stage
+    if not _can_change_stage(current_user):
+        return JSONResponse({"ok": False, "error": "Only Admin, Inventory Manager or Production Manager can change a tag's stage."},
+                            status_code=403)
     device = (await db.execute(
         select(Device).where(Device.barcode == barcode, Device.is_active == True)
     )).scalar_one_or_none()

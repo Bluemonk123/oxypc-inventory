@@ -23,6 +23,12 @@
  * since 2026-12-04 a Block / Hold ID (the Block Tags barcode label). The
  * modal shows the document's details, buttons to open each printed document
  * (Tax Invoice + Delivery Challan, or Summary + Challan) and its tags.
+ *
+ * Model names and Quotation / PO / SO numbers (2026-12-11, Pankaj): matching
+ * models show a "Model · N in stock" row (opens the modal with the model's
+ * tags, by stage and grade — GET /devices/api/model-summary); a Procurement
+ * or Telecaller Quotation, Purchase Order or Sales Order number (the barcode
+ * on its PDF) opens the modal with its details, line items and PDF button.
  */
 (function () {
   var input = document.getElementById('tbSearch');
@@ -37,6 +43,7 @@
   wrap.appendChild(menu);
 
   var results = [];
+  var models = [];       // [{brand, model, count}] (2026-12-11)
   var active = -1;
   var seq = 0;          // request counter — a slower, older response is ignored
   var timer = null;
@@ -78,6 +85,36 @@
     active = i;
     if (rows[i] && rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'nearest' });
   }
+  // The dropdown's rows, top to bottom: document, models, tags.
+  function rowList() {
+    var out = [];
+    if (invoice) out.push({ t: 'inv' });
+    models.forEach(function (m, i) { out.push({ t: 'model', i: i }); });
+    results.forEach(function (r, i) { out.push({ t: 'tag', i: i }); });
+    return out;
+  }
+  function activate(item) {
+    if (!item) return;
+    if (item.t === 'inv') openInvoice(invoice);
+    else if (item.t === 'model') openModel(models[item.i]);
+    else open(results[item.i].barcode);
+  }
+  function modelRows() {
+    return models.map(function (m, i) {
+      return '<div class="tbs-row tbs-inv" role="option" data-m="' + i + '">' +
+        '<span class="tbs-tag"><i class="bi bi-laptop me-1"></i>' + esc(m.model) + '</span>' +
+        '<span style="grid-column:span 5">' + esc(m.brand ? m.brand + ' · ' : '') + m.count + ' in stock</span>' +
+        '<span class="tbs-stage"><span class="badge bg-info text-dark">Model</span></span></div>';
+    }).join('');
+  }
+  function openModel(m) {
+    if (!m) return;
+    fetch('/devices/api/model-summary?model=' + encodeURIComponent(m.model) + '&brand=' + encodeURIComponent(m.brand || ''),
+          { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : { found: false }; })
+      .then(function (d) { if (d && d.found) openInvoice(d); })
+      .catch(function () {});
+  }
   var invoice = null;      // matched document {kind, label, number, info[], docs[], columns[], tags[]}, or null
   function invRow() {
     if (!invoice) return '';
@@ -92,14 +129,14 @@
     return d && d.kind && d.kind !== 'invoice' ? 'box-arrow-up-right' : 'receipt';
   }
   function render() {
-    if (!results.length && invoice) {
-      menu.innerHTML = invRow();
+    if (!results.length && (invoice || models.length)) {
+      menu.innerHTML = invRow() + modelRows();
       active = -1; menu.hidden = false; return;
     }
     if (!results.length) {
       menu.innerHTML = '<div class="tbs-empty">No tag found</div>';
     } else {
-      menu.innerHTML = invRow() + results.map(function (r, i) {
+      menu.innerHTML = invRow() + modelRows() + results.map(function (r, i) {
         return '<div class="tbs-row" role="option" data-i="' + i + '">' +
           '<span class="tbs-tag">' + esc(r.barcode) + '</span>' +
           '<span>' + esc(r.lot_number) + '</span>' +
@@ -141,7 +178,7 @@
       '<div class="row row-cols-2 row-cols-md-4 g-2 small mb-2" data-inv-info></div>' +
       '<div class="d-flex flex-wrap gap-2" data-inv-docs></div></div>' +
       '<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">' +
-      '<thead><tr><th style="width:56px">SL.</th><th>Tag Number</th><th>Brand</th><th>Model</th><th data-inv-c1>Sale No.</th><th data-inv-c2>Sold On</th><th>Stage</th></tr></thead>' +
+      '<thead data-inv-head><tr><th style="width:56px">SL.</th><th>Tag Number</th><th>Brand</th><th>Model</th><th data-inv-c1>Sale No.</th><th data-inv-c2>Sold On</th><th>Stage</th></tr></thead>' +
       '<tbody data-inv-body></tbody></table></div></div>' +
       '<div class="modal-footer justify-content-between"><span class="small text-muted" data-inv-range></span>' +
       '<div class="btn-group btn-group-sm"><button type="button" class="btn btn-outline-secondary" data-inv-prev><i class="bi bi-chevron-left"></i></button>' +
@@ -163,14 +200,16 @@
   }
   var invShown = null;
   function drawInv() {
-    var el = invModalEl(), d = invShown, n = d.tags.length;
+    var el = invModalEl(), d = invShown;
+    var lines = d.lines || null, list = lines || d.tags || [], n = list.length;
+    var word = d.count_word || 'tag';
     var pages = Math.max(1, Math.ceil(n / PER));
     invPage = Math.min(Math.max(1, invPage), pages);
     var from = (invPage - 1) * PER;
     el.querySelector('[data-inv-no]').textContent = d.number || d.invoice_no;
     el.querySelector('[data-inv-label]').textContent = d.label || 'Invoice';
     el.querySelector('[data-inv-icon]').className = 'bi bi-' + docIcon(d) + ' me-2';
-    el.querySelector('[data-inv-count]').textContent = n + ' tag' + (n === 1 ? '' : 's');
+    el.querySelector('[data-inv-count]').textContent = n + ' ' + word + (n === 1 ? '' : 's');
     el.querySelector('[data-inv-title]').textContent = d.title || '';
     el.querySelector('[data-inv-info]').innerHTML = (d.info || []).map(function (kv) {
       return '<div class="col"><div class="text-muted">' + esc(kv[0]) + '</div><div class="fw-semibold text-break">' + esc(kv[1]) + '</div></div>';
@@ -180,6 +219,16 @@
       return '<a href="' + esc(dl[1]) + '" target="_blank" rel="noopener" class="btn btn-sm ' + (isOpen ? 'btn-outline-secondary' : 'btn-outline-primary') + '">' +
         '<i class="bi bi-' + (isOpen ? 'box-arrow-up-right' : 'printer') + ' me-1"></i>' + esc(dl[0]) + '</a>';
     }).join('');
+    var head = el.querySelector('[data-inv-head]');
+    if (lines) {
+      head.innerHTML = '<tr><th style="width:56px">SL.</th><th>Item</th><th>Details</th><th class="text-end">Qty</th><th class="text-end">Unit Price</th><th class="text-end">Total</th></tr>';
+      el.querySelector('[data-inv-body]').innerHTML = lines.slice(from, from + PER).map(function (l, i) {
+        return '<tr><td>' + (from + i + 1) + '</td><td class="fw-semibold">' + esc(l.name) + '</td>' +
+          '<td class="small text-muted">' + esc(l.detail) + '</td><td class="text-end">' + esc(l.qty) + '</td>' +
+          '<td class="text-end">' + esc(l.price) + '</td><td class="text-end">' + esc(l.total) + '</td></tr>';
+      }).join('');
+    } else {
+    head.innerHTML = '<tr><th style="width:56px">SL.</th><th>Tag Number</th><th>Brand</th><th>Model</th><th data-inv-c1></th><th data-inv-c2></th><th>Stage</th></tr>';
     var cols = d.columns || ['Sale No.', 'Sold On'];
     el.querySelector('[data-inv-c1]').textContent = cols[0];
     el.querySelector('[data-inv-c2]').textContent = cols[1];
@@ -189,6 +238,7 @@
         '<td>' + esc(t.brand) + '</td><td>' + esc(t.model) + '</td><td>' + esc(t.sale_number) + '</td>' +
         '<td>' + esc(t.sold_at) + '</td><td><span class="badge bg-secondary">' + esc(t.stage) + '</span></td></tr>';
     }).join('');
+    }
     el.querySelector('[data-inv-range]').textContent = n ? ('Showing ' + (from + 1) + '–' + Math.min(n, from + PER) + ' of ' + n) : '';
     el.querySelector('[data-inv-page]').textContent = invPage + ' / ' + pages;
     el.querySelector('[data-inv-prev]').disabled = invPage <= 1;
@@ -206,14 +256,14 @@
     var my = ++seq;
     return fetch('/devices/api/quick-search?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : { results: [] }; })
-      .then(function (d) { return my === seq ? (d.results || []) : null; })
+      .then(function (d) { if (my !== seq) return null; models = d.models || []; return d.results || []; })
       .catch(function () { return my === seq ? [] : null; });
   }
 
   input.addEventListener('input', function () {
     clearTimeout(timer);
     var q = input.value.trim();
-    if (q.length < 2) { seq++; invSeq++; results = []; invoice = null; close(); return; }
+    if (q.length < 2) { seq++; invSeq++; results = []; models = []; invoice = null; close(); return; }
     timer = setTimeout(function () {
       Promise.all([lookup(q), invLookup(q)]).then(function (out) {
         if (out[0] === null) return;       // stale
@@ -226,7 +276,7 @@
 
   input.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      var n = results.length + (invoice ? 1 : 0);
+      var n = rowList().length;
       if (menu.hidden || !n) return;
       e.preventDefault();
       highlight(e.key === 'ArrowDown' ? (active + 1) % n : (active - 1 + n) % n);
@@ -235,10 +285,9 @@
     } else if (e.key === 'Enter') {
       e.preventDefault();
       input.select();                    // next scan overwrites this one
-      var off = invoice ? 1 : 0;      // the Invoice row sits above the tag rows
       if (!menu.hidden && active >= 0) {
-        if (invoice && active === 0) { openInvoice(invoice); return; }
-        if (results[active - off]) { open(results[active - off].barcode); return; }
+        var it = rowList()[active];
+        if (it) { activate(it); return; }
       }
       var q = input.value.trim();
       if (q.length < 2) return;
@@ -252,6 +301,8 @@
         if (exact.length) { open(exact[0].barcode); return; }
         if (invoice) { openInvoice(invoice); return; }    // a scanned document barcode (invoice / rental)
         if (res.length === 1) { open(res[0].barcode); return; }
+        // Exactly one model, named in full: open it straight away.
+        if (!res.length && models.length === 1 && models[0].model.toUpperCase() === q.toUpperCase()) { openModel(models[0]); return; }
         render();
       });
     }
@@ -259,7 +310,7 @@
 
   input.addEventListener('focus', function () {
     input.select();
-    if ((results.length || invoice) && input.value.trim().length >= 2) menu.hidden = false;
+    if ((results.length || invoice || models.length) && input.value.trim().length >= 2) menu.hidden = false;
   });
   // A click that focuses the box keeps the focus selection (its mouseup would
   // otherwise clear it); later clicks place the caret normally.
@@ -272,6 +323,7 @@
     var row = e.target.closest('.tbs-row');
     if (!row) return;
     if (row.hasAttribute('data-inv')) { openInvoice(invoice); return; }
+    if (row.hasAttribute('data-m')) { openModel(models[+row.getAttribute('data-m')]); return; }
     open(results[+row.getAttribute('data-i')].barcode);
   });
   menu.addEventListener('mousemove', function (e) {

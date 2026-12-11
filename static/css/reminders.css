@@ -1,0 +1,68 @@
+/* Overdue & Pending alarm (2026-12-11, Pankaj): the alarm clock after the bell
+   and its panel — same look as the Alerts dropdown (alerts.css). */
+.topbar #remBtn { display: inline-flex; align-items: center; justify-content: center; height: 34px; }
+#remBtn .bi-alarm { color: #dc3545; display: block; }
+#remBtn.rem-pulse > span { border-radius: 50%; animation: remRing 1.8s ease-out infinite; }
+#remBtn.rem-pulse .bi-alarm { animation: remShake 1.8s ease-in-out infinite; transform-origin: 50% 20%; }
+@keyframes remRing { 0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, .55); } 70% { box-shadow: 0 0 0 9px rgba(220, 53, 69, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); } }
+@keyframes remShake { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(-14deg); } 72% { transform: rotate(12deg); } 78% { transform: rotate(-8deg); } 84% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { #remBtn.rem-pulse > span, #remBtn.rem-pulse .bi-alarm { animation: none; } }
+
+#remPanelBackdrop { position: fixed; inset: 0; z-index: 2050; background: transparent; }
+#remPanel { position: fixed; z-index: 2060; width: 380px; max-width: calc(100vw - 16px); max-height: min(560px, calc(var(--full-vh, 100vh) - 90px));
+  display: flex; flex-direction: column; background: var(--oxy-surface, #fff); color: var(--bs-body-color);
+  border: 1px solid var(--oxy-border, #e3e8ef); border-radius: 12px; box-shadow: 0 14px 40px rgba(15, 23, 42, .22);
+  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .15s, transform .15s; }
+#remPanel.np-open { opacity: 1; transform: none; pointer-events: auto; }
+#remPanel .np-arrow { position: absolute; top: -7px; width: 12px; height: 12px; background: var(--oxy-surface, #fff);
+  border-left: 1px solid var(--oxy-border, #e3e8ef); border-top: 1px solid var(--oxy-border, #e3e8ef); transform: rotate(45deg); }
+#remPanelBody { flex: 1; overflow-y: auto; }
+.rem-item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--oxy-border, #eef0f3);
+  color: inherit; text-decoration: none; }
+.rem-item:first-child { border-top: 0; }
+.rem-item:hover, .rem-item:focus-visible { background: var(--bs-tertiary-bg, #f4f6fa); color: inherit; outline: none; }
+.rem-ic { width: 32px; height: 32px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: .95rem; }
+.rem-ic.t-danger { background: #fde8ea; color: #c82333; } .rem-ic.t-warning { background: #fff1e0; color: #c25a00; } .rem-ic.t-info { background: #e3f3f8; color: #0b7fa0; }
+.rem-txt { flex: 1; min-width: 0; }
+.rem-label { display: block; font-weight: 600; font-size: .85rem; line-height: 1.3; }
+.rem-hint { display: block; font-size: .75rem; color: var(--bs-secondary-color); margin-top: 1px; }
+.rem-n { flex: none; min-width: 30px; text-align: center; font-weight: 700; font-size: .85rem; border-radius: 9px; padding: 2px 8px; }
+.rem-n.t-danger { background: #dc3545; color: #fff; } .rem-n.t-warning { background: #fd7e14; color: #fff; } .rem-n.t-info { background: #0b7fa0; color: #fff; }
+.rem-item .bi-chevron-right { color: var(--bs-secondary-color); font-size: .8rem; }
+[data-bs-theme=dark] #remPanel, [data-bs-theme=dark] #remPanel .np-arrow { background: #1c232c; border-color: #323c49; }
+[data-bs-theme=dark] .rem-item { border-color: #2b3139; }
+[data-bs-theme=dark] .rem-item:hover { background: #26303b; }
+[data-bs-theme=dark] .rem-ic.t-danger { background: #3d1f24; color: #ff8a95; } [data-bs-theme=dark] .rem-ic.t-warning { background: #3d2c17; color: #ffb366; } [data-bs-theme=dark] .rem-ic.t-info { background: #15323b; color: #6cd0ea; }
+@media (max-width: 575.98px) { #remPanel { width: calc(100vw - 16px); } }
+/* Header (2026-12-11, Pankaj): no icon, light red tint; the arrow takes the same tint. */
+#remPanel .rem-head { background: #fdeef0; border-top-left-radius: 11px; border-top-right-radius: 11px; color: #9b1c2c; border-bottom-color: #f6d3d8; }
+#remPanel .rem-head .np-count { background: #fff; color: #9b1c2c; }
+#remPanel .np-arrow { background: #fdeef0; }
+[data-bs-theme=dark] #remPanel .rem-head, [data-bs-theme=dark] #remPanel .np-arrow { background: #3a2026; color: #ffb3bc; border-color: #4a2a31; }
+[data-bs-theme=dark] #remPanel .rem-head .np-count { background: #1c232c; color: #ffb3bc; }
+/* Dark header (2026-12-11, Pankaj; was a light tint): solid red, white text. */
+#remPanel .rem-head, [data-bs-theme=dark] #remPanel .rem-head,
+#remPanel .np-arrow, [data-bs-theme=dark] #remPanel .np-arrow { background: #c82333; color: #fff; border-color: #c82333; }
+#remPanel .rem-head .np-count, [data-bs-theme=dark] #remPanel .rem-head .np-count { background: rgba(255,255,255,.22); color: #fff; }
+#remPanel .rem-head .btn-close { filter: invert(1) grayscale(100%) brightness(200%); opacity: .9; }
+/* (2026-12-11, Pankaj) Header in a solid red, shorter, smaller title. */
+#remPanel .rem-head { background: #c82333; color: #fff; border-bottom-color: #c82333; padding: 6px 10px 6px 12px; font-size: .8rem; }
+#remPanel .rem-head .np-count { background: #fff; color: #c82333; font-size: .65rem; }
+#remPanel .rem-head .btn-close { filter: invert(1) grayscale(1) brightness(2); opacity: .85; font-size: .6rem; }
+#remPanel .np-arrow { background: #c82333; border-color: #c82333; }
+[data-bs-theme=dark] #remPanel .rem-head, [data-bs-theme=dark] #remPanel .np-arrow { background: #a71d2a; color: #fff; border-color: #a71d2a; }
+[data-bs-theme=dark] #remPanel .rem-head .np-count { background: #fff; color: #a71d2a; }
+/* Phones / tablets (2026-12-11, Pankaj): the bell and the alarm have no outline
+   box there (the other top-bar buttons keep theirs); the pulse ring stays round. */
+#remBtn .bi-alarm { color: #dc3545 !important; }
+.topbar > .tb-right > .position-relative > .btn[data-on-click="openNotifPanel"],
+.topbar > .tb-right > .position-relative > #remBtn { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+.topbar > .tb-right > .position-relative > #remBtn .bi-alarm { font-size: 1.1rem !important; }
+/* Desktop (2026-12-11, Pankaj): bell and alarm the same size, a bit larger, to
+   sit evenly next to the Assistant icon and the buttons. Phones / tablets keep
+   their own sizes (above). */
+@media (min-width: 1180px) {
+  .topbar button[data-on-click="openNotifPanel"] .bi-bell,
+  .topbar > .tb-right > .position-relative > #remBtn .bi-alarm { font-size: 22px !important; line-height: 1; }
+  .topbar #remBadge, .topbar button[data-on-click="openNotifPanel"] .badge { top: -6px !important; left: 13px !important; }
+}

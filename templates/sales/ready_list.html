@@ -43,6 +43,8 @@
 </div>
 #}
 
+{% if page_filter is defined and page_filter and not _ps %}{% include "sales/_ready_page_filter.html" %}{% endif %}
+{% set _pfh = page_filter is defined and page_filter and not _ps %}{# page filter covers the header filters (2026-12-11) #}
 {% if interested_dealers and not _ps %}
 <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
   <strong><i class="bi bi-person-fill-exclamation me-1"></i>{{ interested_dealers|length }} Interested Buyer(s)</strong> — active CRM opportunities matching your ready inventory:
@@ -175,18 +177,24 @@
     <div class="card-header bg-transparent px-0 pt-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
       <span class="fw-semibold">Tag Wise Table</span>
       <div class="d-flex justify-content-end align-items-center flex-wrap gap-2" id="readyFilterBar">
-      {# Order (2026-10-27): Entity, Device Type, Grade, Touch Type, Availability. #}
-      {{ ms.multiselect_inline('entity', 'Entity', entity_options, entity_default | default('')) }}
+      {# Order (2026-10-27): Entity, Device Type, Grade, Touch Type, Availability.
+         Ready for Sale (2026-12-11): left to the page filter, kept hidden (empty)
+         so the shared scripts still find them; only Availability shows. #}
+      {% if _pfh %}<div class="d-none" data-no-sheet>{% endif %}
+      {{ ms.multiselect_inline('entity', 'Entity', entity_options, '' if _pfh else entity_default | default('')) }}
       {{ ms.multiselect_inline('device_type', 'Device Types', device_type_options, '') }}
       {{ ms.multiselect_inline('grade', 'Grades', summary_grade_options, '') }}
+      {{ touch_select('readyTouch') if _pfh }}
+      {% if _pfh and location_options is defined %}{{ ms.multiselect_inline('location', 'Locations', location_options, '') }}{% endif %}
+      {% if _pfh %}</div>{% endif %}
       {% if _ps and assigned_by_opts is defined %}{{ ms.multiselect_inline('assigned_by', 'Assigned By', assigned_by_opts, '') }}{% endif %}
       {# Pre-Sale QC (2026-12-11, Pankaj): no Touch Type / Availability / Location
          filters — kept hidden so the shared scripts still find them. #}
       {% if _ps %}<div class="d-none">{% endif %}
-      {{ touch_select('readyTouch') }}
+      {% if not _pfh %}{{ touch_select('readyTouch') }}{% endif %}
       {{ avail_select('readyAvail') }}
       {# Location zone (2026-11-13, Pankaj) — Location ID column's zone. #}
-      {% if location_options is defined %}{{ ms.multiselect_inline('location', 'Locations', location_options, '') }}{% endif %}
+      {% if not _pfh and location_options is defined %}{{ ms.multiselect_inline('location', 'Locations', location_options, '') }}{% endif %}
       {% if _ps %}</div>{% endif %}
       {# Search / Reset removed (2026-10-27): every filter already reloads the
          table as soon as it changes. #}
@@ -283,12 +291,14 @@
       {# Same 8 filters, same order, on All Inventory / Tags / Lots (2026-11-16, Pankaj):
          Entity, Device Type, Grades, Make, Touch Type, Stock Type, Location, Availability. #}
       {{ header_search('readyModelSummaryTable') }}
+      {% if _pfh %}<div class="d-none" data-no-sheet>{% endif %}
       {{ ms.multiselect_inline('ms_entity', 'Entity', entity_options, f.ms_entity) }}
       {{ ms.multiselect_inline('ms_dtype', 'Device Types', device_type_options, f.ms_dtype) }}
       {# Grades: the tabs inside the card (2026-11-17, Pankaj). #}
       {{ ms.multiselect_inline('ms_make', 'Make', make_options, f.ms_make) }}
       {# Touch Type + Stock Type removed from Model Summary (2026-11-17, Pankaj). #}
       {% if location_options is defined %}{{ ms.multiselect_inline('ms_loc', 'Locations', location_options, f.ms_loc) }}{% endif %}
+      {% if _pfh %}</div>{% endif %}
       {{ avail_select('msAvail', f.ms_avail) }}
       {# Export (2026-10-27): the tags of every row the summary shows. #}
       {% if can(current_user, _pm, 'export') %}<button type="button" id="msExportAllBtn" class="btn btn-primary btn-sm text-nowrap" title="Export the tags of the rows shown (filters and search) — All Inventory format"><i class="bi bi-file-earmark-arrow-down me-1"></i><span class="ms-export-count">0</span></button>{% endif %}
@@ -1427,7 +1437,8 @@ document.getElementById('modelReqForm').addEventListener('submit', function(e){
       .catch(function () { toast('danger', 'Could not check the tag\'s parts.'); });
   });
   // Bulk Complete (2026-10-29): same prompt as the row's Mark Complete, for
-  // every ticked tag; tags not started or with open PNA parts are skipped.
+  // every ticked tag; tags with open PNA parts are skipped, tags not started
+  // are started and completed in one go (2026-12-11).
   var bulkBtn = document.getElementById('psiqcBulkCompleteBtn');
   if (bulkBtn) bulkBtn.addEventListener('click', function () {
     var bcs = selectedReadyBarcodes();
@@ -1441,6 +1452,10 @@ document.getElementById('modelReqForm').addEventListener('submit', function(e){
         var ready = d.ready || [], html = [];
         function tags(list) { return '<span class="font-monospace">' + list.map(esc).join(', ') + '</span>'; }
         html.push('<b>' + ready.length + '</b> of ' + bcs.length + ' ticked tag(s) will be completed.');
+        // Not started (2026-12-11): started for you, then completed.
+        var auto = ready.filter(function (t) { return t.auto_start; });
+        if (auto.length) html.push('<span class="text-primary">Not started yet — will be started and completed (' + auto.length + '):</span> ' +
+          tags(auto.map(function (t) { return t.barcode; })));
         var ver = ready.filter(function (t) { return t.to_verify.length; });
         var can = ready.filter(function (t) { return t.to_cancel.length; });
         if (ver.length) html.push('Will be <b>verified</b> (handed over):<br>' + ver.map(function (t) {
@@ -1449,7 +1464,7 @@ document.getElementById('modelReqForm').addEventListener('submit', function(e){
           return '<span class="font-monospace">' + esc(t.barcode) + '</span>: ' + t.to_cancel.map(esc).join(', '); }).join('<br>'));
         if ((d.pna || []).length) html.push('<span class="text-danger">Skipped — open PNA parts (' + d.pna.length + '):</span> ' +
           d.pna.map(function (t) { return '<span class="font-monospace">' + esc(t.barcode) + '</span> (' + t.parts.map(esc).join(', ') + ')'; }).join(', '));
-        if ((d.not_started || []).length) html.push('<span class="text-muted">Skipped — not started (' + d.not_started.length + '):</span> ' + tags(d.not_started));
+        if ((d.not_started || []).length) html.push('<span class="text-muted">Skipped — no longer in Ready for Sale (' + d.not_started.length + '):</span> ' + tags(d.not_started));
         if ((d.not_found || []).length) html.push('<span class="text-muted">Skipped — not found (' + d.not_found.length + '):</span> ' + tags(d.not_found));
         html.push('Pass: the tags stay in Ready for Sale. Fail: they move by the Fail category.');
         // Pass / Fail for all of them (2026-11-03), same cards as Mark Complete.

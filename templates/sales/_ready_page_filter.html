@@ -1,0 +1,67 @@
+{#- Ready for Sale - Tags / Lots page filter (2026-12-11, Pankaj): the All
+    Inventories page filter (no Stage, no Exclude Sold). Applies to every tab
+    on the page — routers/devices.py ready_pf_clauses(). The values the page
+    opened with (Entity defaults to the profile Entity) go to window.READY_PF,
+    and every request the page makes for its tabs carries them. -#}
+{% import "_multiselect_filter.html" as ms %}
+<div class="dash ready-pf">
+<header class="dash-hero">
+  <div class="dash-hero-filters">
+<form method="get" action="{{ request.url.path }}" class="filter-bar mb-0" id="readyPfForm">
+  <div>
+    <div class="filter-bar-row">
+      <div class="filter-bar-search">
+        <input type="text" name="pf_q" title="Search" value="{{ pf.pf_q }}" class="form-control form-control-sm barcode-field"
+               placeholder="Tag, make, model, CPU, RAM, storage, invoice no. — e.g. Dell i5 8GB">
+      </div>
+      {{ ms.multiselect('pf_entity', 'Entity', entity_options, pf.pf_entity) }}
+      {{ ms.multiselect('pf_device_type', 'Device Type', pf_device_type_options, pf.pf_device_type) }}
+      {{ ms.multiselect('pf_grade', 'Grade', grade_options() + [('none', 'No Grade')], pf.pf_grade) }}
+      {{ ms.multiselect('pf_stock_type', 'Stock Type', [('finish_good', 'Finish Good'), ('as_is', 'As-Is')], pf.pf_stock_type) }}
+      <div>
+        <select name="pf_zone" class="form-select form-select-sm" title="Zone">
+          <option value="">All Zones</option>
+          {% for z in pf_zone_choices %}
+          <option value="{{ z.value }}" {% if pf.pf_zone == z.value %}selected{% endif %}>{{ pf_zone_labels.get(z, z.value) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {{ ms.multiselect('pf_lot', 'Lot', pf_lot_choices, pf.pf_lot) }}
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        <a href="{{ request.url.path }}" class="btn btn-outline-secondary bg-white btn-sm">Reset</a>
+      </div>
+    </div>
+  </div>
+</form>
+  </div>
+</header>
+</div>
+<script nonce="{{ csp_nonce() }}">
+window.READY_PF = {{ pf | tojson }};
+(function () {
+  // Every request this page makes for its tabs (Tags table, Models cards,
+  // Model / As-Is tables, Select All / Export lists) carries the page filter.
+  var PF = window.READY_PF || {};
+  var MATCH = /^\/(sales\/ready|sales\/lots|model-cards)\b/;
+  function addTo(url) {
+    try {
+      var u = new URL(url, location.href);
+      if (u.origin !== location.origin || !MATCH.test(u.pathname)) return url;
+      Object.keys(PF).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, PF[k] || ''); });
+      return u.pathname + u.search;
+    } catch (e) { return url; }
+  }
+  var _f = window.fetch;
+  if (_f) window.fetch = function (input, init) {
+    if (typeof input === 'string' && (!init || !init.method || String(init.method).toUpperCase() === 'GET')) input = addTo(input);
+    return _f.call(this, input, init);
+  };
+  function hookJq() {
+    if (window.jQuery) jQuery.ajaxPrefilter(function (o) {
+      if ((o.type || 'GET').toUpperCase() === 'GET') o.url = addTo(o.url);
+    });
+  }
+  if (window.jQuery) hookJq(); else document.addEventListener('DOMContentLoaded', hookJq);
+})();
+</script>

@@ -37,7 +37,8 @@
   <link rel="stylesheet" href="/static/css/glare.css?v={{ ASSET_VERSION }}">{# glare sweep on tiles (2026-12-08) #}
   {% if not module_hidden('assistant') %}<link rel="stylesheet" href="/static/css/assistant.css?v={{ ASSET_VERSION }}">{% endif %}{# OxyPC Assistant chatbot (2026-12-08); Global Visibility "assistant" #}
   <link rel="stylesheet" href="/static/css/feature_intro.css?v={{ ASSET_VERSION }}">{# Feature Intro Modal (2026-12-08) #}
-  <link rel="stylesheet" href="/static/css/alerts.css?v={{ ASSET_VERSION }}">{# Alerts dropdown + full view (2026-12-08) #}
+  <link rel="stylesheet" href="/static/css/alerts.css?v={{ ASSET_VERSION }}">
+  <link rel="stylesheet" href="/static/css/reminders.css?v={{ ASSET_VERSION }}">{# Alerts dropdown + full view (2026-12-08) #}
   {# A2 design (2026-12-02, Pankaj): the app-wide visual standard, loaded last. #}
   <link rel="stylesheet" href="/static/css/theme-a2.css?v={{ ASSET_VERSION }}">
   {# Option C dashboards (2026-11-14): open in the view this page was last left
@@ -1188,6 +1189,20 @@
             </span>
           </button>
         </div>
+        {# Overdue & Pending (2026-12-11, Pankaj): alarm clock after the bell —
+           pulses while anything is overdue / waiting; opens #remPanel
+           (static/js/reminders.js, GET /reminders/summary). Hidden until
+           there is something to show. #}
+        <div class="position-relative d-inline-block d-none" id="remWrap">
+          <button type="button" class="btn btn-link text-dark p-1 text-decoration-none rem-btn" id="remBtn"
+                  title="Overdue &amp; Pending" aria-label="Overdue and pending items">
+            <span class="position-relative d-inline-block lh-1">
+              <i class="bi bi-alarm fs-5"></i>
+              <span id="remBadge" class="position-absolute badge rounded-pill bg-danger"
+                    style="top:-5px;left:11px;font-size:0.6rem;min-width:1.1rem;padding:.25em .4em">0</span>
+            </span>
+          </button>
+        </div>
         {# OxyPC Assistant (2026-12-08, Pankaj): opens the assistant side panel; icon drawn by static/js/assistant.js #}
         {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top" id="oxaTopBtn" data-user="{{ current_user.username if current_user else '' }}" title="OxyPC Assistant (Ctrl+/)" aria-label="Open OxyPC Assistant"></button>{% endif %}
         {# Order (2026-11-22, Pankaj): bell, Raise Ticket, "+", Change Stage. #}
@@ -1435,6 +1450,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 <script src="/static/js/ms-card.js?v={{ ASSET_VERSION }}"></script>{# Model Summary card: grade tabs + header search (2026-11-17) #}
 <script src="/static/js/feature_intro.js?v={{ ASSET_VERSION }}"></script>{# Feature Intro Modal (2026-12-08) #}
 <script src="/static/js/alerts.js?v={{ ASSET_VERSION }}"></script>
+<script src="/static/js/reminders.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/pwa.js?v={{ ASSET_VERSION }}"></script>{# installable app (2026-12-09) #}
 <script src="/static/js/model-view-switch.js?v={{ ASSET_VERSION }}"></script>{# Models: Card | Table switch (2026-12-09) #}
 <script src="/static/js/header-search.js?v={{ ASSET_VERSION }}"></script>{# card-header search widens on click (2026-12-09) #}{# Alerts dropdown + full view (2026-12-08) #}
@@ -2212,10 +2228,18 @@ window.showFlash = function (type, message) {
 <div id="notifPanelBackdrop" class="d-none" data-on-click="closeNotifPanel"></div>
 <div id="notifPanel" role="dialog" aria-label="Alerts" aria-hidden="true">
   <span class="np-arrow" aria-hidden="true"></span>
-  <div class="np-head"><i class="bi bi-bell"></i>Alerts <span class="np-count" id="notifPanelCount"></span>
+  <div class="np-head al-head">Alerts <span class="np-count" id="notifPanelCount"></span>
     <button type="button" class="btn-close" aria-label="Close" data-on-click="closeNotifPanel"></button></div>
   <div id="notifPanelBody"></div>
   <div class="np-foot"><a href="/notifications/alerts">View all alerts <i class="bi bi-arrow-right"></i></a></div>
+</div>
+<!-- Overdue & Pending panel under the alarm clock (2026-12-11, Pankaj) -->
+<div id="remPanelBackdrop" class="d-none"></div>
+<div id="remPanel" role="dialog" aria-label="Overdue and pending" aria-hidden="true">
+  <span class="np-arrow" aria-hidden="true"></span>
+  <div class="np-head rem-head">Overdue &amp; Pending <span class="np-count" id="remPanelCount"></span>
+    <button type="button" class="btn-close" aria-label="Close" id="remClose"></button></div>
+  <div id="remPanelBody"></div>
 </div>
 <!-- Overlay page scrollbar (2026-10-27): the native page scrollbar is hidden
      in app.css, so this slim thumb floats over the right edge instead of
