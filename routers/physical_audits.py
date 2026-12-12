@@ -507,6 +507,8 @@ AUDIT_ENTITIES = ("OxyPC Computers", "Renew Circuits")
 async def _audit_entities(db: AsyncSession) -> list:
     from utils.master_data import entity_values
     by_lower = {e.lower(): e for e in await entity_values(db)}
+    if not any(e.lower() in by_lower for e in AUDIT_ENTITIES):
+        return list(by_lower.values())   # another company's server: audit its own entities (White-label, 2026-12-12)
     return [by_lower.get(e.lower(), e) for e in AUDIT_ENTITIES]
 
 

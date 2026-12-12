@@ -13,7 +13,7 @@ service to do something arbitrary.
 """
 import json
 
-PIPE_NAME = r"\\.\pipe\OxyPCCareAgent"
+PIPE_NAME = r"\\.\pipe\DeviceCareAgent"
 
 # Every command the tray is allowed to ask the service to perform. Nothing
 # else is accepted — no arbitrary shell, no raw WMI query, no PowerShell.

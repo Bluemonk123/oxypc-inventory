@@ -1,0 +1,8 @@
+#!/bin/bash
+# Stop an earlier copy before the new files are put in place.
+/bin/launchctl bootout system/com.devicecare.agent 2>/dev/null || true
+CONSOLE_UID=$(/usr/bin/stat -f %u /dev/console 2>/dev/null || echo "")
+if [ -n "$CONSOLE_UID" ] && [ "$CONSOLE_UID" != "0" ]; then
+  /bin/launchctl bootout "gui/$CONSOLE_UID/com.devicecare.menubar" 2>/dev/null || true
+fi
+exit 0

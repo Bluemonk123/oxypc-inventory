@@ -77,7 +77,8 @@ _STAGE_LABEL = {"l1": "L1/L2", "l2": "L1/L2", "l3": "L3/L4", "l4": "L3/L4"}
 # Orange = changed, waiting for Final QC; green = QC passed; blue = sold.
 # "orange" is not a Bootstrap 5 colour — ORANGE below is used inline for it.
 STATE_COLOR = {"pending": "orange", "passed": "success", "sold": "primary"}
-ORANGE = "#fd7e14"
+from services import system_colors as _sc   # noqa: E402
+ORANGE = _sc.var("orange", "#fd7e14")   # follows System Colors (2026-12-13)
 AUDIT_ACTION = "DEVICE_SPEC_FROM_PARTS"
 
 

@@ -7,9 +7,31 @@ light / dark theme. Ported from the design canvas generator.
 """
 import math, random
 
-C = dict(blue='#2563eb', cyan='#0891b2', green='#059669', amber='#d97706', red='#e11d48', violet='#7c3aed',
-         slate='#64748b', pink='#db2777', teal='#0d9488', indigo='#4f46e5', navy='#0e3a7a', orange='#ea580c',
-         lime='#65a30d', sky='#0284c7', grey='#cbd5e1')
+# text shades (2026-12-12): each reads at 4.5 : 1 on white and on its own light chip
+class _Palette(dict):
+    """Chart colours. The ones that have a system colour follow it (System Colors
+    page, 2026-12-13), darkened only as far as needed to read on white; the rest
+    are extra chart-only shades so that series stay distinct."""
+    TOKENS = dict(blue='primary', green='success', red='danger', orange='orange', cyan='teal',
+                  violet='purple', navy='navy', slate='secondary', pink='tile_tint')
+
+    def __getitem__(self, k):
+        tok = self.TOKENS.get(k)
+        if tok:
+            try:
+                from services import system_colors as _sc
+                return readable_fill(_sc.value(tok))
+            except Exception:   # noqa: BLE001 — never break a dashboard over a colour
+                pass
+        return dict.__getitem__(self, k)
+
+    def get(self, k, default=None):
+        return self[k] if k in self else default
+
+
+C = _Palette(blue='#1d4ed8', cyan='#0e7490', green='#047857', amber='#b45309', red='#be123c', violet='#6d28d9',
+             slate='#526073', pink='#be185d', teal='#0f766e', indigo='#4338ca', navy='#0e3a7a', orange='#c2410c',
+             lime='#65a30d', sky='#0284c7', grey='#cbd5e1')
 GRAD = dict(blue=('#0e3a7a', '#1d4ed8'), cyan=('#0369a1', '#0891b2'), green=('#047857', '#059669'),
             red=('#be123c', '#e11d48'), violet=('#6d28d9', '#9333ea'), amber=('#b45309', '#d97706'),
             teal=('#0f766e', '#14b8a6'), slate=('#1e293b', '#475569'), pink=('#9d174d', '#db2777'),
@@ -281,7 +303,7 @@ def heat(title, span, cols, rows, color='blue', showv=True, kind='n', lw='110px'
         cells = []
         for ci, v in enumerate(r[1]):
             a = 0.08 + 0.92 * (v / mx)
-            cells.append({'bg': tint(col, a), 'fg': '#ffffff' if a > 0.55 else 'var(--dk-text)', 'v': fmt(v, kind) if showv else '',
+            cells.append({'bg': tint(col, a), 'fg': '#ffffff' if a > 0.8 else 'var(--dk-text)', 'v': fmt(v, kind) if showv else '',
                           'tip': '%s · %s: %s' % (r[0], cols[ci] if ci < len(cols) else '', fmt(v, kind))})
         hr.append({'l': r[0], 'cells': cells})
     d['hrows'] = hr; d['lw'] = lw
@@ -373,7 +395,7 @@ def tiles(title, span, items, cols=6, light=False, vs='22px', **kw):
 def pipe(title, span, stages, **kw):
     """stages: (label, value, header colour, sub text, sub colour)"""
     d = base('Pipe', title, span, **kw)
-    d['pipe'] = [dict(l=s[0], v=s[1], hc=c(s[2]), s=s[3] if len(s) > 3 else '', sc=c(s[4]) if len(s) > 4 else '#64748b',
+    d['pipe'] = [dict(l=s[0], v=s[1], hc=c(s[2]), s=s[3] if len(s) > 3 else '', sc=c(s[4]) if len(s) > 4 else '#526073',
                       ao='0' if i == len(stages) - 1 else '1') for i, s in enumerate(stages)]
     return d
 
@@ -448,9 +470,32 @@ def kpi(label, value, delta='', good=True, color='blue', trend=None, style='grad
         col = GRAD.get(color, GRAD['blue'])[0]
     else:
         col = C.get(color, color)
+    col = readable_fill(col)   # same hue, dark enough for white text (2026-12-12)
     return dict(l=label, v=value, d=delta,
                 bg='linear-gradient(135deg, color-mix(in srgb, %s 82%%, #0b1220), %s)' % (col, col),
-                bd=col, fg='#ffffff', dbg='rgba(255,255,255,0.2)', dfg='#ffffff', i=ic, ic='rgba(255,255,255,.18)')
+                bd=col, fg='#ffffff', dbg='rgba(0,0,0,0.24)', dfg='#ffffff', i=ic, ic='rgba(255,255,255,.18)')
+
+
+def readable_fill(color, need=4.6):
+    """`color` (#rrggbb) darkened, same hue, until white text on it reaches the
+    contrast needed for small text. Anything else (a CSS variable, a name) is
+    returned unchanged."""
+    import colorsys
+    import re as _re
+    if not _re.fullmatch(r"#[0-9a-fA-F]{6}", color or ""):
+        return color
+    r, g, b = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+    def lum(r, g, b):
+        f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    for _ in range(60):
+        if 1.05 / (lum(r, g, b) + 0.05) >= need:
+            break
+        l -= 0.01
+        r, g, b = colorsys.hls_to_rgb(h, max(l, 0), s)
+    return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
 
 
 def layout(rows):

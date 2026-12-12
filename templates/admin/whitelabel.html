@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}White-label Settings — OxyPC{% endblock %}
+{% block page_title %}White-label Settings{% endblock %}
+{% block content %}
+{# White-label Settings (2026-12-12, Pankaj; owner / admin only — routers/whitelabel.py).
+   Everything that changes when this application is set up for another company:
+   registered company, brand names, logos, installable app, plus links to every
+   other setup page. Screens read the values through the site_brand global / brand filter. #}
+{% set csrf = request.cookies.get('csrf_token', '') %}
+<style nonce="{{ csp_nonce() }}">
+  .wl-nav { position: sticky; top: 64px; z-index: 5; background: var(--bs-body-bg); padding: 6px 0; margin-bottom: 8px; }
+  .wl-nav a { font-size: .8125rem; text-decoration: none; padding: 4px 10px; border-radius: 6px; color: var(--bs-secondary-color); }
+  .wl-nav a:hover { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
+  .wl-card { scroll-margin-top: 110px; }
+  .wl-card .card-header { text-transform: uppercase; font-weight: 500; font-size: .875em; }
+  .wl-help { font-size: .75rem; color: var(--bs-secondary-color); }
+  .wl-def { font-size: .6875rem; color: var(--bs-secondary-color); }
+  .wl-img { border: 1px solid var(--bs-border-color); border-radius: 8px; padding: 12px; height: 100%; }
+  .wl-thumb { height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 6px; margin-bottom: 8px; }
+  .wl-thumb img { max-height: 56px; max-width: 100%; }
+  .wl-thumb.light { background: #f4f6f9; } .wl-thumb.dark { background: #0f1923; }
+  .wl-link { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--bs-border-color); border-radius: 8px;
+             text-decoration: none; color: inherit; height: 100%; }
+  .wl-link:hover { border-color: var(--bs-primary); background: var(--bs-tertiary-bg); }
+  .wl-link i.ic { font-size: 1.15rem; color: var(--bs-primary); }
+  .wl-link .t { font-weight: 500; font-size: .875rem; } .wl-link .s { font-size: .75rem; color: var(--bs-secondary-color); }
+  .wl-prev { border: 1px dashed var(--bs-border-color); border-radius: 8px; padding: 10px 12px; font-size: .8125rem; }
+  .wl-prev .k { color: var(--bs-secondary-color); font-size: .6875rem; text-transform: uppercase; }
+  .wl-tab { display: inline-flex; align-items: center; gap: 6px; background: var(--bs-tertiary-bg); border-radius: 8px 8px 0 0; padding: 4px 12px; }
+  .wl-sec { font-size: .75rem; text-transform: uppercase; color: var(--bs-secondary-color); margin: 14px 0 6px; }
+</style>
+
+{% if msg %}<div class="alert alert-success py-2 small">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-danger py-2 small">{{ err }}</div>{% endif %}
+
+<div class="alert alert-info py-2 small d-flex flex-wrap gap-2 align-items-center">
+  <i class="bi bi-info-circle"></i>
+  <span>Set these once when the application is installed for a company. <strong>{{ custom }}</strong> value(s) differ from the built-in defaults.
+  A saved change shows on screens, documents and messages straight away.</span>
+  <span class="ms-auto">{% if owner_only %}Owner logins only{% else %}Visible to admins{% endif %}</span>
+</div>
+
+<div class="wl-nav d-flex flex-wrap gap-1">
+  <a href="#company"><i class="bi bi-building me-1"></i>Registered company</a>
+  <a href="#brand"><i class="bi bi-tag me-1"></i>Brand</a>
+  <a href="#logos"><i class="bi bi-image me-1"></i>Logos</a>
+  <a href="#app"><i class="bi bi-phone me-1"></i>Installable app</a>
+  <a href="#links"><i class="bi bi-box-arrow-up-right me-1"></i>Other setup pages</a>
+</div>
+
+{% macro field(f, col='col-md-6') %}
+  {% set k, label, d, n, help = f %}
+  <div class="{{ col }}">
+    <label class="form-label small mb-1" for="wl_{{ k }}">{{ label }}</label>
+    {% if k == 'company_address' %}
+    <textarea class="form-control form-control-sm" id="wl_{{ k }}" name="{{ k }}" rows="2" maxlength="{{ n }}">{{ v[k] }}</textarea>
+    {% else %}
+    <input class="form-control form-control-sm" id="wl_{{ k }}" name="{{ k }}" value="{{ v[k] }}" maxlength="{{ n }}"
+           {% if k == 'company_email' %}type="email"{% else %}type="text"{% endif %} data-wl="{{ k }}">
+    {% endif %}
+    {% if help %}<div class="wl-help">{{ help }}</div>{% endif %}
+    {% if own_install and d and (saved.get(k) or '') %}<div class="wl-def">Built-in: {{ d }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+<form method="post" action="/admin/white-label/save" id="wlForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+
+  <div class="card border-0 shadow-sm mb-3 wl-card" id="company">
+    <div class="card-header bg-white border-0">Registered company</div>
+    <div class="card-body pt-0">
+      <div class="wl-help mb-2">The company this installation belongs to. Billing entities (with their own GSTIN, bank and document logo) stay in Company Setting.</div>
+      <div class="row g-2">
+        {{ field(company[0], 'col-md-8') }}{{ field(company[2], 'col-md-4') }}
+        {{ field(company[1], 'col-md-8') }}{{ field(company[3], 'col-md-4') }}
+        {{ field(company[4], 'col-md-4') }}{{ field(company[5], 'col-md-4') }}{{ field(company[6], 'col-md-4') }}
+        {{ field(company[7], 'col-md-6') }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3 wl-card" id="brand">
+    <div class="card-header bg-white border-0">Brand</div>
+    <div class="card-body pt-0">
+      <div class="row g-3">
+        <div class="col-lg-7"><div class="row g-2">{% for f in brand %}{{ field(f, 'col-md-6') }}{% endfor %}</div>
+          <div class="wl-help mt-2">Colours are set in <a href="/admin/extra-settings?tab=system_colors">System Colors</a>.</div>
+        </div>
+        <div class="col-lg-5">
+          <div class="wl-prev">
+            <div class="k mb-1">Preview</div>
+            <div class="wl-tab mb-2"><i class="bi bi-box"></i><span>Dashboard — <span data-out="short_name">{{ v.short_name }}</span></span></div>
+            <div><span class="k">Login</span><br><strong data-out="product_name">{{ v.product_name }}</strong></div>
+            <div class="mt-1"><span class="k">Email subject</span><br>[<span data-out="short_name">{{ v.short_name }}</span>] Payment verified</div>
+            <div class="mt-1"><span class="k">Message sign-off</span><br>Regards,<br><span data-out="team_name">{{ v.team_name }}</span></div>
+            <div class="mt-1"><span class="k">Downloaded file</span><br><span data-out="short_name" data-file="1">{{ v.short_name | replace(' ', '_') }}</span>_Manual_sales.pdf</div>
+            <div class="mt-1"><span class="k">Chat helper</span><br><i class="bi bi-stars"></i> <span data-out="assistant_name">{{ v.assistant_name }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3 wl-card" id="app">
+    <div class="card-header bg-white border-0">Installable app</div>
+    <div class="card-body pt-0">
+      <div class="row g-2">{% for f in app %}{{ field(f, 'col-md-4') }}{% endfor %}
+        <div class="col-md-4 d-flex align-items-center gap-2">
+          <div class="wl-thumb dark mb-0" style="width:56px;height:56px;border-radius:14px">
+            <img src="{{ v.app_icon_url or '/static/app/icon-192.png' }}" alt="" style="max-height:44px"></div>
+          <div class="small" data-out="app_name">{{ v.app_name }}</div>
+        </div>
+      </div>
+      <div class="wl-help mt-2">Android and desktop pick up a new name or icon by themselves within about a day. On iPhone the user removes the app and adds it again. The web address is set on the server, not here.</div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mb-4">
+    <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2 me-1"></i>Save</button>
+    <a class="btn btn-outline-secondary btn-sm" href="/admin/white-label">Cancel</a>
+  </div>
+</form>
+
+<div class="card border-0 shadow-sm mb-3 wl-card" id="logos">
+  <div class="card-header bg-white border-0">Logos</div>
+  <div class="card-body pt-0">
+    <div class="row g-2">
+      {% set builtin = {'logo_light': '/static/img/logo-light.png', 'logo_dark': '/static/img/logo-dark.png',
+                        'icon': '/static/img/oxypc-box-dark-32.png', 'app_icon': '/static/app/icon-192.png'} %}
+      {% if not own_install %}{% set builtin = {'logo_light': '/static/img/neutral-mark.png', 'logo_dark': '/static/img/neutral-mark.png',
+                        'icon': '/static/img/neutral-mark.png', 'app_icon': '/static/app/neutral-192.png'} %}{% endif %}
+      {% for k, label, help in images %}
+      <div class="col-md-6 col-xl-3">
+        <div class="wl-img">
+          <div class="wl-thumb {{ 'dark' if k in ('logo_dark', 'app_icon') else 'light' }}">
+            <img src="{{ v[k ~ '_url'] or builtin[k] }}" alt="{{ label }}"></div>
+          <div class="fw-medium small">{{ label }}
+            {% if saved.get(k) %}<span class="badge text-bg-success ms-1">Custom</span>{% else %}<span class="badge text-bg-secondary ms-1">Built-in</span>{% endif %}</div>
+          <div class="wl-help mb-2">{{ help }}</div>
+          <form method="post" action="/admin/white-label/image" enctype="multipart/form-data" class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ k }}">
+            <input type="file" name="file" class="form-control form-control-sm" accept="{{ '.png' if k in ('icon', 'app_icon') else '.png,.jpg,.jpeg,.webp' }}" required>
+            <button class="btn btn-outline-primary btn-sm" type="submit" title="Upload"><i class="bi bi-upload"></i></button>
+          </form>
+          {% if saved.get(k) %}
+          <form method="post" action="/admin/white-label/image" class="mt-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ k }}">
+            <input type="hidden" name="remove" value="1">
+            <button class="btn btn-link btn-sm p-0" type="submit">Use the built-in image</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="wl-help mt-2">Logos printed on invoices and challans belong to each billing entity and are set in <a href="/settings">Company Setting</a>.</div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3 wl-card" id="links">
+  <div class="card-header bg-white border-0">Other setup pages</div>
+  <div class="card-body pt-0">
+    <div class="wl-help">Everything else that is set per company. Each opens the existing page.</div>
+    {% for group, items in links %}
+    <div class="wl-sec">{{ group }}</div>
+    <div class="row g-2">
+      {% for title, url, icon, what in items %}
+      <div class="col-md-6 col-xl-4">
+        {% if url == '/whatsapp' and not whatsapp_enabled %}
+        <div class="wl-link opacity-75">
+          <i class="bi {{ icon }} ic"></i>
+          <span><span class="t d-block">{{ title }} <span class="badge text-bg-secondary">Off on this server</span></span><span class="s">{{ what }} Turned on by a server setting.</span></span>
+        </div>
+        {% else %}
+        <a class="wl-link" href="{{ url }}">
+          <i class="bi {{ icon }} ic"></i>
+          <span><span class="t d-block">{{ title }} <i class="bi bi-arrow-right-short"></i></span><span class="s">{{ what }}</span></span>
+        </a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="wl-sec">Set on the server (not in the app)</div>
+    <ul class="small mb-0 ps-3">
+      <li>Web address and its security certificate.</li>
+      <li>First admin user, empty database and backups, at install time.</li>
+      <li>Diagnose agent and Device Care Agent: neutral names, one build works for every company.</li>
+    </ul>
+  </div>
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  // Live preview: mirror what is typed into the preview blocks.
+  document.querySelectorAll('#wlForm [data-wl]').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      var val = inp.value.trim() || inp.getAttribute('placeholder') || '';
+      document.querySelectorAll('[data-out="' + inp.dataset.wl + '"]').forEach(function (o) {
+        o.textContent = o.dataset.file ? val.replace(/\s+/g, '_') : val;
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -3,16 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}OxyPC Trade Partner{% endblock %}</title>
-  <link rel="manifest" href="/static/partner/manifest.json">
+  {% set _pt %}{% block title %}OxyPC Trade Partner{% endblock %}{% endset %}<title>{{ _pt | trim | brand }}</title>
+  <link rel="manifest" href="/partner-app-manifest.json">
   <meta name="theme-color" content="#1f3864">
-  <link rel="apple-touch-icon" href="/static/partner/icon-192.png">
+  <link rel="apple-touch-icon" href="{{ site_brand.app_icon_url or '/static/partner/icon-192.png' }}">
   <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   {% block head_extra %}{% endblock %}
-  <style>
-    body { background: #f4f6f9; padding-bottom: 96px; }
-    .tp-topbar { background: linear-gradient(135deg, #0377c2 0%, #0e3a7a 100%); }
+  <style>{{ system_colors_print_css() | safe }}</style>
+<style>
+    body { background: var(--oxy-surface, #f4f6f9); padding-bottom: 96px; }
+    /* Readable text (2026-12-13), same rules as the staff app: small text needs 4.5 : 1.
+       Filled tiles keep their hue but not above a set lightness; labels on them are white;
+       links and tabs use the darker Neutral blue; the name on the blue top bar is near white. */
+    :root { --bs-link-color: #1d4ed8; --bs-link-color-rgb: 29, 78, 216; --bs-link-hover-color: #1e40af; --bs-nav-link-color: #1d4ed8; }
+    .nav-tabs .nav-link:not(.active), .nav-pills .nav-link:not(.active) { color: var(--bs-primary, #1d4ed8); }
+    .tp-topbar .text-white-50 { color: #fff !important; }
+    @supports (color: oklch(from red l c h)) {
+      .oxt-tile.oxt-dark { --tcr: oklch(from var(--tc) min(l, .5) c h);
+        background: linear-gradient(135deg, color-mix(in srgb, var(--tcr) 82%, #0b1220), var(--tcr)) !important; border-color: var(--tcr) !important; }
+    }
+    .oxt-tile.oxt-dark :is(.oxt-label, .oxt-secondary, .oxt-secondary *, .oxt-mlabel, .oxt-msep) { color: #fff !important; }
+    .tp-topbar { background: linear-gradient(135deg, var(--bs-primary, #0377c2) 0%, var(--brand-blue, #0e3a7a) 100%); }
     /* Footer menu — dark (2026-11-11 PM, Pankaj). Three looks to choose from;
        the class on <nav class="tp-bottomnav ..."> picks one. */
     .tp-bottomnav {
@@ -24,20 +36,20 @@
       padding: .3rem .15rem; border-radius: 12px; line-height: 1.15; white-space: nowrap; }
     .tp-bottomnav i { display: block; font-size: 1.25rem; margin-bottom: .1rem; }
     /* A — Navy, active = blue pill */
-    .tp-nav-navy { background: #0e2a52; }
+    .tp-nav-navy { background: var(--brand-blue, #0e2a52); }
     .tp-nav-navy a { color: #c7d4e8; }
     .tp-nav-navy a:hover { color: #fff; }
-    .tp-nav-navy a.active { color: #fff; background: #0377c2; font-weight: 600; }
+    .tp-nav-navy a.active { color: #fff; background: var(--bs-primary, #0377c2); font-weight: 600; }
     /* B — Charcoal, active = cyan with a top bar */
     .tp-nav-charcoal { background: #1f2937; }
     .tp-nav-charcoal a { color: #d1d5db; border-radius: 0; position: relative; }
     .tp-nav-charcoal a.active { color: #38bdf8; font-weight: 600; }
     .tp-nav-charcoal a.active::before { content: ""; position: absolute; top: -.35rem; left: 25%; right: 25%;
-      height: 3px; border-radius: 0 0 3px 3px; background: #38bdf8; }
+      height: 3px; border-radius: 0 0 3px 3px; background: var(--bs-info, #38bdf8); }
     /* C — Brand gradient (same as the top bar), active = white chip */
-    .tp-nav-gradient { background: linear-gradient(135deg, #0377c2 0%, #0e3a7a 100%); }
+    .tp-nav-gradient { background: linear-gradient(135deg, var(--bs-primary, #0377c2) 0%, var(--brand-blue, #0e3a7a) 100%); }
     .tp-nav-gradient a { color: rgba(255,255,255,.82); }
-    .tp-nav-gradient a.active { color: #0e3a7a; background: #fff; font-weight: 600; }
+    .tp-nav-gradient a.active { color: var(--brand-blue, #0e3a7a); background: #fff; font-weight: 600; }
     /* D — Floating bubble (2026-11-11 PM, Pankaj's reference): rounded bar, the
        current page's icon rises into a circle sitting in a notch above the bar. */
     .tp-nav-bubble { border-radius: 22px 22px 0 0; padding-top: .55rem; box-shadow: 0 -4px 16px rgba(14,42,82,.25); }
@@ -49,15 +61,15 @@
       position: absolute; left: 50%; top: -2.75rem; transform: translateX(-50%); margin: 0;
       width: 52px; height: 52px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
-      color: #fff; background: #0377c2;
+      color: #fff; background: var(--bs-primary, #0377c2);
       box-shadow: 0 0 0 6px #f4f6f9, 0 8px 16px rgba(3,119,194,.45);
     }
-    .tp-nav-bubble.dark  { background: #0e2a52; }
+    .tp-nav-bubble.dark  { background: var(--brand-blue, #0e2a52); }
     .tp-nav-bubble.dark a  { color: #c7d4e8; }
     .tp-nav-bubble.dark a.active { color: #fff; }
     .tp-nav-bubble.light { background: #fff; }
-    .tp-nav-bubble.light a { color: #5b6b82; }
-    .tp-nav-bubble.light a.active { color: #0e2a52; }
+    .tp-nav-bubble.light a { color: var(--bs-secondary, #5b6b82); }
+    .tp-nav-bubble.light a.active { color: var(--brand-blue, #0e2a52); }
     .listing-card { border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-radius: 10px; }
   </style>
   <script src="/static/js/csp-actions.js"></script>
@@ -69,7 +81,7 @@
   <div class="d-flex align-items-center gap-2">
     <i class="bi bi-laptop fs-4"></i>
     <div>
-      <div class="fw-bold" style="line-height:1">OxyPC Trade Partner</div>
+      <div class="fw-bold" style="line-height:1">{{ site_brand.short_name }} Trade Partner</div>
       {% if dealer %}<small class="text-white-50">{{ dealer.business_name }}</small>{% endif %}
     </div>
   </div>
@@ -127,10 +139,10 @@
 
 <div id="pwa-install-banner" class="d-none position-fixed start-0 end-0 px-3" style="bottom:78px;z-index:1040;">
   <div class="d-flex align-items-center gap-2 rounded-3 shadow p-2 ps-3"
-       style="background:var(--bs-body-bg,#fff);border:1px solid #d8dfe8;max-width:720px;margin:0 auto;">
+       style="background:var(--bs-body-bg,#fff);border:1px solid var(--oxy-border, #d8dfe8);max-width:720px;margin:0 auto;">
     <i class="bi bi-phone text-primary fs-4"></i>
     <div class="flex-grow-1 small">
-      <strong>Add OxyPC Trade to your home screen</strong>
+      <strong>Add {{ site_brand.short_name }} Trade to your home screen</strong>
       <div class="text-muted" style="font-size:.78rem">One tap to open — like an app.</div>
     </div>
     <button id="pwa-install-btn" class="btn btn-sm btn-primary">Install</button>

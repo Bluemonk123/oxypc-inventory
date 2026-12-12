@@ -613,10 +613,11 @@ if [ -z "$PY" ]; then
 fi
 SUPPORT_DIR="$HOME/Library/Application Support/Diagnose_Device_Agent"
 mkdir -p "$SUPPORT_DIR"
-cat <<'OXYQC_AGENT_PY_EOF' > "$SUPPORT_DIR/oxyqc_agent.py"
+rm -f "$SUPPORT_DIR/oxyqc_agent.py"
+cat <<'DIAGNOSE_AGENT_PY_EOF' > "$SUPPORT_DIR/diagnose_agent.py"
 {agent_source}
-OXYQC_AGENT_PY_EOF
-"$PY" "$SUPPORT_DIR/oxyqc_agent.py"
+DIAGNOSE_AGENT_PY_EOF
+"$PY" "$SUPPORT_DIR/diagnose_agent.py"
 """
 
     payload = _zip_with_exec_bit("Diagnose_Device_Agent.command", command_file.encode("utf-8"))
@@ -633,7 +634,7 @@ async def usb_import(current_user: User = Depends(allowed)):
     import json as _json
     f = _find_usb_iqc_file()
     if not f:
-        raise HTTPException(404, "No OxyQC USB data file found. Plug in the OxyQC USB drive.")
+        raise HTTPException(404, "No Diagnose USB data file found. Plug in the Diagnose USB drive.")
     try:
         data = _json.loads(f.read_text(encoding="utf-8"))
     except Exception as e:

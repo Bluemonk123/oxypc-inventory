@@ -3,18 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <title>PO {{ po.po_number }}</title>
+<style>{{ system_colors_print_css() | safe }}</style>
 <style>
   @media print { .no-print { display: none !important; } body { margin: 0; } }
-  body { font-family: Arial, sans-serif; font-size: 13px; color: #111; }
-  .page { max-width: 800px; margin: 20px auto; padding: 24px; border: 2px solid #1565C0; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1565C0; padding-bottom: 12px; margin-bottom: 16px; }
-  .company-name { font-size: 22px; font-weight: bold; color: #1565C0; }
+  body { font-family: Arial, sans-serif; font-size: 13px; color: var(--oxy-text-main, #111); }
+  .page { max-width: 800px; margin: 20px auto; padding: 24px; border: 2px solid var(--bs-primary, #1565C0); }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--bs-primary, #1565C0); padding-bottom: 12px; margin-bottom: 16px; }
+  .company-name { font-size: 22px; font-weight: bold; color: var(--bs-primary, #1565C0); }
   .po-title { font-size: 20px; font-weight: bold; text-align: right; }
   table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-  th { background: #1565C0; color: #fff; padding: 7px 8px; text-align: left; }
-  td { padding: 6px 8px; border-bottom: 1px solid #e0e0e0; }
-  .grand-total td { font-weight: bold; background: #1565C0; color: #fff; }
-  .section-title { font-weight: bold; color: #1565C0; margin: 14px 0 6px 0; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  th { background: var(--bs-primary, #1565C0); color: #fff; padding: 7px 8px; text-align: left; }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--oxy-border, #e0e0e0); }
+  .grand-total td { font-weight: bold; background: var(--bs-primary, #1565C0); color: #fff; }
+  .section-title { font-weight: bold; color: var(--bs-primary, #1565C0); margin: 14px 0 6px 0; border-bottom: 1px solid var(--oxy-border, #ddd); padding-bottom: 4px; }
   .two-col { display: flex; gap: 24px; }
   .two-col > div { flex: 1; }
 </style>
@@ -26,8 +27,8 @@
     <div>
       <div class="company-name">{{ company.name }}</div>
       <div>{{ company.address }}</div>
-      <div style="font-size:11px;color:#555">GSTIN: {{ company.gstin }} | State: {{ company.state }}</div>
-      <div style="font-size:11px;color:#555">Ph: {{ company.phone }} | {{ company.email }}</div>
+      <div style="font-size:11px;color:var(--oxy-text-main, #555)">GSTIN: {{ company.gstin }} | State: {{ company.state }}</div>
+      <div style="font-size:11px;color:var(--oxy-text-main, #555)">Ph: {{ company.phone }} | {{ company.email }}</div>
     </div>
     <div style="text-align:right">
       <div class="po-title">PURCHASE ORDER</div>
@@ -83,16 +84,16 @@
 
   <div class="two-col" style="margin-top:40px">
     <div style="text-align:center">
-      <div style="border-top:1px solid #999; padding-top:6px; font-size:11px">Authorised by (OxyPC)</div>
+      <div style="border-top:1px solid var(--oxy-border, #999); padding-top:6px; font-size:11px">Authorised by ({{ site_brand.short_name }})</div>
     </div>
     <div style="text-align:center">
-      <div style="border-top:1px solid #999; padding-top:6px; font-size:11px">Supplier Acknowledgement</div>
+      <div style="border-top:1px solid var(--oxy-border, #999); padding-top:6px; font-size:11px">Supplier Acknowledgement</div>
     </div>
   </div>
 
   <div class="no-print" style="margin-top:24px;text-align:center">
-    <button data-on-click="@print" style="padding:8px 20px;background:#1565C0;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-right:8px">Print PO</button>
-    <a href="/crm/purchase-orders" style="padding:8px 20px;border:1px solid #666;border-radius:4px;text-decoration:none;color:#333">Back</a>
+    <button data-on-click="@print" style="padding:8px 20px;background:var(--bs-primary, #1565C0);color:#fff;border:none;border-radius:4px;cursor:pointer;margin-right:8px">Print PO</button>
+    <a href="/crm/purchase-orders" style="padding:8px 20px;border:1px solid var(--bs-secondary, #666);border-radius:4px;text-decoration:none;color:var(--oxy-text-main, #333)">Back</a>
   </div>
 </div>
 </body>

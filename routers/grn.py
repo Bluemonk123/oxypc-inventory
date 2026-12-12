@@ -28,6 +28,7 @@ from services.location_defaults import ensure_stage_location
 from config import UPLOADS_DIR
 from auth.dependencies import get_current_user, require_roles, verify_csrf, require_additional_perm
 
+from services import whitelabel as _wl   # main entity (White-label, 2026-12-12)
 router = APIRouter(prefix="/grn", tags=["grn"], dependencies=[Depends(verify_csrf)])
 allowed = require_roles(UserRole.admin, UserRole.inventory_manager)
 
@@ -248,7 +249,7 @@ async def grn_post_iqc_data(
             f'<input type="checkbox" class="pendChk" name="device_ids" value="{d.id}" data-barcode="{esc(d.barcode)}">',
             # Entity under the Tag Number — same style as All Inventory.
             (f'<a href="/devices/{esc(d.barcode)}" class="font-monospace text-decoration-none">{esc(d.barcode)}</a>'
-             f'<div style="color:#999999;font-size:12px;">{esc(d.entity) if d.entity else "—"}</div>'),
+             f'<div style="color:var(--bs-secondary, #999999);font-size:12px;">{esc(d.entity) if d.entity else "—"}</div>'),
             esc(d.brand or "—"), esc(d.model or "—"), esc(d.device_type or "—"),
             f"{d.ram_gb} GB" if d.ram_gb else "—",
             f"{d.storage_gb} GB" if d.storage_gb else "—",
@@ -467,7 +468,7 @@ async def grn_map(request: Request, grn_id: str = Form(...),
         # number so it must be re-mapped here) would otherwise have that
         # change silently reverted the moment it's mapped to a GRN again.
         if not d.entity:
-            d.entity = "OxyPC Computers"
+            d.entity = _wl.primary_entity()   # White-label main entity (default "OxyPC Computers")
         # After GRN mapping the tag leaves IQC and enters the Stock Inward table
         if d.current_stage == DeviceStage.iqc:
             prev = (await db.execute(
@@ -647,7 +648,7 @@ async def grn_bulk_move_to_trc(
         return RedirectResponse(url="/grn/records?error=No+tag+numbers+selected", status_code=302)
 
     target_stage = DeviceStage.iqc if dest == "selling" else DeviceStage.stock_in
-    label = "Sending for Selling" if dest == "selling" else "Sold to OxyPC Computers"
+    label = "Sending for Selling" if dest == "selling" else f"Sold to {_wl.primary_entity()}"
 
     devices = (await db.execute(select(Device).where(Device.id.in_(valid_ids)))).scalars().all()
     is_admin = current_user.role.value == "admin"

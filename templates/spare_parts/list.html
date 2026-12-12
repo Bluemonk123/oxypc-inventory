@@ -670,7 +670,7 @@
 <style>
   #ceq_table thead th { background: var(--brand-blue, #0e3a7a); color: #f0f4f8; white-space: nowrap; text-align: center; }
   #ceq_table thead th.ceq-x { background: #0F7A37; }
-  #ceq_table td:first-child { background: #e8f2fa; color: #0e3a7a; font-weight: 500; white-space: nowrap; position: sticky; left: 0; }
+  #ceq_table td:first-child { background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); color: var(--brand-blue, #0e3a7a); font-weight: 500; white-space: nowrap; position: sticky; left: 0; }
   #ceq_table .ceq-diff, #ceq_table .ceq-total { font-weight: 600; text-align: center; min-width: 90px; }
   #ceq_table .ceq-store { width: 110px; }
 </style>
@@ -1295,14 +1295,14 @@ function hoRender() {
              (def === src ? ' checked' : '') + (dis ? ' disabled' : '') + ' data-on-change="hoSrc" data-args-change=\'' + oxyArgs(i, oxyArgs.VALUE) + '\'>' +
              '<label class="form-check-label fw-semibold" for="ho_' + src + '_' + i + '">' + label +
              ' <span class="badge ' + (src === 'new' ? 'bg-success' : 'bg-warning text-dark') + ' ms-1">' + t[src] + ' available</span></label></div>' +
-             '<div class="ms-4 mt-2" style="font-size:.9rem;color:#212529"><i class="bi bi-box-seam me-1" style="color:#0e3a7a"></i>Crate: <span class="fw-semibold" style="color:#0e3a7a">' + (crates.length ? crates.join(', ') : '—') + '</span></div></div>';
+             '<div class="ms-4 mt-2" style="font-size:.9rem;color:var(--oxy-text-main, #212529)"><i class="bi bi-box-seam me-1" style="color:var(--brand-blue, #0e3a7a)"></i>Crate: <span class="fw-semibold" style="color:var(--brand-blue, #0e3a7a)">' + (crates.length ? crates.join(', ') : '—') + '</span></div></div>';
     }
     return '<div class="ho-line border rounded px-3 py-3 mb-3" data-i="' + i + '">' +
       '<div class="d-flex justify-content-between flex-wrap gap-2 small">' +
         '<div><strong>' + spEsc(r.part) + '</strong>' + ((r.make || r.model) ? ' <span class="text-muted">' + spEsc((r.make || '—') + ' / ' + (r.model || '—')) + '</span>' : '') + (r.barcode ? ' · <span class="font-monospace">' + spEsc(r.barcode) + '</span>' : '') +
         ' · <span class="text-muted">Engineer:</span> ' + spEsc(r.eng || '—') + '</div>' +
         '<div><span class="text-muted">Qty:</span> <strong>' + r.qty + '</strong></div></div>' +
-      '<div class="d-flex flex-wrap gap-3 align-items-center mt-3 p-3 rounded border" style="background:#f3f7fc;box-shadow:0 .25rem .6rem rgba(0,0,0,.35)">' +
+      '<div class="d-flex flex-wrap gap-3 align-items-center mt-3 p-3 rounded border" style="background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff));box-shadow:0 .25rem .6rem rgba(0,0,0,.35)">' +
         '<div class="d-flex align-items-start flex-wrap" style="column-gap:3rem;row-gap:.75rem">' + radio('new', 'New') + radio('harvest', 'Harvest') + '</div>' +
         '<select class="form-select form-select-sm ho-pick d-none" style="max-width:300px" data-on-change="hoEval" data-args-change=\'' + oxyArgs(i) + '\'></select>' +
       '</div>' +

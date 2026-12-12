@@ -241,7 +241,7 @@ def psiqc_action_cell(barcode, wo, can_edit) -> str:
         '<div class="d-flex gap-1 flex-nowrap text-nowrap align-items-center">'
         f'<button type="button" class="btn btn-sm btn-success psiqc-complete-btn" data-barcode="{bc}" '
         f'title="Started by {who}">Mark Complete</button>'
-        f'<a href="/devices/{bc}#parts" class="btn btn-sm" style="background-color:#ffc107;color:#000;border-color:#ffc107;" '
+        f'<a href="/devices/{bc}#parts" class="btn btn-sm" style="background-color:var(--bs-warning, #ffc107);color:#000;border-color:var(--bs-warning, #ffc107);" '
         'title="Request or verify parts on the tag\'s detail page"><i class="bi bi-bag-plus"></i> Request Part</a>'
         f'<button type="button" class="btn btn-sm btn-outline-danger psiqc-cancel-btn" data-barcode="{bc}" '
         'title="Cancel this Pre-Sale IQC (back to Start; part requests not yet handed over are cancelled)">'

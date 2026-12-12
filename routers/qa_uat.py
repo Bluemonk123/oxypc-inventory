@@ -50,6 +50,7 @@ from models.qa_uat import (
 from templates_config import templates
 
 # CSRF on every QA write (2026-11-04): the forms already send csrf_token; GETs skip it.
+from services import whitelabel as _wl   # file names / titles follow White-label Settings (2026-12-12)
 router = APIRouter(prefix="/qa", tags=["qa-uat"], dependencies=[Depends(verify_csrf)])
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -1069,7 +1070,7 @@ async def workflow_view(
     diagram (built-in, or one uploaded from Figma), PDF downloads, step journey."""
     return templates.TemplateResponse("qa/workflow.html", {
         "request": request, "current_user": current_user,
-        "flows": WORKFLOW_FLOWS, "workflows": STAGE_WORKFLOWS,
+        "flows": _wl.deep(WORKFLOW_FLOWS), "workflows": _wl.deep(STAGE_WORKFLOWS),   # names follow White-label Settings
         "active_tab": tab if tab in _FLOW_TAB_KEYS else "stage",
         "uploads": {k: await _flow_upload(db, k) for k in _FLOW_TAB_KEYS},
     })
@@ -1084,7 +1085,7 @@ def _journeys_page(request, current_user, view, module):
     return templates.TemplateResponse("qa/journeys.html", {
         "request": request, "current_user": current_user, "view": view,
         "active_module": module if module in keys else keys[0],
-        "modules": MODULES, "phases": COMBINED_PHASES, "columns": combined_columns(),
+        "modules": _wl.deep(MODULES), "phases": _wl.deep(COMBINED_PHASES), "columns": _wl.deep(combined_columns()),
     })
 
 
@@ -1125,16 +1126,16 @@ async def workflow_diagram_pdf(flow_key: str, current_user: User = Depends(_view
     from utils.workflow_pdf import diagram_pdf
     f = _flow_or_404(flow_key)
     return _pdf_response(diagram_pdf(f["title"], f.get("sub", ""), f["diagram"]),
-                         f"OxyPC_{flow_key}_flow_diagram.pdf")
+                         f"{_wl.file_tag()}_{flow_key}_flow_diagram.pdf")
 
 
 @router.get("/workflow/{flow_key}/journey.pdf")
 async def workflow_journey_pdf(flow_key: str, current_user: User = Depends(_view)):
     from utils.workflow_pdf import journey_pdf, stage_flows_pdf
     if flow_key == "stage":
-        return _pdf_response(stage_flows_pdf(STAGE_WORKFLOWS), "OxyPC_stage_flows.pdf")
+        return _pdf_response(stage_flows_pdf(STAGE_WORKFLOWS), f"{_wl.file_tag()}_stage_flows.pdf")
     f = _flow_or_404(flow_key)
-    return _pdf_response(journey_pdf(f["title"], f.get("sub", ""), f["steps"]), f"OxyPC_{flow_key}_journey.pdf")
+    return _pdf_response(journey_pdf(f["title"], f.get("sub", ""), f["steps"]), f"{_wl.file_tag()}_{flow_key}_journey.pdf")
 
 
 def _upload_key(k):
@@ -2219,13 +2220,13 @@ async def srs_technical_spec_download(current_user: User = Depends(_view)):
     from utils.srs_pdf import build_spec_pdf
     pdf_bytes = build_spec_pdf(
         doc_code="TSD-1.0",
-        title="OxyPC Inventory Lifecycle — Technical Specification Document",
+        title=_wl.text("OxyPC Inventory Lifecycle — Technical Specification Document"),
         subtitle="Architecture, data model, security, and integrations",
         raw_content=_TSD_CONTENT,
         generated_on=app_now().strftime("%d %b %Y"),
     )
     return Response(pdf_bytes, media_type="application/pdf", headers={
-        "Content-Disposition": 'attachment; filename="OxyPC_Technical_Specification_Document.pdf"'
+        "Content-Disposition": f'attachment; filename="{_wl.file_tag()}_Technical_Specification_Document.pdf"'
     })
 
 
@@ -2235,13 +2236,13 @@ async def srs_functional_spec_download(current_user: User = Depends(_view)):
     from utils.srs_pdf import build_spec_pdf
     pdf_bytes = build_spec_pdf(
         doc_code="FSD-1.0",
-        title="OxyPC Inventory Lifecycle — Functional Specification Document",
+        title=_wl.text("OxyPC Inventory Lifecycle — Functional Specification Document"),
         subtitle="Roles, workflows, and acceptance criteria",
         raw_content=_FSD_CONTENT,
         generated_on=app_now().strftime("%d %b %Y"),
     )
     return Response(pdf_bytes, media_type="application/pdf", headers={
-        "Content-Disposition": 'attachment; filename="OxyPC_Functional_Specification_Document.pdf"'
+        "Content-Disposition": f'attachment; filename="{_wl.file_tag()}_Functional_Specification_Document.pdf"'
     })
 
 
@@ -2275,7 +2276,7 @@ async def srs_handbook_download(doc_key: str, current_user: User = Depends(_view
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qa_docs", "handbook", fname)
     if not os.path.exists(path):
         raise HTTPException(status_code=404, detail="Document not found")
-    return FileResponse(path, media_type="application/pdf", filename="OxyPC_" + fname[3:])
+    return FileResponse(path, media_type="application/pdf", filename=_wl.file_tag() + "_" + fname[3:].replace("OxyPC_", ""))
 
 
 # Module & Interconnectivity Map downloads removed 2026-11-06 (not in the

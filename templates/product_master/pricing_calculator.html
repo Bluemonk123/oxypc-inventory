@@ -13,18 +13,18 @@
 #pcTable_wrapper .dataTables_filter input{width:clamp(120px,14vw,220px)!important}
 /* Status pills: Hardware under RAM / SSD, Spare Parts column, Selling Price (2026-11-04) */
 .pc-pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:600;white-space:nowrap;margin-top:3px}
-.pc-ok{background:#d1f0dc;color:#0F7A37}.pc-red{background:#f8d7da;color:#b02a37}.pc-pend{background:#ffe8cc;color:#b35900}.pc-none{background:#e9ecef;color:#495057}
+.pc-ok{background:color-mix(in srgb, var(--bs-success, #129042) 12%, var(--oxy-surface, #fff));color:var(--bs-success, #0F7A37)}.pc-red{background:color-mix(in srgb, var(--bs-danger, #c62f3e) 12%, var(--oxy-surface, #fff));color:var(--bs-danger, #b02a37)}.pc-pend{background:color-mix(in srgb, var(--oxy-orange, #c2410c) 12%, var(--oxy-surface, #fff));color:var(--oxy-orange, #b35900)}.pc-none{background:var(--oxy-light, #e9ecef);color:var(--oxy-text-main, #495057)}
 .pc-line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0}
 #pcTable td.pc-parts{white-space:nowrap}
 #pcTable td.pc-parts .pc-line{display:block;margin:0 0 6px}#pcTable td.pc-parts .pc-line:last-child{margin-bottom:0}
 #pcTable td.pc-parts .pc-line > span:first-child{display:block;white-space:nowrap}
-.pc-price{font-size:15px;font-weight:700;color:#0F7A37}
+.pc-price{font-size:15px;font-weight:700;color:var(--bs-success, #0F7A37)}
 /* Base / RAM / SSD / Spare Parts (2026-11-04): label and price pill centred on
    one vertical line in the middle of the column, cells vertically centred. */
 #pcTable th.pc-c,#pcTable td.pc-c{text-align:center!important;vertical-align:middle}
 #pcTable td.pc-parts .pc-split{display:flex;justify-content:center;align-items:center}
 #pcTable td.pc-parts .pc-split .pc-line{margin:0}
-#pcTable td.pc-parts .pc-side-l{text-align:right;padding-right:12px;border-right:1px solid #dee2e6}
+#pcTable td.pc-parts .pc-side-l{text-align:right;padding-right:12px;border-right:1px solid var(--oxy-border, #dee2e6)}
 #pcTable td.pc-parts .pc-side-r{text-align:left;padding-left:12px}
 </style>
 {# Pricing Calculator (2026-10-18). OFF by default for every role in Master

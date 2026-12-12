@@ -38,7 +38,7 @@
     <div class="col-6 col-md-2">
       <div class="card border-0 shadow-sm text-center py-3">
         <div class="small text-muted mb-1">31–60 Days</div>
-        <div class="fw-bold fs-6" style="color:#fd7e14">&#8377;{{ ((totals.d60) | amt) }}</div>
+        <div class="fw-bold fs-6" style="color:var(--oxy-orange, #fd7e14)">&#8377;{{ ((totals.d60) | amt) }}</div>
       </div>
     </div>
     <div class="col-6 col-md-2">
@@ -96,7 +96,7 @@
                 {% else %}<span class="text-muted">—</span>{% endif %}
               </td>
               <td class="text-end">
-                {% if row.d60 > 0 %}<span style="color:#fd7e14" class="fw-semibold">&#8377;{{ ((row.d60) | amt) }}</span>
+                {% if row.d60 > 0 %}<span style="color:var(--oxy-orange, #fd7e14)" class="fw-semibold">&#8377;{{ ((row.d60) | amt) }}</span>
                 {% else %}<span class="text-muted">—</span>{% endif %}
               </td>
               <td class="text-end">

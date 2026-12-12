@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ page.title }} — OxyPC Computers</title>
+  <title>{{ page.title }} — {{ 'OxyPC Computers' | brand }}</title>
   <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-  <style>body{background:#f4f6f8}</style>
+  <style>{{ system_colors_print_css() | safe }}</style>
+<style>body{background:var(--oxy-surface, #f4f6f8)}</style>
   {% include "terms/_style.html" %}
   <script src="/static/js/csp-actions.js"></script>
 </head>
@@ -21,7 +22,7 @@
       {% if updated_at %}<div class="tm-meta mb-3">Last updated {{ updated_at.strftime('%d %b %Y') }}</div>{% endif %}
       <div class="tm-text">{{ body | safe }}</div>
     </div></div>
-    <div class="text-center text-muted small mt-3">OxyPC Computers</div>
+    <div class="text-center text-muted small mt-3">{{ 'OxyPC Computers' | brand }}</div>
   </div>
 </body>
 </html>

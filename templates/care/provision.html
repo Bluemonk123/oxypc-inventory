@@ -10,10 +10,49 @@
 <div class="alert alert-warning">
   <strong>One-time provisioning secret — shown once, copy it now:</strong>
   <div class="mt-2"><code style="word-break:break-all">{{ token }}</code></div>
-  <div class="small text-muted mt-1">Expires {{ token_expires }}. Feed this into the agent installer's
-    first-run prompt during imaging (see care_agent_windows/README.md). Never store it in a reusable image.</div>
+  <div class="small text-muted mt-1">Expires {{ token_expires }}. Type it into the Device Care Agent installer,
+    together with this server's address. Never store it in a reusable image.</div>
 </div>
 {% endif %}
+
+{# Device Care Agent installers (2026-12-13, Pankaj): one place for the team to download and install. #}
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header bg-transparent fw-semibold"><i class="bi bi-download me-2"></i>Device Care Agent — installers</div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for i in installers %}
+      <div class="col-md-6">
+        <div class="border rounded-3 p-3 h-100 d-flex align-items-center gap-3">
+          <i class="bi {{ i.icon }} fs-2 text-secondary"></i>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold">{{ i.label }}</div>
+            {% if i.available %}
+            <div class="small text-muted">{{ i.file }} · {{ i.size_mb }} MB · updated {{ i.updated }}</div>
+            <div class="small text-muted">{{ i.note }}</div>
+            {% else %}
+            <div class="small text-muted">Not available yet: the {{ i.label }} installer has not been built and added to this server.</div>
+            {% endif %}
+          </div>
+          {% if i.available %}
+          <a class="btn btn-sm btn-primary text-nowrap" href="/care-support/agent-download/{{ i.key }}"><i class="bi bi-download me-1"></i>Download</a>
+          {% else %}
+          <span class="badge text-bg-secondary">Not available</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="small text-muted mt-3">
+      <strong>To install on a laptop:</strong>
+      1. Search the device below and click Provision to get its one-time code.
+      2. Download the installer and run it on that laptop as administrator.
+      3. Enter this server's address ({{ request.url.scheme }}://{{ request.url.netloc }}) and the one-time code.
+      4. Check the laptop under Device Pairings.
+      Windows may warn "unknown publisher": choose More info, then Run anyway.
+      On a Mac, right-click the installer and choose Open, then use "Connect this Mac…" from the menu bar icon to enter the address and code.
+    </div>
+  </div>
+</div>
 
 <div class="card border-0 shadow-sm">
   {# Global Card header filter (2026-11-08): static/js/filter-fields.js applies

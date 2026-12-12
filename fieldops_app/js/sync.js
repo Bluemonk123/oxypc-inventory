@@ -174,7 +174,7 @@
     }).then(function (res) {
       if (res.status === 401 || res.status === 403 ||
           (res.redirected && /login/i.test(res.url))) {
-        throw new Error('Session expired — sign in to OxyPC again to sync.');
+        throw new Error('Session expired — sign in again to sync.');
       }
       if (!res.ok) throw new Error('Sync failed (' + res.status + ')');
       var ct = res.headers.get('content-type') || '';

@@ -1,4 +1,4 @@
-"""OxyPC Care Agent — restricted Windows service (spec section 8.2).
+"""Device Care Agent — restricted Windows service (spec section 8.2).
 
 Runs under the least-privileged viable service identity. Owns: first-run
 provisioning, the device credential, the offline queue, diagnostics, API
@@ -6,11 +6,14 @@ communication, and the IPC server the tray talks to. Exposes no general
 command-execution capability — every capability it grants the tray goes
 through ipc_server.ALLOWED_COMMANDS.
 
-Not yet done (flagged per spec section 25 — prove value before expanding):
-code signing, MSI packaging, staged-rollout update client, Windows service
-registration/install script. This file is runnable logic; turning it into a
-signed, installable service is Phase 3b and needs a code-signing certificate
-from Pankaj before it can ship to any real device.
+Packaging (2026-12-13): packaging/build.bat makes CareAgentService.exe and
+CareAgentTray.exe, packaging/installer.iss the Setup program (install, pair,
+autostart, uninstall). Still open: code signing (needs a certificate) and the
+update client.
+
+Commands (run as administrator):
+    CareAgentService.exe --startup auto install | start | stop | remove
+    CareAgentService.exe pair <one-time code> --server https://your.server
 """
 import logging
 import os
@@ -32,7 +35,9 @@ from service.offline_queue import OfflineQueue, QueueFullError
 from service.diagnostics_collector import collect_profile
 from service.ipc_server import IPCServer
 
-API_BASE_URL = os.environ.get("OXYPC_CARE_API_BASE", "https://app.oxypc.com")
+from common import branding as _brand   # white-label: common/branding.py
+
+API_BASE_URL = _brand.api_base_url()   # from the installer's config.json (or CARE_API_BASE)
 HEARTBEAT_INTERVAL_SECONDS = 300
 CACHE_REFRESH_INTERVAL_SECONDS = 900
 
@@ -138,12 +143,10 @@ class AgentState:
 
 
 class CareAgentService(win32serviceutil.ServiceFramework):
-    _svc_name_ = "OxyPCCareAgent"
-    _svc_display_name_ = "OxyPC Care Agent"
-    _svc_description_ = (
-        "Post-sale warranty, diagnostics and support-ticket agent for OxyPC "
-        "laptops. No remote control. See docs/care-agent for the privacy notice."
-    )
+    _svc_name_ = _brand.SERVICE_KEY
+    _svc_display_name_ = _brand.APP_NAME
+    _svc_description_ = ("Warranty status, device health checks and support tickets for this laptop. "
+                         "No remote control.")
 
     def __init__(self, args):
         super().__init__(args)
@@ -181,5 +184,55 @@ class CareAgentService(win32serviceutil.ServiceFramework):
             time.sleep(HEARTBEAT_INTERVAL_SECONDS)
 
 
+def _pair_command(argv: list) -> int:
+    """`pair <one-time code> [--server URL]` — run once by the installer (as
+    administrator). Saves the server address, reads this laptop's serial /
+    make / model, redeems the code and stores the device credential."""
+    code = argv[0].strip() if argv else ""
+    server = ""
+    if "--server" in argv and argv.index("--server") + 1 < len(argv):
+        server = argv[argv.index("--server") + 1].strip()
+    if server:
+        if not server.lower().startswith("https://") and "localhost" not in server and "127.0.0.1" not in server:
+            print("The server address must start with https://")
+            return 2
+        _brand.save_server(server)
+    if not _brand.api_base_url():
+        print("No server address. Use: pair <code> --server https://your.server")
+        return 2
+    if not code:
+        print("No pairing code given.")
+        return 2
+    global API_BASE_URL
+    API_BASE_URL = _brand.api_base_url()
+    serial = maker = model = ""
+    try:
+        from service.diagnostics_collector import _wmi_conn, _collect_bios_serial, _collect_manufacturer, _collect_model
+        c = _wmi_conn()
+        serial, maker, model = _collect_bios_serial(c), _collect_manufacturer(c), _collect_model(c)
+    except Exception as e:   # noqa: BLE001 — pairing can still go ahead without them
+        print(f"Could not read this laptop's details ({e}); continuing.")
+    try:
+        AgentState().provision(code, bios_serial=serial, manufacturer=maker, model=model)
+    except ApiError as e:
+        print(f"Pairing failed: {e.message}")
+        return 1
+    except Exception as e:   # noqa: BLE001
+        print(f"Pairing failed: {e}")
+        return 1
+    print("Paired. This laptop is now connected.")
+    return 0
+
+
 if __name__ == "__main__":
-    win32serviceutil.HandleCommandLine(CareAgentService)
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1].lower() == "pair":
+        sys.exit(_pair_command(sys.argv[2:]))
+    if len(sys.argv) == 1:
+        # started by Windows as a service (this is how a packaged .exe is launched)
+        import servicemanager
+        servicemanager.Initialize()
+        servicemanager.PrepareToHostSingle(CareAgentService)
+        servicemanager.StartServiceCtrlDispatcher()
+    else:
+        win32serviceutil.HandleCommandLine(CareAgentService)

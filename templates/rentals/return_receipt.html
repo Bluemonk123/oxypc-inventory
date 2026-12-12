@@ -3,40 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ ret.return_number }} — Rental Return — OxyPC Inventory</title>
-  <style>
+  <title>{{ ret.return_number }} — Rental Return — {{ 'OxyPC Inventory' | brand }}</title>
+  <style>{{ system_colors_print_css() | safe }}</style>
+<style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #222; background: #fff; padding: 28px 36px; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: var(--oxy-text-main, #222); background: #fff; padding: 28px 36px; }
     .header { display: flex; justify-content: space-between; align-items: flex-start;
-              border-bottom: 3px solid #0377c2; padding-bottom: 14px; margin-bottom: 18px; }
-    .company-name { font-size: 18pt; font-weight: bold; color: #0377c2; }
-    .company-sub { font-size: 9pt; color: #555; margin-top: 2px; line-height: 1.4; }
+              border-bottom: 3px solid var(--bs-primary, #0377c2); padding-bottom: 14px; margin-bottom: 18px; }
+    .company-name { font-size: 18pt; font-weight: bold; color: var(--bs-primary, #0377c2); }
+    .company-sub { font-size: 9pt; color: var(--oxy-text-main, #555); margin-top: 2px; line-height: 1.4; }
     .doc-title { text-align: right; }
-    .doc-title h2 { font-size: 16pt; color: #0377c2; }
-    .doc-title .num { font-size: 11pt; color: #444; margin-top: 2px; }
+    .doc-title h2 { font-size: 16pt; color: var(--bs-primary, #0377c2); }
+    .doc-title .num { font-size: 11pt; color: var(--oxy-text-main, #444); margin-top: 2px; }
     .doc-title .status { display: inline-block; margin-top: 4px; font-size: 8.5pt; padding: 2px 8px;
-                         border-radius: 10px; background: #e7f1fb; color: #0377c2; text-transform: uppercase; }
+                         border-radius: 10px; background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); color: var(--bs-primary, #0377c2); text-transform: uppercase; }
     .meta { display: flex; gap: 32px; margin-bottom: 18px; }
     .meta-block { flex: 1; }
-    .meta-block h4 { font-size: 8.5pt; text-transform: uppercase; color: #888; letter-spacing: .5px;
-                     border-bottom: 1px solid #eee; padding-bottom: 3px; margin-bottom: 5px; }
+    .meta-block h4 { font-size: 8.5pt; text-transform: uppercase; color: var(--bs-secondary, #888); letter-spacing: .5px;
+                     border-bottom: 1px solid var(--oxy-border, #eee); padding-bottom: 3px; margin-bottom: 5px; }
     .meta-block p { line-height: 1.5; }
-    .muted { color: #777; }
-    h3 { font-size: 10pt; text-transform: uppercase; color: #0377c2; letter-spacing: .5px; margin: 14px 0 6px; }
+    .muted { color: var(--bs-secondary, #777); }
+    h3 { font-size: 10pt; text-transform: uppercase; color: var(--bs-primary, #0377c2); letter-spacing: .5px; margin: 14px 0 6px; }
     table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-    th { background: #0377c2; color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
-    td { padding: 5px 8px; border-bottom: 1px solid #e6e6e6; vertical-align: top; }
-    tr:nth-child(even) td { background: #fafafa; }
+    th { background: var(--bs-primary, #0377c2); color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
+    td { padding: 5px 8px; border-bottom: 1px solid var(--oxy-border, #e6e6e6); vertical-align: top; }
+    tr:nth-child(even) td { background: var(--oxy-surface, #fafafa); }
     .r { text-align: right; }
     .totals { margin-top: 12px; display: flex; justify-content: flex-end; }
     .totals table { width: 300px; }
     .totals td { border: none; padding: 4px 8px; }
-    .totals .grand td { font-size: 12pt; font-weight: bold; color: #0377c2; border-top: 2px solid #0377c2; }
-    .notes { margin-top: 14px; padding: 8px 10px; border: 1px solid #eee; background: #fcfcfc; }
-    .footer { margin-top: 28px; display: flex; justify-content: space-between; font-size: 9pt; color: #666; }
-    .sign { margin-top: 40px; border-top: 1px solid #999; width: 200px; text-align: center; padding-top: 4px; }
+    .totals .grand td { font-size: 12pt; font-weight: bold; color: var(--bs-primary, #0377c2); border-top: 2px solid var(--bs-primary, #0377c2); }
+    .notes { margin-top: 14px; padding: 8px 10px; border: 1px solid var(--oxy-border, #eee); background: var(--oxy-surface, #fcfcfc); }
+    .footer { margin-top: 28px; display: flex; justify-content: space-between; font-size: 9pt; color: var(--bs-secondary, #666); }
+    .sign { margin-top: 40px; border-top: 1px solid var(--oxy-border, #999); width: 200px; text-align: center; padding-top: 4px; }
     .no-print { margin-bottom: 14px; }
-    .no-print button { padding: 6px 14px; background: #0377c2; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+    .no-print button { padding: 6px 14px; background: var(--bs-primary, #0377c2); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
     @media print { .no-print { display: none; } body { padding: 0 6mm; } @page { margin: 12mm; } }
   </style>
   <script src="/static/js/csp-actions.js"></script>
@@ -46,7 +47,7 @@
 
   <div class="header">
     <div>
-      <div class="company-name">{{ ent.name or 'OxyPC Computers' }}</div>
+      <div class="company-name">{{ ent.name or ('OxyPC Computers' | brand) }}</div>
       <div class="company-sub">
         {% if ent.address %}{{ ent.address }}<br>{% endif %}
         {% if ent.state %}{{ ent.state }}{% endif %}
@@ -119,7 +120,7 @@
 
   <div class="footer">
     <div><div class="sign">Customer Signature</div></div>
-    <div><div class="sign">For {{ ent.name or 'OxyPC Computers' }}</div></div>
+    <div><div class="sign">For {{ ent.name or ('OxyPC Computers' | brand) }}</div></div>
   </div>
 
   <script nonce="{{ csp_nonce() }}">window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>

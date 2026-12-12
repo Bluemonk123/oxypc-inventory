@@ -24,8 +24,10 @@ FLOWS = {
 # pill labels
 SHORT = {"created": "Created", "scheduled": "Scheduled", "in_progress": "In-progress",
          "completed": "Completed", "in_transit": "In-transit", "received": "Received", "handover": "Handover"}
-COLORS = {"created": "#6c757d", "scheduled": "#0d6efd", "in_progress": "#f0ad00",
-          "completed": "#198754", "in_transit": "#6f42c1", "received": "#0F7A37", "handover": "#0F7A37"}
+from services import system_colors as _sc   # noqa: E402 — status colours follow System Colors (2026-12-13)
+COLORS = {"created": _sc.var("secondary", "#6c757d"), "scheduled": _sc.var("primary", "#0d6efd"), "in_progress": _sc.var("orange", "#f0ad00"),
+          "completed": _sc.var("success", "#198754"), "in_transit": _sc.var("purple", "#6f42c1"),
+          "received": _sc.var("success", "#0F7A37"), "handover": _sc.var("success", "#0F7A37")}
 # summary tiles: (title, supplier status, customer status — None = Not Required)
 TILES = [("Created", "created", "created"), ("Scheduled", "scheduled", "scheduled"),
          ("In-progress", "in_progress", None), ("Completed", "completed", "completed"),

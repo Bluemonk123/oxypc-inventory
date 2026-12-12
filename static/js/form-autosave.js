@@ -256,7 +256,7 @@
       pill = document.createElement('div');
       pill.className = 'autosave-pill';
       pill.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:1080;' +
-        'background:#1f3864;color:#fff;padding:6px 12px;border-radius:16px;' +
+        'background:var(--brand-blue, #1f3864);color:#fff;padding:6px 12px;border-radius:16px;' +
         'font-size:0.78rem;box-shadow:0 2px 8px rgba(0,0,0,0.25);opacity:0;' +
         'transition:opacity .2s;pointer-events:none;';
       document.body.appendChild(pill);

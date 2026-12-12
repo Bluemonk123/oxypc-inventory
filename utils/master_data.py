@@ -42,7 +42,11 @@ async def entity_values(db: AsyncSession) -> list:
     dropdown on Entity Movement, the All Inventory filter, and bulk-upload
     validation — these previously each carried their own copy of the fallback
     list, so adding a fourth entity meant finding every one of them."""
-    return await master_values(db, "entity") or list(ENTITY_FALLBACK)
+    vals = await master_values(db, "entity")
+    if vals:
+        return vals
+    from services import whitelabel as _wl   # another company's server: its own main entity
+    return list(ENTITY_FALLBACK) if _wl.OWN_INSTALL else [_wl.primary_entity()]
 
 
 async def default_entity_selection(db: AsyncSession) -> str:
@@ -51,8 +55,13 @@ async def default_entity_selection(db: AsyncSession) -> str:
     (spaces / case ignored) so a Master Data spelling tweak still works.
     Comma-separated, the filters' own convention."""
     import re
-    return ",".join(e for e in await entity_values(db)
-                    if re.sub(r"[^a-z]", "", (e or "").lower()).startswith(("oxypc", "renewcircuit")))
+    ents = await entity_values(db)
+    picked = [e for e in ents if re.sub(r"[^a-z]", "", (e or "").lower()).startswith(("oxypc", "renewcircuit"))]
+    if not picked:   # another company's entities (White-label, 2026-12-12): its main entity, else all
+        from services import whitelabel as _wl
+        main = _wl.primary_entity().lower()
+        picked = [e for e in ents if (e or "").lower() == main] or list(ents)
+    return ",".join(picked)
 
 
 async def report_year_values(db: AsyncSession) -> list:

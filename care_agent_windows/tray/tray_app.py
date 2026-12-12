@@ -1,4 +1,4 @@
-"""OxyPC Care Agent — customer-facing tray application (spec section 8.1).
+"""Device Care Agent — customer-facing tray application (spec section 8.1).
 
 Runs in the logged-in user's session, no administrator rights required for
 normal use. Everything it shows or does goes through ipc_client.call() —
@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 
 from tray.ipc_client import call, IPCClientError
 
-APP_NAME = "OxyPC Care Agent"
+from common.branding import APP_NAME   # white-label: common/branding.py
 
 TICKET_CATEGORIES = [
     ("hardware", "Hardware issue"), ("battery", "Battery"), ("storage", "Storage / disk"),
@@ -24,8 +24,15 @@ TICKET_CATEGORIES = [
     ("accessory", "Accessory issue"), ("other", "Something else"),
 ]
 
+# What the customer is shown after a check (the serial number and raw warning text are not shown).
+_FIELD_LABELS = {
+    "manufacturer": "Make", "model": "Model", "cpu": "Processor", "ram_gb": "Memory (GB)",
+    "os_version": "Windows", "storage_summary": "Storage", "smart_status": "Disk health",
+    "battery_health_pct": "Battery health (%)", "battery_cycle_count": "Battery charge cycles",
+}
+
 DIAGNOSTIC_DISCLOSURE = (
-    "To help support diagnose your issue, OxyPC Care Agent will check:\n\n"
+    f"To help support diagnose your issue, {APP_NAME} will check:\n\n"
     "  - Battery health and charge cycles\n"
     "  - Storage (disk) health\n"
     "  - CPU, RAM and basic system information\n"
@@ -37,12 +44,23 @@ DIAGNOSTIC_DISCLOSURE = (
 )
 
 
+def _asset(name: str) -> str:
+    """Path of a bundled file, both when run from source and from the packaged .exe."""
+    import os
+    import sys
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.join(base, "assets", name)
+
+
 def _make_icon_image() -> Image.Image:
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    draw.ellipse((4, 4, 60, 60), fill=(0, 90, 156, 255))
-    draw.text((20, 18), "OP", fill=(255, 255, 255, 255))
-    return img
+    """The application's own icon (assets/app_icon.png, 2026-12-13). A plain
+    blue dot only if that file is missing."""
+    try:
+        return Image.open(_asset("app_icon.png")).convert("RGBA").resize((64, 64))
+    except Exception:   # noqa: BLE001
+        img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        ImageDraw.Draw(img).ellipse((4, 4, 60, 60), fill=(14, 58, 122, 255))
+        return img
 
 
 class CareAgentTray:
@@ -56,7 +74,6 @@ class CareAgentTray:
             pystray.MenuItem("My tickets", self._show_tickets),
             pystray.MenuItem("Offers", self._show_offers),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Privacy & data notice", self._show_privacy_notice),
             pystray.MenuItem("Exit", self._exit),
         )
 
@@ -108,10 +125,6 @@ class CareAgentTray:
                 for t in tickets[:15]]
         self._info("My Tickets", "\n".join(lines))
 
-    def _show_privacy_notice(self, icon, item):
-        self._info("Privacy & Data Notice", DIAGNOSTIC_DISCLOSURE +
-                   "\n\nYou can uninstall this application at any time from Windows Settings.")
-
     def _get_support_flow(self, icon, item):
         root = self._hidden_root()
         try:
@@ -149,6 +162,15 @@ class CareAgentTray:
                 except IPCClientError as e:
                     self._error(f"Diagnostics failed, continuing without them: {e}")
                     diagnostics = None
+                # Show what was collected and ask before sending it (2026-12-13): the
+                # message above promises this review.
+                if diagnostics:
+                    seen = "\n".join(f"  {_FIELD_LABELS.get(k, k)}: {v}" for k, v in diagnostics.items()
+                                     if k in _FIELD_LABELS and v not in (None, "", -1))
+                    if not messagebox.askyesno(
+                            APP_NAME, "This is what the check found:\n\n" + (seen or "  (nothing to show)")
+                            + "\n\nSend it with your ticket?", parent=root):
+                        diagnostics = None
 
             try:
                 result = call("submit_ticket", {

@@ -13,8 +13,12 @@ from models.user import User
 from utils.timezone import app_now
 
 STATUS_LABEL = {"open": "Open", "pending": "Pending", "solved": "Solved", "hold": "Hold"}
-STATUS_COLOR = {"open": "#e34f32", "pending": "#3091ec", "solved": "#87929d", "hold": "#2f3941"}
-PRIORITY_COLOR = {"urgent": "#cc3340", "high": "#ed961c", "normal": "#68737d"}
+# System colours (2026-12-13): CSS variables, so they follow the theme and the System Colors page.
+from services import system_colors as _sc   # noqa: E402
+STATUS_COLOR = {"open": _sc.var("danger", "#e34f32"), "pending": _sc.var("primary", "#3091ec"),
+                "solved": _sc.var("secondary", "#87929d"), "hold": _sc.var("text", "#2f3941")}
+PRIORITY_COLOR = {"urgent": _sc.var("danger", "#cc3340"), "high": _sc.var("orange", "#ed961c"),
+                  "normal": _sc.var("secondary", "#68737d")}
 CHANNEL_ICON = {"web": ("bi-globe", "Web form"), "email": ("bi-envelope", "Email"), "agent": ("bi-headset", "Agent")}
 
 
@@ -240,7 +244,7 @@ async def requester_thread(db, t) -> dict:
         "can_reply": True,
         "ticket_id": t.ticket_id, "subject": t.display_subject,
         "status": t.status, "status_label": STATUS_LABEL.get(t.status, t.status),
-        "status_color": STATUS_COLOR.get(t.status, "#6c757d"),
+        "status_color": STATUS_COLOR.get(t.status, _sc.var("secondary", "#6c757d")),
         "priority": priority_of(t).capitalize(), "group": t.group_name or DEFAULT_GROUP,
         "assignee": (a.full_name or a.username) if a else ("" if not t.assignee else t.assignee),
         "raised_on": t.raised_on.isoformat() if t.raised_on else "",

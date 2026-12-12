@@ -75,7 +75,7 @@
             <div class="fw-semibold">{{ (assignee_user.full_name if assignee_user else t.assignee) }}{% if t.group_name %} · {{ t.group_name }}{% endif %}</div></div>
           {% else %}
           <div class="tb-av" style="background:#c2c8cc">?</div>
-          <div><div class="lbl">Engineer handling this ticket</div><div class="fw-semibold" style="color:#e34f32">Unassigned</div></div>
+          <div><div class="lbl">Engineer handling this ticket</div><div class="fw-semibold" style="color:var(--bs-danger, #e34f32)">Unassigned</div></div>
           {% if can_edit %}
           <form method="post" action="/ticket-board/{{ t.ticket_id }}/update" class="ms-auto">
             <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="field" value="assignee">
@@ -106,7 +106,7 @@
             <div class="tb-msg{% if m.is_internal %} note{% endif %}">
               {{ av(m.author_name or m.author_username) }}
               <div style="min-width:0">
-                <div><span class="who">{{ m.author_name or m.author_username }}</span>{% if m.is_internal %}<span class="tb-badge">Internal note</span>{% endif %}{% if m.author_type == 'requester' %}<span class="tb-badge" style="background:#e7f1fb;color:#1f73b7">Requester</span>{% endif %}<time class="when" data-ts="{{ m.created_at.isoformat() }}"></time></div>
+                <div><span class="who">{{ m.author_name or m.author_username }}</span>{% if m.is_internal %}<span class="tb-badge">Internal note</span>{% endif %}{% if m.author_type == 'requester' %}<span class="tb-badge" style="background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff));color:var(--bs-primary, #1f73b7)">Requester</span>{% endif %}<time class="when" data-ts="{{ m.created_at.isoformat() }}"></time></div>
                 {% if m.body %}<div class="tb-body">{{ m.body }}</div>{% endif %}
               </div>
             </div>

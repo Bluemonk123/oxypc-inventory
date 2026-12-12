@@ -18,9 +18,9 @@
 <style>
   /* Tab sets on this page — same look as Final QC's Devices Passed/Failed
      tabs: tabs sit on the page, the active one joins a white bordered panel. */
-  .ready-tabs .nav-link { font-weight: 600; color: #495057; display: inline-flex; align-items: center; gap: .15rem; }
+  .ready-tabs .nav-link { font-weight: 600; color: var(--bs-secondary, #495057); display: inline-flex; align-items: center; gap: .15rem; }
   /* Active tab: app-wide navy (static/css/app.css), no page override. */
-  .ready-tab-content { background: #fff; border: 1px solid #dee2e6; border-top: 0;
+  .ready-tab-content { background: #fff; border: 1px solid var(--oxy-border, #dee2e6); border-top: 0;
                        border-radius: 0 0 .5rem .5rem; padding: 0; }
   /* Each tab: Global Table header row — the tab's title on the left, that
      table's own filters/buttons on the right (global-table.js convention).
@@ -533,20 +533,20 @@
 </div>
 <style>
   /* Pre-Sale QC Mark Complete: Pass / Fail cards (2026-11-03). */
-  .psqc-res { position:relative; border:2px solid #dee2e6; border-radius:.6rem; padding:.9rem .75rem; text-align:center;
+  .psqc-res { position:relative; border:2px solid var(--oxy-border, #dee2e6); border-radius:.6rem; padding:.9rem .75rem; text-align:center;
               cursor:pointer; background:#fff; box-shadow:0 .15rem .4rem rgba(0,0,0,.08); transition:all .15s ease; }
   .psqc-res:hover { box-shadow:0 1px 8px 4px rgb(0 0 0 / 40%); }   /* button hover shadow (2026-12-05) */
   .psqc-res .bi { font-size:1.6rem; }
   .psqc-res .ttl { font-weight:700; margin-top:.2rem; font-size:.95rem; }
-  .psqc-res .sub { font-size:.72rem; color:#6c757d; }
+  .psqc-res .sub { font-size:.72rem; color:var(--bs-secondary, #6c757d); }
   .psqc-res .form-check-input { position:absolute; top:.55rem; left:.6rem; margin:0; }
-  .psqc-res.pass .bi { color:#198754; } .psqc-res.fail .bi { color:#dc3545; }
-  .psqc-res.pass.sel { border-color:#146c43; background:#198754; box-shadow:0 .35rem .9rem rgba(25,135,84,.45); }
-  .psqc-res.fail.sel { border-color:#b02a37; background:#dc3545; box-shadow:0 .35rem .9rem rgba(220,53,69,.45); }
+  .psqc-res.pass .bi { color:var(--oxy-success-text, #198754); } .psqc-res.fail .bi { color:var(--bs-danger, #dc3545); }
+  .psqc-res.pass.sel { border-color:var(--bs-success, #146c43); background:#198754; box-shadow:0 .35rem .9rem rgba(25,135,84,.45); }
+  .psqc-res.fail.sel { border-color:var(--bs-danger, #b02a37); background:#dc3545; box-shadow:0 .35rem .9rem rgba(220,53,69,.45); }
   .psqc-res.sel .bi, .psqc-res.sel .ttl, .psqc-res.sel .sub { color:#fff !important; }
   .psqc-res.sel .form-check-input { background-color:#fff; border-color:#fff;
               background-image:radial-gradient(circle, #343a40 35%, #fff 40%); }
-  .psqc-parts { background:#f8f9fa; border-radius:.5rem; padding:.6rem .75rem; }
+  .psqc-parts { background:var(--oxy-surface, #f8f9fa); border-radius:.5rem; padding:.6rem .75rem; }
 </style>
 <div class="modal fade" id="psiqcConfirmModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">

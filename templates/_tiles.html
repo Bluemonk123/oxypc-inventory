@@ -99,7 +99,7 @@
   {%- endfor %}
   {%- if download %}<div class="oxt-actions">{{ _download(download, download_label) }}</div>{% endif %}
   {#- full-width light grey footer band (bleeds over the tile's 1rem / .8rem padding) #}
-  {%- if footer %}<div class="oxt-mfoot" style="margin:auto -1rem -.8rem;padding:.45rem 1rem;background:var(--bs-secondary-bg,#e9ecef);border-top:1px solid #dddddd;font-size:.78rem;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center">{{ footer | safe }}</div>{% endif %}
+  {%- if footer %}<div class="oxt-mfoot" style="margin:auto -1rem -.8rem;padding:.45rem 1rem;background:var(--bs-secondary-bg,#e9ecef);border-top:1px solid var(--oxy-border, #dddddd);font-size:.78rem;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center">{{ footer | safe }}</div>{% endif %}
   {%- if icon %}<i class="bi {{ icon }} oxt-wm" aria-hidden="true"></i>{% endif %}
 {{ _close(href) }}</div>
 {%- endmacro %}

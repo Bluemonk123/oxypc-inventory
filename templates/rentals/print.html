@@ -14,37 +14,38 @@
     To / Terms / Document details in one row, Model Summary lines, Payment
     Terms box + totals + signature pinned to the bottom. Page 2: every tag as
     "Added Item Tags - Annexure A". -#}
+<style>{{ system_colors_print_css() | safe }}</style>
 <style>
   @page { size: A4; margin: 10mm; }
   @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:auto; min-height:277mm; } .page + .page { break-before:page; } }
   * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:var(--oxy-text-main, #2b2f36); background:var(--oxy-light, #e9ebee); margin:0; }
   .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
   .head { display:flex; }
   .head .left { flex:1; padding:36px 48px 22px 48px; }
   .inner { padding:0 48px; }
   .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
-  .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
-  .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
+  .brand .name { font-size:24px; font-weight:800; color:var(--oxy-text-main, #4a4e57); line-height:1.15; }
+  .brand .meta { color:var(--bs-secondary, #6b7280); margin-top:6px; line-height:1.55; }
   .row3 { margin-top:22px; display:flex; gap:32px; }
   .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
   .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
-  .row3 h4 { margin:0; font-size:9px; color:#4a4e57; text-transform:uppercase; letter-spacing:.5px; }
-  .row3 .rule { width:100%; height:1px; background:#d1d5db; margin:2px 0 8px; }
+  .row3 h4 { margin:0; font-size:9px; color:var(--oxy-text-main, #4a4e57); text-transform:uppercase; letter-spacing:.5px; }
+  .row3 .rule { width:100%; height:1px; background:var(--oxy-border, #d1d5db); margin:2px 0 8px; }
   .row3 .who { font-size:9.5px; font-weight:700; margin-bottom:6px; }
-  .row3 .muted { color:#6b7280; line-height:1.55;  font-size:8.5px; }
+  .row3 .muted { color:var(--bs-secondary, #6b7280); line-height:1.55;  font-size:8.5px; }
   .kv { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0;  font-size:8.5px; }
-  .kv dt { color:#6b7280; } .kv dd { margin:0; font-weight:600; }
-  .pill { display:inline-block; background:#eef0f3; border-radius:4px; padding:1px 8px; font-size:11px; font-weight:700; text-transform:uppercase; }
-  table.items { width:100%; border-collapse:collapse; border:1px solid #c9cdd3; }
-  table.items th, table.items td { border:1px solid #c9cdd3; }
+  .kv dt { color:var(--bs-secondary, #6b7280); } .kv dd { margin:0; font-weight:600; }
+  .pill { display:inline-block; background:var(--oxy-light, #eef0f3); border-radius:4px; padding:1px 8px; font-size:11px; font-weight:700; text-transform:uppercase; }
+  table.items { width:100%; border-collapse:collapse; border:1px solid var(--oxy-border, #c9cdd3); }
+  table.items th, table.items td { border:1px solid var(--oxy-border, #c9cdd3); }
   table.items th { background:#2f3138; border-color:#2f3138; color:#fff; font-weight:600; text-align:left; padding:11px 12px; font-size:13px; }
   table.items td { padding:10px 12px; vertical-align:top; }
-  table.items tbody tr:nth-child(even) td { background:#eceef1; }
+  table.items tbody tr:nth-child(even) td { background:var(--oxy-light, #eceef1); }
   table.items .num { text-align:right; white-space:nowrap; }
   table.items .desc b { display:block; font-size:13px; }
-  table.items .desc small { color:#6b7280; }
-  table.items tfoot td { font-weight:700; background:#d7dade; }
+  table.items .desc small { color:var(--bs-secondary, #6b7280); }
+  table.items tfoot td { font-weight:700; background:var(--oxy-border, #d7dade); }
   table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
   /* Per-line GST table (2026-12-10, Pankaj): 9 columns fit A4. */
   table.items.taxed th { font-size:11.5px; padding:9px 7px; }
@@ -52,11 +53,11 @@
   table.items.taxed .desc b { font-size:12px; }
   table.items.taxed tfoot tr.grand-row td { background:#2f3138; color:#fff; font-weight:700; font-size:12.5px; border-color:#2f3138; }
   table.items.taxed tfoot td.gt-label { text-align:right; }
-  .note { margin-top:14px; padding:10px 12px; border:1px solid #c9cdd3; background:#f7f8f9; line-height:1.5; }
+  .note { margin-top:14px; padding:10px 12px; border:1px solid var(--oxy-border, #c9cdd3); background:var(--oxy-surface, #f7f8f9); line-height:1.5; }
   .lower { display:flex; margin-top:auto; padding-top:22px; align-items:stretch; break-inside:avoid; }
   .dark { flex:0 0 52%; background:#2f3138; color:#e8e9ec; padding:22px 28px 22px 48px; }
-  .dark.dark-empty { background:#eceef1; color:#9aa1ab; }
-  .dark.dark-empty h5 { color:#9aa1ab; }
+  .dark.dark-empty { background:var(--oxy-light, #eceef1); color:var(--bs-secondary, #9aa1ab); }
+  .dark.dark-empty h5 { color:var(--bs-secondary, #9aa1ab); }
   .dark h5 { color:#fff; margin:0 0 8px; font-size:15px; }
   .dark .terms { white-space:pre-wrap; line-height:1.55; font-size:12px; }
   .dark dl { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; margin:0; }
@@ -66,21 +67,21 @@
   .totals { flex:1; padding:0 48px 0 30px; display:flex; flex-direction:column; }
   .totals table { width:100%; border-collapse:collapse; font-size:13.5px; }
   .totals td { padding:9px 12px; } .totals td:last-child { text-align:right; white-space:nowrap; }
-  .totals tr.shade td { background:#d7dade; }
+  .totals tr.shade td { background:var(--oxy-border, #d7dade); }
   .totals tr.grand td { background:#2f3138; color:#fff; font-weight:700; font-size:15px; }
   .sign { margin-top:auto; padding-top:96px; text-align:center; }
   .sign .line { border-top:1.5px solid #6b7280; width:200px; margin:0 auto 6px; }
-  .sign small { color:#6b7280; }
+  .sign small { color:var(--bs-secondary, #6b7280); }
   .sigrow { display:flex; gap:24px; margin-top:auto; padding:22px 48px 0; break-inside:avoid; }
-  .sigbox { flex:1; border:1px solid #c9cdd3; height:130px; display:flex; align-items:flex-end; justify-content:center; padding:10px; color:#6b7280; font-size:12px; }
-  .declare { padding:14px 48px 26px; font-size:10.5px; color:#6b7280; }
+  .sigbox { flex:1; border:1px solid var(--oxy-border, #c9cdd3); height:130px; display:flex; align-items:flex-end; justify-content:center; padding:10px; color:var(--bs-secondary, #6b7280); font-size:12px; }
+  .declare { padding:14px 48px 26px; font-size:10.5px; color:var(--bs-secondary, #6b7280); }
   .annex-head { display:flex; justify-content:space-between; align-items:flex-end; padding:36px 48px 18px; border-bottom:3px solid #2f3138; margin-bottom:18px; }
-  .annex-head h2 { margin:0; font-size:22px; color:#2f3138; letter-spacing:1px; }
-  .annex-head .sub { color:#6b7280; margin-top:4px; }
-  .annex-head .ref { text-align:right; color:#4a4e57; font-weight:600; line-height:1.5; }
+  .annex-head h2 { margin:0; font-size:22px; color:var(--oxy-text-main, #2f3138); letter-spacing:1px; }
+  .annex-head .sub { color:var(--bs-secondary, #6b7280); margin-top:4px; }
+  .annex-head .ref { text-align:right; color:var(--oxy-text-main, #4a4e57); font-weight:600; line-height:1.5; }
   .actions { text-align:center; margin:0 0 30px; }
   .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
-  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
+  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:var(--oxy-text-main, #333); }
 </style>
   <script src="/static/js/csp-actions.js"></script>
 </head>
@@ -217,7 +218,7 @@
     <div class="sigbox">Dispatcher Signature &amp; Stamp</div>
     <div class="sigbox">Receiver Signature &amp; Date</div>
   </div>
-  <div class="declare">Delivery note only — goods remain the property of {{ ent.name or 'OxyPC Computers' }}.</div>
+  <div class="declare">Delivery note only — goods remain the property of {{ ent.name or ('OxyPC Computers' | brand) }}.</div>
   {% else %}
   <div class="lower">
     {% from "_doc_infobox.html" import info_box %}{{ info_box(brand, period) }}
@@ -241,7 +242,7 @@
       <div class="sign">
         <div class="line"></div>
         <div>Authorised Signatory</div>
-        <small>{{ ent.name or 'OxyPC Computers' }}</small>
+        <small>{{ ent.name or ('OxyPC Computers' | brand) }}</small>
       </div>
     </div>
   </div>
@@ -259,7 +260,7 @@
   <div class="annex-head">
     <div>
       <h2>Added Item Tags - Annexure A</h2>
-      <div class="sub">{{ doc_title | title }} {{ r.rental_number }} · {{ ent.name or 'OxyPC Computers' }}</div>
+      <div class="sub">{{ doc_title | title }} {{ r.rental_number }} · {{ ent.name or ('OxyPC Computers' | brand) }}</div>
     </div>
     <div class="ref">{{ r.rental_number }}<br>{{ r.created_at | ist_date }}<br>{{ items | length }} tag{{ 's' if items | length != 1 else '' }}</div>
   </div>
@@ -286,7 +287,7 @@
   </div>
   <div class="sigrow" style="padding-bottom:30px">
     <div class="sigbox">Customer Signature</div>
-    <div class="sigbox">For {{ ent.name or 'OxyPC Computers' }}</div>
+    <div class="sigbox">For {{ ent.name or ('OxyPC Computers' | brand) }}</div>
   </div>
 </div>
 

@@ -322,6 +322,52 @@ async def revoke_pairing_html(
 # Advisory only — see models.care.CareDispatchException docstring for why
 # this doesn't hard-block routers/sales.py or routers/dispatch.py yet.
 
+# ── Device Care Agent installers (2026-12-13, Pankaj) ───────────────────────
+# One neutral installer per system, kept in downloads/ on the server. The team
+# downloads it from Customer Care -> Provision Device. A file that is not there
+# yet shows as "Not available yet" instead of a broken link.
+CARE_INSTALLERS = [
+    {"key": "windows", "label": "Windows", "icon": "bi-windows", "file": "DeviceCareAgentSetup.exe",
+     "note": "Windows 10 / 11. Run as administrator."},
+    {"key": "mac", "label": "macOS", "icon": "bi-apple", "file": "DeviceCareAgent-mac.pkg",
+     "note": "macOS 12 or later. Open with right-click -> Open the first time."},
+]
+
+
+def _installer_path(name: str) -> str:
+    import os
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "downloads", name)
+
+
+def care_installers() -> list:
+    import os
+    from datetime import datetime
+    out = []
+    for i in CARE_INSTALLERS:
+        p = _installer_path(i["file"])
+        ok = os.path.isfile(p)
+        out.append(dict(i, available=ok,
+                        size_mb=round(os.path.getsize(p) / 1048576, 1) if ok else None,
+                        updated=datetime.fromtimestamp(os.path.getmtime(p)).strftime("%d-%m-%Y") if ok else None))
+    return out
+
+
+@router.get("/agent-download/{platform}")
+async def care_agent_download(platform: str,
+                              current_user: User = Depends(require_module_perm("care_support"))):
+    """The Device Care Agent installer for one system (Customer Care users only)."""
+    import os
+    from fastapi import HTTPException
+    from fastapi.responses import FileResponse
+    item = next((i for i in CARE_INSTALLERS if i["key"] == platform), None)
+    if not item:
+        raise HTTPException(404, "Unknown installer")
+    path = _installer_path(item["file"])
+    if not os.path.isfile(path):
+        raise HTTPException(404, "This installer is not available on this server yet")
+    return FileResponse(path, filename=item["file"], media_type="application/octet-stream")
+
+
 @router.get("/provision", response_class=HTMLResponse)
 async def provision_search(
     request: Request,
@@ -344,6 +390,7 @@ async def provision_search(
     return templates.TemplateResponse("care/provision.html", {
         "request": request, "current_user": current_user,
         "q": q, "devices": devices, "reasons": DISPATCH_EXCEPTION_REASONS,
+        "installers": care_installers(),
         "token": request.query_params.get("token"),
         "token_expires": request.query_params.get("expires"),
         "success": request.query_params.get("success"),

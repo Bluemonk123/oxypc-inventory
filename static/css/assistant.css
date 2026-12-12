@@ -32,7 +32,7 @@
 .oxa-card { margin-top: 8px; border: 1px solid var(--bs-border-color); border-radius: 9px; overflow: hidden; }
 .oxa-card-h { display: flex; align-items: center; gap: 6px; padding: 6px 9px; background: var(--oxa-tint);
   font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .02em; color: var(--oxa-c); }
-.oxa-card-h .oxa-n { margin-left: auto; background: #ffc107; color: #222; border-radius: 10px; padding: 0 7px; font-size: .72rem; }
+.oxa-card-h .oxa-n { margin-left: auto; background: #ffc107; color: var(--oxy-text-main, #222); border-radius: 10px; padding: 0 7px; font-size: .72rem; }
 .oxa-it { display: flex; align-items: flex-start; gap: 8px; padding: 6px 9px; border-top: 1px solid var(--bs-border-color); }
 .oxa-it.oxa-click { cursor: pointer; }
 .oxa-it.oxa-click:hover { background: var(--bs-tertiary-bg); }
@@ -106,7 +106,7 @@
 .oxa-top:hover { background: var(--oxa-tint); transform: none; }
 .oxa-top .oxa-ico { width: 26px; height: 26px; }
 .oxa-top .oxa-ico path:first-child { stroke: var(--oxa-c); stroke-width: 3; }
-.oxa-top .oxa-ico path:last-child { fill: #ffc107; stroke: none; }   /* sparkle stays filled gold */
+.oxa-top .oxa-ico path:last-child { fill: var(--bs-warning, #ffc107); stroke: none; }   /* sparkle stays filled gold */
 [data-bs-theme="dark"] .oxa-top .oxa-ico path:first-child { stroke: #d9c2f2; }
 /* phones: top bar icon next to the server status, no floating button (2026-12-08, Pankaj) */
 .oxa-top-m { display: none; }
@@ -132,19 +132,19 @@
 .oxa-top:hover .oxa-ico path:last-child, .oxa-top:focus-visible .oxa-ico path:last-child { stroke: #fff; }
 /* top bar icon (2026-12-08, Pankaj): sparkle filled purple like the box lines; on hover it turns gold */
 .oxa-top .oxa-ico path:last-child { fill: var(--oxa-c); stroke: none; }
-.oxa-top:hover .oxa-ico path:last-child, .oxa-top:focus-visible .oxa-ico path:last-child { fill: #ffc107; stroke: none; }
+.oxa-top:hover .oxa-ico path:last-child, .oxa-top:focus-visible .oxa-ico path:last-child { fill: var(--bs-warning, #ffc107); stroke: none; }
 /* floating button: 42px rounded square, same shape as the top bar icon */
 .oxa-fab { width: 42px; height: 42px; border-radius: 9px; }
 .oxa-fab .oxa-ico { width: 30px; height: 30px; }
 /* "You don't have rights …" replies in light red (2026-12-08, Pankaj) */
-.oxa-bot .oxa-bub.oxa-deny { background: #fdecec; border-color: #f5c2c7; color: #842029; }
-[data-bs-theme="dark"] .oxa-bot .oxa-bub.oxa-deny { background: #3a1518; border-color: #6a2a30; color: #f1aeb5; }
+.oxa-bot .oxa-bub.oxa-deny { background: color-mix(in srgb, var(--bs-danger, #c62f3e) 6%, var(--oxy-surface, #fff)); border-color: color-mix(in srgb, var(--bs-danger, #c62f3e) 12%, var(--oxy-surface, #fff)); color: var(--bs-danger, #842029); }
+[data-bs-theme="dark"] .oxa-bot .oxa-bub.oxa-deny { background: color-mix(in srgb, var(--bs-danger, #f0717c) 20%, var(--oxy-surface, #1c232c)); border-color: #6a2a30; color: #f1aeb5; }
 /* card buttons + "Show all" window (2026-12-08, Pankaj) */
 .oxa-cardbar { display: flex; gap: 6px; padding: 6px 9px; border-top: 1px solid var(--bs-border-color); background: var(--bs-tertiary-bg); }
 .oxa-cbtn { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; font-weight: 600; border-radius: 6px; padding: 3px 10px;
   border: 1px solid var(--oxa-c); color: var(--oxa-c); background: var(--bs-body-bg); text-decoration: none; cursor: pointer; }
 .oxa-cbtn:hover { background: var(--oxa-c); color: #fff; }
-.oxa-cbtn-dl { border-color: #198754; color: #198754; }
+.oxa-cbtn-dl { border-color: var(--bs-success, #198754); color: var(--oxy-success-text, #198754); }
 .oxa-cbtn-dl:hover { background: #198754; color: #fff; }
 .oxa-modal { position: fixed; inset: 0; z-index: 1100; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .oxa-mdlg { background: var(--bs-body-bg); color: var(--bs-body-color); border-radius: 12px; width: min(1100px, 100%); max-height: calc(100vh - 32px);
@@ -161,7 +161,7 @@
 .oxa-mtable thead th { position: sticky; top: 0; background: var(--oxa-tint); color: var(--oxa-dark); white-space: nowrap; z-index: 1; }
 .oxa-mtable tr.oxa-click { cursor: pointer; }
 .oxa-mnote { padding: 14px; color: var(--bs-secondary-color); }
-.oxa-mnote.oxa-deny { color: #842029; background: #fdecec; }
+.oxa-mnote.oxa-deny { color: var(--bs-danger, #842029); background: color-mix(in srgb, var(--bs-danger, #c62f3e) 6%, var(--oxy-surface, #fff)); }
 .oxa-mfoot { padding: 6px 14px; font-size: .74rem; color: var(--bs-secondary-color); border-top: 1px solid var(--bs-border-color); }
 @media (max-width: 575.98px) { .oxa-msearch { width: 100%; order: 3; } }
 .oxa-mtable td { white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
@@ -177,7 +177,7 @@
 .topbar .oxa-top, .topbar .oxa-top:hover { background: radial-gradient(circle at 50% 38%, var(--oxa-c2), var(--oxa-dark) 80%);
   box-shadow: 0 2px 6px rgba(62, 8, 102, .3); transform: none; }
 .oxa-top .oxa-ico path:first-child, .oxa-top:hover .oxa-ico path:first-child { stroke: #fff; }
-.oxa-top .oxa-ico path:last-child, .oxa-top:hover .oxa-ico path:last-child { fill: #ffc107; stroke: none; }
+.oxa-top .oxa-ico path:last-child, .oxa-top:hover .oxa-ico path:last-child { fill: var(--bs-warning, #ffc107); stroke: none; }
 .oxa-ico path:last-child { transform-box: fill-box; transform-origin: 50% 50%; }
 .oxa-top:hover .oxa-ico path:last-child, .oxa-top:focus-visible .oxa-ico path:last-child,
 .oxa-fab:hover .oxa-ico path:last-child, .oxa-fab:focus-visible .oxa-ico path:last-child { animation: oxaSpin 3.2s linear infinite; }
@@ -189,31 +189,31 @@
    panel picked up the black page background. Light purple for text/borders,
    card greys for surfaces (same as dark.css). */
 [data-bs-theme="dark"] { --oxa-t: #d4b5f7; --oxa-line: #8a55cf; --oxa-tint: #2e1a45; }
-[data-bs-theme="dark"] .oxa, [data-bs-theme="dark"] .oxa-mdlg { background: #1c232c; color: #e8ecf1; }
-[data-bs-theme="dark"] .oxa-body { background: #12171d; }
-[data-bs-theme="dark"] .oxa-bot .oxa-bub { background: #1c232c; border-color: #323c49; color: #e8ecf1; }
+[data-bs-theme="dark"] .oxa, [data-bs-theme="dark"] .oxa-mdlg { background: var(--oxy-surface, #1c232c); color: var(--oxy-text-main, #e8ecf1); }
+[data-bs-theme="dark"] .oxa-body { background: var(--oxy-surface, #12171d); }
+[data-bs-theme="dark"] .oxa-bot .oxa-bub { background: var(--oxy-surface, #1c232c); border-color: var(--oxy-border, #323c49); color: var(--oxy-text-main, #e8ecf1); }
 [data-bs-theme="dark"] .oxa-card-h { color: var(--oxa-t); }
 [data-bs-theme="dark"] .oxa-chip, [data-bs-theme="dark"] .oxa-cbtn { color: var(--oxa-t); border-color: var(--oxa-line); background: transparent; }
 [data-bs-theme="dark"] .oxa-chip:hover, [data-bs-theme="dark"] .oxa-cbtn:hover { background: var(--oxa-c2); border-color: var(--oxa-c2); color: #fff; }
 [data-bs-theme="dark"] .oxa-more, [data-bs-theme="dark"] .oxa-go:hover,
 [data-bs-theme="dark"] .oxa-file:hover { color: var(--oxa-t); border-color: var(--oxa-line); }
-[data-bs-theme="dark"] .oxa-file { background: #232c37; }
-[data-bs-theme="dark"] .oxa-badge, [data-bs-theme="dark"] .oxa-tags span { background: #343a40; color: #e8ecf1; }
-[data-bs-theme="dark"] .oxa-it.oxa-click:hover, [data-bs-theme="dark"] .oxa-more:hover { background: #3a3315; }
-[data-bs-theme="dark"] .oxa-cardbar { background: #232c37; border-color: #323c49; }
-[data-bs-theme="dark"] .oxa-foot { background: #1c232c; border-color: #323c49; }
+[data-bs-theme="dark"] .oxa-file { background: var(--oxy-light, #232c37); }
+[data-bs-theme="dark"] .oxa-badge, [data-bs-theme="dark"] .oxa-tags span { background: var(--oxy-sky, #343a40); color: var(--oxy-text-main, #e8ecf1); }
+[data-bs-theme="dark"] .oxa-it.oxa-click:hover, [data-bs-theme="dark"] .oxa-more:hover { background: color-mix(in srgb, var(--oxy-orange, #f08a4b) 20%, var(--oxy-surface, #1c232c)); }
+[data-bs-theme="dark"] .oxa-cardbar { background: var(--oxy-light, #232c37); border-color: var(--oxy-border, #323c49); }
+[data-bs-theme="dark"] .oxa-foot { background: var(--oxy-surface, #1c232c); border-color: var(--oxy-border, #323c49); }
 [data-bs-theme="dark"] .oxa-foot .form-control, [data-bs-theme="dark"] .oxa-bub .form-control,
-[data-bs-theme="dark"] .oxa-bub .form-select { background-color: #141a21; border-color: #3a4554; color: #e8ecf1; }
+[data-bs-theme="dark"] .oxa-bub .form-select { background-color: var(--oxy-surface, #141a21); border-color: var(--oxy-border, #3a4554); color: var(--oxy-text-main, #e8ecf1); }
 [data-bs-theme="dark"] .oxa-mtable thead th { color: #e6d4fa; }
-[data-bs-theme="dark"] .oxa-mnote.oxa-deny { color: #f1aeb5; background: #3a1518; }
-[data-bs-theme="dark"] .oxa-spark-ring { fill: #1c232c; }
+[data-bs-theme="dark"] .oxa-mnote.oxa-deny { color: #f1aeb5; background: color-mix(in srgb, var(--bs-danger, #f0717c) 20%, var(--oxy-surface, #1c232c)); }
+[data-bs-theme="dark"] .oxa-spark-ring { fill: var(--oxy-surface, #1c232c); }
 [data-bs-theme="dark"] .oxa-pagebtn.oxa-dl, [data-bs-theme="dark"] .oxa-bub .btn-success { background: #1e8449; border-color: #1e8449; }
 [data-bs-theme="dark"] .oxa input[type="date"] { color-scheme: dark; }
 
 /* Panel colours (2026-12-08, Pankaj): conversation area on the light purple
    tint used by the card headers. User's own messages stay purple. */
 .oxa-body { background: var(--oxa-tint); }
-[data-bs-theme="dark"] .oxa-body { background: #1d1429; }
+[data-bs-theme="dark"] .oxa-body { background: color-mix(in srgb, var(--oxy-purple, #a98eda) 20%, var(--oxy-surface, #1c232c)); }
 
 /* Was this helpful? (2026-12-11) — thumbs under a typed question's answer. */
 .oxa-fb { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .74rem; color: var(--bs-secondary-color); }

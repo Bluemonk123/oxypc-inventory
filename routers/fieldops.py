@@ -259,15 +259,15 @@ async def fieldops_setup_page(request: Request, db: AsyncSession = Depends(get_f
         return HTMLResponse(_SETUP_SHELL % (
             "<h1>FieldOps administrator</h1>"
             "<p>This page creates the FieldOps administrator, or issues a fresh one-time "
-            "password if you are locked out. Open it while signed in to OxyPC as an "
+            "password if you are locked out. Open it while signed in to the main application as an "
             "administrator — that is the proof of ownership it checks.</p>"
-            "<div class='err'>Not signed in to OxyPC as an administrator.</div>"
-            "<a class='go' href='/auth/login'>Sign in to OxyPC first →</a>"), status_code=403)
+            "<div class='err'>Not signed in to the main application as an administrator.</div>"
+            "<a class='go' href='/auth/login'>Sign in first →</a>"), status_code=403)
 
     if exists:
         return HTMLResponse(_SETUP_SHELL % (
             "<h1>Reset the FieldOps administrator</h1>"
-            f"<p>Signed in to OxyPC as <b>{who}</b>. A FieldOps administrator already exists.</p>"
+            f"<p>Signed in as <b>{who}</b>. A FieldOps administrator already exists.</p>"
             "<div class='warn'>This issues a new one-time password for <b>admin</b> and clears "
             "any lockout. The existing password stops working immediately. Everything else — "
             "users, records, history — is untouched, and the reset is recorded in the audit "
@@ -278,7 +278,7 @@ async def fieldops_setup_page(request: Request, db: AsyncSession = Depends(get_f
 
     return HTMLResponse(_SETUP_SHELL % (
         "<h1>Set up FieldOps</h1>"
-        f"<p>Signed in to OxyPC as <b>{who}</b>. This creates the first FieldOps administrator "
+        f"<p>Signed in as <b>{who}</b>. This creates the first FieldOps administrator "
         "and issues a one-time password.</p>"
         "<div class='warn'>The password is shown once and never again, and must be changed at "
         "first sign-in.</div>"
@@ -294,7 +294,7 @@ async def fieldops_setup_create(request: Request, db: AsyncSession = Depends(get
 
     who = await _oxypc_admin(request)
     if not who:
-        raise HTTPException(status_code=403, detail="Sign in to OxyPC as an administrator first.")
+        raise HTTPException(status_code=403, detail="Sign in to the main application as an administrator first.")
 
     password = _one_time_password()
     existing = (await db.execute(

@@ -138,21 +138,29 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   --bs-btn-active-color: #fff; --bs-btn-active-bg: color-mix(in srgb, var(--bs-primary) 72%, #000);
   --bs-btn-active-border-color: color-mix(in srgb, var(--bs-primary) 72%, #000); color: #fff !important; }
 /* top bar */
-:root:not([data-bs-theme=dark]) .topbar { border-bottom: 1px solid #e2e8f0; box-shadow: 0 3px 14px rgba(15,23,42,.16) !important; }
-:root:not([data-bs-theme=dark]) .topbar .btn-warning { background: linear-gradient(135deg, color-mix(in srgb, #d97706 82%, #0b1220), #d97706) !important;
-  border-color: #b45309 !important; color: #fff !important; }
-:root:not([data-bs-theme=dark]) .topbar .btn-warning:hover { background: #b45309 !important; border-color: #b45309 !important; }
-:root:not([data-bs-theme=dark]) .topbar .dash-toggle { color: #1d4ed8 !important; background: #eaf1ff; border-color: #bfd3fb; }
-:root:not([data-bs-theme=dark]) .topbar .dash-toggle:hover { background: #dbe7ff; }
+:root:not([data-bs-theme=dark]) .topbar { border-bottom: 1px solid var(--oxy-border, #e2e8f0); box-shadow: 0 3px 14px rgba(15,23,42,.16) !important; }
+/* Top bar colours (2026-12-12, Pankaj): one action colour. Raise Ticket is an
+   outlined navy button (orange is kept for warnings), Change Stage is solid navy. */
+:root:not([data-bs-theme=dark]) .topbar .btn-warning { background: #fff !important; background-image: none !important;
+  border: 1px solid var(--brand-blue, #0e3a7a) !important; color: var(--brand-blue, #0e3a7a) !important; box-shadow: none !important; }
+:root:not([data-bs-theme=dark]) .topbar .btn-warning:hover { background: var(--brand-blue, #0e3a7a) !important; color: #fff !important; }
+:root:not([data-bs-theme=dark]) .topbar > .tb-right > .btn-primary { background: var(--brand-blue, #0e3a7a) !important; background-image: none !important;
+  border-color: var(--brand-blue, #0e3a7a) !important; }
+:root:not([data-bs-theme=dark]) .topbar > .tb-right > .btn-primary:hover { background: color-mix(in srgb, var(--brand-blue, #0e3a7a) 85%, #000) !important; }
+[data-bs-theme=dark] .topbar .btn-warning { background: transparent !important; background-image: none !important;
+  border: 1px solid #cbd5e1 !important; color: var(--oxy-text-main, #e2e8f0) !important; box-shadow: none !important; }
+[data-bs-theme=dark] .topbar .btn-warning:hover { background: var(--oxy-text-main, #e2e8f0) !important; color: #0f172a !important; }
+:root:not([data-bs-theme=dark]) .topbar .dash-toggle { color: var(--bs-primary, #1d4ed8) !important; background: var(--oxy-page-bg, #eaf1ff); border-color: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); }
+:root:not([data-bs-theme=dark]) .topbar .dash-toggle:hover { background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); }
 /* top search box: light fill, inner shadow, pill shape (2026-12-04, Pankaj) */
-:root:not([data-bs-theme=dark]) #tbSearch { background-color: #f0f4f8 !important; border: 0 !important; color: #0f172a !important;
+:root:not([data-bs-theme=dark]) #tbSearch { background-color: var(--oxy-light, #f0f4f8) !important; border: 0 !important; color: var(--oxy-text-main, #0f172a) !important;
   box-shadow: inset 0 0px 4px 0px #0a235066 !important; border-radius: 40px !important; }
-:root:not([data-bs-theme=dark]) #tbSearch::placeholder { color: #475569 !important; opacity: 1; }
+:root:not([data-bs-theme=dark]) #tbSearch::placeholder { color: var(--bs-secondary, #475569) !important; opacity: 1; }
 :root:not([data-bs-theme=dark]) #tbSearch:focus { box-shadow: 0 0 0 3px rgba(14,58,122,.18), 0 1px 4px #0a235066 !important; }
 :root:not([data-bs-theme=dark]) #tbSearchWrap .tbs-ico { color: var(--brand-blue) !important; }
 /* cards: soft border; shadow on main cards, flat when inside another card */
 :root:not([data-bs-theme=dark]) .card,
-:root:not([data-bs-theme=dark]) .dash-card { border: 1px solid #e3e8ef !important; }
+:root:not([data-bs-theme=dark]) .dash-card { border: 1px solid var(--oxy-border, #e3e8ef) !important; }
 :root:not([data-bs-theme=dark]) main .card:not(.card .card):not(.modal .card),
 :root:not([data-bs-theme=dark]) main .dash-card:not(.card .dash-card):not(.dash-card .dash-card) {
   box-shadow: 0 4px 14px rgba(15,23,42,0.0), 0 1px 4px rgba(15,23,42,.4) !important; }
@@ -161,7 +169,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) main .dash-card .dash-card,
 :root:not([data-bs-theme=dark]) main .dash-card .card { box-shadow: none !important; }
 /* tiles: dark = deep colour gradient + white text; tint = light wash + left bar + dark-coloured number */
-:root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark { background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 82%, #0b1220), var(--tc)) !important;
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark { background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 82%, var(--brand-blue, #0b1220)), var(--tc)) !important;
   border: 0 !important; box-shadow: 0 4px 12px color-mix(in srgb, var(--tc) 28%, transparent) !important; }
 :root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark :is(.oxt-count, .oxt-title, .oxt-mcount) { color: #fff !important; font-weight: 800; }
 :root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark :is(.oxt-label, .oxt-secondary, .oxt-mlabel, .oxt-msep) { color: rgba(255,255,255,.92) !important; font-weight: 600; }
@@ -170,7 +178,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   border-left: 5px solid var(--tc) !important; box-shadow: 0 1px 3px rgba(15,23,42,.06) !important; }
 :root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-count, .oxt-mcount) { color: color-mix(in srgb, var(--tc) 78%, #000) !important; font-weight: 800; }
 :root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint .oxt-title { color: color-mix(in srgb, var(--tc) 70%, #000) !important; font-weight: 700; }
-:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-label, .oxt-secondary, .oxt-mlabel, .oxt-msep) { color: #334155 !important; font-weight: 600; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-label, .oxt-secondary, .oxt-mlabel, .oxt-msep) { color: var(--oxy-text-main, #334155) !important; font-weight: 600; }
 /* tile hover: the same shadow as buttons (2026-12-05, Pankaj) — the two rules
    above fix the resting shadow with !important, so hover has to be set here */
 :root:not([data-bs-theme=dark]) .oxt-tile:is(.oxt-dark, .oxt-tint):hover,
@@ -181,37 +189,37 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 /* table heads: light grey */
 :root:not([data-bs-theme=dark]) table.gtable thead th,
 :root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th,
-:root:not([data-bs-theme=dark]) table.dataTable thead th { background: #f1f5f9 !important; color: #475569 !important;
-  font-size: 11.5px; letter-spacing: .05em; border-bottom: 1px solid #e3e8ef !important; }
+:root:not([data-bs-theme=dark]) table.dataTable thead th { background: var(--oxy-light, #f1f5f9) !important; color: var(--bs-secondary, #475569) !important;
+  font-size: 11.5px; letter-spacing: .05em; border-bottom: 1px solid var(--oxy-border, #e3e8ef) !important; }
 :root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead { --bs-table-bg: #f1f5f9; --bs-table-color: #475569; }
 :root:not([data-bs-theme=dark]) table.gtable thead .form-check-input,
-:root:not([data-bs-theme=dark]) table.gtable thead input[type=checkbox] { border-color: #94a3b8; }
+:root:not([data-bs-theme=dark]) table.gtable thead input[type=checkbox] { border-color: var(--oxy-border, #94a3b8); }
 /* sort arrows: the header text colour (#475569) — unsorted columns at 50%, the applied direction at full strength */
 :root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th.sorting::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%277%27%20height%3D%2712%27%3E%3Cpath%20d%3D%27M3.5%200L7%204.5H0z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.5%29%27/%3E%3Cpath%20d%3D%27M3.5%2012L0%207.5H7z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.5%29%27/%3E%3C/svg%3E") !important; }
 :root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th.sorting_asc::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%277%27%20height%3D%2712%27%3E%3Cpath%20d%3D%27M3.5%200L7%204.5H0z%27%20fill%3D%27rgba%2871%2C85%2C105%2C1%29%27/%3E%3Cpath%20d%3D%27M3.5%2012L0%207.5H7z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.25%29%27/%3E%3C/svg%3E") !important; }
 :root:not([data-bs-theme=dark]) .gtable-cards table.gtable thead th.sorting_desc::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%277%27%20height%3D%2712%27%3E%3Cpath%20d%3D%27M3.5%200L7%204.5H0z%27%20fill%3D%27rgba%2871%2C85%2C105%2C.25%29%27/%3E%3Cpath%20d%3D%27M3.5%2012L0%207.5H7z%27%20fill%3D%27rgba%2871%2C85%2C105%2C1%29%27/%3E%3C/svg%3E") !important; }
-:root:not([data-bs-theme=dark]) table.gtable tbody td { border-color: #eef2f6 !important; }
-:root:not([data-bs-theme=dark]) .gtable-card .gtable-scroll-wrap { border-top: 1px solid #e3e8ef; }
+:root:not([data-bs-theme=dark]) table.gtable tbody td { border-color: var(--oxy-light, #eef2f6) !important; }
+:root:not([data-bs-theme=dark]) .gtable-card .gtable-scroll-wrap { border-top: 1px solid var(--oxy-border, #e3e8ef); }
 /* tabs: underline; page-level tab rows sit on one white strip */
 :root:not([data-bs-theme=dark]) .nav-tabs:not(.card .nav-tabs):not(.modal .nav-tabs):not(.dropdown-menu .nav-tabs) { background: #fff;
-  border: 1px solid #e3e8ef !important; border-bottom-color: #e3e8ef !important; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
-:root:not([data-bs-theme=dark]) .nav-tabs { border-bottom: 1px solid #e3e8ef; }
-:root:not([data-bs-theme=dark]) .nav-tabs .nav-link { border: 0 !important; color: #64748b; }
+  border: 1px solid var(--oxy-border, #e3e8ef) !important; border-bottom-color: var(--oxy-border, #e3e8ef) !important; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+:root:not([data-bs-theme=dark]) .nav-tabs { border-bottom: 1px solid var(--oxy-border, #e3e8ef); }
+:root:not([data-bs-theme=dark]) .nav-tabs .nav-link { border: 0 !important; color: var(--bs-secondary, #64748b); }
 :root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active,
 :root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active:hover { background: transparent !important; color: var(--bs-primary) !important; border: 0 !important; box-shadow: inset 0 -2px 0 var(--bs-primary); }
 :root:not([data-bs-theme=dark]) .nav-tabs .nav-link.active .bi { color: var(--bs-primary) !important; }
 /* badges: soft */
-:root:not([data-bs-theme=dark]) .badge.bg-success { background: #dcfce7 !important; color: #15803d !important; }
-:root:not([data-bs-theme=dark]) .badge.bg-warning { background: #fef3c7 !important; color: #b45309 !important; }
-:root:not([data-bs-theme=dark]) .badge.bg-secondary { background: #eef2f6 !important; color: #475569 !important; }
+:root:not([data-bs-theme=dark]) .badge.bg-success { background: color-mix(in srgb, var(--bs-success, #129042) 12%, var(--oxy-surface, #fff)) !important; color: var(--bs-success, #15803d) !important; }
+:root:not([data-bs-theme=dark]) .badge.bg-warning { background: color-mix(in srgb, var(--bs-warning, #ffc107) 12%, var(--oxy-surface, #fff)) !important; color: var(--oxy-orange, #b45309) !important; }
+:root:not([data-bs-theme=dark]) .badge.bg-secondary { background: var(--oxy-light, #eef2f6) !important; color: var(--bs-secondary, #475569) !important; }
 /* model cards (2026-12-02): white card header with a soft inner shadow at its bottom (no blue band) */
-:root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-hd { background: #fff !important; border-bottom: 0 !important; box-shadow: inset 0 -20px 20px -20px #333; }
+:root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-hd { background: #fff !important; border-bottom: 0 !important; box-shadow: inset 0 -20px 20px -20px var(--oxy-text-main, #333); }
 /* card hover: header turns dark blue as before (app.css sets the white text / light make) */
-:root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-card:hover .mcd-hd { background: #0C447C !important; }
+:root:not([data-bs-theme=dark]) .mcd-hs8 .mcd-card:hover .mcd-hd { background: var(--brand-blue, #0C447C) !important; }
 /* variant row hover: light blue row, dark readable text */
-:root:not([data-bs-theme=dark]) .mcd-vrow:hover { background: #e3edf9 !important; }
+:root:not([data-bs-theme=dark]) .mcd-vrow:hover { background: var(--oxy-sky, #e3edf9) !important; }
 :root:not([data-bs-theme=dark]) .mcd-vrow:hover span,
-:root:not([data-bs-theme=dark]) .mcd-vrow:hover b { color: #0C447C !important; }
+:root:not([data-bs-theme=dark]) .mcd-vrow:hover b { color: var(--brand-blue, #0C447C) !important; }
 /* model cards grade filter pills: the same grade colours as inside the cards (tint; solid when picked) */
 :root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab { --g: var(--mcd-NG); background: color-mix(in srgb, var(--g) 16%, #fff) !important;
   border-color: color-mix(in srgb, var(--g) 32%, #fff) !important; color: var(--g) !important; }
@@ -226,8 +234,8 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.active { background: var(--g) !important; border-color: var(--g) !important; color: #fff !important; }
 :root:not([data-bs-theme=dark]) .ms-gtabs .nav-link.mcd-tab.active .badge { background: rgba(255,255,255,.25) !important; color: #fff !important; }
 /* pipeline tiles */
-:root:not([data-bs-theme=dark]) .pipeline-tile { box-shadow: 0 1px 2px rgba(15,23,42,.06) !important; border: 1px solid #e3e8ef; }
-:root:not([data-bs-theme=dark]) .pipeline-strip.bg-secondary { background: #64748b !important; }
+:root:not([data-bs-theme=dark]) .pipeline-tile { box-shadow: 0 1px 2px rgba(15,23,42,.06) !important; border: 1px solid var(--oxy-border, #e3e8ef); }
+:root:not([data-bs-theme=dark]) .pipeline-strip.bg-secondary { background: var(--bs-secondary, #64748b) !important; }
 /* sidebar: light green, dark text, green selected item, dark forest green logo block */
 :root:not([data-bs-theme=dark]) #sidebar { --a2-active: var(--sidebar-hover, #0f7a37); background: var(--sidebar-bg) !important;
   border-right: 1px solid color-mix(in srgb, var(--sidebar-bg) 85%, var(--sidebar-hover));
@@ -263,7 +271,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   border-top: 1px solid color-mix(in srgb, var(--sidebar-bg) 85%, var(--sidebar-hover)); }
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer,
 :root:not([data-bs-theme=dark]) #sidebar .sidebar-footer *,
-:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer small { color: #334155 !important; }
+:root:not([data-bs-theme=dark]) #sidebar .sidebar-footer small { color: var(--oxy-text-main, #334155) !important; }
 /* page header band: dark navy gradient from dash.css (2026-12-02: light override removed) */
 :root:not([data-bs-theme=dark]) .dash-hero .filter-bar .hdr-apply,
 :root:not([data-bs-theme=dark]) .dash-hero .filter-bar .btn-primary { background: #fff !important; color: var(--brand-blue) !important; border-color: #fff !important; }
@@ -304,3 +312,158 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
 :root #sidebar .nav-link[data-bs-toggle="collapse"]::after,
 :root #sidebar .nav-link[data-bs-toggle="collapse"].active::after,
 :root #sidebar .nav-link[data-bs-toggle="collapse"]:hover::after { content: none !important; display: none !important; }
+
+
+/* ── Tint tiles: one colour everywhere (2026-12-12, Pankaj) ─────────────────
+   Every light (tint) tile uses the single --oxt-tint colour (System Colors →
+   "Tint tile colour", default Router pink): light wash, darker left border,
+   icon and number of that same colour — the overdue tiles included. Titles
+   are plain text colour (dark in light theme, white in dark). The filled
+   (dark) tiles keep their own status colours. Small tiles (.oxt-row-sm) have
+   no wash at all: surface background, own colour on the icon only. */
+:root { --oxt-tint: #d63384; }
+.oxt-tile.oxt-tint:not(.oxt-row-sm .oxt-tile) { --tc: var(--oxt-tint) !important; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint:not(.oxt-row-sm .oxt-tile) { background: color-mix(in srgb, var(--oxt-tint) 8%, #fff) !important;
+  border-color: color-mix(in srgb, var(--oxt-tint) 25%, #fff) !important; border-left-color: var(--oxt-tint) !important; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint:not(.oxt-row-sm .oxt-tile) :is(.oxt-count, .oxt-mcount) { color: color-mix(in srgb, var(--oxt-tint) 88%, #000) !important; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint :is(.oxt-title, .oxt-label) { color: var(--oxy-text-main, #1e293b) !important; }
+:root:not([data-bs-theme=dark]) .oxt-tile.oxt-tint:not(.oxt-row-sm .oxt-tile) .oxt-wm { color: var(--oxt-tint) !important; }
+[data-bs-theme=dark] .oxt-tile.oxt-tint:not(.oxt-row-sm .oxt-tile) { background: color-mix(in srgb, var(--oxt-tint) 14%, var(--oxy-surface, #1c232c)) !important;
+  border-color: color-mix(in srgb, var(--oxt-tint) 38%, var(--oxy-surface, #1c232c)) !important; border-left-color: var(--oxt-tint) !important; }
+[data-bs-theme=dark] .oxt-tile.oxt-tint:not(.oxt-row-sm .oxt-tile) :is(.oxt-count, .oxt-mcount) { color: color-mix(in srgb, var(--oxt-tint) 70%, #fff) !important; }
+[data-bs-theme=dark] .oxt-tile.oxt-tint :is(.oxt-title, .oxt-label) { color: #fff !important; }
+[data-bs-theme=dark] .oxt-tile.oxt-tint:not(.oxt-row-sm .oxt-tile) .oxt-wm { color: color-mix(in srgb, var(--oxt-tint) 75%, #fff) !important; }
+/* small tiles */
+:root:not([data-bs-theme=dark]) .oxt-row-sm .oxt-tile.oxt-tint { background: #fff !important; border: 1px solid var(--oxy-border, #e3e8ef) !important;
+  box-shadow: 0 1px 2px rgba(15,23,42,.05) !important; }
+:root:not([data-bs-theme=dark]) .oxt-row-sm .oxt-tile.oxt-tint :is(.oxt-count, .oxt-mcount) { color: var(--oxy-text-main, #0f172a) !important; }
+:root:not([data-bs-theme=dark]) .oxt-row-sm .oxt-tile.oxt-tint .oxt-wm { color: var(--tc) !important; }
+[data-bs-theme=dark] .oxt-row-sm .oxt-tile.oxt-tint { background: var(--oxy-surface, #1c232c) !important; border: 1px solid var(--oxy-border, #3a4554) !important; box-shadow: none !important; }
+[data-bs-theme=dark] .oxt-row-sm .oxt-tile.oxt-tint .oxt-wm { color: color-mix(in srgb, var(--tc) 75%, #fff) !important; }
+
+
+/* ── Readable text (2026-12-12, Pankaj) ─────────────────────────────────────
+   Small text needs a contrast of 4.5 : 1. Where white text sat on a light
+   orange / teal / green fill, the fill is now a darker shade of the same
+   colour; where coloured text sat on white or a tint, the text is darker. */
+/* filled tiles: cap the lightness of the tile colour, keep its hue */
+@supports (color: oklch(from red l c h)) {
+  .oxt-tile.oxt-dark, .oxt-p-dark { --tcr: oklch(from var(--tc) min(l, .5) c h); }
+  :root:not([data-bs-theme=dark]) .oxt-tile.oxt-dark { background: linear-gradient(135deg, color-mix(in srgb, var(--tcr) 82%, var(--brand-blue, #0b1220)), var(--tcr)) !important; border-color: var(--tcr) !important; }
+  [data-bs-theme=dark] .oxt-tile.oxt-dark { background: color-mix(in srgb, var(--tcr) 88%, #000) !important; border-color: color-mix(in srgb, var(--tcr) 88%, #000) !important; }
+  .oxt-s-count { color: oklch(from var(--tc) min(l, .5) c h); }
+  [data-bs-theme=dark] .oxt-s-count { color: oklch(from var(--tc) max(l, .74) c h); }
+}
+.oxt-tile.oxt-dark :is(.oxt-label, .oxt-secondary, .oxt-mlabel, .oxt-msep) { color: #fff !important; }
+/* light theme */
+:root:not([data-bs-theme=dark]) #serverStatusBadge[data-state="up"] { color: var(--bs-success, #0f7a37) !important; }
+:root:not([data-bs-theme=dark]) .text-warning { color: var(--oxy-orange, #8a6100) !important; }
+:root:not([data-bs-theme=dark]) .text-info { color: var(--oxy-teal, #0a7890) !important; }
+:root:not([data-bs-theme=dark]) :is(.text-muted, .text-secondary) { color: var(--bs-secondary, #5c636a) !important; }
+:root:not([data-bs-theme=dark]) .btn-outline-info { --bs-btn-color: #0a7890; --bs-btn-border-color: #0a7890; --bs-btn-hover-bg: #0a7890; --bs-btn-hover-border-color: #0a7890; --bs-btn-hover-color: #fff; --bs-btn-active-bg: #0a7890; --bs-btn-active-color: #fff; color: var(--oxy-teal, #0a7890); border-color: var(--oxy-teal, #0a7890); }
+:root:not([data-bs-theme=dark]) .btn-outline-secondary { --bs-btn-color: #5c636a; color: var(--bs-secondary, #5c636a); }
+:root:not([data-bs-theme=dark]) .btn-outline-danger { --bs-btn-color: #c62f3e; color: var(--bs-danger, #c62f3e); }
+:root:not([data-bs-theme=dark]) .btn-outline-danger:hover, :root:not([data-bs-theme=dark]) .btn-outline-secondary:hover, :root:not([data-bs-theme=dark]) .btn-outline-info:hover { color: #fff; }
+:root:not([data-bs-theme=dark]) .badge:is(.bg-info, .text-bg-info) { background-color: var(--oxy-teal, #0a7890) !important; color: #fff !important; }
+:root:not([data-bs-theme=dark]) .mcd-more { color: var(--bs-secondary, #5c636a) !important; }
+:root:not([data-bs-theme=dark]) .oxt-p-ex b { color: var(--bs-secondary, #5c636a); }
+/* dark theme */
+[data-bs-theme=dark] #sidebar .nav-section, [data-bs-theme=dark] #sidebar .nav-section * { color: var(--bs-secondary, #8ea3bb) !important; }
+[data-bs-theme=dark] #sidebar .nav-link.active { background-color: var(--sidebar-active, #2b5a9e) !important; }
+[data-bs-theme=dark] #serverStatusBadge[data-state="up"] { color: var(--oxy-forest, #2fb463) !important; }
+[data-bs-theme=dark] :is(.nav-pills, .nav-tabs) .nav-link.active:not(#sidebar *), [data-bs-theme=dark] .seg-o.seg-dash { background-color: #1d5fd1 !important; color: #fff !important; }
+[data-bs-theme=dark] .mcd-blk { background: #c2414e !important; }
+[data-bs-theme=dark] :is(.bg-secondary, .text-bg-secondary) { background-color: #5f6873 !important; color: #fff !important; }
+[data-bs-theme=dark] .btn-outline-success { --bs-btn-color: #3cc46f; --bs-btn-border-color: #3cc46f; color: var(--oxy-forest, #3cc46f); border-color: var(--oxy-forest, #3cc46f); }
+[data-bs-theme=dark] .btn-outline-danger { --bs-btn-color: #f0717c; --bs-btn-border-color: #f0717c; color: var(--bs-danger, #f0717c); border-color: var(--bs-danger, #f0717c); }
+[data-bs-theme=dark] :is(.btn-outline-success, .btn-outline-danger):hover { color: #fff; }
+[data-bs-theme=dark] .oxt-p-ex b, [data-bs-theme=dark] .oxt-p-exrow { color: var(--bs-secondary, #a9b3c1); }
+/* more readable-text fixes found by the contrast sweep (2026-12-12) */
+:root:not([data-bs-theme=dark]) .btn-outline-warning { --bs-btn-color: #8a6100; --bs-btn-border-color: #b98900; color: var(--oxy-orange, #8a6100); border-color: var(--oxy-orange, #b98900); }
+:root:not([data-bs-theme=dark]) .btn-outline-warning:hover { color: var(--oxy-text-main, #1e293b); }
+[data-bs-theme=dark] tr.table-danger > *, [data-bs-theme=dark] tr.table-warning > *, [data-bs-theme=dark] tr.table-success > * { color: var(--oxy-text-main, #e4e7eb) !important; }
+html[data-bs-theme=dark] .nav .nav-link.active:not(#sidebar .nav-link), html[data-bs-theme=dark] .seg-o:is(.seg-dash, .seg-data).on,
+html[data-bs-theme=dark] .mv-seg .on { background: #1d5fd1 !important; background-image: none !important; color: #fff !important; }
+[data-bs-theme=dark] .card-header .nav-link:not(.active), [data-bs-theme=dark] .mh-title, [data-bs-theme=dark] .tsd-sam-btn:not(.active) { color: #8fbcff !important; }
+[data-bs-theme=dark] .seg-o.on, html[data-bs-theme=dark] .seg-o:is(.seg-dash, .seg-data).active { background: #1d5fd1 !important; color: #fff !important; }
+html[data-bs-theme=dark] .card-header .mh-title { color: #8fbcff !important; }
+[data-bs-theme=dark] .tsd-tbl th { color: #8fbcff !important; }
+:root:not([data-bs-theme=dark]) .accordion-button.text-danger, :root:not([data-bs-theme=dark]) .wid-repeat-badge.text-danger { color: var(--bs-danger, #b02a37) !important; }
+/* second pass of the contrast sweep, all sidebar pages (2026-12-12) */
+[data-bs-theme=dark] .dash-b:not(.dash-b-solid) { color: color-mix(in srgb, var(--c, #94a3b8) 40%, #fff) !important; }
+[data-bs-theme=dark] .table-light, [data-bs-theme=dark] .table-light > tr > *, [data-bs-theme=dark] thead.table-light th {
+  --bs-table-bg: var(--oxy-light, #232b35); --bs-table-color: var(--oxy-text-main, #e4e7eb);
+  background-color: var(--oxy-light, #232b35) !important; color: var(--oxy-text-main, #e4e7eb) !important; }
+[data-bs-theme=dark] :is(.bg-primary, .text-bg-primary) { background-color: #1d5fd1 !important; }
+[data-bs-theme=dark] .hw-cell.v { background: color-mix(in srgb, var(--bs-success, #2fb463) 14%, var(--oxy-surface, #1c232c)) !important; }
+[data-bs-theme=dark] .fqc-report-status { background: var(--oxy-surface, #1c232c) !important; }
+[data-bs-theme=dark] .tm-item.active { background: color-mix(in srgb, var(--bs-primary) 18%, var(--oxy-surface, #1c232c)) !important; }
+[data-bs-theme=dark] .tm-item:hover { background: var(--oxy-light, #232b35) !important; }
+:root:not([data-bs-theme=dark]) code { color: #a61e67; }
+:root:not([data-bs-theme=dark]) .fqc-card:not(.active) .fqc-tag { color: var(--bs-primary, #1d4ed8) !important; }
+[data-bs-theme=dark] .fqc-card:not(.active) .fqc-tag { color: #8fbcff !important; }
+.fqc-card.active .text-white-50 { color: #fff !important; }
+:root:not([data-bs-theme=dark]) .mr-sec { color: var(--bs-secondary, #5c636a) !important; }
+[data-bs-theme=dark] .mr-sec, [data-bs-theme=dark] .mr-path, [data-bs-theme=dark] .tb-prio { color: var(--bs-secondary, #a9b3c1) !important; }
+.fm-diff { background: #c2410c !important; }
+.tb-pill.tb-st-open { background: #c93a1f !important; }
+.login-header .text-white-50 { color: rgba(255,255,255,.88) !important; }
+:root:not([data-bs-theme=dark]) .btn-outline-primary { --bs-btn-color: var(--bs-primary, #1d4ed8); --bs-btn-border-color: var(--bs-primary, #1d4ed8); color: var(--bs-primary, #1d4ed8); }
+:root:not([data-bs-theme=dark]) .btn-outline-primary:hover { color: #fff; }
+[data-bs-theme=dark] .gtable-cards table.gtable tfoot { --bs-table-bg: var(--oxy-light, #232b35); --bs-table-color: var(--oxy-text-main, #e4e7eb); }
+[data-bs-theme=dark] .gtable-cards table.gtable tfoot :is(td, th) { background-color: var(--oxy-light, #232b35) !important; color: var(--oxy-text-main, #e4e7eb) !important; }
+[data-bs-theme=dark] .tm-item.active { color: #8fbcff !important; }
+[data-bs-theme=dark] :is(.bg-primary, .text-bg-primary) .text-muted { color: #dbe7ff !important; }
+
+/* Green as TEXT on light backgrounds (2026-12-13): Success is now the brighter #129042, which is too
+   light to read as small text, so text uses a slightly darker shade of the same system colour. */
+:root:not([data-bs-theme=dark]) { --oxy-success-text: color-mix(in srgb, var(--bs-success, #129042) 80%, #000); }
+:root:not([data-bs-theme=dark]) #sidebar .nav-section,
+:root:not([data-bs-theme=dark]) #sidebar .nav-section * { color: color-mix(in srgb, var(--a2-active, #129042) 78%, #000) !important; }
+:root:not([data-bs-theme=dark]) #serverStatusBadge[data-state="up"],
+:root:not([data-bs-theme=dark]) .text-success,
+:root:not([data-bs-theme=dark]) .badge.bg-success,
+:root:not([data-bs-theme=dark]) .hw-cell.v.can { color: var(--oxy-success-text) !important; }
+:root:not([data-bs-theme=dark]) .btn-outline-success:not(:hover):not(:active):not(.active) { --bs-btn-color: var(--oxy-success-text); color: var(--oxy-success-text); }
+
+/* Tint tile options (2026-12-13, Pankaj): the four tint colours, listed on Extra Settings ->
+   System Colors. --oxt-tint (Tint tile colour) is the default; a row of tiles picks another
+   with one of these classes on the row (or on a tile). */
+:root { --oxt-tint-a: #0d6efd; --oxt-tint-b: #0f7a37; --oxt-tint-c: #d63384; --oxt-tint-d: #495057; }
+.oxt-tint-a { --oxt-tint: var(--oxt-tint-a); }
+.oxt-tint-b { --oxt-tint: var(--oxt-tint-b); }
+.oxt-tint-c { --oxt-tint: var(--oxt-tint-c); }
+.oxt-tint-d { --oxt-tint: var(--oxt-tint-d); }
+:is(.oxt-tint-a, .oxt-tint-b, .oxt-tint-c, .oxt-tint-d) .oxt-surface { --tc: var(--oxt-tint) !important; }
+/* WorkID Status stage tiles: Pass in Forest green, Fail, Scrap and Replace in Orange (system accent
+   colours); the label takes the same colour as its count (Pass, Fail, Scrap, Replace). */
+#widStageTiles .oxt-tile .oxt-mcount:is([data-k="pass"], [data-k="completed"]),
+#widStageTiles .oxt-tile .oxt-mcount:is([data-k="pass"], [data-k="completed"]) + .oxt-mlabel { color: var(--oxy-forest, #129042) !important; }
+#widStageTiles .oxt-tile .oxt-mcount:is([data-k="fail"], [data-k="scrap"], [data-k="replace"]),
+#widStageTiles .oxt-tile .oxt-mcount:is([data-k="fail"], [data-k="scrap"], [data-k="replace"]) + .oxt-mlabel { color: var(--oxy-orange, #c2410c) !important; }
+/* Small "Pass" label: slightly darker green in the light theme so it reads (2026-12-13). */
+:root:not([data-bs-theme=dark]) #widStageTiles .oxt-tile .oxt-mcount:is([data-k="pass"], [data-k="completed"]) + .oxt-mlabel { color: var(--oxy-success-text) !important; }
+/* Green words: --oxy-success-text is the readable green for text in both themes (2026-12-13). */
+[data-bs-theme=dark] { --oxy-success-text: var(--bs-success, #2fb463); }
+
+/* Readable text after the colour tie-up (2026-12-13). Same idea as above: keep the system
+   colour, use a slightly darker (light theme) or lighter (dark theme) shade of it for small text. */
+:root:not([data-bs-theme=dark]) { --bs-code-color: #a61e67; }
+:root:not([data-bs-theme=dark]) .bg-danger-subtle.text-danger,
+:root:not([data-bs-theme=dark]) .wid-repeat-badge.text-danger { color: color-mix(in srgb, var(--bs-danger, #c62f3e) 82%, #000) !important; }
+:root:not([data-bs-theme=dark]) .fqc-report-status:not([data-state]) , :root:not([data-bs-theme=dark]) .fqc-report-status[data-state="pass"] { color: var(--oxy-success-text) !important; }
+.fqc-card .text-white-50 { color: #fff !important; }
+:root:not([data-bs-theme=dark]) .dash-b:not(.dash-b-solid) { color: color-mix(in srgb, var(--c, #475569) 88%, #000) !important; }
+/* white words on the Success green: the fill is a touch darker than #129042 so they read */
+:root:not([data-bs-theme=dark]) .btn-success:not(:disabled):not(.disabled) { --bs-btn-bg: color-mix(in srgb, var(--bs-success, #129042) 86%, #000); --bs-btn-border-color: color-mix(in srgb, var(--bs-success, #129042) 86%, #000); }
+:root:not([data-bs-theme=dark]) .pipeline-strip.bg-success { background-color: color-mix(in srgb, var(--bs-success, #129042) 86%, #000) !important; }
+[data-bs-theme=dark] .c-check.text-success { color: #5fd693 !important; }
+[data-bs-theme=dark] .c-check.text-danger { color: #ff98a1 !important; }
+[data-bs-theme=dark] .fm-table td.fm-current { color: #8fbcff !important; }
+
+/* .oxy-fill (2026-12-13): a filled pill / badge whose colour is a system colour passed as --tc.
+   White words need a fill that is dark enough, so the lightness is capped in both themes. */
+.oxy-fill { background-color: var(--tc, #5c636a) !important; color: #fff !important; }
+@supports (color: oklch(from red l c h)) { .oxy-fill { background-color: oklch(from var(--tc, #5c636a) min(l, .5) c h) !important; } }
+/* KPI strip: words on the filled chips stay white in the dark theme, whatever the chip's colour (2026-12-13). */
+[data-bs-theme=dark] .dash-kpi, [data-bs-theme=dark] .dash-kpi :is(.dash-kpi-l, .dash-kpi-v) { color: #fff !important; }

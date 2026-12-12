@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the macOS OxyQC agent.
+# Build the macOS Diagnose Device agent.
 #
 # Must run ON a Mac. PyInstaller does not cross-compile: it bundles the host's
 # Python runtime and a platform-specific bootloader, so the Windows build box

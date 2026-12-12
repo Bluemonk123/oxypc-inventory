@@ -19,10 +19,10 @@ except ImportError:  # pragma: no cover
     win32crypt = None
 
 QUEUE_DIR = os.path.join(
-    os.environ.get("PROGRAMDATA", r"C:\ProgramData"), "OxyPC", "CareAgent"
+    os.environ.get("PROGRAMDATA", r"C:\ProgramData"), "DeviceCareAgent"
 )
 QUEUE_FILE = os.path.join(QUEUE_DIR, "offline_queue.bin")
-_QUEUE_ENTROPY = b"oxypc-care-agent-queue-v1"
+_QUEUE_ENTROPY = b"device-care-agent-queue-v1"
 
 MAX_RETENTION_DAYS = 7
 MAX_PENDING_TICKETS = 10
@@ -42,7 +42,7 @@ def _now() -> datetime:
 def _encrypt(data: bytes) -> bytes:
     if win32crypt is None:
         return data  # non-Windows dev/test fallback — never used in production
-    return win32crypt.CryptProtectData(data, "OxyPC Care Agent offline queue", _QUEUE_ENTROPY, None, None, 0)
+    return win32crypt.CryptProtectData(data, "Device Care Agent offline queue", _QUEUE_ENTROPY, None, None, 0)
 
 
 def _decrypt(data: bytes) -> bytes:

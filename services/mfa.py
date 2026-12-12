@@ -25,6 +25,13 @@ from jose import JWTError, jwt
 from config import SECRET_KEY
 
 ISSUER = "OxyPC Inventory"
+
+
+def _issuer() -> str:
+    """Name shown in the authenticator app for a NEW enrolment: the White-label
+    product name (2026-12-12). Codes already set up keep working either way."""
+    from services import whitelabel
+    return whitelabel.text(ISSUER)
 SETTING_KEY = "mfa_roles"
 PENDING_COOKIE = "mfa_pending"
 TRUST_COOKIE = "mfa_trust"
@@ -89,7 +96,7 @@ def new_secret() -> str:
 
 def provisioning_uri(raw_secret: str, username: str) -> str:
     import pyotp
-    return pyotp.TOTP(raw_secret).provisioning_uri(name=username, issuer_name=ISSUER)
+    return pyotp.TOTP(raw_secret).provisioning_uri(name=username, issuer_name=_issuer())
 
 
 def qr_svg(uri: str) -> str:

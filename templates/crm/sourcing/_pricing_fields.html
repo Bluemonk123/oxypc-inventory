@@ -63,7 +63,7 @@
       {% if price_field_shown(current_user, 'crm_sourcing') %}
       <input type="number" class="form-control sp-margin" step="0.01" max="100" value="{{ _mg }}" placeholder="0.00"
              title="(Total Asking - Total Offer) / Total Asking. Type a margin to recalculate the Offer."
-             {% if not can(current_user, 'crm_sourcing', 'pricing_add') %}readonly tabindex="-1" style="background:#e9ecef"{% endif %}>
+             {% if not can(current_user, 'crm_sourcing', 'pricing_add') %}readonly tabindex="-1" style="background:var(--oxy-light, #e9ecef)"{% endif %}>
       {% else %}
       <input type="number" class="form-control" disabled placeholder="—">
       {% endif %}

@@ -28,26 +28,24 @@ COOKIE = "oxy_theme"
 # Dark defaults lifted for readability (2026-12-08, Pankaj): page darkest, sidebar + top bar a
 # step up, cards a step above that (static/css/dark.css draws the borders between them).
 TOKENS = [
-    # Brand and neutrals
+    # ── Brand and surfaces ──────────────────────────────────────────────────
     ("navy", "Bluemonk Navy", "brand", ["--brand-blue"], "#0e3a7a", "#2b5a9e",
-     "Active main tab, filter-bar rule, card titles, page header band"),
-    ("sky", "Sky Blue", "brand", ["--oxy-sky"], "#d9ebf6", "#343a40",
-     "Global Card header background"),
-    ("light", "Light Colour", "brand", ["--oxy-light"], "#f0f4f8", "#232b35",
-     "Card header under tabs, light panels"),
+     "Active main tab, filter bar, card titles, page header band"),
     ("page_bg", "Page background", "brand", ["--oxy-page-bg"], "#e9edf3", "#000000",
      "Behind all content"),
     ("surface", "Card and field background", "brand", ["--oxy-surface"], "#ffffff", "#1c232c",
-     "Cards, table rows, filter fields, topbar"),
-    ("text", "Dark Colour (text)", "brand", ["--oxy-text-main"], "#1e293b", "#e4e7eb",
-     "Body text, table cells, form fields"),
-    ("border", "Borders", "brand", ["--oxy-border"], "#e3e8ef", "#3a4554",
+     "Cards, table rows, filter fields, top bar"),
+    ("light", "Light panel", "brand", ["--oxy-light"], "#e9edf3", "#343a40",
+     "Card header under tabs, light panels"),
+    ("sky", "Card header", "brand", ["--oxy-sky"], "#d9ebf6", "#343a40",
+     "Global card header background"),
+    ("border", "Borders", "brand", ["--oxy-border"], "#e9edf3", "#343a40",
      "Field and card borders"),
-    ("disabled", "Disabled", "brand", ["--oxy-disabled"], "#d8d8d8", "#3b4047",
+    ("text", "Text", "brand", ["--oxy-text-main"], "#0b1220", "#e4e7eb",
+     "Body text, table cells, form fields"),
+    ("disabled", "Disabled", "brand", ["--oxy-disabled"], "#d8d8d8", "#343a40",
      "Every disabled button"),
-    ("card_accent", "Model card accent", "brand", ["--mcd-accent"], "#8f8f8f", "#8a939b",
-     "Model card bottom bar and \"+N more\" (Inventory → Model Cards)"),
-    # Sidebar = the A2 design (2026-12-02): light green menu, dark forest
+    # ── Sidebar = the A2 design (2026-12-02): light green menu, dark forest
     # green logo bar, green hover, navy selected item (2026-12-04 defaults).
     ("sidebar_bg", "Sidebar background", "sidebar", ["--sidebar-bg"], "#eaf5ee", "#161b22",
      "Sidebar menu (the footer is a shade of it)"),
@@ -55,63 +53,57 @@ TOKENS = [
      "Sidebar links"),
     ("sidebar_header", "Sidebar header", "sidebar", ["--oxy-sidebar-header"], "#0a5c2b", "#0f6e34",
      "Logo bar at the top of the sidebar"),
-    ("sidebar_hover", "Sidebar hover and section names", "sidebar", ["--sidebar-hover"], "#0f7a37", "#1f8fdc",
+    ("sidebar_hover", "Sidebar hover and section names", "sidebar", ["--sidebar-hover"], "#129042", "#3d8bfd",
      "Hovered link (fill and triangle), section names and their bars"),
-    ("sidebar_active", "Sidebar selected item", "sidebar", ["--sidebar-active"], "#0e3a7a", "#1f8fdc",
-     "Selected link (navy gradient and its triangle)"),
-    ("oxy_leaf", "OxyPC Leaf", "oxypc", ["--oxy-leaf"], "#54ba48", "#54ba48",
-     "Accents only (logo)"),
-    ("oxy_forest", "OxyPC Forest", "oxypc", ["--oxy-forest"], "#129042", "#2fb463",
-     "Profit figures, solid green fills"),
-    ("oxy_mint", "Mint", "oxypc", ["--oxy-mint"], "#e8f5e6", "#17301b",
-     "Green tile and label backgrounds"),
-    # Bootstrap semantic colours (buttons, badges, text and backgrounds)
-    ("primary", "Primary", "semantic", ["--bs-primary"], "#2563eb", "#3d8bfd",
+    ("sidebar_active", "Sidebar selected item", "sidebar", ["--sidebar-active"], "#0e3a7a", "#2b5a9e",
+     "Selected link (gradient and its triangle)"),
+    # ── Status: Bootstrap semantic colours (buttons, badges, text, backgrounds)
+    ("primary", "Neutral", "semantic", ["--bs-primary"], "#1d4ed8", "#3d8bfd",
      "Main actions (Add, Save, Apply), links"),
-    ("success", "Success", "semantic", ["--bs-success", "--oxy-text"], "#0f7a37", "#2fb463",
+    ("success", "Success", "semantic", ["--bs-success", "--oxy-text"], "#129042", "#2fb463",
      "Save, Ready to Sell, done"),
     ("warning", "Warning", "semantic", ["--bs-warning"], "#ffc107", "#ffcd39",
      "Pending, GRN, row-count badge"),
-    ("danger", "Danger", "semantic", ["--bs-danger"], "#dc3545", "#e35d6a",
+    ("danger", "Danger", "semantic", ["--bs-danger"], "#c62f3e", "#f0717c",
      "Delete, failures, PNA"),
     ("info", "Info", "semantic", ["--bs-info"], "#0dcaf0", "#3dd5f3",
      "Stock In, TRC Production"),
-    ("secondary", "Secondary", "semantic", ["--bs-secondary"], "#6c757d", "#8a939b",
-     "Neutral, Inactive, Cancel"),
+    ("secondary", "Secondary and muted text", "semantic", ["--bs-secondary", "--mcd-accent", "--oxy-muted"], "#5c636a", "#a9b3c1",
+     "Neutral, Inactive, Cancel, helper text, model card accent"),
+    ("tile_tint", "Tint tile colour", "semantic", ["--oxt-tint"], "#d63384", "#d63384",
+     "Every light (tint) summary tile: wash, left border, icon and number"),
+    # ── Accents: brand greens and the colours tiles, tags and icons use ─────
+    ("oxy_forest", "Forest green", "accent", ["--oxy-forest"], "#129042", "#2fb463",
+     "Profit figures, solid green fills"),
+    ("oxy_mint", "Mint", "accent", ["--oxy-mint"], "#e8f5e6", "#17301b",
+     "Green tile and label backgrounds"),
+    ("orange", "Orange", "accent", ["--oxy-orange"], "#c2410c", "#f08a4b",
+     "Needs attention: alerts header, due and in-repair accents"),
+    ("teal", "Teal", "accent", ["--oxy-teal"], "#0a7890", "#3bb3cc",
+     "Info text and outlines, detail-sent and server accents"),
+    ("purple", "Purple", "accent", ["--oxy-purple"], "#6f42c1", "#a98eda",
+     "Assistant, returnable and mini-PC accents"),
 ]
-GROUPS = [("brand", "Brand and neutrals"), ("sidebar", "Sidebar"),
-          ("oxypc", "OxyPC greens"), ("semantic", "Semantic (buttons, badges, states)")]
-SEMANTIC = [t[0] for t in TOKENS if t[2] == "semantic"]
+GROUPS = [("brand", "Brand and surfaces"), ("sidebar", "Sidebar"),
+          ("semantic", "Status (buttons, badges, states)"), ("accent", "Accents (tiles, tags, icons)")]
+# Bootstrap status colours only (the tint tile colour sits in the same group on the page).
+SEMANTIC = [t[0] for t in TOKENS if t[2] == "semantic" and t[0] != "tile_tint"]
 DEFAULTS = {t[0]: {"light": t[4], "dark": t[5]} for t in TOKENS}
 
 # Design System reference (read-only, shown in the slim right panel).
-DESIGN_REFERENCE = [
-    ("Brand and neutrals", [("Bluemonk Navy", "#0e3a7a"), ("Sky Blue", "#d9ebf6"),
-                            ("Light Colour", "#f0f4f8"), ("Page background", "#e9edf3"),
-                            ("Dark Colour", "#1e293b"), ("Borders", "#e3e8ef"), ("Disabled", "#d8d8d8")]),
-    ("Sidebar (A2)", [("Background", "#eaf5ee"), ("Logo bar", "#0a5c2b"), ("Hover", "#0f7a37"),
-                      ("Selected", "#0e3a7a"), ("Text", "#0b1220")]),
-    ("OxyPC greens", [("Leaf", "#54ba48"), ("Forest", "#129042"), ("Text green", "#0f7a37"),
-                      ("Mint", "#e8f5e6")]),
-    ("Semantic", [("Primary", "#2563eb"), ("Success", "#0f7a37"), ("Warning", "#ffc107"),
-                  ("Danger", "#dc3545"), ("Info", "#0dcaf0"), ("Secondary", "#6c757d"),
-                  ("Teal", "#0d9488"), ("Purple", "#6f42c1"), ("Pink", "#d63384")]),
-    ("Tile colours", [("Blue", "#0d6efd"), ("Green", "#0f7a37"), ("Orange", "#fd7e14"),
-                      ("Amber", "#f0ad00"), ("Teal", "#0aa2c0"), ("Mint", "#20c997"),
-                      ("Red", "#dc3545"), ("Pink", "#e83e8c"), ("Purple", "#6f42c1"),
-                      ("Grey", "#6c757d")]),
-    ("Money", [("Profit", "#129042"), ("Loss", "#d63031"), ("Break-even", "#888888")]),
-]
+DESIGN_REFERENCE = [(label, [(t[1], t[4]) for t in TOKENS if t[2] == key]) for key, label in GROUPS]
 
-# The Design System colours with no token here (fixed in the CSS) — shown under
-# the live colours in the right panel of System Colors (2026-12-04).
+# Colours with no token (fixed in the code) — shown under the live colours in
+# the right panel of System Colors. Kept short (2026-12-12): the summary-tile
+# fills a page passes by hand, and the money colours.
 FIXED_REFERENCE = [
-    ("Other semantic", [("Text green", "#0f7a37"), ("Teal", "#0d9488"), ("Purple", "#6f42c1"), ("Pink", "#d63384")]),
-    ("Tile colours", [("Blue", "#0d6efd"), ("Green", "#0f7a37"), ("Orange", "#fd7e14"),
-                      ("Amber", "#f0ad00"), ("Teal", "#0aa2c0"), ("Mint", "#20c997"),
-                      ("Red", "#dc3545"), ("Pink", "#e83e8c"), ("Purple", "#6f42c1"),
-                      ("Grey", "#6c757d")]),
-    ("Money", [("Profit", "#129042"), ("Loss", "#d63031"), ("Break-even", "#888888")]),
+    # The four tint-tile options (2026-12-13, Pankaj): kept here to remember them. "Tint tile colour"
+    # above is the default; a page picks another with class oxt-tint-a / -b / -c / -d (theme-a2.css).
+    ("Tint tile options", [("A · Blue (Laptop)", "#0d6efd"), ("B · Green (Desktop)", "#0f7a37"),
+                           ("C · Pink (Router)", "#d63384"), ("D · Grey (Printer)", "#495057")]),
+    ("Filled tile colours", [("Blue", "#0d6efd"), ("Green", "#0f7a37"), ("Orange", "#fd7e14"),
+                             ("Red", "#dc3545"), ("Teal", "#0aa2c0"), ("Purple", "#6f42c1")]),
+    ("Money", [("Profit", "#129042"), ("Loss", "#d63031"), ("Break-even", "#6b6b6b")]),
 ]
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -220,6 +212,37 @@ def css() -> str:
                          f"[data-bs-theme=dark]{{{_vars(v, 'dark')}}}"
                          + _semantic_overrides(v))
     return _STATE["css"]
+
+
+def value(key: str, mode: str = "light") -> str:
+    """Current value of one system colour ("#rrggbb"), for places that cannot use
+    a CSS variable: e-mails, PDFs, charts (2026-12-13). Unknown key -> black."""
+    try:
+        return current_values()[key][mode]
+    except KeyError:
+        return "#000000"
+
+
+def var(key: str, fallback: str | None = None) -> str:
+    """CSS for one system colour, for HTML built in Python: "var(--bs-danger, #c62f3e)".
+    Follows the theme and the System Colors page (2026-12-13)."""
+    for k, _l, _g, css_vars, light, *_ in TOKENS:
+        if k == key:
+            return f"var({css_vars[0]}, {fallback or light})"
+    return fallback or "#000000"
+
+
+def rgb(key: str, mode: str = "light") -> tuple:
+    """value() as an (r, g, b) tuple, for PDF libraries."""
+    h = value(key, mode).lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def print_css() -> str:
+    """The system colours as CSS variables, light values only: for printed
+    documents and pages that have no dark theme (login, partner portal)."""
+    v = current_values()
+    return ":root{" + ";".join(f"{var}:{v[key]['light']}" for key, _l, _g, css_vars, *_ in TOKENS for var in css_vars) + "}"
 
 
 def theme_mode(request) -> str:

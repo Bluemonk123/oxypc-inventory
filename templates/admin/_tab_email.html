@@ -67,7 +67,7 @@
             <div class="col-12"><label class="form-label small fw-semibold mb-0">Client Secret</label>
               <input type="password" name="client_secret" class="form-control form-control-sm" autocomplete="new-password"
                      placeholder="{{ 'Leave empty to keep the current one' if b.has_secret else 'Client secret Value from your admin' }}"></div>
-            <div class="col-12"><p class="small text-muted mb-0">From your Microsoft 365 admin: App registration "OxyPC ERP" with the Mail.Send permission. Sent from below = the mailbox it sends as.</p></div>
+            <div class="col-12"><p class="small text-muted mb-0">From your Microsoft 365 admin: App registration "{{ site_brand.short_name }} ERP" with the Mail.Send permission. Sent from below = the mailbox it sends as.</p></div>
           </div>
           <div class="row g-2">
             <div class="col-8" data-em-smtp="{{ b.key }}"><label class="form-label small fw-semibold mb-0">Mail server</label>
@@ -82,7 +82,8 @@
             <div class="col-8"><label class="form-label small fw-semibold mb-0">Sent from</label>
               <input type="text" name="from" class="form-control form-control-sm" value="{{ b.from if b.from != b.user else '' }}" placeholder="OxyPC ERP &lt;erp@oxypc.in&gt; (optional)"></div>
             <div class="col-8"><label class="form-label small fw-semibold mb-0">Reply to</label>
-              <input type="email" name="reply_to" class="form-control form-control-sm" value="{{ b.reply_to }}" placeholder="info@oxypc.com (optional — where replies go)"></div>
+              <input type="text" name="reply_to" class="form-control form-control-sm" value="{{ b.reply_to }}" maxlength="300" placeholder="info@company.com, support@company.com (optional — where replies go)">
+              <div class="form-text small mb-0">More than one address: separate with commas (up to 5).</div></div>
             <div class="col-4" data-em-smtp="{{ b.key }}"><label class="form-label small fw-semibold mb-0">Security</label>
               <select name="security" class="form-select form-select-sm">
                 {% for v, l in [('', 'Auto'), ('starttls', 'STARTTLS'), ('ssl', 'SSL'), ('none', 'None')] %}

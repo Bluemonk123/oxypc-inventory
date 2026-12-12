@@ -40,6 +40,8 @@ ROUTE_ACTIONS = {
     ('GET', '/assistant/download'): None,  # download: attached file of a record; checks the record's module permission inside
     ('GET', '/assistant/export'): None,  # export: CSV of one list; checks that list's module 'export' tick inside
     ('POST', '/assistant/feedback'): None,  # feedback: thumbs up / down on the user's own answer (2026-12-11)
+    ('POST', '/admin/white-label/save'): None,  # whitelabel save: owner / admin only, checked inside
+    ('POST', '/admin/white-label/image'): None,  # whitelabel image: owner / admin only, checked inside
     ('POST', '/assistant/learning/teach'): None,  # learning_teach: admin only, checked inside
     ('POST', '/assistant/learning/{word_id}/status'): None,  # learning_status: admin only, checked inside
     # ===== routers/auth.py =====
@@ -786,6 +788,7 @@ ROUTE_ACTIONS = {
     ('POST', '/care/internal/pairings/{pairing_id}/revoke'): ('care_support', 'edit'),  # revoke_pairing
     ('POST', '/care/internal/dispatch-exceptions'): ('care_support', 'add'),  # create_dispatch_exception
     # ===== routers/care_admin.py =====
+    ('GET', '/care-support/agent-download/{platform}'): None,  # care_agent_download: Device Care Agent installer file; needs Customer Care access (checked inside)
     ('POST', '/care-support/tickets/{ticket_number}/assign'): ('care_support', 'edit'),  # assign_ticket
     ('POST', '/care-support/tickets/{ticket_number}/status'): ('care_support', 'edit'),  # change_status
     ('POST', '/care-support/tickets/{ticket_number}/priority'): ('care_support', 'edit'),  # change_priority

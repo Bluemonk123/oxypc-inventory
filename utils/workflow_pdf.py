@@ -20,13 +20,35 @@ _FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 F, FB = "DejaVuSans", "DejaVuSans-Bold"
 NAVY, LIGHT, MUTED = colors.HexColor("#0e3a7a"), colors.HexColor("#d9ebf6"), colors.HexColor("#6c757d")
 EDGE = colors.HexColor("#6c8ebf")
-KIND = {  # fill, stroke, text
-    "step": ("#eef4fb", "#0e3a7a", "#1f2d3d"), "ok": ("#e8f6ee", "#0F7A37", "#1f2d3d"),
-    "warn": ("#fff6e0", "#d39e00", "#1f2d3d"), "bad": ("#fdecee", "#dc3545", "#1f2d3d"),
-    "end": ("#0e3a7a", "#0e3a7a", "#ffffff"), "decision": ("#ffffff", "#6c8ebf", "#1f2d3d"),
-}
-TONE = {"success": ("#e8f6ee", "#0F7A37"), "warning": ("#fff6e0", "#d39e00"),
-        "danger": ("#fdecee", "#dc3545"), "info": ("#eef4fb", "#6c8ebf")}
+KIND = {}   # fill, stroke, text — filled by _palette()
+TONE = {}
+LINE, PANEL = colors.HexColor("#e3e9f2"), colors.HexColor("#f6f9fd")
+
+
+def _mix(hex_, share):
+    """`hex_` mixed with white: share 0.1 = a 10 % wash."""
+    h = hex_.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return "#%02x%02x%02x" % tuple(round(v * share + 255 * (1 - share)) for v in (r, g, b))
+
+
+def _palette():
+    """Colours of these PDFs = System Colors (light values), read each time a PDF
+    is built so a change on the System Colors page shows in the next download (2026-12-13)."""
+    global NAVY, LIGHT, MUTED, EDGE, KIND, TONE, LINE, PANEL
+    from services import system_colors as sc
+    navy, ok, warn, bad, txt = (sc.value(k) for k in ("navy", "success", "warning", "danger", "text"))
+    edge = _mix(navy, 0.6)
+    NAVY, LIGHT, MUTED, EDGE = (colors.HexColor(v) for v in (navy, sc.value("sky"), sc.value("secondary"), edge))
+    LINE, PANEL = colors.HexColor(sc.value("border")), colors.HexColor(_mix(navy, 0.04))
+    KIND = {"step": (_mix(navy, 0.07), navy, txt), "ok": (_mix(ok, 0.10), ok, txt),
+            "warn": (_mix(warn, 0.14), warn, txt), "bad": (_mix(bad, 0.09), bad, txt),
+            "end": (navy, navy, "#ffffff"), "decision": ("#ffffff", edge, txt)}
+    TONE = {"success": (_mix(ok, 0.10), ok), "warning": (_mix(warn, 0.14), warn),
+            "danger": (_mix(bad, 0.09), bad), "info": (_mix(navy, 0.07), edge)}
+
+
+_palette()
 
 
 def _fonts():
@@ -37,6 +59,7 @@ def _fonts():
 
 def diagram_pdf(title: str, subtitle: str, d: dict) -> bytes:
     """One page sized to the diagram; coordinates are the SVG's (y flipped)."""
+    _palette()
     _fonts()
     margin, head = 24, 46
     W, H = d["w"] + 2 * margin, d["h"] + 2 * margin + head
@@ -48,11 +71,11 @@ def diagram_pdf(title: str, subtitle: str, d: dict) -> bytes:
     c.setFont(FB, 15); c.setFillColor(NAVY); c.drawString(margin, H - margin - 14, title)
     c.setFont(F, 9); c.setFillColor(MUTED); c.drawString(margin, H - margin - 30, subtitle)
     for ln in d["lanes"]:
-        c.setFillColor(colors.HexColor("#f6f9fd") if ln["alt"] else colors.white)
+        c.setFillColor(PANEL if ln["alt"] else colors.white)
         c.rect(X(0), Y(ln["y"] + ln["h"]), d["w"], ln["h"], stroke=0, fill=1)
         c.setFillColor(LIGHT); c.rect(X(0), Y(ln["y"] + ln["h"]), d["label_w"] - 8, ln["h"], stroke=0, fill=1)
         c.setFillColor(NAVY); c.setFont(FB, 9.5); c.drawString(X(10), Y(ln["y"] + ln["h"] / 2 + 3), ln["name"])
-        c.setStrokeColor(colors.HexColor("#e3e9f2")); c.setLineWidth(0.6)
+        c.setStrokeColor(LINE); c.setLineWidth(0.6)
         c.line(X(0), Y(ln["y"]), X(d["w"]), Y(ln["y"]))
     c.setStrokeColor(EDGE); c.setLineWidth(1.1)
     for e in d["edges"]:
@@ -99,7 +122,7 @@ def diagram_pdf(title: str, subtitle: str, d: dict) -> bytes:
         w = pdfmetrics.stringWidth(e["label"], F, 7.4)
         bx = x - w if e["anchor"] == "end" else (x - w / 2 if e["anchor"] == "middle" else x)
         c.setFillColor(colors.white); c.rect(bx - 1.5, y - 2, w + 3, 9, stroke=0, fill=1)
-        c.setFillColor(colors.HexColor("#495057")); c.drawString(bx, y, e["label"])
+        c.setFillColor(MUTED); c.drawString(bx, y, e["label"])
     c.showPage(); c.save()
     return buf.getvalue()
 
@@ -127,6 +150,7 @@ def _esc(s):
 
 def journey_pdf(title: str, subtitle: str, steps: list) -> bytes:
     """The step journey: one block per step (number, title, where, what, branches)."""
+    _palette()
     st = _styles()
     buf = io.BytesIO()
     story = [Paragraph(_esc(title) + " — step journey", st["h1"]), Paragraph(_esc(subtitle), st["sub"])]
@@ -135,8 +159,8 @@ def journey_pdf(title: str, subtitle: str, steps: list) -> bytes:
                  [Paragraph(_esc(stitle), st["t"]), Paragraph(_esc(where), st["w"]),
                   Spacer(1, 3), Paragraph(_esc(what), st["b"])]]]
         style = [("BACKGROUND", (0, 0), (0, 0), NAVY), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                 ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#dbe3ee")),
-                 ("BACKGROUND", (1, 0), (1, 0), colors.HexColor("#f4f8fd")),
+                 ("BOX", (0, 0), (-1, -1), 0.6, LINE),
+                 ("BACKGROUND", (1, 0), (1, 0), PANEL),
                  ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]
         for j, (label, outcome, tone) in enumerate(branches, 1):
             fill, line = TONE.get(tone, TONE["info"])
@@ -152,6 +176,7 @@ def journey_pdf(title: str, subtitle: str, steps: list) -> bytes:
 
 def stage_flows_pdf(workflows: list) -> bytes:
     """Stage Flows: each workflow's stage chain and step detail."""
+    _palette()
     st = _styles()
     buf = io.BytesIO()
     story = [Paragraph("Stage Flows", st["h1"]),
@@ -167,7 +192,7 @@ def stage_flows_pdf(workflows: list) -> bytes:
         if rows:
             t = Table(rows, colWidths=[55 * mm, None])
             t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
-                                   ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#e3e9f2")),
+                                   ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINE),
                                    ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
             block.append(t)
         story += [KeepTogether(block), Spacer(1, 10)]

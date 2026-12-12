@@ -37,6 +37,7 @@ except Exception:
 # ── Manual content ────────────────────────────────────────────────────────────
 # One manual per sidebar page (2026-10-16), kept in utils/manual_content.py.
 from utils.manual_content import MANUALS, MANUAL_SECTIONS  # noqa: E402
+from services import whitelabel as _wl   # names and file names follow White-label Settings (2026-12-12)  # noqa: E402
 
 _MANUAL_MAP = {m["id"]: m for m in MANUALS}
 
@@ -50,7 +51,7 @@ def _visible_manuals(user: User) -> list:
     # (module_hidden), so the list matches the left menu exactly - admin too.
     from models.role_permissions import has_perm, get_cached_module_hidden
     role = user.role.value if hasattr(user.role, "value") else str(user.role)
-    return [m for m in MANUALS
+    return [_wl.deep(m) for m in MANUALS   # names follow White-label Settings (2026-12-12)
             if has_perm(role, m["key"], "enable") and not get_cached_module_hidden(m["key"])]
 
 
@@ -59,7 +60,9 @@ def _manual_hash(manual: dict | None = None) -> str:
     PDF filename carries it, so editing a manual's text automatically produces
     a fresh PDF instead of serving the stale cached one forever."""
     payload = json.dumps(manual if manual is not None else MANUALS, sort_keys=True, default=str)
-    return hashlib.sha1((_PDF_LAYOUT_VERSION + payload).encode("utf-8")).hexdigest()[:10]
+    # + the brand names, so a White-label change makes a fresh PDF (2026-12-12)
+    brand = "" if _wl.is_default() else json.dumps(_wl.current(), sort_keys=True, default=str)
+    return hashlib.sha1((_PDF_LAYOUT_VERSION + payload + brand).encode("utf-8")).hexdigest()[:10]
 
 
 # Bump when the PDF layout itself changes (not the text) to re-render every PDF.
@@ -86,6 +89,13 @@ _NAVY = (14, 58, 122)      # brand navy  #0e3a7a
 _BLUE_BG = (217, 235, 246)  # data-card header blue #d9ebf6
 
 
+def _pdf_palette():
+    """Manual PDF colours = System Colors (light values), read at each build (2026-12-13)."""
+    global _NAVY, _BLUE_BG
+    from services import system_colors as _sc
+    _NAVY, _BLUE_BG = _sc.rgb("navy"), _sc.rgb("sky")
+
+
 def _generate_pdf(manuals: list, title: str | None = None) -> bytes:
     try:
         from fpdf import FPDF  # noqa: F401
@@ -95,6 +105,7 @@ def _generate_pdf(manuals: list, title: str | None = None) -> bytes:
 
 
 def _pdf_fpdf(manuals: list, title: str | None) -> bytes:
+    _pdf_palette()
     from fpdf import FPDF
 
     class _PDF(FPDF):
@@ -102,7 +113,7 @@ def _pdf_fpdf(manuals: list, title: str | None) -> bytes:
             self.set_y(-12)
             self.set_font("Helvetica", "I", 8)
             self.set_text_color(150, 150, 150)
-            self.cell(0, 5, f"OxyPC Inventory Lifecycle -- Confidential Training Document   |   Page {self.page_no()}",
+            self.cell(0, 5, _wl.text(f"OxyPC Inventory Lifecycle -- Confidential Training Document   |   Page {self.page_no()}"),
                       align="C")
 
     pdf = _PDF()
@@ -115,7 +126,7 @@ def _pdf_fpdf(manuals: list, title: str | None) -> bytes:
         pdf.set_y(7)
         pdf.set_font("Helvetica", "B", 14)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(0, 7, "OxyPC Inventory Lifecycle -- Learning Manual", align="C")
+        pdf.cell(0, 7, _pdf_safe(_wl.text("OxyPC Inventory Lifecycle -- Learning Manual")), align="C")
         pdf.ln(7)
         pdf.set_font("Helvetica", "", 9)
         pdf.set_text_color(210, 225, 245)
@@ -199,7 +210,7 @@ def _pdf_fpdf(manuals: list, title: str | None) -> bytes:
 def _pdf_text(manuals: list) -> bytes:
     lines = []
     for m in manuals:
-        lines += ["OxyPC Inventory Lifecycle -- Learning Manual", "=" * 60,
+        lines += [_wl.text("OxyPC Inventory Lifecycle -- Learning Manual"), "=" * 60,
                   f"Module: {m['section']} -> {m['module']}", f"Description: {m['description']}", ""]
         for idx, (title, items) in enumerate(m["steps"], 1):
             lines += [f"Step {idx}: {title}", "-" * 40]
@@ -227,9 +238,9 @@ def _cached_pdf(cache_name: str, build) -> bytes:
 def _file_response(pdf_bytes: bytes, slug: str) -> StreamingResponse:
     # Sniff actual bytes -- fpdf2 may be missing, in which case it's plain text
     if pdf_bytes[:5] == b"%PDF-":
-        media_type, filename = "application/pdf", f"OxyPC_Manual_{slug}.pdf"
+        media_type, filename = "application/pdf", f"{_wl.file_tag()}_Manual_{slug}.pdf"
     else:
-        media_type, filename = "text/plain; charset=utf-8", f"OxyPC_Manual_{slug}.txt"
+        media_type, filename = "text/plain; charset=utf-8", f"{_wl.file_tag()}_Manual_{slug}.txt"
     return Response(content=pdf_bytes, media_type=media_type,
                              headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 

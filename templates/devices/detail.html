@@ -54,15 +54,15 @@
   .dd-head { display:flex; align-items:center; gap:1.1rem; }
   /* Category circle (2026-10-29, option C): grey outlined circle, grey icon
      with the category name under it. */
-  .dd-cat-icon { flex:0 0 auto; width:92px; height:92px; border-radius:50%; border:2px solid #ced4da;
-                 background:transparent; color:#6c757d; display:flex; flex-direction:column; align-items:center;
+  .dd-cat-icon { flex:0 0 auto; width:92px; height:92px; border-radius:50%; border:2px solid var(--oxy-border, #ced4da);
+                 background:transparent; color:var(--bs-secondary, #6c757d); display:flex; flex-direction:column; align-items:center;
                  justify-content:center; text-align:center; }
   .dd-cat-icon .dd-cat-ic { font-size:2.2rem; line-height:1; }
   .dd-cat-icon .dd-cat-name { font-size:.7rem; font-weight:700; margin-top:.15rem; max-width:80px;
                               white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dd-head-lines > * + * { margin-top:.6rem; }
   .dd-status { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .75rem; }
-  .dd-sep { color:#adb5bd; margin:0 .6rem; }
+  .dd-sep { color:var(--bs-secondary, #adb5bd); margin:0 .6rem; }
   /* Header shadow (2026-11-13, Pankaj): soft by default, deeper on hover. */
   .dd-header { margin:0 -.75rem 1.75rem; padding:.5rem .75rem 0; border-radius:10px 10px 0 0;
                transition:box-shadow .2s ease; box-shadow: 0 4em 1em -3em rgb(33 37 41 / 30%); }
@@ -70,19 +70,19 @@
   /* Hovering the header (2026-11-04): category circle goes dark — tint-blue
      fill, navy border, navy icon and name. */
   .dd-cat-icon { transition:background-color .2s ease, border-color .2s ease, color .2s ease; }
-  .dd-header:hover .dd-cat-icon { background:#d9ebf6; border-color:#0e3a7a; color:#0e3a7a; }
-  .dd-header-sep { margin:1.6rem 0 0; border-top:1px solid #ced4da; opacity:1; }
+  .dd-header:hover .dd-cat-icon { background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); border-color:var(--brand-blue, #0e3a7a); color:var(--brand-blue, #0e3a7a); }
+  .dd-header-sep { margin:1.6rem 0 0; border-top:1px solid var(--oxy-border, #ced4da); opacity:1; }
   /* Card headers on this page (2026-10-29): the Global Table card-header
      look (app.css .gtable-card / .hdr-card) and a little taller. */
-  #deviceDetail .card > .card-header { background:#d9ebf6 !important; color:#0e3a7a;
-                                       border-bottom:1px solid #c0ddf0; padding:.8rem 1rem; }
+  #deviceDetail .card > .card-header { background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)) !important; color:var(--brand-blue, #0e3a7a);
+                                       border-bottom:1px solid color-mix(in srgb, var(--bs-primary, #1d4ed8) 30%, var(--oxy-surface, #fff)); padding:.8rem 1rem; }
   #deviceDetail .card > .card-header [class*="btn-outline-"]:not(:hover):not(:active):not(.active) { background-color:#fff; }
   /* Card header on hover (2026-10-29): navy, white text + icon. */
   #deviceDetail .card > .card-header { transition:background-color .15s ease, color .15s ease; }
-  #deviceDetail .card:hover > .card-header { background:#0e3a7a !important; color:#fff !important; border-bottom-color:#0e3a7a; }
+  #deviceDetail .card:hover > .card-header { background:var(--brand-blue, #0e3a7a) !important; color:#fff !important; border-bottom-color:var(--brand-blue, #0e3a7a); }
   #deviceDetail .card:hover > .card-header .bi, #deviceDetail .card:hover > .card-header > span,
   #deviceDetail .card:hover > .card-header .fw-semibold { color:#fff !important; }
-  #deviceDetail .accordion-item:hover > .accordion-header .accordion-button { background:#0e3a7a; color:#fff; }
+  #deviceDetail .accordion-item:hover > .accordion-header .accordion-button { background:var(--brand-blue, #0e3a7a); color:#fff; }
   #deviceDetail .accordion-item:hover > .accordion-header .accordion-button::after { filter:brightness(0) invert(1); }
   /* Cards below the Device Header: darker shadow on hover (2026-10-29). */
   #deviceDetail .row.g-3 .card, #deviceDetail .row.g-3 .accordion-item { transition:box-shadow .15s ease; }
@@ -363,11 +363,11 @@
         /* Card header outline buttons: white at rest, filled on hover (2026-12-01). */
         #parts .card-header .btn-outline-danger.bg-white:not(:disabled):hover { background-color: var(--bs-danger) !important; color: #fff !important; }
         #parts .pc-pna-cell { padding-left: 1rem; padding-right: 1rem; white-space: nowrap; }
-        #parts .pna-cb { width: 1.2em; height: 1.2em; margin-top: .1em; border: 2px solid #495057; cursor: pointer; }
-        #parts .pna-cb:checked { background-color: #dc3545; border-color: #dc3545; }
+        #parts .pna-cb { width: 1.2em; height: 1.2em; margin-top: .1em; border: 2px solid var(--bs-secondary, #495057); cursor: pointer; }
+        #parts .pna-cb:checked { background-color: #dc3545; border-color: var(--bs-danger, #dc3545); }
         #parts .pna-cb:focus { box-shadow: 0 0 0 .2rem rgba(220, 53, 69, .25); }
         #parts .pna-cb + .form-check-label { font-weight: 600; cursor: pointer; padding-left: .2rem; }
-        #parts .pna-cb:checked + .form-check-label { color: #dc3545; }
+        #parts .pna-cb:checked + .form-check-label { color: var(--bs-danger, #dc3545); }
       </style>
       <div class="card-header bg-transparent fw-semibold small text-uppercase d-flex justify-content-between align-items-center">
         <span><i class="bi bi-clipboard-plus me-2"></i>Parts Consumption</span>

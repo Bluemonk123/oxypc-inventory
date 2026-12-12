@@ -946,11 +946,11 @@ async def device_search_data(
             (f'<span class="text-nowrap"><a href="/devices/{esc(d.barcode)}" class="font-monospace fw-bold text-decoration-none">{esc(d.barcode)}</a>'
              + touch_badge_html(d.touch_type) + flag_badge_html(d)
              + parts_badges.get(str(d.id), '') + '</span>' +
-             f'<div style="color:#999999;font-size:12px;">{esc(d.entity) if d.entity else "—"}'
+             f'<div style="color:var(--bs-secondary, #999999);font-size:12px;">{esc(d.entity) if d.entity else "—"}'
              + return_badge_html(ret_badges, d.id) + '</div>'),
             # Lot Number: plain link, no outline (2026-10-22)
             (f'<a href="/devices?lot={esc(lot_number)}" class="text-decoration-none text-nowrap" '
-             f'style="color:#6C757D;">{esc(lot_number)}</a>'),
+             f'style="color:var(--bs-secondary, #6C757D);">{esc(lot_number)}</a>'),
             # Location ID cell (2026-10-22): Bin Location on top, a thin
             # divider, then the Location ID — plain text, no outlines; bin in
             # the standard dark text colour, Location ID in Bluemonk Blue
@@ -958,10 +958,10 @@ async def device_search_data(
             # the tag's own Bin Location (Customise modal), else the
             # StorageLocation's slot. No location yet → Assign button.
             (lambda _bin, _loc: (
-                (f'<div class="font-monospace text-nowrap" style="color:#212529;'
-                 f'padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid #d5dde5;">{esc(_bin)}</div>'
+                (f'<div class="font-monospace text-nowrap" style="color:var(--oxy-text-main, #212529);'
+                 f'padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--oxy-border, #d5dde5);">{esc(_bin)}</div>'
                  if _bin else '')
-                + (f'<div class="font-monospace text-nowrap" style="font-size:12px;color:#0377c2;">{esc(_loc)}</div>'
+                + (f'<div class="font-monospace text-nowrap" style="font-size:12px;color:var(--bs-primary, #0377c2);">{esc(_loc)}</div>'
                    if _loc else
                    f'<a href="/locations/device/{d.id}" class="btn btn-sm btn-outline-primary py-0 px-2">Assign</a>')
             ))(d.bin_location or (location_map[str(d.id)][1] if str(d.id) in location_map else None),

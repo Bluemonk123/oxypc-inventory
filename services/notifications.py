@@ -78,8 +78,11 @@ async def _add_copies(db: AsyncSession, user_id, title: str, message: str, _row)
     if actor_id and str(actor_id) not in sent and (str(actor_id), key) not in done:
         sent.add(str(actor_id))
         done.add((str(actor_id), key))
-        db.add(_row(actor_id, copy_title,
-                    f"{message}\n(Copy: sent to {to_name}; you did this action.)"))
+        # The doer's own copy (2026-12-13, Pankaj): the same title and message, without
+        # naming who else received it. Only "… to You" still becomes "… to <name>",
+        # because "Assigned to You" would be wrong on the doer's copy.
+        own_title = copy_title if " to You" in title else title
+        db.add(_row(actor_id, own_title, f"{message}\n(Copy of your action, for your records.)"))
     async def _manager(person):
         if not person or not person.reports_to:
             return None

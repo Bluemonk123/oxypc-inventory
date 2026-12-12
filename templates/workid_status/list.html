@@ -128,7 +128,7 @@
 {# 2026-11-07: stage tiles use the shared Multi count tile (tl.multi, tint):
    stage name as the title, one line per count, Pass | Fail as a split line.
    Each count keeps data-k / data-server for the page JS. #}
-<div class="oxt-row" id="widStageTiles">
+<div class="oxt-row oxt-tint-a" id="widStageTiles">
   {% for key, label, _stages, color, icon in stage_groups %}
   {% set t = stage_tiles[key] %}
   {# Each tile opens its stage's page (2026-11-03). #}

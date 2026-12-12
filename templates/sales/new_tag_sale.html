@@ -7,26 +7,26 @@
   /* New Sale uses 80% of the page width on desktop (was a narrow col-lg-7), full width on small screens */
   /* Variation in Prices card (2026-11-02): hover like Device Detail cards. */
   .vp-sec-hd > .fw-semibold { color:var(--brand-blue); text-transform:uppercase; letter-spacing:.02em; }
-  .tt-panel { background:#f4f6f8; border:1px solid var(--oxy-border); border-top:0; border-radius:0 0 .5rem .5rem; padding:.25rem 1rem 1rem; }
-  [data-bs-theme=dark] .tt-panel { background:#1f2630; }
+  .tt-panel { background:var(--oxy-surface, #f4f6f8); border:1px solid var(--oxy-border); border-top:0; border-radius:0 0 .5rem .5rem; padding:.25rem 1rem 1rem; }
+  [data-bs-theme=dark] .tt-panel { background:var(--oxy-surface, #1f2630); }
   [data-bs-theme=dark] .vp-sec-hd > .fw-semibold { color:#dbe6f5; }
   /* Frozen headers in both tabs (2026-11-04): each header cell sticks (a sticky
      <thead> alone lets the row's price inputs scroll over it), above the inputs. */
-  .tt-sticky th { position:sticky; top:0; z-index:3; background:#f8f9fa !important;
+  .tt-sticky th { position:sticky; top:0; z-index:3; background:var(--oxy-surface, #f8f9fa) !important;
                   box-shadow:inset 0 -1px 0 #dee2e6; }
   /* A site-wide rule gives tables overflow:hidden, which turns position:sticky off. */
   #ttScroll > table, #tmScroll > table { overflow:visible !important; }
   /* Sub-tabs in the card header colours (2026-11-04): the active tab is the
      card header's light blue with navy text (was white); inactive tabs white. */
-  .tt-tabs .nav-link { background:#fff; color:#0e3a7a; }
-  .tt-tabs .nav-link:hover { background:#eef6fb; color:#0e3a7a; }
+  .tt-tabs .nav-link { background:#fff; color:var(--brand-blue, #0e3a7a); }
+  .tt-tabs .nav-link:hover { background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)); color:var(--brand-blue, #0e3a7a); }
   /* Active tab = the grey tab panel below it, so they read as one (2026-11-18). */
   .card-body .tt-tabs.nav-tabs { border-bottom-color:var(--oxy-border); }
-  .card-body .tt-tabs.nav-tabs .nav-link.active { background:#f4f6f8 !important; color:#0e3a7a !important;
-      border:1px solid var(--oxy-border); border-bottom-color:#f4f6f8; font-weight:600; }
-  [data-bs-theme=dark] .card-body .tt-tabs.nav-tabs .nav-link.active { background:#1f2630 !important; color:#dbe6f5 !important; border-bottom-color:#1f2630; }
+  .card-body .tt-tabs.nav-tabs .nav-link.active { background:var(--oxy-surface, #f4f6f8) !important; color:var(--brand-blue, #0e3a7a) !important;
+      border:1px solid var(--oxy-border); border-bottom-color:var(--oxy-border, #f4f6f8); font-weight:600; }
+  [data-bs-theme=dark] .card-body .tt-tabs.nav-tabs .nav-link.active { background:var(--oxy-surface, #1f2630) !important; color:#dbe6f5 !important; border-bottom-color:var(--oxy-surface, #1f2630); }
   [data-bs-theme=dark] .card-body .tt-tabs.nav-tabs .nav-link.active .bi { color:#dbe6f5 !important; }
-  .card-body .tt-tabs.nav-tabs .nav-link.active .bi { color:#0e3a7a !important; }
+  .card-body .tt-tabs.nav-tabs .nav-link.active .bi { color:var(--brand-blue, #0e3a7a) !important; }
 </style>
 <div class="row justify-content-center">
   {# Same width as New Sale (2026-11-18): col-lg-10 (2026-12-01). #}

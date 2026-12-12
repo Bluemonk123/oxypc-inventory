@@ -1019,7 +1019,7 @@ async def error_log_page(request: Request, kb: int = 256, q: str = "",
     entries = entries[::-1][:200]
     body = "".join(f'<pre class="border rounded bg-light p-2 small mb-3" style="white-space:pre-wrap">{escape(e)}</pre>'
                    for e in entries) or '<div class="text-muted">No errors logged.</div>'
-    html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Error Log — OxyPC</title>
+    html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Error Log</title>
 <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css"></head>
 <body class="p-3"><h5>Error Log <small class="text-muted">errors.log, {size/1024:,.0f} KB — newest first, last {kb} KB</small></h5>
 <form class="d-flex gap-2 mb-3" method="get"><input class="form-control form-control-sm" style="max-width:320px" name="q" value="{escape(q)}" placeholder="Filter, e.g. credit-note">

@@ -33,7 +33,7 @@
             </div>
             <div class="col-md-6">
               <div class="h-100 bg-light border rounded p-2 d-flex flex-column">
-                <div class="small text-muted mb-2"><i class="bi bi-usb-drive me-1"></i>Boot a laptop from the OxyQC USB to capture specs, plug it into this PC, then import.</div>
+                <div class="small text-muted mb-2"><i class="bi bi-usb-drive me-1"></i>Boot a laptop from the Diagnose USB to capture specs, plug it into this PC, then import.</div>
                 <div class="mt-auto d-flex align-items-center justify-content-between gap-2">
                   <span id="usbStatus" class="small"></span>
                   <button type="button" id="usbImportBtn" class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-download me-1"></i>Import from USB</button>
@@ -212,7 +212,7 @@
           {% set scratch_opts = ['No','Minor Scratch','Major Scratch'] %}
           <style>
             .hw-spec-head .badge{ font-weight:500; }
-            .sec-hd{ color:#0377c2 !important; }
+            .sec-hd{ color:var(--bs-primary, #0377c2) !important; }
           </style>
 
           <!-- ── Section: HARDWARE SPECIFICATION (auto-fillable, all fields editable) ── -->
@@ -1234,7 +1234,7 @@ document.getElementById('lot_line_item_id').addEventListener('change', async fun
       })
       .catch(function(err){
         if (!manual) return;  // stay silent on auto-attempt
-        if (status) status.innerHTML = '<span class="text-danger">No OxyQC USB data found</span>';
+        if (status) status.innerHTML = '<span class="text-danger">No Diagnose USB data found</span>';
       });
   }
 

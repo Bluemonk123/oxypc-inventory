@@ -296,17 +296,18 @@ async def _psiqc_tile_counts(db, w_range, visible_usernames=None) -> dict:
             # table right now — a live count, not the Work Date range.
             "pending": await assigned_tag_count(db)}
 
+from services import system_colors as _sc   # noqa: E402 — tile colours follow System Colors (2026-12-13)
 STAGE_GROUPS = [
-    ("l1l2", "L1/L2", ("l1", "l2"), "#0d6efd", "bi-tools"),
-    ("l3l4", "L3/L4", ("l3",), "#6f42c1", "bi-cpu"),
-    ("stress", "Stress", ("qc_check",), "#fd7e14", "bi-speedometer2"),
+    ("l1l2", "L1/L2", ("l1", "l2"), _sc.var("primary", "#0d6efd"), "bi-tools"),
+    ("l3l4", "L3/L4", ("l3",), _sc.var("purple", "#6f42c1"), "bi-cpu"),
+    ("stress", "Stress", ("qc_check",), _sc.var("orange", "#fd7e14"), "bi-speedometer2"),
     ("cosmetic", "Cosmetic", ("cosmetic_received", "cleaning", "putty", "dry_sanding", "masking",
-                              "painting", "water_sanding", "cosmetic_completed"), "#0aa2c0", "bi-droplet"),
-    ("final_qc", "Final QC", ("final_qc", "final_qc_pass_hold", "final_qc_fail_hold"), "#0F7A37", "bi-patch-check"),
+                              "painting", "water_sanding", "cosmetic_completed"), _sc.var("teal", "#0aa2c0"), "bi-droplet"),
+    ("final_qc", "Final QC", ("final_qc", "final_qc_pass_hold", "final_qc_fail_hold"), _sc.var("success", "#0F7A37"), "bi-patch-check"),
     # Pre-Sale QC card removed, Returned card added (2026-11-21, Pankaj) —
     # Returned is built from Return records (_returned_card), not WorkIDs.
 ]
-RETURNED_GROUP = ("returned", "Returned", (), "#6c757d", "bi-arrow-return-left")
+RETURNED_GROUP = ("returned", "Returned", (), _sc.var("secondary", "#6c757d"), "bi-arrow-return-left")
 _GROUP_BY_STAGE = {sv: key for key, _l, svs, _c, _i in STAGE_GROUPS for sv in svs}
 
 

@@ -26,7 +26,7 @@ const ICONS = {
   if (!items.length) { el.innerHTML = '<div class="tc-empty">Inbox zero ✓</div>'; return; }
   el.innerHTML = items.map(n => `
     <div class="tc-lead" style="padding:14px 16px;">
-      <div class="av" style="background:#eef2fb; color:var(--navy)">
+      <div class="av" style="background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)); color:var(--navy)">
         <i class="bi ${ICONS[n.type] || 'bi-bell'}"></i>
       </div>
       <div style="flex:1; min-width:0">

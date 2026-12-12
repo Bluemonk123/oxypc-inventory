@@ -1,9 +1,42 @@
-# OxyPC Care Agent — Windows Service + Tray (Phase 3, software-only)
+# Device Care Agent — Windows service + tray
 
-Source for the restricted Windows service and customer-facing tray app
-described in the Care Agent master spec (sections 8, 11, 13, 14). This is
-runnable Python source, not a shipped product — see "Not done yet" below
-before anyone treats this as installable.
+A support program for a sold laptop: warranty status, "Get support" tickets with an
+optional health check the customer agrees to, my tickets and offers. The name is neutral
+(no company name) and no server address is built in, so **one build works for every
+company**: the installer asks for the server address and a one-time pairing code.
+
+## Build the installer (on a Windows PC)
+
+1. Install Python 3.10 - 3.12 (python.org, tick "Add python.exe to PATH").
+2. Install Inno Setup 6 (jrsoftware.org) — it makes the Setup file.
+3. Double-click `packaging\build.bat`.
+
+Result: `dist\DeviceCareAgentSetup.exe`.
+
+To give it to the team: copy that file into the application's `downloads` folder and
+deploy. It then appears under Customer Care -> Provision Device with a Download button.
+The macOS version is a separate program in `care_agent_mac` (built on a Mac).
+
+## Install on a laptop
+
+Run `DeviceCareAgentSetup.exe` as administrator. Enter the server address
+(https://...) and the one-time code from Customer Care -> Provision Device.
+It installs to Program Files, registers and starts the service, connects the laptop,
+and shows the tray icon at every sign-in.
+
+Silent, for imaging:
+`DeviceCareAgentSetup.exe /VERYSILENT /SUPPRESSMSGBOXES /server=https://your.server /code=ONE-TIME-CODE`
+
+Uninstall: Windows Settings -> Apps -> Device Care Agent. This stops and removes the
+service and deletes the stored device identity, server address and waiting tickets
+(`%PROGRAMDATA%\DeviceCareAgent`).
+
+## Where things are kept on the laptop
+
+- Programs: `Program Files\Device Care Agent\CareAgentService.exe`, `CareAgentTray.exe`
+- Data: `%PROGRAMDATA%\DeviceCareAgent` (config.json = server address; credential and queue are encrypted to that machine)
+- Service name / named pipe: `DeviceCareAgent`
+- Tray icon: `assets\app_icon.png` (replace the file and rebuild to change it)
 
 ## Layout
 
@@ -41,44 +74,28 @@ tray/
 - A tray app that shows the diagnostic disclosure and requires explicit
   consent before running diagnostics, per spec section 4.3 / 17.4.
 
-## Not done yet — do not ship without these
+## Not done yet — do not give to real customers without these
 
-1. **Code signing.** Nothing here is signed. Per spec section 17.5, an
-   unsigned installer/service/update package must never go to a production
-   device. Needs a code-signing certificate — that's Pankaj's call, not
-   something I can generate.
-2. **Installer / MSI / service registration script.** There is no
-   `install_service.bat` or MSI here yet — only the service class and
-   `if __name__ == "__main__": win32serviceutil.HandleCommandLine(...)`,
-   which supports `python care_agent_service.py install|start|stop|remove`
-   for manual dev-machine testing only.
-3. **Update framework** (spec section 18 — signed manifest, staged rollout,
-   kill switch). Not built. Do not deploy this to real customer devices
-   without an update path, or a bad build can't be recovered from remotely.
-4. **Uninstall script** removing the DPAPI credential/queue files and
-   deregistering the service cleanly (spec 8.6). `credential_store.clear_credential()`
-   and manual `net stop`/`sc delete` exist as building blocks; there's no
-   single uninstall entry point yet.
-5. **Real hardware validation.** Collectors were written against the
-   documented WMI/Event Log APIs but have not been run against the range of
-   OEM firmware OxyPC actually images (spec 22, "diagnostic tests" —
-   representative-device accuracy check still outstanding).
-6. **Imaging-time integration** — wiring this into the actual imaging/QC
-   step so a provisioning token gets generated and redeemed automatically.
-   That's Phase 4 (see the separate scoped plan).
+1. **Code signing: decided against for now (2026-12-13, owner's decision).** The
+   company does not want its name shown to customers, and a certificate carries a
+   legal company name. Effect: Windows shows "unknown publisher" when the team installs
+   it (More info -> Run anyway), and unsigned programs are more likely to be flagged by
+   antivirus. Test with Windows Defender on before giving it to customers.
+2. **Update method** (signed manifest, staged rollout, kill switch). Not built: a
+   problem on laptops already sold could only be fixed by reinstalling.
+3. **Testing on real Windows PCs.** The 2026-12-13 packaging (build.bat, installer.iss,
+   the `pair` command, running as a packaged service) was written on a non-Windows
+   machine and has NOT been run yet. Build it, install on a test laptop, pair, raise a
+   ticket, uninstall — before anything else.
+4. **Real hardware validation** of the health checks across the models actually sold.
+5. **Automatic install during imaging** (generate and redeem the pairing code without typing).
 
-## Local dev testing (no signing needed)
+## Developer run without the installer (as administrator)
 
 ```
 pip install -r requirements.txt
-cd care_agent_windows
-python service\care_agent_service.py install
+python service\care_agent_service.py pair <one-time code> --server https://your.server
+python service\care_agent_service.py --startup auto install
 python service\care_agent_service.py start
 python tray\tray_app.py
 ```
-
-Run `python service\care_agent_service.py stop` / `remove` to tear down.
-The service needs a paired device credential to do anything useful — until
-imaging integration exists (Phase 4), pairing has to be triggered manually
-by calling `AgentState.provision(...)` with a token issued via
-`POST /care/internal/pairings` (staff-only, already live).

@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login — Inventory Lifecycle</title>
+  <title>Login — {{ site_brand.app_name }}</title>
   <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/app.css">
   <link rel="stylesheet" href="/static/css/login-fx.css?v={{ ASSET_VERSION }}">{# card animation (2026-12-09) #}
-  <link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">
-  <style>
+  {% if site_brand.icon_url %}<link rel="icon" type="image/png" href="{{ site_brand.icon_url }}">{% else %}<link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">{% endif %}
+  <style>{{ system_colors_print_css() | safe }}</style>
+<style>
     body { background: #0f1923; min-height: var(--full-vh, 100vh); display: flex; align-items: center; justify-content: center; }
     .login-card { width: 380px; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
-    .login-header { background: linear-gradient(135deg, #0377c2 0%, #0e3a7a 100%); padding: 2rem; text-align: center; }
+    .login-header { background: linear-gradient(135deg, var(--bs-primary, #0377c2) 0%, var(--brand-blue, #0e3a7a) 100%); padding: 2rem; text-align: center; }
     .login-body { background: #fff; padding: 2rem; }
     /* Signing-in loader (2026-11-15): green bar under the blue header while the
        sign-in request runs. */
-    .login-progress { height: 4px; background: #e8f5ee; overflow: hidden; visibility: hidden; }
+    .login-progress { height: 4px; background: color-mix(in srgb, var(--bs-success, #129042) 12%, var(--oxy-surface, #fff)); overflow: hidden; visibility: hidden; }
     .login-progress span { display: block; height: 100%; width: 35%; border-radius: 2px;
-      background: linear-gradient(90deg, #16a34a, #22c55e, #16a34a); animation: loginBar 1.1s ease-in-out infinite; }
+      background: linear-gradient(90deg, var(--bs-success, #16a34a), var(--bs-success, #22c55e), var(--bs-success, #16a34a)); animation: loginBar 1.1s ease-in-out infinite; }
     .login-card.is-loading .login-progress { visibility: visible; }
-    .login-card.is-loading #loginBtn { background: #0d6efd; border-color: #0d6efd; color: #fff; opacity: .85; }
+    .login-card.is-loading #loginBtn { background: var(--bs-primary, #0d6efd); border-color: var(--bs-primary, #0d6efd); color: #fff; opacity: .85; }
     @keyframes loginBar { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
     @media (prefers-reduced-motion: reduce) { .login-progress span { animation: none; width: 100%; } }
     .brand-icon { font-size: 3rem; color: #fff; }
@@ -57,6 +58,7 @@
       border: none; box-shadow: 0 10px 30px rgba(0,0,0,.45);
       display: flex; align-items: center; justify-content: center; z-index: 2; }
     .login-logo img { width: 70px; height: 70px; }
+    .login-body .btn-outline-primary { --bs-btn-color: #1d4ed8; --bs-btn-border-color: #1d4ed8; --bs-btn-hover-bg: #1d4ed8; --bs-btn-hover-border-color: #1d4ed8; --bs-btn-active-bg: #1d4ed8; }   /* readable blue (2026-12-13) */
     .login-header { padding-top: 3.2rem !important; }
     /* "welcome" handwriting (2026-10-16): one continuous stroke drawn on
        load via stroke-dashoffset, blue gradient. Shown fully drawn under
@@ -77,13 +79,13 @@
     }
   </style>
   <script src="/static/js/csp-actions.js"></script>
-  <link rel="manifest" href="/static/app/manifest.json">{# installable app (2026-12-09) #}
+  <link rel="manifest" href="/app-manifest.json">{# installable app (2026-12-09) #}
   <meta name="theme-color" content="#129042">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Inventory Lifecycle">
+  <meta name="apple-mobile-web-app-title" content="{{ site_brand.app_short_name }}">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/app/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="{{ site_brand.app_icon_url or '/static/app/apple-touch-icon.png' }}">
   <link rel="stylesheet" href="/static/css/pwa.css?v={{ ASSET_VERSION }}">
 </head>
 <body>
@@ -105,7 +107,7 @@
   <i class="bi bi-laptop" style="left:50%;font-size:64px;animation-duration:40s;animation-delay:-28s;--rot:10deg"></i>
 </div>
 <div class="login-wrap">
-<div class="login-logo"><img src="/static/img/oxypc-box-dark.svg" alt="OxyPC"></div>
+<div class="login-logo"><img src="{{ site_brand.logo_dark_url or site_brand.icon_url or '/static/img/oxypc-box-dark.svg' }}" alt="{{ site_brand.short_name }}"{% if site_brand.logo_dark_url %} style="object-fit:contain"{% endif %}></div>
 <div class="login-card">
   <div class="login-header">
     <svg class="welcome-script" viewBox="0 30 430 60" role="img" aria-label="Welcome">
@@ -114,8 +116,8 @@
       <path fill="none" stroke="url(#wg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M4 66 C30 52 60 56 92 70 C108 77 120 78 128 70 C134 63 136 54 133 52 C129 52 128 62 130 72 C132 80 138 80 142 72 C146 64 148 56 150 52 C149 62 148 74 154 78 C162 80 168 66 170 54 C171 50 170 48 168 50 C170 58 176 62 182 60 C190 57 190 48 184 48 C176 48 172 62 174 72 C176 80 186 80 194 72 C204 62 214 46 220 30 C226 16 228 10 224 10 C216 12 208 40 206 62 C205 76 210 80 216 78 C222 76 226 68 232 60 C238 54 244 52 248 56 C246 52 234 58 234 70 C234 80 244 80 252 74 C258 68 262 60 268 58 C262 56 256 64 258 72 C260 80 270 80 274 70 C276 62 272 56 268 58 C274 60 280 58 284 56 C282 64 280 72 280 78 C284 66 290 56 296 56 C300 56 298 70 298 78 C302 66 308 56 314 56 C318 56 316 70 318 78 C320 70 326 66 332 64 C340 62 344 56 340 54 C332 52 324 64 326 72 C328 80 338 80 346 74 C362 64 380 62 398 64 C410 65 420 64 426 60"/>
     </svg>
     <script nonce="{{ csp_nonce() }}">(function(){var p=document.querySelector('.welcome-script path');if(p&&p.getTotalLength)p.style.setProperty('--len',Math.ceil(p.getTotalLength())+1);})();</script>
-    <h3 class="text-white fw-bold mt-2 mb-0">Inventory Lifecycle</h3>
-    <small class="text-white-50">Refurbishment Management System</small>
+    <h3 class="text-white fw-bold mt-2 mb-0">{{ site_brand.app_name }}</h3>
+    <small class="text-white" style="opacity:.95">Refurbishment Management System</small>
   </div>
   <div class="login-progress" role="progressbar" aria-label="Signing in"><span></span></div>
   <div class="login-body">
@@ -313,6 +315,7 @@
   });
 })();
 </script>
+<script nonce="{{ csp_nonce() }}">window.OXY_BRAND = {{ {'short': site_brand.short_name, 'icon': site_brand.icon_url, 'app': site_brand.app_name, 'app_icon': site_brand.app_icon_url} | tojson }};</script>
 <script src="/static/js/pwa.js?v={{ ASSET_VERSION }}"></script>{# installable app (2026-12-09) #}
 </body>
 </html>

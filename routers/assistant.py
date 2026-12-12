@@ -21,7 +21,7 @@ async def _enabled():
     from models.role_permissions import get_cached_module_hidden
     if get_cached_module_hidden("assistant"):
         from fastapi import HTTPException
-        raise HTTPException(status_code=404, detail="OxyPC Assistant is switched off")
+        raise HTTPException(status_code=404, detail="The Assistant is switched off")
 
 
 router = APIRouter(prefix="/assistant", tags=["assistant"], dependencies=[Depends(_enabled)])

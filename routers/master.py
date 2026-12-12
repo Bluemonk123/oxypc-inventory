@@ -861,7 +861,7 @@ async def send_test_email(
             "Enter an email address (your profile has none)."), status_code=302)
     try:
         await en.send_now([to], f"Test email ({box} mailbox)",
-                          f"This is a test from OxyPC ERP through the {box} mailbox, sent by "
+                          f"This is a test from {_wl_short()} ERP through the {box} mailbox, sent by "
                           f"{current_user.full_name or current_user.username}. "
                           "If you can read this, email notifications are working.", box=box)
     except Exception as e:
@@ -909,8 +909,11 @@ async def save_email_settings(
         host = port = security = user = ""          # not used by Graph
     else:
         tenant_id = client_id = ""
-    if reply_to and ("@" not in reply_to or " " in reply_to):
-        return RedirectResponse(url=back + "&error=" + quote_plus("Reply to must be one email address, e.g. info@oxypc.com"), status_code=302)
+    # Several reply addresses, separated by commas (2026-12-13, Pankaj): each one is checked.
+    _rt = [a.strip() for a in reply_to.replace(";", ",").split(",") if a.strip()]
+    reply_to = ", ".join(_rt)
+    if len(_rt) > 5 or any(("@" not in a or " " in a or a.count("@") != 1 or "." not in a.rsplit("@", 1)[1]) for a in _rt):
+        return RedirectResponse(url=back + "&error=" + quote_plus("Reply to: enter up to 5 email addresses separated by commas, e.g. info@company.com, support@company.com"), status_code=302)
     if port and not (port.isdigit() and 0 < int(port) < 65536):
         return RedirectResponse(url=back + "&error=" + quote_plus("Port must be a number, e.g. 587 or 465"), status_code=302)
     if security not in ("", "starttls", "ssl", "none"):
@@ -1845,3 +1848,8 @@ async def load_all_permissions_to_cache(db: AsyncSession) -> None:
         }
     _ADDITIONAL_PERM_CACHE.clear()
     _ADDITIONAL_PERM_CACHE.update(tmp_add)
+
+
+def _wl_short() -> str:
+    from services import whitelabel
+    return whitelabel.current()["short_name"]

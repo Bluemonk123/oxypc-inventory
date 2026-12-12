@@ -8,27 +8,27 @@
    (Permission Matrix, not hidden in Master) are passed in. #}
 <style>
   .mr-body { display: flex; height: calc(100vh - 175px); min-height: 420px; }  /* JS fits it to the window below */
-  .mr-list { width: 290px; flex-shrink: 0; border-right: 1px solid #e6ebf1; overflow-y: auto; padding-bottom: 1rem; }
-  .mr-sec { padding: .85rem 1rem .25rem; font-size: .7rem; font-weight: 700; letter-spacing: .07em; color: #7a8696; text-transform: uppercase; }
+  .mr-list { width: 290px; flex-shrink: 0; border-right: 1px solid var(--oxy-border, #e6ebf1); overflow-y: auto; padding-bottom: 1rem; }
+  .mr-sec { padding: .85rem 1rem .25rem; font-size: .7rem; font-weight: 700; letter-spacing: .07em; color: var(--bs-secondary, #7a8696); text-transform: uppercase; }
   .mr-item { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; background: none; border: 0;
-             border-left: 3px solid transparent; padding: .42rem 1rem; font-size: .88rem; color: #1f2d3d; }
-  .mr-item i { color: #5b7090; width: 1rem; text-align: center; }
-  .mr-item:hover { background: #f4f7fb; }
-  .mr-item.active { background: #e6f0fa; color: #0e3a7a; font-weight: 600; border-left-color: #0d6efd; }
+             border-left: 3px solid transparent; padding: .42rem 1rem; font-size: .88rem; color: var(--oxy-text-main, #1f2d3d); }
+  .mr-item i { color: var(--bs-secondary, #5b7090); width: 1rem; text-align: center; }
+  .mr-item:hover { background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)); }
+  .mr-item.active { background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); color: var(--brand-blue, #0e3a7a); font-weight: 600; border-left-color: var(--bs-primary, #0d6efd); }
   .mr-read { flex: 1; overflow-y: auto; }
   .mr-page { padding: 1.6rem 2.2rem 2.5rem; max-width: 820px; }
-  .mr-path { font-size: .78rem; color: #6b7785; }
-  .mr-title { font-size: 1.4rem; font-weight: 700; color: #0e3a7a; margin: 0; }
-  .mr-desc { color: #5a6676; line-height: 1.65; margin: .5rem 0 1.2rem; }
-  .mr-step { margin-top: 1.2rem; font-weight: 600; font-size: .98rem; color: #1f2d3d; display: flex; align-items: center; }
-  .mr-num { display: inline-flex; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: #0e3a7a; color: #fff;
+  .mr-path { font-size: .78rem; color: var(--bs-secondary, #6b7785); }
+  .mr-title { font-size: 1.4rem; font-weight: 700; color: var(--brand-blue, #0e3a7a); margin: 0; }
+  .mr-desc { color: var(--bs-secondary, #5a6676); line-height: 1.65; margin: .5rem 0 1.2rem; }
+  .mr-step { margin-top: 1.2rem; font-weight: 600; font-size: .98rem; color: var(--oxy-text-main, #1f2d3d); display: flex; align-items: center; }
+  .mr-num { display: inline-flex; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--brand-blue, #0e3a7a); color: #fff;
             font-size: .75rem; align-items: center; justify-content: center; margin-right: .6rem; flex-shrink: 0; }
-  .mr-page ul.mr-lines { line-height: 1.75; margin: .35rem 0 0 2.15rem; padding-left: 1rem; color: #33404f; }
-  .mr-tips { background: #fff8e1; border: 1px solid #f3e2a9; border-radius: .5rem; padding: .8rem 1rem; margin-top: 1.6rem; color: #4d4430; }
+  .mr-page ul.mr-lines { line-height: 1.75; margin: .35rem 0 0 2.15rem; padding-left: 1rem; color: var(--oxy-text-main, #33404f); }
+  .mr-tips { background: color-mix(in srgb, var(--bs-warning, #ffc107) 12%, var(--oxy-surface, #fff)); border: 1px solid color-mix(in srgb, var(--bs-warning, #ffc107) 30%, var(--oxy-surface, #fff)); border-radius: .5rem; padding: .8rem 1rem; margin-top: 1.6rem; color: var(--oxy-orange, #4d4430); }
   .mr-tips ul { margin: .3rem 0 0; padding-left: 1.2rem; line-height: 1.7; }
   @media (max-width: 767.98px) {
     .mr-body { flex-direction: column; height: auto; }
-    .mr-list { width: 100%; max-height: 260px; border-right: 0; border-bottom: 1px solid #e6ebf1; }
+    .mr-list { width: 100%; max-height: 260px; border-right: 0; border-bottom: 1px solid var(--oxy-border, #e6ebf1); }
     .mr-page { padding: 1.2rem 1rem 2rem; }
   }
 </style>

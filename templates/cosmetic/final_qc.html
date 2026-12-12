@@ -28,20 +28,20 @@
 <style>
   .fqc-report-pill { font-size:.7rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
     display:inline-flex; align-items:center; gap:.35em; white-space:nowrap;
-    padding:.3rem .75rem; border-radius:999px; border:1px solid #dee2e6; background:#f1f3f5; color:#6c757d; }
+    padding:.3rem .75rem; border-radius:999px; border:1px solid var(--oxy-border, #dee2e6); background:var(--oxy-light, #f1f3f5); color:var(--bs-secondary, #6c757d); }
   .fqc-report-pill i { font-size:1.05rem; line-height:1; }
   /* Download pill (2026-10-26): solid Forest green, white text, for every
      saved report; the result shows as a small chip inside it. */
-  a.fqc-report-pill { background:#129042; border-color:#129042; color:#fff; }
-  a.fqc-report-pill:hover { background:#0F7A37; border-color:#0F7A37; color:#fff; }
+  a.fqc-report-pill { background:#0f7a37; border-color:var(--oxy-forest, #129042); color:#fff; }
+  a.fqc-report-pill:hover { background:#0F7A37; border-color:var(--bs-success, #0F7A37); color:#fff; }
   .fqc-report-status { font-size:.62rem; font-weight:700; padding:.1rem .4rem; border-radius:999px;
-    background:#fff; color:#129042; }
+    background:#fff; color:var(--oxy-forest, #129042); }
   .fqc-report-status[data-state="fail"]  { background:#dc3545; color:#fff; }
-  .fqc-report-status[data-state="other"] { background:#ffc107; color:#212529; }
+  .fqc-report-status[data-state="other"] { background:#ffc107; color:var(--oxy-text-main, #212529); }
   /* Tag list: Bluemonk blue Tag Number on the not-selected tags (2026-10-26). */
-  .fqc-card:not(.active) .fqc-tag { color:#0377c2; }
-  .fqc-card:not(.active) { background:#f0f4f8; }
-  .fqc-card:not(.active):hover { background:#e4ebf3; }
+  .fqc-card:not(.active) .fqc-tag { color:var(--bs-primary, #0377c2); }
+  .fqc-card:not(.active) { background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)); }
+  .fqc-card:not(.active):hover { background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); }
 
 </style>
 {% macro fld(label, value) %}<tr><th class="text-muted fw-normal" style="width:52%">{{ label }}</th><td>{{ value if (value is not none and value != '') else '—' }}</td></tr>{% endmacro %}
@@ -75,7 +75,7 @@
       {# Header bar (2026-10-26): Tag, pencil, flag / parts icons, Grade on the
          left; L1/L2 Engineer and the Stress/QC Report pill on the right. Lot
          number removed. The pill uses the topbar CONNECTED badge's look. #}
-      <div class="d-flex align-items-center flex-wrap gap-2 px-3 py-2 mb-2 rounded border" style="background:#e7f1ff;border-color:#b6d4fe !important;">
+      <div class="d-flex align-items-center flex-wrap gap-2 px-3 py-2 mb-2 rounded border" style="background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff));border-color:color-mix(in srgb, var(--bs-primary, #1d4ed8) 30%, var(--oxy-surface, #fff)) !important;">
         <a href="/devices/{{ device.barcode }}" class="font-monospace fw-semibold text-decoration-none">{{ device.barcode }}</a>
         {{ flag_badge(device) }}{{ parts_badge(parts_badges, device.id) }}
         <span class="small">Grade:

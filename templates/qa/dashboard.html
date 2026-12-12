@@ -123,7 +123,7 @@
   </div>
 
   <!-- SRS Documents -->
-  <style>.srs-row{padding:3px 0}.srs-row+.srs-row{border-top:1px dashed #eef0f3}.srs-all .small.fw-semibold{color:#0F7A37}</style>
+  <style>.srs-row{padding:3px 0}.srs-row+.srs-row{border-top:1px dashed var(--oxy-border, #eef0f3)}.srs-all .small.fw-semibold{color:var(--bs-success, #0F7A37)}</style>
   <div class="col-md-3">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-transparent fw-semibold small text-uppercase">
@@ -285,7 +285,7 @@
           <td>
             <span class="badge bg-{{ c.badge }}">{{ c.category }}</span>
           </td>
-          <td>{{ c.msg }}</td>
+          <td>{{ c.msg | brand }}</td>
         </tr>
         {% endfor %}
       </tbody>

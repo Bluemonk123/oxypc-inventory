@@ -231,16 +231,16 @@
   .stress-panel-card #stressActiveArea:not(.d-none) { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
   .stress-panel-card #stressChecklist { flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:2px; }
 }
-.c-row { display:flex; align-items:center; gap:8px; background:#f8f9fa; border-radius:5px; padding:5px 8px; }
-.c-name { font-size:12px; color:#212529; font-weight:600; flex:1; }
+.c-row { display:flex; align-items:center; gap:8px; background:var(--oxy-surface, #f8f9fa); border-radius:5px; padding:5px 8px; }
+.c-name { font-size:12px; color:var(--oxy-text-main, #212529); font-weight:600; flex:1; }
 .c-check { display:flex; align-items:center; gap:3px; font-size:11px; }
-.c-row.c-fail { background:#fff5f5; }
+.c-row.c-fail { background:color-mix(in srgb, var(--bs-danger, #c62f3e) 6%, var(--oxy-surface, #fff)); }
 .c-row.c-na { opacity:.7; }
 /* Edit / Pick This live in the Stress Test panel header (2026-10-28); the
    row keeps hidden copies as the data source. */
 #qcTable .spec-edit-btn, #qcTable .stress-pick-btn { display:none !important; }
-.start-test-btn.active-test { background:#0F7A37 !important; color:#fff !important; border-color:#0F7A37 !important; }
-#qcTable tbody tr.stress-active-row, #qcTable tbody tr.stress-active-row > td { background:#fff9db !important; --bs-table-bg:#fff9db; --bs-table-accent-bg:transparent; }
+.start-test-btn.active-test { background:#0F7A37 !important; color:#fff !important; border-color:var(--bs-success, #0F7A37) !important; }
+#qcTable tbody tr.stress-active-row, #qcTable tbody tr.stress-active-row > td { background:color-mix(in srgb, var(--bs-warning, #ffc107) 12%, var(--oxy-surface, #fff)) !important; --bs-table-bg:#fff9db; --bs-table-accent-bg:transparent; }
 </style>
 
 <script nonce="{{ csp_nonce() }}">

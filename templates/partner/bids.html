@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/static/css/app.css?v={{ ASSET_VERSION }}">
 <style>
   :root { --app-zoom: 1; }
-  body { zoom: 1; background: #f4f6f9; }
+  body { zoom: 1; background: var(--oxy-surface, #f4f6f9); }
   .bids-tiles { padding-left: 0; padding-right: 0; }
   /* Six tiles on one row (2026-11-16, Pankaj; Won Value removed) */
   .bids-tiles { flex-wrap: nowrap; }
@@ -35,7 +35,7 @@
                secondary=[('Amount', '₹' ~ (tiles.pay_due_value | inr))],
                title_attr='Won bids with the Sales Order shared and no payment receipt yet') }}
   {{ tl.single(tiles.pay_pending, 'Payment Pending', '#0aa2c0', 'bi-cash-coin', variant='dark',
-               secondary=[('Amount', '₹' ~ (tiles.pay_pending_value | inr))], title_attr='Receipt shared, waiting for OxyPC Accounts') }}
+               secondary=[('Amount', '₹' ~ (tiles.pay_pending_value | inr))], title_attr='Receipt shared, waiting for ' ~ site_brand.short_name ~ ' Accounts') }}
   {{ tl.single(tiles.pay_done, 'Payment Done', '#0F7A37', 'bi-check-circle', variant='dark',
                secondary=[('Amount', '₹' ~ (tiles.pay_done_value | inr))]) }}
 </div>
@@ -111,7 +111,7 @@
           {% if r.payment_status == 'Payment Done' %}
             <span class="badge bg-success">Paid</span>
           {% elif not r.has_po %}
-            <span class="text-muted small" title="Waiting for OxyPC to issue the PO">Awaiting PO</span>
+            <span class="text-muted small" title="Waiting for {{ site_brand.short_name }} to issue the PO">Awaiting PO</span>
           {% else %}
             <button type="button" class="btn btn-sm btn-primary py-0 px-2 mark-paid-btn"
                     data-bid-id="{{ r.bid.id }}" data-bid-number="{{ r.bid.bid_number }}"
@@ -189,7 +189,7 @@
                  step="0.01" min="0" required>
         </div>
         <div class="small text-muted mt-2">
-          <i class="bi bi-info-circle me-1"></i>Once submitted, this goes to the OxyPC
+          <i class="bi bi-info-circle me-1"></i>Once submitted, this goes to the {{ site_brand.short_name }}
           finance team for verification.
         </div>
       </div>

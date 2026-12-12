@@ -6,6 +6,9 @@
    (Safari can't tell whether the app is already on the home screen).
    Never shown inside the installed app, nor when Chrome reports it installed. */
 (function () {
+  // White-label (2026-12-13): app name and icons from the page (window.OXY_BRAND).
+  var BR = window.OXY_BRAND || {}, escH = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var APP = BR.app || 'Inventory Lifecycle', APP_ICON = BR.app_icon || '/static/app/icon-192.png', TOUCH_ICON = BR.app_icon || '/static/app/apple-touch-icon.png';
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {}); });
   }
@@ -25,8 +28,8 @@
     window.oxyPwaSplash = function () {
       if (document.querySelector('.pwa-splash')) return;
       var d = document.createElement('div'); d.className = 'pwa-splash'; d.setAttribute('role', 'status');
-      d.innerHTML = '<div class="bg"></div><div class="c"><span class="logo"><svg width="64" height="64" xmlns="http://www.w3.org/2000/svg" viewBox="7 7 50 50"> <!-- OxyPC box logo, C2 Round, no tile, full detail. Dark version: green box, white symbols. For dark backgrounds (Dark #212529, Navy, near-black). --> <defs><clipPath id="oxyBoxdark0"><path d="M28.06 11.17Q32 9 35.94 11.17L48.06 17.83Q52 20 52 24.50L52 39.50Q52 44 48.06 46.17L35.94 52.83Q32 55 28.06 52.83L15.94 46.17Q12 44 12 39.50L12 24.50Q12 20 15.94 17.83Z"/></clipPath></defs> <g clip-path="url(#oxyBoxdark0)"> <path d="M32 9l20 11v24L32 55 12 44V20z" fill="#129042"/> <path d="M12 20l20 11 20-11L32 9z" fill="#54BA48"/> <path d="M32 31v24l20-11V20z" fill="#0B6B30"/> <g transform="matrix(1 .55 0 1 0 0)"><g transform="translate(22 24) scale(.85) translate(-22 -24)"><rect x="15.5" y="18" width="13" height="9" rx="1" fill="none" stroke="#ffffff" stroke-width="2.2"/><path d="M14 30h16" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/></g></g> <g transform="matrix(20 -11 0 24 32 31)"><g transform="translate(0.07 0.008) scale(0.92)"><path d="M.30 .24h.36q.04 0 .04 .04v.10h.10l.10 .14v.20q0 .03-.03 .03H.30q-.03 0-.03-.03V.27q0-.03 .03-.03z" fill="#ffffff"/><path d="M.73 .42h.06l.07 .10h-.13z" fill="#0B6B30"/><circle cx=".40" cy=".70" r=".12" fill="#0B6B30"/><circle cx=".40" cy=".70" r=".085" fill="#ffffff"/><circle cx=".79" cy=".70" r=".12" fill="#0B6B30"/><circle cx=".79" cy=".70" r=".085" fill="#ffffff"/><path d="M.14 .36h.12M.06 .48h.20" stroke="#ffffff" stroke-width=".055" stroke-linecap="round"/></g></g> <path d="M25 21.4L29.5 23.88L39 18.65" fill="none" stroke="#0B6B30" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/> <path d="M25 20L29.5 22.48L39 17.25" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/> </g> </svg></span>' +
-        '<h1>Inventory Lifecycle</h1><div class="bar"><span></span></div><p>Loading\u2026</p></div>';
+      d.innerHTML = '<div class="bg"></div><div class="c"><span class="logo">' + (BR.icon ? '<img src="' + escH(BR.icon) + '" width="64" height="64" alt="" style="object-fit:contain">' : '<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg" viewBox="7 7 50 50"> <!-- OxyPC box logo, C2 Round, no tile, full detail. Dark version: green box, white symbols. For dark backgrounds (Dark #212529, Navy, near-black). --> <defs><clipPath id="oxyBoxdark0"><path d="M28.06 11.17Q32 9 35.94 11.17L48.06 17.83Q52 20 52 24.50L52 39.50Q52 44 48.06 46.17L35.94 52.83Q32 55 28.06 52.83L15.94 46.17Q12 44 12 39.50L12 24.50Q12 20 15.94 17.83Z"/></clipPath></defs> <g clip-path="url(#oxyBoxdark0)"> <path d="M32 9l20 11v24L32 55 12 44V20z" fill="#129042"/> <path d="M12 20l20 11 20-11L32 9z" fill="#54BA48"/> <path d="M32 31v24l20-11V20z" fill="#0B6B30"/> <g transform="matrix(1 .55 0 1 0 0)"><g transform="translate(22 24) scale(.85) translate(-22 -24)"><rect x="15.5" y="18" width="13" height="9" rx="1" fill="none" stroke="#ffffff" stroke-width="2.2"/><path d="M14 30h16" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/></g></g> <g transform="matrix(20 -11 0 24 32 31)"><g transform="translate(0.07 0.008) scale(0.92)"><path d="M.30 .24h.36q.04 0 .04 .04v.10h.10l.10 .14v.20q0 .03-.03 .03H.30q-.03 0-.03-.03V.27q0-.03 .03-.03z" fill="#ffffff"/><path d="M.73 .42h.06l.07 .10h-.13z" fill="#0B6B30"/><circle cx=".40" cy=".70" r=".12" fill="#0B6B30"/><circle cx=".40" cy=".70" r=".085" fill="#ffffff"/><circle cx=".79" cy=".70" r=".12" fill="#0B6B30"/><circle cx=".79" cy=".70" r=".085" fill="#ffffff"/><path d="M.14 .36h.12M.06 .48h.20" stroke="#ffffff" stroke-width=".055" stroke-linecap="round"/></g></g> <path d="M25 21.4L29.5 23.88L39 18.65" fill="none" stroke="#0B6B30" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/> <path d="M25 20L29.5 22.48L39 17.25" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/> </g> </svg>') + '</span>' +
+        '<h1>' + escH(APP) + '</h1><div class="bar"><span></span></div><p>Loading\u2026</p></div>';
       document.body.appendChild(d);
     };
     document.addEventListener('visibilitychange', function () {
@@ -54,8 +57,8 @@
       if (shown || document.querySelector('.pwa-sheet')) return;
       shown = true;
       var s = document.createElement('div'); s.className = 'pwa-sheet pwa-upd'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'Update available');
-      s.innerHTML = '<div class="pwa-row"><img src="/static/app/icon-192.png" alt=""><div><b>Update available</b>' +
-        '<span>A new version of Inventory Lifecycle is ready. Update now to get the latest changes.</span></div></div>' +
+      s.innerHTML = '<div class="pwa-row"><img src="' + escH(APP_ICON) + '" alt=""><div><b>Update available</b>' +
+        '<span>A new version of ' + escH(APP) + ' is ready. Update now to get the latest changes.</span></div></div>' +
         '<div class="pwa-btns"><button type="button" class="pwa-later">Later</button><button type="button" class="pwa-go"><i class="bi bi-arrow-repeat me-1"></i>Update</button></div>';
       s.querySelector('.pwa-later').addEventListener('click', function () {
         try { sessionStorage.setItem(LATER, String(Date.now())); } catch (e) {}
@@ -110,7 +113,7 @@
       // wait while a pop-up (e.g. attendance) or another sheet is open
       if (document.querySelector('.pwa-sheet, .modal.show')) return setTimeout(iconNote, 4000);
       var s = document.createElement('div'); s.className = 'pwa-sheet pwa-upd'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'New app icon');
-      s.innerHTML = '<div class="pwa-row"><img src="/static/app/apple-touch-icon.png" alt=""><div><b>New app icon</b>' +
+      s.innerHTML = '<div class="pwa-row"><img src="' + escH(TOUCH_ICON) + '" alt=""><div><b>New app icon</b>' +
         '<span>iPhone keeps the old icon until the app is added again. To get the new one: press and hold the app on your Home Screen \u2192 Remove App, then open this site in Safari \u2192 Share \u2192 Add to Home Screen. Skip this if the icon already looks like this one.</span></div></div>' +
         '<div class="pwa-btns"><button type="button" class="pwa-go">Got it</button></div>';
       s.querySelector('.pwa-go').addEventListener('click', function () {
@@ -142,9 +145,9 @@
   }
   function show(iosMode) {
     if (sheet) return;
-    sheet = el('div', 'pwa-sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Install Inventory Lifecycle');
-    var row = el('div', 'pwa-row'), img = el('img'); img.src = '/static/app/icon-192.png'; img.alt = '';
-    var tx = el('div'); tx.appendChild(el('b', null, 'Install Inventory Lifecycle'));
+    sheet = el('div', 'pwa-sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Install ' + APP);
+    var row = el('div', 'pwa-row'), img = el('img'); img.src = APP_ICON; img.alt = '';
+    var tx = el('div'); tx.appendChild(el('b', null, 'Install ' + APP));
     tx.appendChild(el('span', null, 'Add the app to your home screen — opens full screen, one tap away.'));
     var x = el('button', 'pwa-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Not now');
     x.addEventListener('click', function () { hide(true); });

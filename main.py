@@ -258,6 +258,12 @@ os.makedirs(os.path.join(_uploads_dir, "crm"), exist_ok=True)
 from utils.protected_uploads import ProtectedUploads
 app.mount("/uploads", ProtectedUploads(directory=_uploads_dir), name="uploads")
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+from services import whitelabel as _wl_env   # error.html reads {{ brand.… }} (White-label, 2026-12-12)
+templates.env.globals["site_brand"] = _wl_env.Brand()
+from services.system_colors import print_css as _sc_print_css   # noqa: E402 — system colours for printed / standalone pages (2026-12-13)
+templates.env.globals["system_colors_print_css"] = _sc_print_css
+templates.env.globals.setdefault("system_colors_css", __import__("services.system_colors", fromlist=["css"]).css)
+templates.env.filters["brand"] = _wl_env.text
 
 # Import and include all routers
 from routers.health import router as health_router
@@ -463,6 +469,8 @@ from routers.date_reminders import router as date_reminders_router   # Date remi
 app.include_router(date_reminders_router)
 from routers.assistant import router as assistant_router   # OxyPC Assistant chatbot (2026-12-08)
 app.include_router(assistant_router)
+from routers.whitelabel import router as whitelabel_router   # White-label Settings (2026-12-12)
+app.include_router(whitelabel_router)
 from routers.feature_intro import router as feature_intro_router   # Feature Intro Modal (2026-12-08)
 app.include_router(feature_intro_router)
 from routers.pwa import router as pwa_router   # installable app / PWA (2026-12-09)
@@ -1067,6 +1075,9 @@ async def startup_event():
         async with _ASL7() as _sess7:
             await load_system_colors_to_cache(_sess7)
         print("  [MasterData] System Colors cache loaded")
+        from services import whitelabel as _wl_s   # White-label settings (2026-12-12)
+        async with _ASL7() as _sess7:
+            await _wl_s.load(_sess7)
     except Exception as _gve:
         print(f"  [MasterData] Could not load Global Visibility cache: {_gve}")
 

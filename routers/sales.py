@@ -618,9 +618,9 @@ async def ready_feed(request, draw, start, length, entity, touch, device_type, a
              + touch_badge_html(d.touch_type) + flag_badge_html(d)
              + parts_badges.get(did, '')
              + (str(_spec_btn(d, True)) if psiqc and _ps_edit else '') + '</span>'
-             + f'<div style="color:#999999;font-size:12px;">{esc(d.entity) if d.entity else "—"}</div>'),
+             + f'<div style="color:var(--bs-secondary, #999999);font-size:12px;">{esc(d.entity) if d.entity else "—"}</div>'),
             (f'<a href="/devices?lot={esc(lot_number)}" class="btn btn-sm py-0 px-2 small text-decoration-none" '
-             f'style="background-color:#ffffff;border:1px solid #6C757D;color:#6C757D;">{esc(lot_number)}</a>'),
+             f'style="background-color:var(--oxy-surface, #ffffff);border:1px solid var(--bs-secondary, #6C757D);color:var(--bs-secondary, #6C757D);">{esc(lot_number)}</a>'),
             f'<span class="font-monospace">{esc(loc_name)}</span>' if loc_name else '<span class="text-muted">—</span>',
             esc(d.brand or "—"), esc(d.model or "—"),
         ]

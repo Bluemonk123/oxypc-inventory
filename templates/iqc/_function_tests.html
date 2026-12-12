@@ -28,7 +28,7 @@
                     (brightness, volume…), click that key to tick it — it turns amber.
                   </p>
                   <div id="kbTestArea" tabindex="0"
-                       class="border rounded p-2 mb-2" style="outline:none; background:#f8f9fa;">
+                       class="border rounded p-2 mb-2" style="outline:none; background:var(--oxy-surface, #f8f9fa);">
                     <div id="kbTestGrid" class="d-flex flex-wrap gap-1"></div>
                   </div>
                   <div class="d-flex align-items-center justify-content-between mb-2">
@@ -247,7 +247,7 @@
   function reset(){
     seen = {}; left = right = false; missing.checked = false;
     var h = '';
-    for (var i = 0; i < N; i++) h += '<div data-cell="' + i + '" style="border:1px dashed #ced4da;background:#f8f9fa"></div>';
+    for (var i = 0; i < N; i++) h += '<div data-cell="' + i + '" style="border:1px dashed var(--oxy-border, #ced4da);background:var(--oxy-surface, #f8f9fa)"></div>';
     pad.innerHTML = h; badge(lEl, false); badge(rEl, false); progress();
   }
   pad.addEventListener('pointermove', function(e){

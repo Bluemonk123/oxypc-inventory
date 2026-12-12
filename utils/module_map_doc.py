@@ -21,6 +21,16 @@ _NAVY = colors.HexColor("#1F3864")
 _ACCENT = colors.HexColor("#2E75B6")
 _LIGHT = colors.HexColor("#EEF3F8")
 _MUTED = colors.HexColor("#5A6472")
+
+
+def _palette():
+    """Colours = System Colors (light values), read each time a document is built (2026-12-13)."""
+    global _NAVY, _ACCENT, _LIGHT, _MUTED, _GREEN, _RED
+    from services import system_colors as sc
+    _NAVY, _ACCENT = colors.HexColor(sc.value("navy")), colors.HexColor(sc.value("primary"))
+    _LIGHT, _MUTED = colors.HexColor(sc.value("light")), colors.HexColor(sc.value("secondary"))
+    _GREEN, _RED = colors.HexColor(sc.value("success")), colors.HexColor(sc.value("danger"))
+
 _GREEN = colors.HexColor("#2E6B4C")
 _RED = colors.HexColor("#9E3A2C")
 
@@ -318,13 +328,14 @@ def _grid_table(rows, col_widths, styles, header=True, zebra=True):
 
 def build_module_map_pdf(*, generated_on: str, source_ref: str = SOURCE_REF) -> bytes:
     """Renders the Module & Interconnectivity Map as a styled PDF and returns the bytes."""
+    _palette()
     buf = BytesIO()
     width = 6.9 * inch
     doc = SimpleDocTemplate(
         buf, pagesize=LETTER,
         leftMargin=0.75 * inch, rightMargin=0.75 * inch,
         topMargin=0.75 * inch, bottomMargin=0.75 * inch,
-        title="OxyPC Inventory — Module & Interconnectivity Map",
+        title=__import__("services.whitelabel", fromlist=["x"]).text("OxyPC Inventory — Module & Interconnectivity Map"),
     )
     ss = _pdf_styles()
     story = []
@@ -457,6 +468,7 @@ def build_module_map_pdf(*, generated_on: str, source_ref: str = SOURCE_REF) -> 
 
 def build_module_map_pptx(*, generated_on: str, source_ref: str = SOURCE_REF) -> bytes:
     """Renders the Module & Interconnectivity Map as a 16:9 deck and returns the bytes."""
+    _palette()
     from pptx import Presentation
     from pptx.dml.color import RGBColor
     from pptx.enum.text import PP_ALIGN

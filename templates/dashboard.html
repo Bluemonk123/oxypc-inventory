@@ -573,7 +573,7 @@
   </div>
   <div class="col-xl-10 col-lg-9">
     {% import "_tiles.html" as tl %}
-    <div class="oxt-row oxt-row-surface parts-grid">
+    <div class="oxt-row oxt-row-surface parts-grid oxt-tint-c">
       {% for name, qty in pc.tiles %}
       {{ tl.surface(name, qty, _pal[loop.index0 % 12], href='/spare-parts?part_name=' ~ (name | urlencode)) }}
       {% endfor %}
@@ -598,7 +598,7 @@
        excluded=[('In Rent', ic.get('rent', 0)), ('In Sold', ic.get('sold', 0))],
        count_title='Every stage except Sold, On Rent and GRN Receipt (Returned / Scrapped included), with the Entity / Device Type / Zone filters' ~ (' — live stock, not the P&L dates' if pl_active else '')) }}
   </div>
-  <div class="col-xl-10 col-lg-9">{% import "_tiles.html" as tl %}<div class="oxt-row cat-tiles">
+  <div class="col-xl-10 col-lg-9">{% import "_tiles.html" as tl %}<div class="oxt-row cat-tiles oxt-tint-a">
   {# 12 categories by Device Type (2026-10-30), two rows of six. #}
   {% for label, cat, bg, icon in [
       ('Laptop',      'Laptop',      '#0d6efd', 'bi-laptop'),
@@ -718,12 +718,12 @@
   .cat-tiles .oxt-secondary { font-size: .7rem; }
 }
 @media (max-width: 991px) { .oxt-row.parts-grid > div { flex-basis: calc((100% - 1.2rem) / 3); max-width: calc((100% - 1.2rem) / 3); } }
-.cat-laptop { border-top: 4px solid #0d6efd !important; }
-.cat-desktop{ border-top: 4px solid #0F7A37 !important; }
-.cat-tft    { border-top: 4px solid #fd7e14 !important; }
-.cat-tablet { border-top: 4px solid #20c997 !important; }
-.cat-minipc { border-top: 4px solid #6f42c1 !important; }
-.cat-server { border-top: 4px solid #0dcaf0 !important; }
+.cat-laptop { border-top: 4px solid var(--bs-primary, #0d6efd) !important; }
+.cat-desktop{ border-top: 4px solid var(--bs-success, #0F7A37) !important; }
+.cat-tft    { border-top: 4px solid var(--oxy-orange, #fd7e14) !important; }
+.cat-tablet { border-top: 4px solid var(--bs-success, #20c997) !important; }
+.cat-minipc { border-top: 4px solid var(--oxy-purple, #6f42c1) !important; }
+.cat-server { border-top: 4px solid var(--bs-info, #0dcaf0) !important; }
 
 /* Chart cards: card-body stretches to fill the row's tallest card (h-100),
    and the canvas fills that space exactly instead of sitting at its fixed

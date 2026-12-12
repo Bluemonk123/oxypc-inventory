@@ -40,10 +40,10 @@
         </form>
 
         {% elif session and session.status == 'scanning' %}
-        <i class="bi bi-qr-code mb-2" style="font-size:3rem;color:#25D366"></i>
+        <i class="bi bi-qr-code mb-2" style="font-size:3rem;color:var(--oxy-success-text, #25D366)"></i>
         <div class="fw-bold mb-2">Scan QR Code with WhatsApp</div>
         <div id="qrBox" class="mb-3 d-flex justify-content-center align-items-center"
-             style="min-height:220px;background:#f8f9fa;border:2px dashed #25D366;border-radius:8px;padding:12px">
+             style="min-height:220px;background:var(--oxy-surface, #f8f9fa);border:2px dashed var(--bs-success, #25D366);border-radius:8px;padding:12px">
           <div id="qrInner">
             <div class="spinner-border text-success mb-2" role="status" style="width:2.5rem;height:2.5rem"></div>
             <div class="small text-muted">Generating QR…</div>
@@ -53,7 +53,7 @@
         <div id="qrStatus" class="badge bg-warning text-dark mb-2">Waiting for scan…</div>
 
         {% else %}
-        <i class="bi bi-whatsapp mb-3" style="font-size:3.5rem;color:#25D366"></i>
+        <i class="bi bi-whatsapp mb-3" style="font-size:3.5rem;color:var(--oxy-success-text, #25D366)"></i>
         <div class="fw-bold fs-5 mb-2">Connect Your WhatsApp</div>
         <p class="small text-muted mb-3">Link <strong>your own</strong> WhatsApp number (this is <strong>{{ current_user.username }}</strong>'s private session). Scan the QR once from your phone — your number is captured automatically on linking, and only your messages &amp; groups sync. Each user links their own number.</p>
         <form method="post" action="/whatsapp/connect">
@@ -501,7 +501,7 @@
       <div class="tab-pane fade {% if request.query_params.get('tab')=='reminders' %}show active{% endif %}" id="tab-reminders">
         {% if payment_reminders %}
         <div class="card border-0 shadow-sm">
-          <div class="card-header fw-semibold" style="background:#fff8e1">
+          <div class="card-header fw-semibold" style="background:color-mix(in srgb, var(--bs-warning, #ffc107) 12%, var(--oxy-surface, #fff))">
             <i class="bi bi-bell me-2 text-warning"></i>Payment Reminders Due ({{ payment_reminders|length }})
           </div>
           <div class="card-body p-0">

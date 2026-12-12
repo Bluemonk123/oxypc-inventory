@@ -79,6 +79,8 @@ Thumbs.db
 # IQC "Download & run the OxyQC Agent" link works on GitHub builds / deploys.
 downloads/*
 !downloads/Diagnose_Device_Agent.exe
+!downloads/DeviceCareAgentSetup.exe
+!downloads/DeviceCareAgent-mac.pkg
 .gstack/
 
 # ── Throwaway diagnostic / verification scratch (repo root only) ─────────────

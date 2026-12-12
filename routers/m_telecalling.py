@@ -15,6 +15,12 @@ from models.user import User
 
 router = APIRouter(prefix="/m/telecalling", tags=["mobile-telecalling"])
 templates = Jinja2Templates(directory="templates")
+from services import whitelabel as _wl_env   # error.html reads {{ brand.… }} (White-label, 2026-12-12)
+templates.env.globals["site_brand"] = _wl_env.Brand()
+from services.system_colors import print_css as _sc_print_css   # noqa: E402 — system colours for printed / standalone pages (2026-12-13)
+templates.env.globals["system_colors_print_css"] = _sc_print_css
+templates.env.globals.setdefault("system_colors_css", __import__("services.system_colors", fromlist=["css"]).css)
+templates.env.filters["brand"] = _wl_env.text
 
 
 def _can_access(user: User) -> bool:

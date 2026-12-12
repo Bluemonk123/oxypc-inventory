@@ -40,7 +40,7 @@
       <td class="small">{% if r.account %}<a href="/crm/contacts/{{ r.account.id }}" class="text-decoration-none">{{ r.account.company_name }}</a>{% else %}—{% endif %}</td>
       <td class="small">{{ names.get(r.assignee, r.assignee) }}</td>
       <td class="small" data-order="{{ r.assigned_on.strftime('%Y%m%d%H%M') if r.assigned_on else '' }}">{{ r.assigned_on.strftime('%d-%m-%Y') if r.assigned_on else '—' }}</td>
-      <td><span class="badge" style="background:{{ colors[r.status] }}">{{ r.status_label }}</span></td>
+      <td><span class="badge oxy-fill" style="--tc:{{ colors[r.status] }}">{{ r.status_label }}</span></td>
       <td class="small">{% if r.updated_at %}{{ names.get(r.updated_by, r.updated_by) }} · {{ r.updated_at.strftime('%d-%m-%Y %H:%M') }}{% else %}—{% endif %}
         {% if r.note %}<div class="text-muted fst-italic text-truncate" style="max-width:220px" title="{{ r.note }}">“{{ r.note }}”</div>{% endif %}</td>
       <td class="pk-act">

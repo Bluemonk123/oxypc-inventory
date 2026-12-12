@@ -7,44 +7,45 @@
     billing company with logo, band; Ship To / Transport / Challan details in
     one row; every tag on the same Invoice Number, then adapters; signature
     boxes at the bottom of the page. No prices. -#}
+<style>{{ system_colors_print_css() | safe }}</style>
 <style>
   @page { size: A4; margin: 10mm; }
   @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:auto; min-height:277mm; } }
   * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:#2b2f36; background:#e9ebee; margin:0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:var(--oxy-text-main, #2b2f36); background:var(--oxy-light, #e9ebee); margin:0; }
   .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
   .head { display:flex; }
   .head .left { flex:1; padding:36px 48px 22px 48px; }
   .inner { padding:0 48px; }
   .brand img { max-height:64px; max-width:220px; display:block; margin-bottom:10px; }
-  .brand .name { font-size:24px; font-weight:800; color:#4a4e57; line-height:1.15; }
-  .brand .meta { color:#6b7280; margin-top:6px; line-height:1.55; }
+  .brand .name { font-size:24px; font-weight:800; color:var(--oxy-text-main, #4a4e57); line-height:1.15; }
+  .brand .meta { color:var(--bs-secondary, #6b7280); margin-top:6px; line-height:1.55; }
   .row3 { margin-top:22px; display:flex; gap:32px; }
   .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
   .row3 > div { flex:1; min-width:0; overflow-wrap:anywhere; }
-  .row3 h4 { margin:0 0 4px; font-size:9px; color:#4a4e57; text-transform:uppercase; letter-spacing:.5px; }
+  .row3 h4 { margin:0 0 4px; font-size:9px; color:var(--oxy-text-main, #4a4e57); text-transform:uppercase; letter-spacing:.5px; }
   .row3 .who { font-size:9.5px; font-weight:700; margin-bottom:6px; }
-  .row3 .rule { width:100%; height:1px; background:#d1d5db; margin:2px 0 8px; }
-  .row3 .muted { color:#6b7280; line-height:1.55;  font-size:8.5px; }
+  .row3 .rule { width:100%; height:1px; background:var(--oxy-border, #d1d5db); margin:2px 0 8px; }
+  .row3 .muted { color:var(--bs-secondary, #6b7280); line-height:1.55;  font-size:8.5px; }
   .kv { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0;  font-size:8.5px; }
-  .kv dt { color:#6b7280; } .kv dd { margin:0; font-weight:600; }
-  .blank { display:inline-block; min-width:90px; border-bottom:1px solid #9aa1ab; height:14px; }
-  table.items { width:100%; border-collapse:collapse; border:1px solid #c9cdd3; }
-  table.items th, table.items td { border:1px solid #c9cdd3; }
+  .kv dt { color:var(--bs-secondary, #6b7280); } .kv dd { margin:0; font-weight:600; }
+  .blank { display:inline-block; min-width:90px; border-bottom:1px solid var(--oxy-border, #9aa1ab); height:14px; }
+  table.items { width:100%; border-collapse:collapse; border:1px solid var(--oxy-border, #c9cdd3); }
+  table.items th, table.items td { border:1px solid var(--oxy-border, #c9cdd3); }
   table.items th { background:#2f3138; border-color:#2f3138; color:#fff; font-weight:600; text-align:left; padding:11px 12px; font-size:13px; }
   table.items td { padding:10px 12px; vertical-align:top; }
-  table.items tbody tr:nth-child(even) td { background:#eceef1; }
+  table.items tbody tr:nth-child(even) td { background:var(--oxy-light, #eceef1); }
   table.items .num { text-align:right; white-space:nowrap; }
   table.items .desc b { display:block; font-size:13px; }
-  table.items .desc small { color:#6b7280; }
-  table.items tfoot td { font-weight:700; background:#d7dade; }
+  table.items .desc small { color:var(--bs-secondary, #6b7280); }
+  table.items tfoot td { font-weight:700; background:var(--oxy-border, #d7dade); }
   table.items thead { display:table-header-group; } table.items tr { break-inside:avoid; }
   .lower { display:flex; gap:24px; margin-top:auto; padding:22px 48px 0; break-inside:avoid; }
-  .sig { flex:1; border:1px solid #c9cdd3; height:130px; display:flex; align-items:flex-end; justify-content:center; padding:10px; color:#6b7280; font-size:12px; }
-  .declare { padding:14px 48px 26px; font-size:10.5px; color:#6b7280; }
+  .sig { flex:1; border:1px solid var(--oxy-border, #c9cdd3); height:130px; display:flex; align-items:flex-end; justify-content:center; padding:10px; color:var(--bs-secondary, #6b7280); font-size:12px; }
+  .declare { padding:14px 48px 26px; font-size:10.5px; color:var(--bs-secondary, #6b7280); }
   .actions { text-align:center; margin:0 0 30px; }
   .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
-  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:#333; }
+  .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:var(--oxy-text-main, #333); }
 </style>
   <script src="/static/js/csp-actions.js"></script>
 </head>
@@ -112,7 +113,7 @@
           <td>{{ '%02d' % loop.index }}.</td>
           <td class="desc"><b>{{ d.brand }} {{ d.model }}</b>
             <small>{% if d.cpu %}{{ d.cpu }}{% endif %}{% if d.ram_gb %} · {{ d.ram_gb }} GB RAM{% endif %}{% if d.storage_gb %} · {{ d.storage_gb }} GB {{ d.storage_type or '' }}{% endif %}</small></td>
-          <td>{{ d.barcode }}{% if d.serial_no %}<br><small style="color:#6b7280">{{ d.serial_no }}</small>{% endif %}</td>
+          <td>{{ d.barcode }}{% if d.serial_no %}<br><small style="color:var(--bs-secondary, #6b7280)">{{ d.serial_no }}</small>{% endif %}</td>
           <td>{{ (d.grade.value if d.grade.value is defined else d.grade) | upper if d.grade else '—' }}</td>
           <td class="num">1</td>
         </tr>

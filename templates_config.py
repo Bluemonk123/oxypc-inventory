@@ -228,6 +228,12 @@ templates.env.globals["tile_num"] = tile_num  # tile counts: 1.250 Lk / 2.400 Cr
 # System Colors (2026-11-08): admin-editable colour tokens + per-user Light/Dark.
 from services.system_colors import css as _system_colors_css, theme_mode as _theme_mode
 templates.env.globals["system_colors_css"] = _system_colors_css
+# White-label (2026-12-12): {{ site_brand.short_name }} / {{ "… — OxyPC" | brand }} — services/whitelabel.py
+from services import whitelabel as _wl
+templates.env.globals["site_brand"] = _wl.Brand()
+from services.system_colors import print_css as _sc_print_css   # system colours for printed / standalone pages (2026-12-13)
+templates.env.globals["system_colors_print_css"] = _sc_print_css
+templates.env.filters["brand"] = _wl.text
 templates.env.globals["theme_mode"] = _theme_mode
 
 # ── Permission helpers — usable in any template ──

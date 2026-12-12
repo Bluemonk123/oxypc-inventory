@@ -7,6 +7,7 @@ Access: Permission Matrix module "ticket_board" (admin only until ticked).
 Add = New ticket; Edit = reply / note / change fields.
 """
 from urllib.parse import quote_plus
+from services import system_colors as _sc   # tile colours follow System Colors (2026-12-13)
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -95,9 +96,9 @@ async def board(request: Request, current_user: User = Depends(page_perm)):
 # Group / Priority / Status multi-select filters.
 
 DASH_CARDS = [
-    ("total", "Total tickets", "#212529"), ("solved", "Solved", "#038153"),
-    ("unsolved", "Unsolved tickets", "#0d6efd"), ("unassigned", "Unassigned", "#6c757d"),
-    ("breached", "SLA breached", "#cc3340"),
+    ("total", "Total tickets", _sc.var("text", "#212529")), ("solved", "Solved", _sc.var("success", "#038153")),
+    ("unsolved", "Unsolved tickets", _sc.var("primary", "#0d6efd")), ("unassigned", "Unassigned", _sc.var("secondary", "#6c757d")),
+    ("breached", "SLA breached", _sc.var("danger", "#cc3340")),
 ]
 
 

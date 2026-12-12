@@ -36,7 +36,7 @@
       .sd-step.is-upcoming { --sd-dot: #adb5bd; --sd-line: #ced4da; }
       .sd-body { flex: 1 1 auto; min-width: 0; }
       .sd-title { font-weight: 600; line-height: 1.3; }
-      .sd-step.is-upcoming .sd-title { color: #6c757d; font-weight: 500; }
+      .sd-step.is-upcoming .sd-title { color: var(--bs-secondary, #6c757d); font-weight: 500; }
       .sd-status { font-size: .75rem; font-weight: 600; white-space: nowrap; }
       .sd-items { display: flex; gap: .75rem; margin-top: .3rem; font-size: .78rem; }
       .sd-items > div { min-width: 0; }
@@ -44,8 +44,8 @@
       .sd-files { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .9rem; font-size: .78rem; }
       .sd-files .sd-item { gap: .2rem; }
       .sd-icon-btn { border: 0; background: none; padding: 0 .15rem; color: var(--bs-primary); line-height: 1; }
-      .sd-icon-btn:hover { color: #0a58ca; }
-      .sd-remark { font-size: .72rem; color: #6c757d; font-style: italic; }
+      .sd-icon-btn:hover { color: var(--bs-primary, #0a58ca); }
+      .sd-remark { font-size: .72rem; color: var(--bs-secondary, #6c757d); font-style: italic; }
     </style>
     {% set _sd_open = deal.stage not in ['won','lost','closed'] %}
     {% set _is_lost = deal.outcome == 'lost' or deal.stage == 'lost' %}{# Won / Lost before Payment (2026-12-08) #}
@@ -87,7 +87,7 @@
         {% if _is_won %}<span class="sd-closed-label"><i class="bi bi-trophy-fill me-1"></i>Deal Won{% if deal.stage in ('won', 'closed') %} · Closed{% endif %}</span>
         {% elif _is_lost %}<span class="sd-closed-label"><i class="bi bi-x-circle-fill me-1"></i>Deal Lost{% if deal.stage == 'closed' %} · Closed{% endif %}</span>{% endif %}
         {# Next Stage (2026-11-11): header right; gone once the deal is Won / Lost #}
-        <style>.sd-dark .card-header .sd-next-btn{background:#2f80ed!important;border-color:#2f80ed!important;color:#fff!important}.sd-dark .card-header .sd-next-btn:hover{background:#1c6ad6!important}</style>
+        <style>.sd-dark .card-header .sd-next-btn{background:#2f80ed!important;border-color:var(--bs-primary, #2f80ed)!important;color:#fff!important}.sd-dark .card-header .sd-next-btn:hover{background:#1c6ad6!important}</style>
         {% if _sd_open %}
           {% if can(current_user, 'crm_sourcing', 'edit') %}
           {# the last stage closes with Close Deal now (2026-12-08) #}
@@ -345,7 +345,7 @@
 
     <!-- Lot Card -->
     {% if lot %}
-    <div class="card border-0 shadow-sm hdr-card mb-3" style="border-left:4px solid #0dcaf0 !important;">
+    <div class="card border-0 shadow-sm hdr-card mb-3" style="border-left:4px solid var(--bs-info, #0dcaf0) !important;">
       <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-boxes me-1 text-info"></i>Linked Lot</span>
         <a href="/lots/{{ lot.id }}" class="btn btn-outline-info btn-sm py-0 px-2">
@@ -542,7 +542,7 @@
     {% include "crm/contacts/_map_team_modal.html" %}
     <script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>
     {% endif %}
-    <style>.sd-team-foot { background: var(--oxy-sky) !important; border-top: 1px solid #c0ddf0 !important; }</style>
+    <style>.sd-team-foot { background: var(--oxy-sky) !important; border-top: 1px solid color-mix(in srgb, var(--bs-primary, #1d4ed8) 30%, var(--oxy-surface, #fff)) !important; }</style>
 
     <!-- Fold-out chevrons (Upload Documents in Deal Info). -->
     <style>

@@ -29,7 +29,7 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">Company Name <span class="text-danger">*</span></label>
             <input type="text" name="company_name" class="form-control form-control-sm" required
-                   value="{{ edit_company.company_name if edit_company else '' }}" placeholder="OxyPC">
+                   value="{{ edit_company.company_name if edit_company else '' }}" placeholder="Company name">
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Entity</label>
@@ -68,7 +68,7 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">Email</label>
             <input type="text" name="company_email" class="form-control form-control-sm"
-                   value="{{ edit_company.company_email or '' if edit_company else '' }}" placeholder="info@oxypc.in">
+                   value="{{ edit_company.company_email or '' if edit_company else '' }}" placeholder="info@company.com">
           </div>
           {# Logo + Payment Terms (2026-12-01, Pankaj): shown on the Tax Invoice. #}
           {% set _b = brand.get(edit_company.id|string, {}) if edit_company else {} %}

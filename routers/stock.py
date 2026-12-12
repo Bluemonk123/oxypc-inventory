@@ -954,7 +954,7 @@ async def stock_in_data(
             f'<input type="checkbox" class="form-check-input stockChk" value="{esc(d.barcode)}">',
             (f'<span class="text-nowrap"><a href="/devices/{esc(d.barcode)}" class="font-monospace text-decoration-none">'
              f'<code>{esc(d.barcode)}</code></a>{flag_badge_html(d)}{parts_badges.get(str(d.id), "")}</span>'
-             f'<div style="color:#999999;font-size:12px;">{esc(d.entity) if d.entity else "—"}</div>'),
+             f'<div style="color:var(--bs-secondary, #999999);font-size:12px;">{esc(d.entity) if d.entity else "—"}</div>'),
             f'<span class="badge bg-info text-dark">{esc(lot_number_val)}</span>',
             (f'<span class="font-monospace small">{esc(location_map[str(d.id)])}</span>'
              if str(d.id) in location_map else

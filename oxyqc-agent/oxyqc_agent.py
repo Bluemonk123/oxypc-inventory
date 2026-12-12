@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 """
-OxyQC Local Diagnose Agent
-==========================
+Local Diagnose Agent
+====================
 Runs on an INSPECTION STATION (the PC/Mac the technician uses). Exposes:
 
     GET  http://127.0.0.1:8765/diagnose   -> that station's hardware as JSON
 
-The OxyPC web IQC page calls this from the browser. Because 127.0.0.1 in a
+The web IQC page calls this from the browser. Because 127.0.0.1 in a
 browser always means the machine the browser runs on, this reads the LOCAL
 station's hardware — never the server's.
 
@@ -39,12 +39,19 @@ AGENT_VERSION = "2026-07-29.2"
 IS_WINDOWS = platform.system() == "Windows"
 IS_MAC = platform.system() == "Darwin"
 
+# Neutral name (2026-12-13, Pankaj): no company name anywhere in this agent, so one
+# build works for every company. AGENT_BRAND is what people see in its messages;
+# AGENT_ID is the name it reports in its replies (/ping, /diagnose).
+AGENT_BRAND = "Diagnose Device"
+AGENT_ID = "Diagnose_Device_Agent"
+
 # Per-user install target (no admin/sudo needed)
 if IS_MAC:
     _APPDIR = os.path.expanduser("~/Library/Application Support/Diagnose_Device_Agent")
     _TARGET = os.path.join(_APPDIR, "Diagnose_Device_Agent")
     _LAUNCH_AGENT_DIR = os.path.expanduser("~/Library/LaunchAgents")
-    _LAUNCH_AGENT_LABEL = "com.oxypc.diagnoseagent"
+    _LAUNCH_AGENT_LABEL = "com.devicediagnose.agent"
+    _OLD_LAUNCH_AGENT_LABEL = "com.oxypc.diagnoseagent"     # before 2026-12-13: removed on the next start
     _LAUNCH_AGENT_PATH = os.path.join(_LAUNCH_AGENT_DIR, f"{_LAUNCH_AGENT_LABEL}.plist")
 else:
     _APPDIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Diagnose_Device_Agent")
@@ -58,6 +65,11 @@ def _set_autostart(path):
     if IS_MAC:
         try:
             os.makedirs(_LAUNCH_AGENT_DIR, exist_ok=True)
+            # the autostart entry had a company name before 2026-12-13: take the old one away
+            _old = os.path.join(_LAUNCH_AGENT_DIR, f"{_OLD_LAUNCH_AGENT_LABEL}.plist")
+            if os.path.exists(_old):
+                subprocess.run(["launchctl", "unload", "-w", _old], capture_output=True, timeout=10)
+                os.remove(_old)
             plist = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -940,7 +952,7 @@ def smart_report():
     # weakest disk, and averaging would hide one failing drive behind a good one.
     pcts = [d["health_pct"] for d in disks
             if isinstance(d.get("health_pct"), (int, float))]
-    return {"agent": "OxyQC", "version": AGENT_VERSION,
+    return {"agent": AGENT_ID, "version": AGENT_VERSION,
             "ok": err is None, "error": err, "disks": disks,
             "overall_health_pct": min(pcts) if pcts else None}
 
@@ -952,7 +964,7 @@ def detect():
     elif system == "Darwin":
         info, err = _probe_mac()
     else:
-        return None, f"OxyQC Agent supports Windows and macOS only (detected: {system})."
+        return None, f"{AGENT_BRAND} Agent supports Windows and macOS only (detected: {system})."
     if info is None:
         return None, err
     try:
@@ -1387,7 +1399,7 @@ def run_stress_suite():
     _mfr_parts = str(info.get("manufacturer") or "").split()
     brand = _mfr_parts[0].title() if _mfr_parts else ""
     return {
-        "agent": "OxyQC", "version": AGENT_VERSION, "on_device": True,
+        "agent": AGENT_ID, "version": AGENT_VERSION, "on_device": True,
         "brand": brand,
         "model": str(info.get("model") or ""),
         "serial": str(info.get("serial") or ""),
@@ -1414,7 +1426,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         if path == "/ping":   # lightweight liveness check (no hardware probe) for the page to poll
-            body = json.dumps({"ok": True, "agent": "OxyQC", "platform": platform.system(),
+            body = json.dumps({"ok": True, "agent": AGENT_ID, "platform": platform.system(),
                                 "version": AGENT_VERSION}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

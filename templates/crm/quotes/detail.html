@@ -179,7 +179,7 @@ Total: {% if can(current_user, 'crm_quotes', 'pricing') %}Rs.{{ ((quote.total_am
 Payment Terms: {{ quote.payment_terms }}{% endif %}
 
 Regards,
-OxyPC Team</textarea>
+{{ site_brand.team_name }}</textarea>
           </div>
           <input type="hidden" name="message_type" value="text">
         </div>

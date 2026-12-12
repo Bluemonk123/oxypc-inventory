@@ -27,7 +27,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ _top_title or (_tab_fallback | striptags | trim) }}</title>
+  <title>{{ _top_title or (_tab_fallback | striptags | trim | brand) }}</title>
   <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/vendor/datatables/css/dataTables.bootstrap5.min.css">
@@ -54,29 +54,29 @@
        Never write a brace directly followed by # in this block: Jinja reads it
        as a comment opener and every page 500s. */
     #tbSearchWrap { position:relative; flex:1 1 300px; width:300px; max-width:300px; min-width:160px; }
-    #tbSearchWrap .tbs-ico { position:absolute; left:.6rem; top:50%; transform:translateY(-50%); color:#6c757d; pointer-events:none; }
+    #tbSearchWrap .tbs-ico { position:absolute; left:.6rem; top:50%; transform:translateY(-50%); color:var(--bs-secondary, #6c757d); pointer-events:none; }
     /* Light Colour from the design system (--sidebar-text #f0f4f8, the page background). */
     #tbSearch { padding-left:2rem; background-color:var(--oxy-light, #f0f4f8); }
     #tbSearchMenu { position:absolute; top:calc(100% + 4px); left:50%; transform:translateX(-50%);
       width:max-content; min-width:380px; max-width:calc(100vw - 24px); max-height:420px; overflow-y:auto;
-      background:#fff; border:1px solid #dee2e6; border-radius:.5rem; box-shadow:0 .5rem 1rem rgba(0,0,0,.15);
+      background:#fff; border:1px solid var(--oxy-border, #dee2e6); border-radius:.5rem; box-shadow:0 .5rem 1rem rgba(0,0,0,.15);
       z-index:1080; display:grid; column-gap:8px; padding:4px 0; font-size:.8rem;
       grid-template-columns:max-content max-content fit-content(220px) max-content max-content max-content max-content; }
     #tbSearchMenu[hidden] { display:none; }
     #tbSearchMenu .tbs-row { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:center;
       padding:3px 10px; cursor:pointer; white-space:nowrap; }
-    #tbSearchMenu .tbs-row.active, #tbSearchMenu .tbs-row:hover { background:#e7f1ff; }
-    #tbSearchMenu .tbs-tag { font-family:var(--bs-font-monospace); font-weight:700; color:#0e3a7a; }
+    #tbSearchMenu .tbs-row.active, #tbSearchMenu .tbs-row:hover { background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); }
+    #tbSearchMenu .tbs-tag { font-family:var(--bs-font-monospace); font-weight:700; color:var(--brand-blue, #0e3a7a); }
     #tbSearchMenu .tbs-cpu { overflow:hidden; text-overflow:ellipsis; }
     #tbSearchMenu .tbs-stage { justify-self:end; }
-    #tbSearchMenu .tbs-empty { grid-column:1 / -1; padding:6px 12px; color:#6c757d; }
+    #tbSearchMenu .tbs-empty { grid-column:1 / -1; padding:6px 12px; color:var(--bs-secondary, #6c757d); }
     /* Server status (2026-10-24): plain icon + text, no badge background. */
     #serverStatusBadge { font-size:.7rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
       display:inline-flex; align-items:center; white-space:nowrap;
-      padding:.25rem .75rem; border-radius:999px; border:1px solid #dee2e6; background:#f1f3f5; }
+      padding:.25rem .75rem; border-radius:999px; border:1px solid var(--oxy-border, #dee2e6); background:var(--oxy-light, #f1f3f5); }
     /* Status pill (2026-10-24): light tint + border in the state's colour. */
     #serverStatusBadge[data-state="up"] { background:transparent; border-color:transparent; }  /* plain text + icon (2026-11-10) */
-    #serverStatusBadge[data-state="down"] { background:#fdeaea; border-color:#f1aeb5;
+    #serverStatusBadge[data-state="down"] { background:color-mix(in srgb, var(--bs-danger, #c62f3e) 12%, var(--oxy-surface, #fff)); border-color:color-mix(in srgb, var(--bs-danger, #c62f3e) 30%, var(--oxy-surface, #fff));
       box-shadow:0 0 0 3px rgba(220,53,69,.12); }
     /* Disconnected animation (2026-10-27): soft red stripes drift across the
        pill, a red ring pulses out from it, and the broken-cloud icon dims in
@@ -98,17 +98,19 @@
       #serverStatusBadge[data-state="down"], #serverStatusBadge[data-state="down"] .srv-ico { animation:none; } }
     .srv-ico { width:2em; height:2em; margin-right:.3em; }
   </style>
-  <link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">
-  <link rel="manifest" href="/static/app/manifest.json">{# installable app (2026-12-09) #}
+  {# White-label (2026-12-12): a saved brand icon replaces the built-in ones #}
+  {% if site_brand.icon_url %}<link rel="icon" type="image/png" href="{{ site_brand.icon_url }}">{% else %}<link rel="icon" type="image/svg+xml" href="/static/img/oxypc-box-dark.svg">{% endif %}
+  <link rel="manifest" href="/app-manifest.json">{# installable app (2026-12-09) #}
   <meta name="theme-color" content="#129042">
   <meta name="oxy-build" content="{{ APP_BUILD }}">{# installed-app Update prompt (2026-12-09) #}
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Inventory Lifecycle">
+  <meta name="apple-mobile-web-app-title" content="{{ site_brand.app_short_name }}">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/app/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="{{ site_brand.app_icon_url or '/static/app/apple-touch-icon.png' }}">
   <link rel="stylesheet" href="/static/css/pwa.css?v={{ ASSET_VERSION }}">
-  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">
+  {% if not site_brand.icon_url %}<link rel="icon" type="image/png" sizes="32x32" href="/static/img/oxypc-box-dark-32.png">{% endif %}
+  <script nonce="{{ csp_nonce() }}">window.OXY_BRAND = {{ {'short': site_brand.short_name, 'product': site_brand.product_name, 'assistant': site_brand.assistant_name, 'company': site_brand.company_name, 'icon': site_brand.icon_url, 'app': site_brand.app_name, 'app_icon': site_brand.app_icon_url} | tojson }};</script>
   {% block head %}{% endblock %}
   <script src="/static/js/csp-actions.js?v={{ ASSET_VERSION }}"></script>
   <script src="/static/js/amounts.js?v={{ ASSET_VERSION }}"></script>  {# oxyAmt: short on-screen amounts (2026-12-06) #}
@@ -131,8 +133,8 @@
          white-box version made for this Forest green header. The green-box
          oxypc-box-dark.svg is the browser-tab icon and login badge. 28 px ≈
          1.5× the name's cap height; gap = 1/4 of the logo width (7 px). #}
-      <img src="/static/img/oxypc-box-light.svg" alt="OxyPC" width="28" height="28" class="flex-shrink-0" style="margin-right:7px">
-      <span class="fs-6 fw-bold text-nowrap">Inventory Lifecycle</span>
+      {% if site_brand.logo_dark_url %}<img src="{{ site_brand.logo_dark_url }}" alt="{{ site_brand.short_name }}" height="28" class="flex-shrink-0" style="margin-right:7px;width:auto;max-width:120px;object-fit:contain">{% else %}<img src="{{ site_brand.icon_url or '/static/img/oxypc-box-light.svg' }}" alt="{{ site_brand.short_name }}" width="28" height="28" class="flex-shrink-0" style="margin-right:7px">{% endif %}
+      <span class="fs-6 fw-bold text-nowrap">{{ site_brand.app_name }}</span>
     </div>
     {# The menu is the scroll box (2026-12-04, Pankaj): it scrolls between the
        logo header and the version footer, with a thin scroll thumb shown only
@@ -384,7 +386,7 @@
         <i class="bi bi-gear me-2"></i> {{ sidebar_label('spare_parts', 'Parts Manager') }}
       </a></li>
       <li data-sb="/parts-grn" style="order: {{ sb_order('/parts-grn') }}"><a href="/parts-grn" class="nav-link {% if '/parts-grn' in request.url.path %}active{% endif %}">
-        <i class="bi bi-receipt me-2"></i> Parts GRN
+        <i class="bi bi-receipt me-2"></i> {{ sidebar_label('sb_parts_grn', 'Parts GRN') }}
       </a></li>
       {% if has_perm(role,'parts_sale_request','enable') and not module_hidden('parts_sale_request') %}
       <li data-sb="/parts-sale-request" style="order: {{ sb_order('/parts-sale-request') }}"><a href="/parts-sale-request" class="nav-link {% if '/parts-sale-request' in request.url.path %}active{% endif %}">
@@ -400,7 +402,7 @@
         <a href="#invLocCollapse" class="nav-link d-flex align-items-center {% if inv_loc_active %}active{% endif %}"
            data-bs-toggle="collapse" role="button"
            aria-expanded="{{ 'true' if inv_loc_active else 'false' }}" aria-controls="invLocCollapse">
-          <i class="bi bi-geo-alt me-2"></i> Inventory Locations
+          <i class="bi bi-geo-alt me-2"></i> {{ sidebar_label('sb_inventory_locations', 'Inventory Locations') }}
           <i class="bi bi-chevron-down ms-auto small transition-icon"></i>
         </a>
         <div class="collapse {% if inv_loc_active %}show{% endif %}" id="invLocCollapse">
@@ -442,16 +444,16 @@
         <i class="bi bi-ticket-perforated me-2"></i> {{ sidebar_label('care_support', 'Ticket Queue') }}
       </a></li>
       <li data-sb="/care-support/pairings" style="order: {{ sb_order('/care-support/pairings') }}"><a href="/care-support/pairings" class="nav-link {% if request.url.path.startswith('/care-support/pairings') %}active{% endif %}">
-        <i class="bi bi-hdd-network me-2"></i> Device Pairings
+        <i class="bi bi-hdd-network me-2"></i> {{ sidebar_label('sb_care_pairings', 'Device Pairings') }}
       </a></li>
       <li data-sb="/care-support/provision" style="order: {{ sb_order('/care-support/provision') }}"><a href="/care-support/provision" class="nav-link {% if request.url.path.startswith('/care-support/provision') %}active{% endif %}">
-        <i class="bi bi-usb-plug me-2"></i> Provision Device
+        <i class="bi bi-usb-plug me-2"></i> {{ sidebar_label('sb_care_provision', 'Provision Device') }}
       </a></li>
       <li data-sb="/care-support/offers" style="order: {{ sb_order('/care-support/offers') }}"><a href="/care-support/offers" class="nav-link {% if request.url.path.startswith('/care-support/offers') %}active{% endif %}">
-        <i class="bi bi-tags me-2"></i> Offers
+        <i class="bi bi-tags me-2"></i> {{ sidebar_label('sb_care_offers', 'Offers') }}
       </a></li>
       <li data-sb="/care-support/pilot" style="order: {{ sb_order('/care-support/pilot') }}"><a href="/care-support/pilot" class="nav-link {% if request.url.path.startswith('/care-support/pilot') %}active{% endif %}">
-        <i class="bi bi-graph-up me-2"></i> Pilot Dashboard
+        <i class="bi bi-graph-up me-2"></i> {{ sidebar_label('sb_care_pilot', 'Pilot Dashboard') }}
       </a></li>
       {% endif %}
 
@@ -553,7 +555,7 @@
       {% endif %}
       {% if role == 'admin' %}
       <li data-sb="/settings" style="order: {{ sb_order('/settings') }}"><a href="/settings" class="nav-link {% if request.url.path == '/settings' %}active{% endif %}">
-        <i class="bi bi-gear me-2"></i> Company Setting
+        <i class="bi bi-gear me-2"></i> {{ sidebar_label('sb_company_setting', 'Company Setting') }}
       </a></li>
       {% endif %}
       {% if has_perm(role,'cost_config','enable') and not module_hidden('cost_config') %}
@@ -636,7 +638,7 @@
       {# Ready for Sale - Lots (2026-10-27): the As-Is Lot section on its own
          page. Same "sales" permission as Ready to Sale (no separate matrix row). #}
       <li data-sb="/sales/lots" style="order: {{ sb_order('/sales/lots') }}"><a href="/sales/lots" class="nav-link {% if '/sales/lots' in request.url.path %}active{% endif %}">
-        <i class="bi bi-box-seam me-2"></i> Ready for Sale - Lots
+        <i class="bi bi-box-seam me-2"></i> {{ sidebar_label('sb_ready_sale_lots', 'Ready for Sale - Lots') }}
       </a></li>
       {% endif %}
       {% if has_perm(role,'ready_to_sale_parts','enable') and not module_hidden('ready_to_sale_parts') %}
@@ -840,12 +842,12 @@
       <li class="nav-section" data-sb="sec:ADMIN" style="order: {{ sb_order('sec:ADMIN') }}">ADMIN</li>
       {% if admin_settings_visible %}
 
-      {% set admin_settings_active = '/admin/users' in request.url.path or '/admin/master' in request.url.path or '/admin/extra-settings' in request.url.path or '/assistant/learning' in request.url.path or '/admin/company-settings' in request.url.path or '/admin/attendance-config' in request.url.path or '/admin/system/data-fixes' in request.url.path or request.url.path.startswith('/notes-history') %}
+      {% set admin_settings_active = '/admin/users' in request.url.path or '/admin/master' in request.url.path or '/admin/extra-settings' in request.url.path or '/assistant/learning' in request.url.path or '/admin/white-label' in request.url.path or '/admin/company-settings' in request.url.path or '/admin/attendance-config' in request.url.path or '/admin/system/data-fixes' in request.url.path or request.url.path.startswith('/notes-history') %}
       <li class="nav-item" data-sb="#adminSettingsCollapse" style="order: {{ sb_order('#adminSettingsCollapse') }}">
         <a href="#adminSettingsCollapse" class="nav-link d-flex align-items-center {% if admin_settings_active %}active{% endif %}"
            data-bs-toggle="collapse" role="button"
            aria-expanded="{{ 'true' if admin_settings_active else 'false' }}" aria-controls="adminSettingsCollapse">
-          <i class="bi bi-shield-lock me-2"></i> Admin Settings
+          <i class="bi bi-shield-lock me-2"></i> {{ sidebar_label('sb_admin_settings', 'Admin Settings') }}
           <i class="bi bi-chevron-down ms-auto small transition-icon"></i>
         </a>
         <div class="collapse {% if admin_settings_active %}show{% endif %}" id="adminSettingsCollapse">
@@ -870,7 +872,14 @@
                Assistant, what it could not answer, the words it learned. #}
             {% if role == 'admin' and not module_hidden('assistant') %}
             <li data-sb="/assistant/learning" style="order: {{ sb_order('/assistant/learning') }}"><a href="/assistant/learning" class="nav-link py-1 small {% if '/assistant/learning' in request.url.path %}active{% endif %}">
-              <i class="bi bi-mortarboard me-2"></i> Assistant Learning
+              <i class="bi bi-mortarboard me-2"></i> {{ sidebar_label('sb_assistant_learning', 'Assistant Learning') }}
+            </a></li>
+            {% endif %}
+            {# White-label Settings (2026-12-12, Pankaj): owner / admin only — company, brand,
+               logos, app name, and links to every other per-company setup page. #}
+            {% if role == 'admin' %}
+            <li data-sb="/admin/white-label" style="order: {{ sb_order('/admin/white-label') }}"><a href="/admin/white-label" class="nav-link py-1 small {% if '/admin/white-label' in request.url.path %}active{% endif %}">
+              <i class="bi bi-brush me-2"></i> {{ sidebar_label('sb_white_label', 'White-label Settings') }}
             </a></li>
             {% endif %}
             {% if has_explicit_perm(role, 'extra_settings') and not module_hidden('extra_settings') %}
@@ -928,13 +937,13 @@
         <div class="collapse {% if _qa_on %}show{% endif %}" id="productMgmtCollapse">
           <ul class="nav flex-column ps-3 pb-1">
             {% if _pm_dash %}<li data-sb="/qa/" style="order: {{ sb_order('/qa/') }}"><a href="/qa/" class="nav-link py-1 small {% if _qa_on and not _qa_uat and not _qa_ux %}active{% endif %}">
-              <i class="bi bi-speedometer2 me-2"></i> QA Dashboard
+              <i class="bi bi-speedometer2 me-2"></i> {{ sidebar_label('sb_qa_dashboard', 'QA Dashboard') }}
             </a></li>{% endif %}
             {% if _pm_uat %}<li data-sb="/qa/uat" style="order: {{ sb_order('/qa/uat') }}"><a href="/qa/uat" class="nav-link py-1 small {% if _qa_uat %}active{% endif %}">
-              <i class="bi bi-person-check me-2"></i> UAT Analysis
+              <i class="bi bi-person-check me-2"></i> {{ sidebar_label('sb_qa_uat', 'UAT Analysis') }}
             </a></li>{% endif %}
             {% if _pm_ux %}<li data-sb="/qa/workflow" style="order: {{ sb_order('/qa/workflow') }}"><a href="/qa/workflow" class="nav-link py-1 small {% if _qa_ux %}active{% endif %}">
-              <i class="bi bi-signpost-2 me-2"></i> UX Journeys
+              <i class="bi bi-signpost-2 me-2"></i> {{ sidebar_label('sb_qa_ux_journeys', 'UX Journeys') }}
             </a></li>{% endif %}
           </ul>
         </div>
@@ -962,7 +971,7 @@
            aria-expanded="{{ 'true' if app_settings_active else 'false' }}"
            aria-controls="appSettingsCollapse">
           <i class="bi bi-sliders me-2"></i>
-          Application Settings
+          {{ sidebar_label('sb_application_settings', 'Application Settings') }}
           <i class="bi bi-chevron-down ms-auto small transition-icon"></i>
         </a>
         <div class="collapse {% if app_settings_active %}show{% endif %}" id="appSettingsCollapse">
@@ -1046,7 +1055,7 @@
       <li class="nav-section" data-sb="sec:SUPPORT" style="order: {{ sb_order('sec:SUPPORT') }}">SUPPORT</li>
       <li data-sb="/notifications/alerts" style="order: {{ sb_order('/notifications/alerts') }}">
         <a href="/notifications/alerts" class="nav-link {% if '/notifications/alerts' in request.url.path %}active{% endif %} d-flex align-items-center">
-          <i class="bi bi-bell me-2"></i> Alerts
+          <i class="bi bi-bell me-2"></i> {{ sidebar_label('sb_alerts', 'Alerts') }}
           <span id="sidebarNotifBadge" class="badge rounded-pill bg-danger ms-auto d-none" style="font-size:0.65rem">0</span>
         </a>
       </li>
@@ -1055,13 +1064,13 @@
       {% if has_perm(role,'ticket_board','enable') and not module_hidden('ticket_board') %}
       <li data-sb="/ticket-board/dashboard" style="order: {{ sb_order('/ticket-board/dashboard') }}">
         <a href="/ticket-board/dashboard" class="nav-link {% if request.url.path.startswith('/ticket-board') %}active{% endif %}">
-          <i class="bi bi-kanban me-2"></i> Ticket Board
+          <i class="bi bi-kanban me-2"></i> {{ sidebar_label('sb_ticket_board', 'Ticket Board') }}
         </a>
       </li>
       {% endif %}
       <li data-sb="/tickets" style="order: {{ sb_order('/tickets') }}">
         <a href="/tickets" class="nav-link {% if request.url.path.startswith('/tickets') %}active{% endif %}">
-          <i class="bi bi-ticket-detailed me-2"></i> Tickets Raised
+          <i class="bi bi-ticket-detailed me-2"></i> {{ sidebar_label('sb_tickets_raised', 'Tickets Raised') }}
         </a>
       </li>
       <li data-sb="/manuals/" style="order: {{ sb_order('/manuals/') }}">
@@ -1076,7 +1085,7 @@
         <a href="#termsCollapse" class="nav-link d-flex align-items-center {% if _terms_active %}active{% endif %}"
            data-bs-toggle="collapse" role="button"
            aria-expanded="{{ 'true' if _terms_active else 'false' }}" aria-controls="termsCollapse">
-          <i class="bi bi-file-earmark-lock me-2"></i> Software Terms
+          <i class="bi bi-file-earmark-lock me-2"></i> {{ sidebar_label('sb_software_terms', 'Software Terms') }}
           <i class="bi bi-chevron-down ms-auto small transition-icon"></i>
         </a>
         <div class="collapse {% if _terms_active %}show{% endif %}" id="termsCollapse">
@@ -1140,7 +1149,7 @@
       <div class="tb-left d-flex align-items-center min-w-0">
       {% set _home_path = '/dashboard' if role == 'admin' else '/attendance' %}
       {# Logo before the menu button while the sidebar is closed (2026-12-08, Pankaj): opens this user's home page #}
-      <a href="{{ _home_path }}" class="tb-logo" title="Home" aria-label="Home"><img src="/static/img/oxypc-box-dark.svg" alt="OxyPC" width="26" height="26"></a>
+      <a href="{{ _home_path }}" class="tb-logo" title="Home" aria-label="Home"><img src="{{ site_brand.logo_light_url or site_brand.icon_url or '/static/img/oxypc-box-dark.svg' }}" alt="{{ site_brand.short_name }}" height="26" style="width:auto;max-width:110px;object-fit:contain"></a>
       <button class="btn btn-link me-2" id="sidebarToggle"><i class="bi bi-list"></i></button>
       {# Mirrors routers/auth.py's _first_landing() — where login itself drops
          each role — not routers/dashboard.py's bare "/" redirect, which sends
@@ -1162,11 +1171,11 @@
       {% block page_title_extra %}{% endblock %}
       <!-- Server connection status (next to the page title since 2026-12-04, Pankaj) —
            real /health polling, see watchdog script near the closing </body>. -->
-      <span id="serverStatusBadge" class="ms-0" style="color:#6c757d" title="Live connection to the application server">
+      <span id="serverStatusBadge" class="ms-0" style="color:var(--bs-secondary, #5c636a)" title="Live connection to the application server">
         <i class="bi bi-arrow-repeat me-1"></i>CONNECTING
       </span>
       {# OxyPC Assistant on phones (2026-12-08, Pankaj): next to the server status; the desktop one sits after the bell #}
-      {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top oxa-top-m" id="oxaTopBtnM" title="OxyPC Assistant" aria-label="Open OxyPC Assistant"></button>{% endif %}
+      {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top oxa-top-m" id="oxaTopBtnM" title="{{ site_brand.assistant_name }}" aria-label="Open {{ site_brand.assistant_name }}"></button>{% endif %}
       </div>
       <div class="tb-right ms-auto d-flex align-items-center gap-3">
         {# Order (2026-12-04, Pankaj): search, bell, Raise Ticket, "+", Change Stage
@@ -1211,7 +1220,7 @@
           </button>
         </div>
         {# OxyPC Assistant (2026-12-08, Pankaj): opens the assistant side panel; icon drawn by static/js/assistant.js #}
-        {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top" id="oxaTopBtn" data-user="{{ current_user.username if current_user else '' }}" title="OxyPC Assistant (Ctrl+/)" aria-label="Open OxyPC Assistant"></button>{% endif %}
+        {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top" id="oxaTopBtn" data-user="{{ current_user.username if current_user else '' }}" title="{{ site_brand.assistant_name }} (Ctrl+/)" aria-label="Open {{ site_brand.assistant_name }}"></button>{% endif %}
         {# Order (2026-11-22, Pankaj): bell, Raise Ticket, "+", Change Stage. #}
         <button type="button" class="btn btn-warning btn-sm fw-semibold"
                 data-bs-toggle="modal" data-bs-target="#raiseTicketModal"
@@ -2232,6 +2241,9 @@ window.showFlash = function (type, message) {
 <!-- Alerts dropdown under the bell (2026-12-08, Pankaj; was a slide-in panel).
      Filled by static/js/alerts.js from /notifications/recent; clicking an alert
      opens the "Alerts Full View" modal. -->
+{# Ticket conversation on every page (2026-12-13, Pankaj): opened from an alert
+   ("Open ticket"), from Tickets Raised, or by a link …?open_ticket=<id> in an e-mail. #}
+{% if current_user is defined and current_user %}{% include "_ticket_thread.html" %}{% endif %}
 <div id="notifPanelBackdrop" class="d-none" data-on-click="closeNotifPanel"></div>
 <div id="notifPanel" role="dialog" aria-label="Alerts" aria-hidden="true">
   <span class="np-arrow" aria-hidden="true"></span>

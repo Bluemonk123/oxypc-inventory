@@ -2,6 +2,7 @@
    Intro Modal (static/js/feature_intro.js) the first time a user logs in.
    Slides only — wiring lives in base.html. Mock screens are static markup. */
 (function () {
+  var ANAME = (window.OXY_BRAND || {}).assistant || 'OxyPC Assistant';   // White-label (2026-12-12)
   var LOGO = '<svg viewBox="8 10 56 56" aria-hidden="true"><path d="M21 41 V55 L36 62 L51 55 V41 L36 48Z M36 48 V62 M21 41 L11 37 M51 41 L61 37" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 15 Q38.4 24.6 48 27 Q38.4 29.4 36 39 Q33.6 29.4 24 27 Q33.6 24.6 36 15Z" fill="#ffc107"/></svg>';
   var SPARK = '<svg class="fi-sp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><circle cx="12" cy="12" r="10" fill="#5a0d8f"/><path d="M12 5.5 Q13.3 10.7 18.5 12 Q13.3 13.3 12 18.5 Q10.7 13.3 5.5 12 Q10.7 10.7 12 5.5Z" fill="#ffc107"/></svg>';
   function tile(c, label, val, sub, ic) { return '<div class="fi-tile" style="background:' + c + '"><span>' + label + '</span><b>' + val + '</b><small>' + sub + '</small><i class="bi ' + ic + '"></i></div>'; }
@@ -42,7 +43,7 @@
       points: ['Accounts with KYC', 'Quotes, POs and sales orders', 'Approve or verify in one click'],
       visual: '<div class="fi-mk"><div class="fi-card"><div class="fi-ch2"><i class="bi bi-person-check"></i> ACCOUNT KYC <span class="fi-cnt2">Pending - 2</span></div>' +
         '<div class="fi-ap"><div><b>Test Supplier</b><small>Supplier · Recycler</small></div><span class="fi-ok"><i class="bi bi-check2-circle"></i> Verify</span></div>' +
-        '<div class="fi-ap"><div><b>OxyPC Computer Pvt Ltd</b><small>Buyer · Online seller</small></div><span class="fi-ok"><i class="bi bi-check2-circle"></i> Verify</span></div></div>' +
+        '<div class="fi-ap"><div><b>' + ((window.OXY_BRAND || {}).company || 'OxyPC Computer Pvt Ltd') + '</b><small>Buyer · Online seller</small></div><span class="fi-ok"><i class="bi bi-check2-circle"></i> Verify</span></div></div>' +
         '<div class="fi-card fi-mt"><div class="fi-ch2"><i class="bi bi-receipt"></i> PURCHASE ORDER <span class="fi-cnt2">Pending - 7</span></div>' +
         '<div class="fi-ap"><div><b>PO-DEAL-1020260001</b><small>₹600 · Administrator</small></div><span class="fi-ok"><i class="bi bi-check2-circle"></i> Verify</span></div></div></div>' },
     { title: 'Stay on top of updates', text: 'The bell shows your alerts. Click one to read the full message. Raise a ticket when something is stuck, and track your attendance in one tap.',
@@ -53,9 +54,9 @@
         note('bi-check2-circle', '#129042', 'Lot LOT-042 received', 'GRN is ready for IQC.', '1h') +
         note('bi-info-circle', '#0b7fa0', 'Ticket #128 replied', 'Battery part request has a new reply.', '3h') +
         '<div class="fi-nf">View all alerts <i class="bi bi-arrow-right"></i></div></div></div>' },
-    { title: 'Ask OxyPC Assistant', text: 'Stuck? Click the assistant in the top bar and ask in plain words — it finds data, opens pages and exports lists.',
+    { title: 'Ask ' + ANAME, text: 'Stuck? Click the assistant in the top bar and ask in plain words — it finds data, opens pages and exports lists.',
       points: ['Available 24/7', 'Finds tags, deals and documents', 'Respects your permissions'],
-      visual: '<div class="fi-mk fi-chat"><div class="fi-chat-h">' + LOGO + '<div><b>OxyPC Assistant</b><small>Available 24/7</small></div></div><div class="fi-chat-b">' +
+      visual: '<div class="fi-mk fi-chat"><div class="fi-chat-h">' + LOGO + '<div><b>' + ANAME + '</b><small>Available 24/7</small></div></div><div class="fi-chat-b">' +
         '<div class="fi-me">tags in ready for sale</div><div class="fi-bot">' + SPARK + '<div>Tags: <b>8,029</b> — Ready to Sale. Click one to go deeper.</div></div>' +
         '<div class="fi-me">my deals</div><div class="fi-bot">' + SPARK + '<div>You have <b>14 deals</b> · 3 open</div></div></div></div>' }
   ];

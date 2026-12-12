@@ -13,7 +13,7 @@
   #tkThreadModal .tkt-msg .body { white-space:pre-wrap; word-break:break-word; margin-top:.25rem; font-size:.9rem; }
   #tkThreadModal .tkt-event { text-align:center; color:var(--bs-secondary-color, #6c757d); font-size:.78rem; }
   #tkThreadModal .tkt-files { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.4rem; }
-  #tkThreadModal .tkt-files img { width:56px; height:56px; object-fit:cover; border-radius:6px; border:1px solid #dee2e6; }
+  #tkThreadModal .tkt-files img { width:56px; height:56px; object-fit:cover; border-radius:6px; border:1px solid var(--oxy-border, #dee2e6); }
 </style>
 <div class="modal fade" id="tkThreadModal" tabindex="-1" aria-labelledby="tkThreadTitle">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -32,6 +32,10 @@
             <button type="button" class="btn btn-sm btn-primary" id="tkThreadSend"><i class="bi bi-send me-1"></i>Send reply</button>
             <span id="tkThreadErr" class="text-danger small"></span>
           </div>
+        </div>
+        <div id="tkThreadBoard" class="mt-3 d-none">
+          <a class="btn btn-sm btn-primary" id="tkThreadBoardLink" href="#"><i class="bi bi-reply me-1"></i>Reply on the Ticket Board</a>
+          <span class="small text-muted ms-2">The support team answers from the Ticket Board.</span>
         </div>
         <p class="small text-muted mt-3 mb-0">You get an alert whenever the support team replies or changes this ticket. Replying re-opens a Pending or Solved ticket.</p>
       </div>
@@ -80,6 +84,7 @@
   window.openTicketThread = async function (url, ticketId, keepOpen) {
     cur = { url: url, id: ticketId };
     document.getElementById('tkThreadReply').classList.add('d-none');
+    var brd = document.getElementById('tkThreadBoard'); if (brd) brd.classList.add('d-none');
     var el = document.getElementById('tkThreadModal');
     document.getElementById('tkThreadTitle').innerHTML = '<i class="bi bi-chat-left-text me-2"></i>Ticket ' + esc(ticketId || '');
     document.getElementById('tkThreadHead').innerHTML = '';
@@ -92,7 +97,7 @@
       if (!r.ok) { list.innerHTML = '<div class="text-danger small">' + esc(d.error || 'Could not load the ticket.') + '</div>'; return; }
       document.getElementById('tkThreadTitle').innerHTML = '<i class="bi bi-chat-left-text me-2"></i>#' + esc(d.ticket_id) + ' · ' + esc(d.subject);
       document.getElementById('tkThreadHead').innerHTML =
-        '<span class="tkt-pill" style="background:' + esc(d.status_color) + '">' + esc(d.status_label) + '</span>' +
+        '<span class="tkt-pill oxy-fill" style="--tc:' + esc(d.status_color) + '">' + esc(d.status_label) + '</span>' +
         '<span><span class="text-muted">Priority</span> ' + esc(d.priority) + '</span>' +
         '<span><span class="text-muted">Team</span> ' + esc(d.group) + '</span>' +
         '<span><span class="text-muted">Handled by</span> ' + esc(d.assignee || 'Not assigned yet') + '</span>';
@@ -107,9 +112,20 @@
       list.innerHTML = html;
       list.scrollTop = list.scrollHeight;
       document.getElementById('tkThreadReply').classList.toggle('d-none', !d.can_reply);
+      if (brd && d.board_url) { document.getElementById('tkThreadBoardLink').href = d.board_url; brd.classList.remove('d-none'); }
     } catch (e) {
       list.innerHTML = '<div class="text-danger small">Network error — please try again.</div>';
     }
   };
+  // A link from an e-mail or an alert: …?open_ticket=<ticket number> opens the conversation (2026-12-13).
+  document.addEventListener('DOMContentLoaded', function () {
+    try {
+      var q = new URLSearchParams(location.search), id = q.get('open_ticket');
+      if (!id || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || location.pathname.indexOf('/partner/') === 0) return;
+      q.delete('open_ticket');
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
+      window.openTicketThread('/tickets/' + encodeURIComponent(id) + '/thread', id);
+    } catch (e) {}
+  });
 })();
 </script>

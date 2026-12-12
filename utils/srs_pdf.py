@@ -20,6 +20,15 @@ _ACCENT = colors.HexColor("#2E75B6")
 _LIGHT = colors.HexColor("#EEF3F8")
 _MUTED = colors.HexColor("#5A6472")
 
+
+def _palette():
+    """Colours = System Colors (light values), read each time a document is built (2026-12-13)."""
+    global _NAVY, _ACCENT, _LIGHT, _MUTED
+    from services import system_colors as sc
+    _NAVY, _ACCENT = colors.HexColor(sc.value("navy")), colors.HexColor(sc.value("primary"))
+    _LIGHT, _MUTED = colors.HexColor(sc.value("light")), colors.HexColor(sc.value("secondary"))
+
+
 _SECTION_RE = re.compile(r"^\d+\.\s+(.+)$")
 
 
@@ -103,6 +112,7 @@ def _render_section_body(lines, styles, story):
 
 def build_spec_pdf(*, doc_code: str, title: str, subtitle: str, raw_content: str, generated_on: str) -> bytes:
     """Renders a specification document (TSD/FSD) into a styled PDF and returns the bytes."""
+    _palette()
     buf = BytesIO()
     doc = SimpleDocTemplate(
         buf, pagesize=LETTER,

@@ -76,6 +76,8 @@ SETTING_DEFAULTS = {
 async def get_settings(db: AsyncSession) -> dict:
     rows = (await db.execute(select(PartnerSetting))).scalars().all()
     settings = dict(SETTING_DEFAULTS)
+    from services import whitelabel as _wl   # default message names this installation (2026-12-13)
+    settings["whatsapp_launch_template"] = _wl.text(settings["whatsapp_launch_template"])
     for r in rows:
         if r.value is not None:
             settings[r.key] = r.value

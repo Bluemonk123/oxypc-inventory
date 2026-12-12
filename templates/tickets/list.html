@@ -51,7 +51,7 @@
                 {% if a.kind == 'image' %}
                 <a href="{{ a.path }}" target="_blank" rel="noopener">
                   <img src="{{ a.path }}" alt="Ticket attachment {{ loop.index }}"
-                       style="width:42px;height:42px;object-fit:cover;border-radius:4px;border:1px solid #dee2e6">
+                       style="width:42px;height:42px;object-fit:cover;border-radius:4px;border:1px solid var(--oxy-border, #dee2e6)">
                 </a>
                 {% else %}
                 {% set ic = {'pdf': 'bi-file-earmark-pdf text-danger', 'word': 'bi-file-earmark-word text-primary',
@@ -59,7 +59,7 @@
                              'zip': 'bi-file-earmark-zip text-secondary'}.get(a.kind, 'bi-file-earmark') %}
                 <a href="{{ a.path }}" {% if a.kind == 'pdf' %}target="_blank" rel="noopener"{% else %}download{% endif %}
                    title="{{ a.kind|capitalize }} file" class="d-inline-flex align-items-center justify-content-center text-decoration-none"
-                   style="width:42px;height:42px;border-radius:4px;border:1px solid #dee2e6;background:#f8f9fa">
+                   style="width:42px;height:42px;border-radius:4px;border:1px solid var(--oxy-border, #dee2e6);background:var(--oxy-surface, #f8f9fa)">
                   <i class="bi {{ ic }} fs-5"></i>
                 </a>
                 {% endif %}
@@ -151,7 +151,7 @@
   </div>
 </div>
 
-{% include "_ticket_thread.html" %}
+{# The ticket conversation modal now comes from base.html, on every page (2026-12-13). #}
 <!-- Admin close: capture a closing note before the ticket is closed -->
 <div class="modal fade" id="closeTicketModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-sm">

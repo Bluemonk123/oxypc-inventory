@@ -269,7 +269,8 @@ async def get_text(db, slug):
     from models.settings import AppSetting
     row = await db.get(AppSetting, (PREFIX + slug)[:50])
     if row is None:
-        return DEFAULT_TEXT.get(slug, ""), None, None
+        from services import whitelabel as _wl   # the built-in draft names this installation's company
+        return _wl.text(DEFAULT_TEXT.get(slug, "")), None, None
     return row.value or "", row.updated_by, row.updated_at
 
 

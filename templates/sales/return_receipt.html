@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <title>Return Receipt — {{ barcode }}</title>
-  <style>
-    body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 2rem; }
+  <style>{{ system_colors_print_css() | safe }}</style>
+<style>
+    body { font-family: Arial, Helvetica, sans-serif; color: var(--oxy-text-main, #1a1a1a); margin: 2rem; }
     h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
-    .sub { color: #666; margin-bottom: 1.5rem; }
+    .sub { color: var(--bs-secondary, #666); margin-bottom: 1.5rem; }
     table { width: 100%; border-collapse: collapse; }
-    td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
-    td.label { width: 220px; color: #555; font-weight: 600; }
+    td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--oxy-border, #e5e5e5); vertical-align: top; }
+    td.label { width: 220px; color: var(--oxy-text-main, #555); font-weight: 600; }
     .actions { margin-top: 1.5rem; }
     .actions button { padding: 0.5rem 1.25rem; font-size: 0.95rem; cursor: pointer; }
     @media print { .actions { display: none; } }

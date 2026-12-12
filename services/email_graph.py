@@ -79,6 +79,17 @@ def payload(msg: EmailMessage) -> dict:
          "toRecipients": _addrs(msg["To"]), "bccRecipients": _addrs(msg["Bcc"])}
     if msg["Reply-To"]:
         m["replyTo"] = _addrs(msg["Reply-To"])
+    # Pictures that travel inside the e-mail (the footer logo, 2026-12-13): sent as inline attachments.
+    import base64
+    inline = []
+    for part in msg.walk():
+        cid = (part.get("Content-ID") or "").strip("<> ")
+        if cid and part.get_content_maintype() == "image":
+            inline.append({"@odata.type": "#microsoft.graph.fileAttachment", "name": part.get_filename() or "logo.png",
+                           "contentType": part.get_content_type(), "isInline": True, "contentId": cid,
+                           "contentBytes": base64.b64encode(part.get_payload(decode=True) or b"").decode("ascii")})
+    if inline:
+        m["attachments"] = inline
     return {"message": m, "saveToSentItems": False}
 
 

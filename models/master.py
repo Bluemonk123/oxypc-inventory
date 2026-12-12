@@ -54,9 +54,11 @@ EXTERNAL_PARTNER_TEST_GRN_SOURCE = "ext_partner_test"
 
 # Seed data for initial master data setup
 MASTER_SEED = {
-    "entity": [
-        "Deshwal", "OxyPC Computers", "Renew Circuits",
-    ],
+    # Another company's server (OXYPC_PRIMARY_ENTITY set at install) starts with
+    # its own single entity, not OxyPC's three (White-label, 2026-12-12).
+    "entity": (["Deshwal", "OxyPC Computers", "Renew Circuits"]
+               if not (__import__("os").environ.get("OXYPC_PRIMARY_ENTITY") or "").strip()
+               else [__import__("os").environ["OXYPC_PRIMARY_ENTITY"].strip()]),
     "l34_activity": [
         "Motherboard Repair", "Chip Level Repair", "Component Replacement",
         "Reballing", "Cleaning & Reflow", "Data Recovery", "Other",

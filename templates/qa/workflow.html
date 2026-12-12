@@ -11,37 +11,37 @@
 <style>
   .wf-steps{display:flex; align-items:stretch; gap:0; overflow-x:auto; padding:4px 2px 8px}
   .wf-step{flex:1 0 220px; max-width:300px; display:flex; flex-direction:column;
-           border:1px solid #dbe3ee; border-radius:10px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.06)}
-  .wf-step-head{padding:.6rem .75rem .5rem; border-bottom:1px solid #eef0f3; background:#f4f8fd; border-radius:10px 10px 0 0}
-  .wf-num{display:inline-flex; width:22px; height:22px; border-radius:50%; background:#0d3b78; color:#fff;
+           border:1px solid var(--oxy-border, #dbe3ee); border-radius:10px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .wf-step-head{padding:.6rem .75rem .5rem; border-bottom:1px solid var(--oxy-border, #eef0f3); background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)); border-radius:10px 10px 0 0}
+  .wf-num{display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--brand-blue, #0d3b78); color:#fff;
           font-size:.72rem; font-weight:700; align-items:center; justify-content:center; margin-right:.4rem}
-  .wf-title{font-weight:700; font-size:.88rem; color:#0d3b78}
-  .wf-where{font-size:.7rem; color:#6c757d; margin-top:.2rem}
-  .wf-body{padding:.6rem .75rem; font-size:.76rem; color:#343a40}
+  .wf-title{font-weight:700; font-size:.88rem; color:var(--brand-blue, #0d3b78)}
+  .wf-where{font-size:.7rem; color:var(--bs-secondary, #6c757d); margin-top:.2rem}
+  .wf-body{padding:.6rem .75rem; font-size:.76rem; color:var(--oxy-text-main, #343a40)}
   .wf-br{margin:.45rem .75rem 0; padding:.35rem .5rem; border-radius:6px; font-size:.72rem; border-left:3px solid}
   .wf-br:last-child{margin-bottom:.75rem}
   .wf-br b{display:block; font-weight:600}
-  .wf-br.success{background:#e8f6ee; border-color:#0F7A37}
-  .wf-br.warning{background:#fff6e0; border-color:#e0a800}
-  .wf-br.danger {background:#fdecee; border-color:#dc3545}
-  .wf-br.info   {background:#eef4fb; border-color:#6c8ebf}
+  .wf-br.success{background:color-mix(in srgb, var(--bs-success, #129042) 12%, var(--oxy-surface, #fff)); border-color:var(--bs-success, #0F7A37)}
+  .wf-br.warning{background:color-mix(in srgb, var(--bs-warning, #ffc107) 12%, var(--oxy-surface, #fff)); border-color:var(--oxy-orange, #e0a800)}
+  .wf-br.danger {background:color-mix(in srgb, var(--bs-danger, #c62f3e) 6%, var(--oxy-surface, #fff)); border-color:var(--bs-danger, #dc3545)}
+  .wf-br.info   {background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)); border-color:var(--bs-primary, #6c8ebf)}
   .wf-arrow{flex:0 0 28px; display:flex; align-items:center; justify-content:center; color:#6c8ebf; font-size:1.2rem}
   /* Flow diagram (2026-11-04): one swimlane per page / section */
-  .wf-dg-wrap{overflow-x:auto; border:1px solid #dbe3ee; border-radius:10px; background:#fff; margin-bottom:1rem}
+  .wf-dg-wrap{overflow-x:auto; border:1px solid var(--oxy-border, #dbe3ee); border-radius:10px; background:#fff; margin-bottom:1rem}
   .wf-dg{display:block; height:auto; font-family:inherit; max-width:none}
   .wf-dg .lane-bg{fill:#fff} .wf-dg .lane-bg.alt{fill:#f6f9fd}
-  .wf-dg .lane-line{stroke:#e3e9f2}
-  .wf-dg .lane-lbl{fill:#d9ebf6} .wf-dg .lane-txt{fill:#0e3a7a; font-size:12px; font-weight:600}
+  .wf-dg .lane-line{stroke:var(--oxy-border, #e3e9f2)}
+  .wf-dg .lane-lbl{fill:var(--oxy-border, #d9ebf6)} .wf-dg .lane-txt{fill:var(--brand-blue, #0e3a7a); font-size:12px; font-weight:600}
   .wf-dg .n rect, .wf-dg .n polygon{stroke-width:1.4}
-  .wf-dg .n.step rect{fill:#eef4fb; stroke:#0e3a7a}
-  .wf-dg .n.ok rect{fill:#e8f6ee; stroke:#0F7A37}
-  .wf-dg .n.warn rect{fill:#fff6e0; stroke:#d39e00}
-  .wf-dg .n.bad rect{fill:#fdecee; stroke:#dc3545}
-  .wf-dg .n.end rect{fill:#0e3a7a; stroke:#0e3a7a} .wf-dg .n.end text{fill:#fff}
+  .wf-dg .n.step rect{fill:#eef4fb; stroke:var(--brand-blue, #0e3a7a)}
+  .wf-dg .n.ok rect{fill:#e8f6ee; stroke:var(--bs-success, #0F7A37)}
+  .wf-dg .n.warn rect{fill:#fff6e0; stroke:var(--oxy-orange, #d39e00)}
+  .wf-dg .n.bad rect{fill:#fdecee; stroke:var(--bs-danger, #dc3545)}
+  .wf-dg .n.end rect{fill:var(--brand-blue, #0e3a7a); stroke:var(--brand-blue, #0e3a7a)} .wf-dg .n.end text{fill:#fff}
   .wf-dg .n.decision polygon{fill:#fff; stroke:#6c8ebf}
-  .wf-dg .n text{font-size:11px; fill:#1f2d3d} .wf-dg .n text.t1{font-weight:600}
+  .wf-dg .n text{font-size:11px; fill:var(--oxy-text-main, #1f2d3d)} .wf-dg .n text.t1{font-weight:600}
   .wf-dg .e{fill:none; stroke:#6c8ebf; stroke-width:1.4}
-  .wf-dg .el{font-size:10px; fill:#495057; paint-order:stroke; stroke:#fff; stroke-width:3px}
+  .wf-dg .el{font-size:10px; fill:var(--bs-secondary, #495057); paint-order:stroke; stroke:#fff; stroke-width:3px}
   /* Uploaded diagram (2026-11-04) */
   .wf-up img{max-width:100%; height:auto; display:block; margin:0 auto}
   .wf-up iframe{width:100%; height:640px; border:0}
@@ -183,13 +183,13 @@
        stage chain, then every step with what happens — no modal needed. #}
     <style>
       .sf-flow{margin-bottom:1.6rem}
-      .sf-group{color:#1f2d3d; font-weight:700; font-size:1.05rem; border-bottom:2px solid #0e3a7a; padding-bottom:.25rem; margin:1.2rem 0 .9rem; scroll-margin-top:80px}
-      .sf-title{color:#0e3a7a; font-weight:700; font-size:1rem; margin:0}
-      .sf-chain{color:#6c757d; font-size:.8rem; margin:.1rem 0 .5rem}
+      .sf-group{color:var(--oxy-text-main, #1f2d3d); font-weight:700; font-size:1.05rem; border-bottom:2px solid var(--brand-blue, #0e3a7a); padding-bottom:.25rem; margin:1.2rem 0 .9rem; scroll-margin-top:80px}
+      .sf-title{color:var(--brand-blue, #0e3a7a); font-weight:700; font-size:1rem; margin:0}
+      .sf-chain{color:var(--bs-secondary, #6c757d); font-size:.8rem; margin:.1rem 0 .5rem}
       .sf-t{width:100%; font-size:.85rem; border-collapse:collapse}
-      .sf-t td{padding:.45rem .6rem; border-bottom:1px solid #e3e9f2; vertical-align:top}
-      .sf-t tr:nth-child(odd) td{background:#f7f9fc}
-      .sf-t td:first-child{width:22%; min-width:140px; color:#1f2d3d; font-weight:500}
+      .sf-t td{padding:.45rem .6rem; border-bottom:1px solid var(--oxy-border, #e3e9f2); vertical-align:top}
+      .sf-t tr:nth-child(odd) td{background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff))}
+      .sf-t td:first-child{width:22%; min-width:140px; color:var(--oxy-text-main, #1f2d3d); font-weight:500}
     </style>
     {# Grouped (2026-11-09): Device pipeline / After sale / Spare parts / CRM & Accounts, with jump links #}
     <div class="d-flex flex-wrap gap-2 mb-3">

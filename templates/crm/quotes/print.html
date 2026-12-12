@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quotation {{ quote.quote_number }} — OxyPC Inventory</title>
-  <style>
+  <title>Quotation {{ quote.quote_number }} — {{ 'OxyPC Inventory' | brand }}</title>
+  <style>{{ system_colors_print_css() | safe }}</style>
+<style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: Arial, Helvetica, sans-serif;
       font-size: 12pt;
-      color: #222;
+      color: var(--oxy-text-main, #222);
       background: #fff;
       padding: 30px 40px;
     }
@@ -17,18 +18,18 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      border-bottom: 3px solid #0377c2;
+      border-bottom: 3px solid var(--bs-primary, #0377c2);
       padding-bottom: 16px;
       margin-bottom: 20px;
     }
     .company-name {
       font-size: 22pt;
       font-weight: bold;
-      color: #0377c2;
+      color: var(--bs-primary, #0377c2);
     }
     .company-sub {
       font-size: 10pt;
-      color: #555;
+      color: var(--oxy-text-main, #555);
       margin-top: 2px;
     }
     .quotation-title {
@@ -36,12 +37,12 @@
     }
     .quotation-title h2 {
       font-size: 18pt;
-      color: #0377c2;
+      color: var(--bs-primary, #0377c2);
       font-weight: bold;
     }
     .quotation-title .quote-num {
       font-size: 12pt;
-      color: #555;
+      color: var(--oxy-text-main, #555);
     }
 
     .meta-section {
@@ -53,10 +54,10 @@
     .meta-block h4 {
       font-size: 9pt;
       text-transform: uppercase;
-      color: #888;
+      color: var(--bs-secondary, #888);
       letter-spacing: 0.5px;
       margin-bottom: 6px;
-      border-bottom: 1px solid #eee;
+      border-bottom: 1px solid var(--oxy-border, #eee);
       padding-bottom: 4px;
     }
     .meta-block p { font-size: 11pt; margin-bottom: 2px; }
@@ -68,7 +69,7 @@
       margin-bottom: 20px;
     }
     .detail-item { }
-    .detail-item .label { font-size: 9pt; color: #888; text-transform: uppercase; }
+    .detail-item .label { font-size: 9pt; color: var(--bs-secondary, #888); text-transform: uppercase; }
     .detail-item .value { font-size: 11pt; font-weight: bold; }
 
     table.items {
@@ -77,44 +78,44 @@
       margin-bottom: 20px;
     }
     table.items thead tr {
-      background: #0377c2;
+      background: var(--bs-primary, #0377c2);
       color: #fff;
     }
     table.items th {
       padding: 8px 10px;
       font-size: 10pt;
       text-align: left;
-      border: 1px solid #0377c2;
+      border: 1px solid var(--bs-primary, #0377c2);
     }
     table.items td {
       padding: 8px 10px;
       font-size: 11pt;
-      border: 1px solid #ddd;
+      border: 1px solid var(--oxy-border, #ddd);
     }
-    table.items tbody tr:nth-child(even) { background: #f9f9f9; }
+    table.items tbody tr:nth-child(even) { background: var(--oxy-surface, #f9f9f9); }
     table.items .num { text-align: center; }
     table.items .right { text-align: right; }
     table.items .center { text-align: center; }
     .total-row td {
-      background: #f0f4ff !important;
+      background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)) !important;
       font-weight: bold;
       font-size: 12pt;
-      border-top: 2px solid #0377c2 !important;
+      border-top: 2px solid var(--bs-primary, #0377c2) !important;
     }
-    .total-row .grand { color: #0377c2; font-size: 14pt; }
+    .total-row .grand { color: var(--bs-primary, #0377c2); font-size: 14pt; }
 
     .conditions-section {
       margin-bottom: 20px;
       padding: 12px 16px;
-      background: #f8f9fa;
-      border-left: 4px solid #0377c2;
+      background: var(--oxy-surface, #f8f9fa);
+      border-left: 4px solid var(--bs-primary, #0377c2);
       font-size: 10pt;
     }
     .conditions-section h4 {
       font-size: 10pt;
       font-weight: bold;
       margin-bottom: 6px;
-      color: #0377c2;
+      color: var(--bs-primary, #0377c2);
     }
 
     .signature-section {
@@ -122,7 +123,7 @@
       justify-content: space-between;
       margin-top: 40px;
       padding-top: 20px;
-      border-top: 1px solid #ddd;
+      border-top: 1px solid var(--oxy-border, #ddd);
     }
     .sig-block { text-align: center; }
     .sig-line {
@@ -130,15 +131,15 @@
       border-bottom: 1px solid #333;
       margin: 40px auto 4px;
     }
-    .sig-label { font-size: 10pt; color: #555; }
-    .sig-title { font-size: 9pt; color: #888; }
+    .sig-label { font-size: 10pt; color: var(--oxy-text-main, #555); }
+    .sig-title { font-size: 9pt; color: var(--bs-secondary, #888); }
 
     .footer-note {
       margin-top: 20px;
       font-size: 9pt;
-      color: #888;
+      color: var(--bs-secondary, #888);
       text-align: center;
-      border-top: 1px solid #eee;
+      border-top: 1px solid var(--oxy-border, #eee);
       padding-top: 12px;
     }
 
@@ -154,10 +155,10 @@
 
 <!-- Print Button (hidden on print) -->
 <div class="no-print" style="text-align:right;margin-bottom:16px">
-  <button data-on-click="@print" style="padding:6px 16px;background:#0377c2;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11pt">
+  <button data-on-click="@print" style="padding:6px 16px;background:var(--bs-primary, #0377c2);color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11pt">
     &#128438; Print / Save PDF
   </button>
-  <button data-on-click="window.close" style="padding:6px 16px;background:#eee;color:#333;border:none;border-radius:4px;cursor:pointer;font-size:11pt;margin-left:8px">
+  <button data-on-click="window.close" style="padding:6px 16px;background:var(--oxy-light, #eee);color:var(--oxy-text-main, #333);border:none;border-radius:4px;cursor:pointer;font-size:11pt;margin-left:8px">
     Close
   </button>
 </div>
@@ -166,7 +167,7 @@
 <div class="header">
   <div>
     {# Company of the quote's From Entity (Company Setting), 2026-11-10 #}
-    <div class="company-name">{{ company.name or 'OxyPC Inventory' }}</div>
+    <div class="company-name">{{ company.name or ('OxyPC Inventory' | brand) }}</div>
     {% if company.address %}<div class="company-sub">{{ company.address }}</div>{% endif %}
     {% if company.gstin or company.phone or company.email %}<div class="company-sub">{% if company.gstin %}GSTIN: {{ company.gstin }}{% endif %}{% if company.phone %} &middot; {{ company.phone }}{% endif %}{% if company.email %} &middot; {{ company.email }}{% endif %}</div>{% endif %}
   </div>
@@ -226,7 +227,7 @@
     {% for item in items %}
     <tr>
       <td class="num">{{ loop.index }}</td>
-      <td>{{ item.device_type or '—' }}{% if item.specs_note %}<br><span style="font-size:9pt;color:#666">{{ item.specs_note }}</span>{% endif %}</td>
+      <td>{{ item.device_type or '—' }}{% if item.specs_note %}<br><span style="font-size:9pt;color:var(--bs-secondary, #666)">{{ item.specs_note }}</span>{% endif %}</td>
       <td>{{ item.material_type | replace('_',' ') | title if item.material_type else '—' }}</td>
       <td class="center">{{ item.grade or '—' }}</td>
       <td class="center">{{ item.po_category or '—' }}</td>
@@ -235,7 +236,7 @@
       <td class="right">₹{{ ((item.total_price) | inr) }}</td>
     </tr>
     {% else %}
-    <tr><td colspan="8" style="text-align:center;color:#888;padding:20px">No items</td></tr>
+    <tr><td colspan="8" style="text-align:center;color:var(--bs-secondary, #888);padding:20px">No items</td></tr>
     {% endfor %}
   </tbody>
   {% if quote.grand_total %}
@@ -274,7 +275,7 @@
   </div>
   <div class="sig-block">
     <div class="sig-line"></div>
-    <div class="sig-label">For OxyPC Inventory</div>
+    <div class="sig-label">For {{ 'OxyPC Inventory' | brand }}</div>
     <div class="sig-title">Authorised Signatory</div>
   </div>
 </div>

@@ -457,6 +457,8 @@ async def ticket_thread(
         return JSONResponse({"error": "Ticket not found."}, status_code=404)
     d = await requester_thread(db, t)
     d["can_reply"] = t.raised_by == current_user.username   # admins answer on the Ticket Board
+    if current_user.role.value == "admin" and not d["can_reply"]:
+        d["board_url"] = f"/ticket-board/{t.ticket_id}"     # where the support team replies (2026-12-13)
     return JSONResponse(d)
 
 

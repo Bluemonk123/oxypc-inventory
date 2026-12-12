@@ -50,13 +50,15 @@
   function load() { try { return fresh(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { return []; } }
   try { sessionStorage.removeItem('oxaChat:v1'); } catch (e) { /* old copy */ }
 
+  // name from White-label Settings (2026-12-12)
+  var ANAME = (window.OXY_BRAND || {}).assistant || 'OxyPC Assistant';
   // ── shell ──
-  var fab = el('button', 'oxa-fab'); fab.type = 'button'; fab.title = 'Ask OxyPC Assistant'; fab.setAttribute('aria-label', 'Open assistant');
+  var fab = el('button', 'oxa-fab'); fab.type = 'button'; fab.title = 'Ask ' + ANAME; fab.setAttribute('aria-label', 'Open assistant');
   fab.appendChild(logo());
-  var box = el('div', 'oxa'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'OxyPC Assistant');
+  var box = el('div', 'oxa'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', ANAME);
   var head = el('div', 'oxa-head');
   head.appendChild(logo());
-  var t = el('div', 'oxa-t', 'OxyPC Assistant'); t.appendChild(el('small', null, 'Available 24/7')); head.appendChild(t);
+  var t = el('div', 'oxa-t', ANAME); t.appendChild(el('small', null, 'Available 24/7')); head.appendChild(t);
   function hbtn(ic, title, fn) { var b = el('button'); b.type = 'button'; b.title = title; b.appendChild(icon(ic)); b.addEventListener('click', fn); head.appendChild(b); return b; }
   hbtn('bi-arrows-angle-expand', 'Wider', function () { box.classList.toggle('oxa-wide'); });
   hbtn('bi-trash3', 'Clear chat', function () { history = []; save(); body.textContent = ''; send(''); });
@@ -80,9 +82,9 @@
   var SPARK_SVG = '<svg class="fi-sp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><circle cx="12" cy="12" r="10" fill="#5a0d8f"/><path d="M12 5.5 Q13.3 10.7 18.5 12 Q13.3 13.3 12 18.5 Q10.7 13.3 5.5 12 Q10.7 10.7 12 5.5Z" fill="#ffc107"/></svg>';
   function introRow(t, m, pill, cls, link) { return '<div class="fi-row"><div><b>' + t + '</b><small>' + m + '</small></div><span class="fi-pill ' + (cls || '') + '">' + pill + '</span>' + (link ? '<i class="bi bi-box-arrow-up-right"></i>' : '') + '</div>'; }
   var INTRO = [
-    { title: 'Meet OxyPC Assistant', text: 'Your data is one question away. Ask in plain words, any time — it answers from the app in seconds.',
+    { title: 'Meet ' + ANAME, text: 'Your data is one question away. Ask in plain words, any time — it answers from the app in seconds.',
       points: ['Available 24/7', 'Plain-word questions', 'Click any answer to go deeper'],
-      visual: '<div class="fi-mk fi-chat"><div class="fi-chat-h">' + LOGO_SVG + '<div><b>OxyPC Assistant</b><small>Available 24/7</small></div></div><div class="fi-chat-b">' +
+      visual: '<div class="fi-mk fi-chat"><div class="fi-chat-h">' + LOGO_SVG + '<div><b>' + ANAME + '</b><small>Available 24/7</small></div></div><div class="fi-chat-b">' +
         '<div class="fi-me">sales today</div><div class="fi-bot">' + SPARK_SVG + '<div>Sales today: <b>12 devices</b> · <b>₹4.8 Lk</b></div></div>' +
         '<div class="fi-me">KYC of Protaiga</div><div class="fi-bot">' + SPARK_SVG + '<div>Protaiga Global Pvt Ltd · <span class="fi-pill ok">Verified</span></div></div></div></div>' },
     { title: 'Find anything in seconds', text: 'Type a tag no., lot, quote, PO, SO, GRN, ticket or a name — the assistant finds it across the whole app.',
@@ -108,7 +110,7 @@
   ];
   function openFromUser() {   // a user click / shortcut: tour first (if due), then the panel
     if (!window.OxyIntro) { open(); return; }
-    OxyIntro.run('assistant', INTRO, { accent: 'forest', label: 'OxyPC Assistant — what’s new' }).then(open);
+    OxyIntro.run('assistant', INTRO, { accent: 'forest', label: ANAME + ' — what’s new' }).then(open);
   }
   fab.addEventListener('click', openFromUser);
   setInterval(function () {

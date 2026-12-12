@@ -27,27 +27,42 @@ async def create_tables(engine):
 
 async def create_admin(session: AsyncSession):
     from sqlalchemy import select
-    result = await session.execute(select(User).where(User.username == "admin"))
-    if result.scalar_one_or_none():
-        print("  Admin user already exists. Skipping.")
+    result = await session.execute(select(User).where(User.role == UserRole.admin))
+    if result.scalars().first():
+        print("  An admin user already exists. Skipping.")
         return
 
+    # No built-in default password (2026-12-12): every installation, ours or a
+    # white-label client's, gets a password chosen at setup. Unattended setup
+    # reads OXYPC_SETUP_ADMIN_PASSWORD (and optionally _USERNAME / _FULL_NAME)
+    # from the environment and stops if it is missing or too short.
+    import os
+    env_pw = (os.environ.get("OXYPC_SETUP_ADMIN_PASSWORD") or "").strip()
     try:
+        if env_pw:
+            raise EOFError
         print("\nCreate admin account:")
         username = input("  Admin username [admin]: ").strip() or "admin"
-        full_name = input("  Admin full name [OxyPC Admin]: ").strip() or "OxyPC Admin"
+        full_name = input("  Admin full name [Administrator]: ").strip() or "Administrator"
 
         while True:
-            password = getpass.getpass("  Password [oxypc@admin123]: ").strip() or "oxypc@admin123"
-            confirm = getpass.getpass("  Confirm password: ").strip() or "oxypc@admin123"
+            password = getpass.getpass("  Password (10 characters or more): ").strip()
+            if len(password) < 10:
+                print("  Too short. Use 10 characters or more.")
+                continue
+            confirm = getpass.getpass("  Confirm password: ").strip()
             if password == confirm:
                 break
             print("  Passwords don't match. Try again.")
     except EOFError:
-        print("\n  [Non-interactive mode] Using default admin credentials.")
-        username = "admin"
-        full_name = "OxyPC Admin"
-        password = "oxypc@admin123"
+        if len(env_pw) < 10:
+            print("\n  ERROR: no terminal to ask for the admin password. Set OXYPC_SETUP_ADMIN_PASSWORD"
+                  " (10 characters or more) and run again. No admin user was created.")
+            sys.exit(1)
+        print("\n  [Unattended setup] Admin account from OXYPC_SETUP_ADMIN_* settings.")
+        username = (os.environ.get("OXYPC_SETUP_ADMIN_USERNAME") or "admin").strip()
+        full_name = (os.environ.get("OXYPC_SETUP_ADMIN_FULL_NAME") or "Administrator").strip()
+        password = env_pw
 
     admin = User(
         username=username,

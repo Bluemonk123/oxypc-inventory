@@ -10,31 +10,31 @@
    view = "journeys" | "diagrams". Data: services/qa_journeys.py.
    Diagrams: static/qa/journeys/*.svg #}
 <style>
-  .jd-viewer{position:relative; height:70vh; min-height:420px; border:1px solid #dbe3ee; border-radius:10px;
+  .jd-viewer{position:relative; height:70vh; min-height:420px; border:1px solid var(--oxy-border, #dbe3ee); border-radius:10px;
              background:#fff; overflow:hidden; cursor:grab; touch-action:none}
   .jd-viewer.dragging{cursor:grabbing}
   .jd-viewer img{position:absolute; left:0; top:0; transform-origin:0 0; max-width:none; user-select:none; -webkit-user-drag:none}
   .jd-zoom{position:absolute; right:12px; top:12px; z-index:2; display:flex; gap:4px; background:rgba(255,255,255,.92);
-           border:1px solid #dbe3ee; border-radius:8px; padding:4px}
-  .jd-zoom .lvl{min-width:52px; text-align:center; font-size:.78rem; align-self:center; color:#495057}
-  .jd-hint{position:absolute; left:12px; bottom:10px; z-index:2; font-size:.72rem; color:#6c757d;
+           border:1px solid var(--oxy-border, #dbe3ee); border-radius:8px; padding:4px}
+  .jd-zoom .lvl{min-width:52px; text-align:center; font-size:.78rem; align-self:center; color:var(--bs-secondary, #495057)}
+  .jd-hint{position:absolute; left:12px; bottom:10px; z-index:2; font-size:.72rem; color:var(--bs-secondary, #6c757d);
            background:rgba(255,255,255,.9); padding:2px 8px; border-radius:6px}
-  .jd-tw{overflow-x:auto; border:1px solid #dbe3ee; border-radius:10px; background:#fff}
+  .jd-tw{overflow-x:auto; border:1px solid var(--oxy-border, #dbe3ee); border-radius:10px; background:#fff}
   .jd-t{border-collapse:separate; border-spacing:0; font-size:.8rem; margin:0}
   /* app.css ".card-body table{overflow:hidden}" stops position:sticky — same override as .gtable */
   .card-body .jd-t{overflow:visible}
-  .jd-t th,.jd-t td{padding:.55rem .7rem; vertical-align:top; border-top:1px solid #eef0f3; min-width:230px; max-width:260px; background:#fff}
-  .jd-t thead th{background:#f4f8fd; font-weight:400}
-  .jd-t .lbl{position:sticky; left:0; z-index:2; min-width:150px; max-width:150px; background:#fff; border-right:1px solid #dbe3ee;
-             font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:#6c757d; font-weight:600}
-  .jd-t thead .lbl{background:#e8eef6; z-index:3}
-  .jd-t th.ph{font-weight:600; font-size:.85rem; color:#0d3b78; border-left:2px solid #0d3b78; min-width:0}
+  .jd-t th,.jd-t td{padding:.55rem .7rem; vertical-align:top; border-top:1px solid var(--oxy-border, #eef0f3); min-width:230px; max-width:260px; background:#fff}
+  .jd-t thead th{background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)); font-weight:400}
+  .jd-t .lbl{position:sticky; left:0; z-index:2; min-width:150px; max-width:150px; background:#fff; border-right:1px solid var(--oxy-border, #dbe3ee);
+             font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:var(--bs-secondary, #6c757d); font-weight:600}
+  .jd-t thead .lbl{background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); z-index:3}
+  .jd-t th.ph{font-weight:600; font-size:.85rem; color:var(--brand-blue, #0d3b78); border-left:2px solid var(--brand-blue, #0d3b78); min-width:0}
   .jd-t th.ph.alt{background:#fff}
-  .jd-t .first{border-left:2px solid #0d3b78}
-  .jd-t .alt-col{background:#f8fafd}
-  .jd-t .num{font-size:.72rem; color:#6c757d; margin-right:.3rem}
-  .jd-t .st{font-weight:600; color:#0d3b78; margin-top:.2rem}
-  .jd-t .data{font-variant-numeric:tabular-nums; font-size:.72rem; color:#495057; overflow-wrap:anywhere}
+  .jd-t .first{border-left:2px solid var(--brand-blue, #0d3b78)}
+  .jd-t .alt-col{background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff))}
+  .jd-t .num{font-size:.72rem; color:var(--bs-secondary, #6c757d); margin-right:.3rem}
+  .jd-t .st{font-weight:600; color:var(--brand-blue, #0d3b78); margin-top:.2rem}
+  .jd-t .data{font-variant-numeric:tabular-nums; font-size:.72rem; color:var(--bs-secondary, #495057); overflow-wrap:anywhere}
   .jd-chip{display:inline-block; font-size:.66rem; font-weight:600; padding:0 .45rem; border-radius:999px; border:1px solid currentColor; white-space:nowrap}
   .jd-mods .btn{margin:0 .25rem .35rem 0}
 </style>

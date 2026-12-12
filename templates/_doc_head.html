@@ -23,15 +23,15 @@
   .dochead .dh-bc { display:inline-block; text-align:center; margin-bottom:8px; }
   .dochead .dh-bc svg { display:block; }
   .dochead .dh-bc div { font-variant-numeric:tabular-nums; font-size:9.5px; letter-spacing:1px; margin-top:2px; }
-  .dochead .dh-name { font-size:21px; font-weight:800; color:#4a4e57; line-height:1.15; }
+  .dochead .dh-name { font-size:21px; font-weight:800; color:var(--oxy-text-main, #4a4e57); line-height:1.15; }
   .dochead .dh-logo { flex:0 0 auto; }
   .dochead .dh-logo { align-self:center; }   /* beside the barcode + entity name (2026-12-10) */
   .dochead .dh-logo img { max-height:60px; max-width:200px; width:auto; height:auto; display:block; object-fit:contain; }   /* max 60px high (2026-12-10, Pankaj) */
-  .dochead .dh-meta { margin-top:10px; color:#6b7280; font-size:11.5px; line-height:1.6; }
-  .dochead .dh-meta b { color:#2b2f36; }
+  .dochead .dh-meta { margin-top:10px; color:var(--bs-secondary, #6b7280); font-size:11.5px; line-height:1.6; }
+  .dochead .dh-meta b { color:var(--oxy-text-main, #2b2f36); }
   .dochead .dh-line { min-width:0; }
   .dochead .dh-line > span { white-space:nowrap; }
-  .dochead .dh-sep { margin:0 4px; color:#b0b5bd; }
+  .dochead .dh-sep { margin:0 4px; color:var(--bs-secondary, #b0b5bd); }
 </style>
 <div class="dochead">
   <div class="dh-top">
@@ -40,7 +40,7 @@
         {% if _svg %}<div class="dh-bc">{{ _svg | safe }}<div>{{ code }}</div></div>{% endif %}
         {% if title %}<div class="dh-title"><span>{{ title }}</span></div>{% endif %}
       </div>{% endif %}
-      <div class="dh-name">{{ e.name or 'OxyPC Computers' }}</div>
+      <div class="dh-name">{{ e.name or ('OxyPC Computers' | brand) }}</div>
     </div>
     {% if brand and brand.logo_url %}<div class="dh-logo"><img src="{{ brand.logo_url }}" alt="{{ e.name }}"></div>{% endif %}
   </div>
@@ -60,7 +60,7 @@
     by hand. h4 / rule / kv classes come from each document's own CSS. -#}
 {% macro transport_section(mode='', po='', via='', dispatch='', vehicle='', tracking='', dl_class='kv') %}
 {%- set _tm = {'courier': 'Courier', 'hand_delivery': 'Hand Delivery', 'self_pickup': 'Self Pickup'} -%}
-<style>.tr-blank { display:inline-block; width:100%; min-width:40px; border-bottom:1px solid #d1d5db; height:11px; }</style>
+<style>.tr-blank { display:inline-block; width:100%; min-width:40px; border-bottom:1px solid var(--oxy-border, #d1d5db); height:11px; }</style>
 <div style="flex:1">
   <h4>Transport:</h4>
   <div class="rule"></div>

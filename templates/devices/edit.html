@@ -2,7 +2,7 @@
 {% block title %}Edit {{ device.barcode }} — OxyPC{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="/static/vendor/tom-select/css/tom-select.bootstrap5.min.css">
-<style>.sec-hd{ color:#0377c2 !important; }</style>
+<style>.sec-hd{ color:var(--bs-primary, #0377c2) !important; }</style>
 {% endblock %}
 {% block page_title %}Edit Device{% endblock %}
 {% block content %}
@@ -246,7 +246,7 @@
 
           <!-- 1. Covers and Casing -->
           <div class="card border bg-light mb-2"><div class="card-body py-2">
-            <p class="small fw-semibold text-uppercase mb-2" style="color:#6f42c1">Covers and Casing</p>
+            <p class="small fw-semibold text-uppercase mb-2" style="color:var(--oxy-purple, #6f42c1)">Covers and Casing</p>
             <div class="row g-2">
               <div class="col-md-3"><label class="form-label small">RAM Cover</label>{{ isel('cover_ram', ['Yes','No']) }}</div>
               <div class="col-md-3"><label class="form-label small">DVD Cover</label>{{ isel('cover_dvd', ['Yes','No']) }}</div>

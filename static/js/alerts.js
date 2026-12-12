@@ -29,6 +29,7 @@
       '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
       '<div class="modal-body"><div class="afv-msg mb-3"></div><dl></dl></div>' +
       '<div class="modal-footer"><a class="btn btn-sm btn-outline-primary afv-dev d-none" href="#"><i class="bi bi-upc-scan me-1"></i>Open device</a>' +
+      '<button type="button" class="btn btn-sm btn-outline-primary afv-tkt d-none"><i class="bi bi-chat-left-text me-1"></i>Open ticket / Reply</button>' +
       '<a class="btn btn-sm btn-outline-secondary" href="/notifications/alerts">All alerts</a>' +
       '<button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Close</button></div></div></div>';
     document.body.appendChild(m); modal = m; return m;
@@ -44,9 +45,19 @@
     row('Brand / Model', [n.brand, n.model].filter(Boolean).join(' ')); row('Stage', n.stage);
     var dev = m.querySelector('.afv-dev');
     if (n.barcode) { dev.href = '/devices/' + encodeURIComponent(n.barcode); dev.classList.remove('d-none'); } else dev.classList.add('d-none');
+    // Ticket alerts (2026-12-13, Pankaj): open the ticket's conversation to read and reply.
+    var tk = m.querySelector('.afv-tkt'), tm = /ticket\s+#?(\d{6,})/i.exec((n.title || '') + ' ' + (n.message || ''));
+    if (tm && window.openTicketThread) { tk.dataset.ticket = tm[1]; tk.classList.remove('d-none'); } else tk.classList.add('d-none');
     if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(m).show();
   }
   window.oxyAlertView = openFull;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.afv-tkt');
+    if (!b || !b.dataset.ticket || !window.openTicketThread) return;
+    var id = b.dataset.ticket, m = document.getElementById('alertFullView');
+    if (m && window.bootstrap) bootstrap.Modal.getOrCreateInstance(m).hide();
+    setTimeout(function () { window.openTicketThread('/tickets/' + encodeURIComponent(id) + '/thread', id); }, 250);
+  });
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-alert]');
     if (!t || e.target.closest('a[href]')) return;

@@ -7,9 +7,9 @@
    orange "Changed" badge = verified part awaiting Final QC, green value =
    Final QC passed, blue value = sold. Every change is listed at the top. #}
 <style>
-  .text-orange{color:#e8590c!important}
+  .text-orange{color:var(--oxy-orange, #e8590c)!important}
   .bg-orange{background-color:#fd7e14!important;color:#fff!important}
-  .border-orange{border-color:#fd7e14!important}
+  .border-orange{border-color:var(--oxy-orange, #fd7e14)!important}
 </style>
 {% set _cp = changed_parts if changed_parts is defined and changed_parts else {"items": [], "by_key": {}} %}
 {% macro _pending_badge(slot) -%}

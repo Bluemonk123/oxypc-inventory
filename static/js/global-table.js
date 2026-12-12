@@ -421,7 +421,9 @@ window.gtPlaceSearch = function ($top, $search) {
   }
   // Always first: search, count — then anything else (page filters, pills).
   // The View dropdown sits in the floating pagination (2026-12-04, Pankaj).
-  if ($info.length) $tools.prepend($info);
+  // A rebuilt table (destroy + init) leaves its old count behind in the header,
+  // because the count was moved out of the table's own wrapper: drop it (2026-12-12 fix).
+  if ($info.length) { $tools.find('.dataTables_info').not($info).remove(); $tools.prepend($info); }
   if ($search.length) $tools.prepend($search);
   // Page filters / buttons put into .dataTables_filter (now or later) lead the toolbar row.
   if ($filter.length) first.prepend($filter);
@@ -1002,7 +1004,14 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
   // not be measured yet at init, and server-side rows arrive after init.
   // Re-measure once now and once after the first draw with data.
   dt.columns.adjust();
-  dt.one('draw.gtableAlign', function () { setTimeout(function () { dt.columns.adjust(); }, 0); });
+  // A page that rebuilds its table (destroy + init) can destroy this one before
+  // the timer runs; adjusting a destroyed table throws (2026-12-12 fix).
+  dt.one('draw.gtableAlign', function () { setTimeout(function () {
+    var st = dt.settings()[0];
+    if (!st || st.bDestroying || !st.nTable || !document.body.contains(st.nTable) ||
+        !$.fn.dataTable.isDataTable(st.nTable) || $(st.nTable).DataTable().settings()[0] !== st) return;
+    dt.columns.adjust();
+  }, 0); });
   return dt;
 }
 

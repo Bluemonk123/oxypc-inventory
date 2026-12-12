@@ -7,20 +7,20 @@
   /* Audit Records count cells (2026-12-01). Same colours on row hover. */
   #auditRecordsTable tbody td.ac-cell,
   .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-cell { text-align:center; font-weight:600; }
-  #auditRecordsTable tbody td.ac-zero,     .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-zero     { background-color:#d1e7dd !important; color:#0f5132 !important; }
-  #auditRecordsTable tbody td.ac-current,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-current  { background-color:#cfe2ff !important; color:#084298 !important; }
-  #auditRecordsTable tbody td.ac-missing,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-missing  { background-color:#fff3cd !important; color:#b02a37 !important; }
+  #auditRecordsTable tbody td.ac-zero,     .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-zero     { background-color:color-mix(in srgb, var(--bs-success, #129042) 12%, var(--oxy-surface, #fff)) !important; color:var(--oxy-success-text, #0f5132) !important; }
+  #auditRecordsTable tbody td.ac-current,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-current  { background-color:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)) !important; color:var(--bs-primary, #084298) !important; }
+  #auditRecordsTable tbody td.ac-missing,  .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-missing  { background-color:color-mix(in srgb, var(--bs-warning, #ffc107) 12%, var(--oxy-surface, #fff)) !important; color:var(--bs-danger, #b02a37) !important; }
   #auditRecordsTable tbody td.ac-physical, .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-physical { background-color:#0d6efd !important; color:#fff !important; }
   /* Floor matrix cells (2026-12-03): same colours as the Audit Records counts */
   .fm-table td.fm-c { text-align:center; font-weight:600; }
-  .fm-table td.fm-zero { background:#f1f5f2; color:#9aa5a0; font-weight:400; }
-  .fm-table td.fm-current { background:#cfe2ff; color:#084298; }
+  .fm-table td.fm-zero { background:var(--oxy-surface, #f1f5f2); color:var(--bs-secondary, #9aa5a0); font-weight:400; }
+  .fm-table td.fm-current { background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); color:var(--bs-primary, #084298); }
   .fm-table td.fm-physical { background:#0d6efd; color:#fff; }
   .fm-table td.fm-diff { background:#fd7e14; color:#fff; }
-  .fm-table tr.fm-empty td:first-child { color:#9aa5a0; }
-  .fm-table td.fm-floor { background:#eef6f1; color:#1f5f3f; }
-  .fm-table .fm-sep, #fmReports .fm-sep { border-left:2px solid #dee2e6; }
-  .fm-table th.fm-ent, #fmReports th.fm-ent { border-bottom:2px solid #1f7a4d; color:#1f5f3f; }
+  .fm-table tr.fm-empty td:first-child { color:var(--bs-secondary, #9aa5a0); }
+  .fm-table td.fm-floor { background:color-mix(in srgb, var(--bs-success, #129042) 12%, var(--oxy-surface, #fff)); color:var(--oxy-success-text, #1f5f3f); }
+  .fm-table .fm-sep, #fmReports .fm-sep { border-left:2px solid var(--oxy-border, #dee2e6); }
+  .fm-table th.fm-ent, #fmReports th.fm-ent { border-bottom:2px solid var(--bs-success, #1f7a4d); color:var(--oxy-success-text, #1f5f3f); }
   #fmReports th, #fmReports td { white-space:nowrap; }
   .fm-table thead th { white-space:nowrap; font-size:.72rem; }
   #auditRecordsTable tbody td.ac-diff,     .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-diff     { background-color:#fd7e14 !important; color:#fff !important; }

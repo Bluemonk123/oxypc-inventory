@@ -21,7 +21,7 @@ except ImportError:  # pragma: no cover - only available on Windows with pywin32
     win32crypt = None
 
 CREDENTIAL_DIR = os.path.join(
-    os.environ.get("PROGRAMDATA", r"C:\ProgramData"), "OxyPC", "CareAgent"
+    os.environ.get("PROGRAMDATA", r"C:\ProgramData"), "DeviceCareAgent"
 )
 CREDENTIAL_FILE = os.path.join(CREDENTIAL_DIR, "device_credential.bin")
 
@@ -31,7 +31,7 @@ CREDENTIAL_FILE = os.path.join(CREDENTIAL_DIR, "device_credential.bin")
 # constant compiled into the agent, not a per-install random value that could
 # get lost. It raises the bar above "copy the .bin file" without depending on
 # anything that would break across a service restart.
-_DPAPI_ENTROPY = b"oxypc-care-agent-v1"
+_DPAPI_ENTROPY = b"device-care-agent-v1"
 
 
 class CredentialStoreError(Exception):
@@ -53,7 +53,7 @@ def save_credential(pairing_id: str, device_token: str, issued_at: str) -> None:
         "pairing_id": pairing_id, "device_token": device_token, "issued_at": issued_at,
     }).encode("utf-8")
     encrypted = win32crypt.CryptProtectData(
-        plaintext, "OxyPC Care Agent device credential", _DPAPI_ENTROPY, None, None, 0
+        plaintext, "Device Care Agent device credential", _DPAPI_ENTROPY, None, None, 0
     )
     tmp_path = CREDENTIAL_FILE + ".tmp"
     with open(tmp_path, "wb") as f:
