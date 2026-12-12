@@ -668,6 +668,16 @@ fieldset:disabled .btn {
   background-color: var(--oxy-hover);
 }
 
+/* Header strip only (2026-12-13, iPhone): the frozen header cells are
+   shifted by the scroll amount (--gt-hx, set by global-table.js) instead of
+   being sticky — iOS Safari drew sticky cells inside the overflow:hidden
+   header strip without their labels. Body rows stay sticky. */
+.gtable-scroll-wrap .dataTables_scrollHead thead th:first-child,
+.gtable-scroll-wrap[data-freeze-cols="2"] .dataTables_scrollHead thead th:nth-child(2) {
+  position: relative !important;
+  left: var(--gt-hx, 0px);
+}
+
 /* Row-count badge, placed next to the page-length ("Page view") dropdown —
    updates automatically since it's DataTables' own filtered-count info slot,
    just re-skinned via language.info/infoEmpty. */

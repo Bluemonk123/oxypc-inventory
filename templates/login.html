@@ -72,10 +72,15 @@
     /* Mobile (2026-12-04, Pankaj): the form card sits 100px from the top (not
        centred) — the logo badge above it takes 39px of that — and the page
        can scroll when the keyboard is open. */
+    /* iPhone (2026-12-13): no 90% page zoom on phones here. With it the
+       16px fields drew at 14.4px, so iPhone Safari zoomed in when a field was
+       tapped and the card looked pushed left; the zoom also left lines on the
+       card after its intro animation. The card is centred with auto margins. */
     @media (max-width: 767.98px) {
-      body { align-items: flex-start; overflow-y: auto; }
-      .login-wrap { margin-top: 72px; margin-bottom: 24px; }   /* card top lands at 100px (measured) */
-      .login-card { width: min(380px, calc(100vw - 32px)); }
+      :root { --app-zoom: 1; }
+      body { display: block; overflow-y: auto; }
+      .login-wrap { width: min(380px, calc(100% - 32px)); margin: 64px auto 24px; }
+      .login-card { width: 100%; }
     }
   </style>
   <script src="/static/js/csp-actions.js"></script>

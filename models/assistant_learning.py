@@ -29,6 +29,7 @@ class AssistantQuery(Base):
     categories = Column(String(200), nullable=True)      # lists in the answer, comma-separated
     feedback = Column(SmallInteger, nullable=True)       # 1 = thumbs up, -1 = thumbs down
     opened_ref = Column(String(80), nullable=True)       # first record opened from the answer
+    answer_ms = Column(Integer, nullable=True)           # time to answer, in milliseconds (2026-12-13)
     created_at = Column(DateTime, default=app_now, index=True)
 
 

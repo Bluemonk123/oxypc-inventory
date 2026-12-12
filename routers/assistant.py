@@ -36,13 +36,16 @@ async def ask(request: Request, q: str = "", cat: str = "", offset: int = 0, pre
               db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     """prev (2026-12-11): the last question the chat answered, so a short
     follow-up ("and last month?", "only grade A") carries on from it."""
+    import time as _time
+    t0 = _time.perf_counter()          # answer time, saved with the question (2026-12-13)
     try:
         await A.set_scope(db, current_user)
         if q.strip() and not cat:      # a typed question: learning layer (services/assistant_learn.py)
             from services import assistant_learn as L
             out = await L.smart_ask(db, A, current_user, q[:300], prev[:300])
+            ms = int((_time.perf_counter() - t0) * 1000)
             try:                       # remember the question; learn from re-asked ones
-                out["qid"] = await L.log_query(db, A, current_user, q[:300], out)
+                out["qid"] = await L.log_query(db, A, current_user, q[:300], out, answer_ms=ms)
                 await db.commit()
             except Exception:
                 await db.rollback()
@@ -195,6 +198,12 @@ async def learning_page(request: Request, days: int = 30, db: AsyncSession = Dep
         select(func.lower(func.coalesce(Q.asked_as, Q.question)), func.count(), func.count(func.distinct(Q.username)))
         .where(Q.created_at >= since, Q.found.is_(True)).group_by(func.lower(func.coalesce(Q.asked_as, Q.question)))
         .order_by(func.count().desc()).limit(50))).all()
+    # Answer times (2026-12-13): average, and the slowest answers first
+    avg_ms, slow_n = (await db.execute(select(func.avg(Q.answer_ms), func.count(Q.answer_ms).filter(Q.answer_ms >= 3000))
+                                       .where(Q.created_at >= since))).one()
+    slow = (await db.execute(
+        select(Q.question, Q.answer_ms, Q.username, Q.created_at).where(Q.created_at >= since, Q.answer_ms.isnot(None))
+        .order_by(Q.answer_ms.desc()).limit(100))).all()
     words = (await db.execute(select(LW).order_by(
         case((LW.status == "pending", 0), (LW.status == "approved", 1), else_=2), LW.hits.desc(), LW.created_at.desc())
         .limit(500))).scalars().all()
@@ -202,6 +211,7 @@ async def learning_page(request: Request, days: int = 30, db: AsyncSession = Dep
         "request": request, "current_user": current_user, "days": days,
         "stats": {"total": tot, "found": ok, "pct": round(ok * 100 / tot) if tot else 0, "up": up, "down": down, "users": users},
         "missed": missed, "disliked": disliked, "top": top, "words": words,
+        "slow": slow, "avg_ms": int(avg_ms) if avg_ms is not None else None, "slow_n": slow_n or 0,
         "msg": request.query_params.get("msg", ""), "err": request.query_params.get("err", "")})
 
 

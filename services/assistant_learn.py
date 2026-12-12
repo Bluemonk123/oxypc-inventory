@@ -31,9 +31,12 @@ _TTL = 30 * 60
 _WORD = re.compile(r"[a-z][a-z0-9]{3,}")
 
 
-async def vocab(db) -> dict:
-    """{"words": set, "by_len": {n: [words]}} — platform words, 30-minute cache."""
-    if _VOCAB["words"] and time.time() - _VOCAB["at"] < _TTL:
+async def vocab(db, force=False) -> dict:
+    """{"words": set, "by_len": {n: [words]}} — platform words, 30-minute cache.
+    2026-12-13: services/assistant_warmup.py rebuilds it (force=True) every
+    10 minutes, so a question uses the copy it has for up to 2 hours instead
+    of making the first person after 30 minutes wait for the rebuild."""
+    if not force and _VOCAB["words"] and time.time() - _VOCAB["at"] < (_TTL * 4):
         return _VOCAB
     from models.device import Device
     from models.dealers import Dealer
@@ -414,7 +417,7 @@ def _cats_of(r) -> str:
     return ", ".join(n for n in names if n)[:200]
 
 
-async def log_query(db, A, user, question, r):
+async def log_query(db, A, user, question, r, answer_ms=None):
     """Record the question (no commit) and learn from a failed one that was
     re-asked successfully. Returns the new row's id (str) or None."""
     from datetime import timedelta as _td
@@ -425,7 +428,7 @@ async def log_query(db, A, user, question, r):
     found = not is_miss(r)
     now = app_now()
     row = AssistantQuery(username=user.username, question=question[:300], asked_as=(r.get("asked") or question)[:300],
-                         found=found, categories=_cats_of(r) or None, created_at=now)
+                         found=found, categories=_cats_of(r) or None, created_at=now, answer_ms=answer_ms)
     last = None
     if found:                  # this user's question just before (looked up before the new row is added)
         last = (await db.execute(select(AssistantQuery).where(

@@ -16,6 +16,7 @@
   <div class="col-6 col-lg">{{ tl.single(stats.total - stats.found, 'Not answered', '#fd7e14', 'bi-question-circle', variant='dark') }}</div>
   <div class="col-6 col-lg">{{ tl.single(stats.up ~ ' / ' ~ stats.down, 'Thumbs up / down', '#6f42c1', 'bi-hand-thumbs-up', variant='dark') }}</div>
   <div class="col-6 col-lg">{{ tl.single(stats.users, 'People asking', '#0b7fa0', 'bi-people', variant='dark') }}</div>
+  <div class="col-6 col-lg">{{ tl.single(('%.1f s' % (avg_ms / 1000)) if avg_ms is not none else '—', 'Average answer time', '#495057', 'bi-stopwatch', variant='dark') }}</div>
 </div>
 
 <div class="card border-0 shadow-sm mb-3">
@@ -37,6 +38,7 @@
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#alMissed" type="button">Not answered <span class="badge text-bg-warning ms-1">{{ missed | length }}</span></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#alWords" type="button">Learned words <span class="badge text-bg-warning ms-1">{{ words | length }}</span></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#alTop" type="button">Most asked</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#alSlow" type="button">Slow answers <span class="badge text-bg-warning ms-1">{{ slow_n }}</span></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#alDown" type="button">Thumbs down <span class="badge text-bg-warning ms-1">{{ disliked | length }}</span></button></li>
 </ul>
 <div class="tab-content">
@@ -79,6 +81,15 @@
         <thead class="table-light"><tr><th>Question</th><th class="text-end">Times</th><th class="text-end">People</th></tr></thead>
         <tbody>{% for q, n, u in top %}<tr><td>{{ q }}</td><td class="text-end">{{ n }}</td><td class="text-end">{{ u }}</td></tr>
           {% else %}<tr><td colspan="3" class="text-muted small">No questions yet.</td></tr>{% endfor %}</tbody>
+      </table></div></div></div>
+  </div>
+  <div class="tab-pane fade" id="alSlow">
+    {# Slow answers (2026-12-13): slowest first; the badge counts answers of 3 seconds or more #}
+    <div class="card border-0 shadow-sm"><div class="card-body p-0"><div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light"><tr><th>Question</th><th class="text-end">Time</th><th>By</th><th>When</th></tr></thead>
+        <tbody>{% for q, ms, u, at in slow %}<tr><td>{{ q }}</td><td class="text-end text-nowrap{% if ms >= 3000 %} text-danger fw-semibold{% endif %}">{{ '%.1f' % (ms / 1000) }} s</td><td class="small">{{ u }}</td><td class="text-nowrap small">{{ at.strftime('%d-%m-%Y %H:%M') if at else '' }}</td></tr>
+          {% else %}<tr><td colspan="4" class="text-muted small">No timed answers yet — times are recorded from 13-12-2026.</td></tr>{% endfor %}</tbody>
       </table></div></div></div>
   </div>
   <div class="tab-pane fade" id="alDown">

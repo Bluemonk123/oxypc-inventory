@@ -926,6 +926,19 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
     };
     dt.on('draw.dt', applyFreezeWidth);
     applyFreezeWidth();
+    // Frozen header cells on iPhone (2026-12-13): iOS Safari painted the
+    // frozen header cells' labels blank (only the sort arrow showed) because
+    // they were position:sticky inside the header strip, which is an
+    // overflow:hidden box scrolled by script. The header's frozen cells now
+    // use position:relative and are shifted by the scroll amount instead
+    // (--gt-hx, app.css); the body rows keep sticky, which works there.
+    var scrollBody = $scrollWrap.find('.dataTables_scrollBody').get(0);
+    if (scrollBody) {
+      var syncHeadFreeze = function () { $scrollWrap.get(0).style.setProperty('--gt-hx', scrollBody.scrollLeft + 'px'); };
+      scrollBody.addEventListener('scroll', syncHeadFreeze, { passive: true });
+      dt.on('draw.dt', syncHeadFreeze);
+      syncHeadFreeze();
+    }
     // Re-measure whenever the table's size changes (2026-12-02): a table drawn
     // while hidden (dashboard pages start on the dashboard view, the data view
     // is display:none) measured a too-small first column, so after View Data

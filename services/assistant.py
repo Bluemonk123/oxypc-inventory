@@ -1046,9 +1046,11 @@ async def _make_terms(db, terms):
 _BRANDS = {"at": None, "v": {}}
 
 
-async def _brands(db):
+async def _brands(db, force=False):
     import time
-    if _BRANDS["at"] and time.time() - _BRANDS["at"] < 600:
+    # 2026-12-13: rebuilt every 10 minutes by services/assistant_warmup.py
+    # (force=True); a question keeps using the copy it has for up to an hour.
+    if not force and _BRANDS["at"] and time.time() - _BRANDS["at"] < 3600:
         return _BRANDS["v"]
     from models.device import Device
     rows = (await db.execute(select(Device.brand).where(Device.brand.isnot(None)).distinct().limit(300))).scalars().all()

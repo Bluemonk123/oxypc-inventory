@@ -1146,6 +1146,17 @@ async def startup_event():
     except Exception as _dwe:          # never block startup
         print(f"  [DashWarmup] Not scheduled: {_dwe}")
 
+    # ── Assistant warm-up (2026-12-13): the first question no longer waits for
+    #    the Assistant's word lists and cold database reads ────────────────────
+    try:
+        if os.environ.get("OXYPC_DB_NULLPOOL") == "1":   # same reason as the dashboard warm-up
+            raise RuntimeError("disabled under tests")
+        from services.assistant_warmup import loop as _asst_warm
+        asyncio.create_task(_asst_warm())
+        print("  [AssistantWarmup] Assistant warm-up scheduled (25s after start, then every 10 min)")
+    except Exception as _awe:          # never block startup
+        print(f"  [AssistantWarmup] Not scheduled: {_awe}")
+
     # ── Daily Report: Daily Stock exports generated every day at 9:00 PM ──────
     try:
         from services.daily_stock_reports import scheduler_loop as _daily_report_loop

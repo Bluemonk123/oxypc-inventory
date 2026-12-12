@@ -60,10 +60,16 @@
   head.appendChild(logo());
   var t = el('div', 'oxa-t', ANAME); t.appendChild(el('small', null, 'Available 24/7')); head.appendChild(t);
   function hbtn(ic, title, fn) { var b = el('button'); b.type = 'button'; b.title = title; b.appendChild(icon(ic)); b.addEventListener('click', fn); head.appendChild(b); return b; }
-  hbtn('bi-arrows-angle-expand', 'Wider', function () { box.classList.toggle('oxa-wide'); });
-  hbtn('bi-trash3', 'Clear chat', function () { history = []; save(); body.textContent = ''; send(''); });
+  // Wider and Clear chat show only once the user has asked something (2026-12-13)
+  var wideBtn = hbtn('bi-arrows-angle-expand', 'Wider', function () { box.classList.toggle('oxa-wide'); });
+  var clearBtn = hbtn('bi-trash3', 'Clear chat', function () { history = []; save(); body.textContent = ''; chatTools(); send(''); });
+  function chatTools() {
+    var on = !!body.querySelector('.oxa-me');
+    wideBtn.hidden = clearBtn.hidden = !on;
+    if (!on) box.classList.remove('oxa-wide');
+  }
   hbtn('bi-x-lg', 'Close', close);
-  var body = el('div', 'oxa-body');
+  var body = el('div', 'oxa-body'); chatTools();
   var foot = el('form', 'oxa-foot');
   var inp = el('input', 'form-control form-control-sm'); inp.placeholder = 'Ask: tag no., “sales today”, “KYC of …”, “export …”'; inp.maxLength = 300;
   inp.setAttribute('aria-label', 'Ask the assistant');
@@ -115,7 +121,7 @@
   fab.addEventListener('click', openFromUser);
   setInterval(function () {
     var before = history.length; history = fresh(history);
-    if (history.length !== before) { save(); if (!history.length) { body.textContent = ''; if (box.classList.contains('oxa-open')) send(''); } }
+    if (history.length !== before) { save(); if (!history.length) { body.textContent = ''; chatTools(); if (box.classList.contains('oxa-open')) send(''); } }
   }, 60000);
   var top = document.getElementById('oxaTopBtn');   // top bar button, next to the bell
   [top, document.getElementById('oxaTopBtnM')].forEach(function (b) {   // desktop (after bell) + phone (next to status)
@@ -140,7 +146,7 @@
 
   function scroll() { body.scrollTop = body.scrollHeight; }
   function addMe(text, keep) {
-    var m = el('div', 'oxa-msg oxa-me'); m.appendChild(el('div', 'oxa-bub', text)); body.appendChild(m); scroll();
+    var m = el('div', 'oxa-msg oxa-me'); m.appendChild(el('div', 'oxa-bub', text)); body.appendChild(m); scroll(); chatTools();
     if (keep !== false) { history.push({ me: text, t: Date.now() }); save(); }
   }
   function addBot(data, keep) {
@@ -201,7 +207,7 @@
     hd.appendChild(q);
     var dlb = el('a', 'btn btn-sm btn-success oxa-mbtn d-none'); dlb.setAttribute('download', ''); dlb.appendChild(icon('bi-download')); dlb.appendChild(document.createTextNode(' Download'));
     hd.appendChild(dlb);
-    var cb = el('button', 'btn btn-sm btn-outline-secondary oxa-mbtn'); cb.type = 'button'; cb.appendChild(icon('bi-x-lg')); cb.appendChild(document.createTextNode(' Close'));
+    var cb = el('button', 'btn btn-sm oxa-mclose'); cb.type = 'button'; cb.title = 'Close'; cb.setAttribute('aria-label', 'Close'); cb.appendChild(icon('bi-x-lg'));
     cb.addEventListener('click', closeModal); hd.appendChild(cb);
     var bd = el('div', 'oxa-mbody'); bd.appendChild(el('div', 'oxa-mnote', 'Loading…'));
     var ft = el('div', 'oxa-mfoot');
