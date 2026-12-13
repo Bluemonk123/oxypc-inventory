@@ -1083,50 +1083,40 @@ fieldset:disabled .btn {
   box-shadow: none !important;
 }
 .gtable-cards table.gtable tbody tr:hover td { background-color: color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)) !important; }
-/* Hovered row lifts with its own shadow (2026-10-17). Drawn per CELL as a
-   soft gradient strip just below (and a fainter one just above) each cell —
-   not as a row box-shadow, because the frozen sticky columns paint on their
-   own layer and hid a row-level shadow. Gradients are flat across the cell
-   width, so adjacent cells join with no seams. The hovered row's cells are
-   raised above the neighbouring rows (frozen ones above everything) so the
-   strips aren't painted over. */
-/* z-index 1: above normal (static) cells, but BELOW the neighbouring rows'
-   frozen cells (z 2), so a scrolled cell's strip sliding under the frozen
-   columns doesn't double up with the frozen cell's own strip. */
-.gtable-cards table.gtable tbody tr:hover td { position: relative; z-index: 1; }
-.gtable-cards .gtable-scroll-wrap table.gtable tbody tr:hover td:first-child,
-.gtable-cards .gtable-scroll-wrap[data-freeze-cols="2"] table.gtable tbody tr:hover td:nth-child(2) {
-  position: sticky !important; z-index: 4;
+/* Row hover and row selection (2026-12-13, Pankaj picked hover "B · accent
+   bar" and selection "C · press and settle"). Replaces the 2026-10-17 lift
+   strips and the instant 8px left accent.
+   - Hover: the row's fill fades in and a 4px Bluemonk bar grows from the
+     middle of its left edge with a spring curve.
+   - Selected (ticked checkbox or tr.gt-selected): the bar stays, the row
+     settles into a light blue fill.
+   - Press (mouse down / finger on the row): a brief deeper fill, then it
+     settles — no movement, so the frozen columns stay put.
+   The bar is the first cell's ::before (the first cell is sticky inside a
+   scrolling table, relative otherwise). Reduce-motion users get no motion
+   (rule at the end of this file). */
+:root { --oxy-spring: cubic-bezier(.22, 1, .36, 1); }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --oxy-spring: linear(0, .18 6%, .6 16%, .92 26%, 1.04 34%, 1.06 40%, 1.02 52%, .99 66%, 1); }
 }
-.gtable-cards table.gtable tbody tr:hover td::before,
-.gtable-cards table.gtable tbody tr:hover td::after {
-  content: ""; position: absolute; left: 0; right: 0; pointer-events: none;
+table.gtable tbody td:first-child { position: relative; }
+table.gtable tbody > tr > td { transition: background-color .25s cubic-bezier(.22, 1, .36, 1), color .2s; }
+table.gtable tbody > tr > td:first-child::before {
+  content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 4px;
+  border-radius: 0 4px 4px 0; background: var(--sidebar-active, #0377c2);
+  transform: scaleY(0); transition: transform .42s var(--oxy-spring); pointer-events: none; z-index: 1;
 }
-.gtable-cards table.gtable tbody tr:hover td::after {
-  top: 100%; height: 9px;
-  background: linear-gradient(rgba(14, 58, 122, .26), rgba(14, 58, 122, 0));
-}
-.gtable-cards table.gtable tbody tr:hover td::before {
-  bottom: 100%; height: 5px;
-  background: linear-gradient(rgba(14, 58, 122, 0), rgba(14, 58, 122, .14));
-}
-/* Last row (2026-11-08): no strip below it — it reached past the bottom of
-   the scroll body, which then showed a vertical scrollbar and pushed every
-   column left while the row was hovered. */
-.gtable-cards table.gtable tbody tr:last-child:hover td::after { content: none !important; }
+table.gtable tbody > tr:hover > td:first-child::before,
+table.gtable tbody > tr:is(:has(input[type=checkbox]:checked), .gt-selected) > td:first-child::before { transform: scaleY(1); }
+table.gtable tbody > tr > td.dataTables_empty::before { content: none; }
+.gtable-cards table.gtable tbody tr:is(:has(input[type=checkbox]:checked), .gt-selected) td {
+  background-color: color-mix(in srgb, var(--bs-primary, #1d4ed8) 10%, var(--oxy-surface, #fff)) !important; }
+.gtable-cards table.gtable tbody tr:is(:has(input[type=checkbox]:checked), .gt-selected):hover td {
+  background-color: color-mix(in srgb, var(--bs-primary, #1d4ed8) 14%, var(--oxy-surface, #fff)) !important; }
+table.gtable tbody > tr:active:not(:has(td.dataTables_empty)) > td {
+  background-color: color-mix(in srgb, var(--bs-primary, #1d4ed8) 18%, var(--oxy-surface, #fff)) !important;
+  transition-duration: .06s; }
 
-/* Hovered row: 8px accent on its left edge in Bluemonk blue #0377c2
-   (2026-10-26). An inset shadow on the first cell, not a border, so nothing
-   shifts. Card tables have the cell shadows cleared above, so the accent is
-   the only one there; a Global Table outside a card keeps Bootstrap's hover
-   tint (also an inset shadow) alongside it. */
-.gtable-cards table.gtable tbody tr:hover > td:first-child { box-shadow: inset 8px 0 0 var(--sidebar-active) !important; }
-/* Selected row (ticked checkbox, or tr.gt-selected) carries the same 8px
-   left accent as a hovered row (2026-11-13, Pankaj). */
-table.gtable tbody tr:is(:has(input[type=checkbox]:checked), .gt-selected) > td:first-child { box-shadow: inset 8px 0 0 var(--sidebar-active) !important; }
-table.gtable tbody tr:hover > td:first-child {
-  box-shadow: inset 8px 0 0 var(--sidebar-active), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
-}
 /* Empty / "No data" / no-search-match row (DataTables' td.dataTables_empty,
    2026-10-27): no hover at all — no tint, no lift shadow, no left accent.
    Placed after the hover rules so it wins at equal specificity. */
@@ -1178,23 +1168,6 @@ table.gtable tbody td:first-child {
   padding-left: 16px !important;
 }
 
-/* Ticked-row shadow (2026-10-17): same per-cell gradient-strip technique as
-   the hovered-row shadow above (works with the frozen columns), but lighter,
-   so the row under the mouse always reads above a selected one. Skipped
-   while that row is hovered — the hover strips take over.
-   Also for a row picked without a checkbox: add .gt-selected to its <tr>
-   (2026-11-13, e.g. the partner catalog's selected lot). */
-.gtable-cards table.gtable tbody tr.gt-selected td { background-color: rgba(14, 58, 122, .06); }
-.gtable-cards table.gtable tbody tr:is(:has(input[type=checkbox]:checked), .gt-selected):not(:hover) td { position: relative; z-index: 1; }
-.gtable-cards .gtable-scroll-wrap table.gtable tbody tr:is(:has(input[type=checkbox]:checked), .gt-selected):not(:hover) td:first-child,
-.gtable-cards .gtable-scroll-wrap[data-freeze-cols="2"] table.gtable tbody tr:is(:has(input[type=checkbox]:checked), .gt-selected):not(:hover) td:nth-child(2) {
-  position: sticky !important; z-index: 3;
-}
-.gtable-cards table.gtable tbody tr:is(:has(input[type=checkbox]:checked), .gt-selected):not(:hover) td::after {
-  content: ""; position: absolute; left: 0; right: 0; pointer-events: none;
-  top: 100%; height: 5px;
-  background: linear-gradient(rgba(14, 58, 122, .12), rgba(14, 58, 122, 0));
-}
 
 /* Global Table cell wrapping (2026-10-17). Body cells stay on one line, so
    a table wider than its card scrolls sideways (scrollX) instead of every

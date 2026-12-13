@@ -37,7 +37,7 @@
     var box = type === 'success' ? centreBox() : document.getElementById('notifToastContainer');
     if (!box || !message) return;
     var el = document.createElement('div');
-    el.className = 'toast align-items-center text-bg-' + (type || 'primary') + ' border-0 show shadow mb-2';
+    el.className = 'toast align-items-center text-bg-' + (type || 'primary') + ' border-0 show shadow mb-2 oxy-t';   // oxy-t: motion.css (2026-12-13)
     el.setAttribute('role', 'alert');
     var wrap = document.createElement('div'); wrap.className = 'd-flex';
     var body = document.createElement('div'); body.className = 'toast-body';
@@ -48,10 +48,19 @@
     m.appendChild(ic); m.appendChild(document.createTextNode(message)); body.appendChild(m);
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'btn-close btn-close-white me-2 m-auto'; btn.setAttribute('aria-label', 'Close');
-    btn.addEventListener('click', function () { el.remove(); });
+    // Micro-interactions (2026-12-13): springs in, a timer bar runs down,
+    // slides out (motion.css). Hovering pauses the bar, not the timer.
+    var life = /^Copied: /.test(message) ? 2500 : 6000;
+    function close() { if (!el.parentNode || el._out) return; el._out = 1; el.classList.add('oxy-t-out'); setTimeout(function () { el.remove(); }, 260); }
+    btn.addEventListener('click', close);
     wrap.appendChild(body); wrap.appendChild(btn); el.appendChild(wrap);
+    var tbar = document.createElement('div'); tbar.className = 'oxy-tbar'; tbar.style.animationDuration = life + 'ms'; el.appendChild(tbar);
     box.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.remove(); }, 6000);
+    setTimeout(close, life);
+    if (type === 'success' && window.oxyMotion && life === 6000) {
+      window.oxyMotion._lastSuccess = message;                      // item 4: the saved record's row flashes
+      document.querySelectorAll('.oxy-busy').forEach(function (b) { window.oxyMotion.done(b); });   // item 6: tick
+    }
   };
 
   var done = false;

@@ -35,9 +35,22 @@
       var n = rowsIn(pane);
       if (n === null) return;
       var base = label(btn), icon = btn.querySelector('i.bi');
+      var prev = btn.dataset.pcN;                              // item 33 (2026-12-13): the number rolls when it changes
+      if (prev === String(n)) return;
+      btn.dataset.pcN = String(n);
       btn.textContent = '';
       if (icon) btn.appendChild(icon);
-      btn.appendChild(document.createTextNode((icon ? ' ' : '') + base + ' - ' + n));
+      btn.appendChild(document.createTextNode((icon ? ' ' : '') + base + ' - '));
+      var num = document.createElement('span'); num.className = 'oxy-num';
+      var inner = document.createElement('span'); num.appendChild(inner); btn.appendChild(num);
+      var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prev === undefined || rm) { inner.textContent = n; return; }
+      var up = n > +prev;
+      inner.innerHTML = up ? prev + '<br>' + n : n + '<br>' + prev;
+      inner.style.transition = 'none'; inner.style.transform = up ? 'none' : 'translateY(-1.25em)';
+      void inner.offsetWidth;
+      inner.style.transition = ''; inner.style.transform = up ? 'translateY(-1.25em)' : 'none';
+      setTimeout(function () { inner.style.transition = 'none'; inner.style.transform = 'none'; inner.textContent = n; }, 450);
     });
   }
   window.oxyPillCounts = update;

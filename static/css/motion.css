@@ -1,0 +1,208 @@
+/* Micro-interactions (2026-12-13, Pankaj approved the 44-item list).
+   One shared file for the app's small animations; static/js/motion.js adds
+   the classes. Timing: --oxy-spring (app.css) for things that move into
+   place, --oxy-ease for fades and heights. Everything here is switched off
+   for users with "reduce motion" on (app.css, end of file, and the block at
+   the end of this file). Numbers in the comments are the items of the list. */
+:root { --oxy-ease: cubic-bezier(.22, 1, .36, 1); }
+
+@keyframes oxyPop   { from { transform: scale(.3); opacity: 0; } }
+@keyframes oxyUp    { from { transform: translateY(10px); opacity: 0; } }
+@keyframes oxyIn    { from { opacity: 0; scale: .96; } }
+@keyframes oxyShake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+@keyframes oxyPulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sidebar-active, #0377c2) 45%, transparent); }
+                      to   { box-shadow: 0 0 0 12px transparent; } }
+@keyframes oxyOkRing  { from { box-shadow: 0 0 0 .3rem color-mix(in srgb, var(--bs-success, #198754) 35%, transparent); } }
+@keyframes oxyBadRing { from { box-shadow: 0 0 0 .3rem color-mix(in srgb, var(--bs-danger, #dc3545) 30%, transparent); } }
+@keyframes oxyFade  { to { opacity: 0; } }
+@keyframes oxySpin  { to { transform: rotate(360deg); } }
+@keyframes oxySk    { 50% { opacity: .45; } }
+@keyframes oxyRing  { 20% { rotate: 14deg; } 40% { rotate: -10deg; } 60% { rotate: 6deg; } 80% { rotate: -3deg; } }
+@keyframes oxyBump  { 40% { scale: 1.45; } }
+@keyframes oxyFlip  { 50% { transform: rotateX(90deg); } }
+@keyframes oxyBar   { from { width: 100%; } to { width: 0; } }
+@keyframes oxyIndet { from { left: -40%; } to { left: 100%; } }
+@keyframes oxySbIn  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.oxy-pop { animation: oxyPop .4s var(--oxy-spring); }
+.oxy-up  { animation: oxyUp .4s var(--oxy-ease) both; }
+
+/* 3. Bulk-select bar: count of ticked rows, springs up at the bottom */
+.oxy-bulk { position: fixed; left: 50%; bottom: 18px; z-index: 1060; display: flex; align-items: center; gap: 14px;
+  padding: 8px 10px 8px 16px; border-radius: 999px; background: var(--brand-blue, #0e3a7a); color: #fff; font-size: .85rem;
+  box-shadow: 0 8px 24px rgba(14, 58, 122, .28); transform: translate(-50%, 24px) scale(.94); opacity: 0; pointer-events: none;
+  transition: transform .45s var(--oxy-spring), opacity .2s; }
+.oxy-bulk.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+@media (max-width: 1179.98px) { .oxy-bulk { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); } }   /* above the phone table pager */
+.oxy-bulk b { font-weight: 600; display: inline-block; }
+.oxy-bulk button { border: 0; background: rgba(255, 255, 255, .16); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: .8rem; }
+.oxy-bulk button:hover { background: rgba(255, 255, 255, .28); }
+/* page bulk-button groups play a short spring when they appear */
+[id$="BulkBtns"]:not(.d-none), [id$="BulkBtn"]:not(.d-none):not([disabled]) { animation: oxyIn .3s var(--oxy-spring); }
+
+/* 4. New row: green wash that fades (drawn on each cell, works with frozen columns) */
+table tbody tr.oxy-new > td { position: relative; }
+table tbody tr.oxy-new > td::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--bs-success, #198754) 22%, transparent); animation: oxyFade 2.4s var(--oxy-ease) forwards; }
+
+/* 5. Skeleton while a server-side table loads: rows turn into grey bars */
+table.gtable.oxy-loading tbody td:not(.dataTables_empty) > * { visibility: hidden; }
+table.gtable.oxy-loading tbody td:not(.dataTables_empty) { color: transparent !important; }
+table.gtable.oxy-loading tbody td:not(.dataTables_empty)::after { content: ""; position: absolute; left: 12px; right: 12px; top: 50%;
+  height: 10px; margin-top: -5px; border-radius: 6px; background: var(--oxy-border, #dfe6ee); animation: oxySk 1.1s ease-in-out infinite; }
+table.gtable.oxy-loading tbody td { position: relative; }
+
+/* 6. Save / submit button: spinner while the page saves, tick on success */
+.oxy-spin { display: inline-block; width: .9em; height: .9em; margin-right: .4em; vertical-align: -.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: oxySpin .6s linear infinite; }
+.oxy-busy { pointer-events: none; }
+.oxy-done-ic { display: inline-block; margin-right: .3em; animation: oxyPop .4s var(--oxy-spring); }
+
+/* 7 + 15. Something wrong (wrong scan, wrong field): red ring + shake, message slides in.
+   Right (good scan): green ring that fades. */
+.form-control.is-invalid, .form-select.is-invalid { animation: oxyShake .35s, oxyBadRing 1.2s var(--oxy-ease); }
+.form-control.is-valid, .form-select.is-valid { animation: oxyOkRing 1s var(--oxy-ease); }
+.invalid-feedback, .valid-feedback { animation: oxyUp .3s var(--oxy-ease); }
+
+/* 8. Toast: springs in, timer bar, slides out */
+.toast.oxy-t { position: relative; overflow: hidden; animation: oxyUp .4s var(--oxy-spring); }
+.toast.oxy-t-out { animation: oxyToastOut .25s ease-in forwards; }
+@keyframes oxyToastOut { to { transform: translateX(30px); opacity: 0; } }
+.oxy-tbar { position: absolute; left: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .55); animation: oxyBar 6s linear forwards; }
+.toast.oxy-t:hover .oxy-tbar { animation-play-state: paused; }
+
+/* 9. Row folds away when it is removed / trashed */
+table tbody tr.oxy-gone > td { animation: oxyFade .25s ease-in forwards; }
+
+/* 10. Copy: a toast confirms text copied the normal way (motion.js); no buttons */
+
+/* 11. A status badge whose text changes flips over */
+.oxy-flip { display: inline-block; animation: oxyFlip .4s var(--oxy-ease); }
+
+/* 12. Sliding underline under page tabs */
+.nav-tabs.oxy-inked { position: relative; }
+.oxy-ink { position: absolute; bottom: -1px; height: 2px; border-radius: 2px; background: var(--sidebar-active, #0377c2); pointer-events: none;
+  transition: left .4s var(--oxy-spring), width .4s var(--oxy-spring); }
+.tab-content > .tab-pane.fade.show.active { animation: oxyUp .25s var(--oxy-ease); }
+
+/* 13. Filter panels and folding sections open smoothly */
+.collapsing { transition: height .35s var(--oxy-ease) !important; }
+
+/* 14. Pop-ups: short scale-in instead of dropping from the top */
+.modal.fade .modal-dialog { transform: scale(.94) translateY(8px); transition: transform .3s var(--oxy-spring); }   /* .3s = Bootstrap's own timing */
+.modal.show .modal-dialog { transform: none; }
+.modal.modal-static .modal-dialog { transform: scale(1.02); }
+
+/* 16. Dashboard numbers count up (motion.js) — keep the width steady while counting */
+.oxy-counting { font-variant-numeric: tabular-nums; }
+
+/* 17. Bell: badge bumps and the bell gives a small shake on a new alert */
+.oxy-bump { animation: oxyBump .4s var(--oxy-spring); }
+.oxy-ring { display: inline-block; transform-origin: 50% 10%; animation: oxyRing .6s ease-in-out; }
+
+/* 18. Export / download: thin moving bar under the button while the file is made */
+.oxy-exporting { position: relative; overflow: hidden; }
+.oxy-exporting::after { content: ""; position: absolute; bottom: 0; height: 2px; width: 40%; background: currentColor; opacity: .7;
+  animation: oxyIndet 1s linear infinite; }
+
+/* 19. Sidebar: the page you opened slides into the active highlight */
+#sidebar .nav-link.active.oxy-sb-in { animation: oxySbIn .45s var(--oxy-ease); }
+#sidebar .collapsing { transition: height .3s var(--oxy-ease) !important; }
+
+/* 20. Top-bar search: results drop in one after another */
+#tbSearchMenu .tbs-row { animation: oxyUp .3s var(--oxy-ease) both; }
+#tbSearchMenu .tbs-row:nth-child(2) { animation-delay: 40ms; } #tbSearchMenu .tbs-row:nth-child(3) { animation-delay: 80ms; }
+#tbSearchMenu .tbs-row:nth-child(4) { animation-delay: 120ms; } #tbSearchMenu .tbs-row:nth-child(5) { animation-delay: 160ms; }
+#tbSearchMenu .tbs-row:nth-child(n+6) { animation-delay: 200ms; }
+
+/* 21. Thin line across the top while the next page loads */
+#oxyNavLine { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 2000; pointer-events: none;
+  background: var(--sidebar-active, #0377c2); box-shadow: 0 0 6px color-mix(in srgb, var(--sidebar-active, #0377c2) 60%, transparent);
+  transition: width 8s cubic-bezier(.1, .7, .2, 1), opacity .3s; opacity: 0; }
+#oxyNavLine.on { width: 85%; opacity: 1; }
+
+/* 22. Online / offline badge pulses when the connection changes */
+#serverStatusBadge.oxy-pulse { border-radius: 999px; animation: oxyPulse .9s var(--oxy-ease); }
+
+/* 23. Light / dark switch fades instead of flashing */
+html.oxy-theme-fade, html.oxy-theme-fade *, html.oxy-theme-fade *::before, html.oxy-theme-fade *::after {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, fill .35s ease !important; }
+
+/* 24 + 34 + 36. Dropdowns (row actions, profile, Quick Add "+", alerts) open with a short spring */
+.dropdown-menu.show { animation: oxyIn .2s var(--oxy-spring); transform-origin: top; }
+
+/* 26. A scan that ticks a row: the row pulses once */
+table tbody tr.oxy-hit > td:first-child { animation: oxyPulse .9s var(--oxy-ease); }
+
+/* 27. Crate match result pops */
+.oxy-match .badge { display: inline-block; animation: oxyPop .4s var(--oxy-spring); }
+
+/* 28. Card / Table switch: the highlight slides between the two buttons */
+.mv-seg.oxy-seg { position: relative; isolation: isolate; }
+.mv-seg.oxy-seg .oxy-seg-ink { position: absolute; top: 2px; bottom: 2px; border-radius: 999px; z-index: -1;
+  background: var(--brand-blue, #0e3a7a); transition: left .4s var(--oxy-spring), width .4s var(--oxy-spring); }
+.mv-seg.oxy-seg .mv-o.on { background: transparent !important; box-shadow: none !important; }
+.oxy-view-fade { animation: oxyUp .3s var(--oxy-ease); }
+
+/* 29. Draft autosave pill: "Saving…" then "Draft saved ✓", springs up */
+.autosave-pill { transform: translateY(10px); transition: opacity .2s, transform .4s var(--oxy-spring) !important; }
+.autosave-pill.on { transform: none; }
+
+/* 30. File upload: field glows while a file is dragged over it, green pop once chosen */
+input[type=file].oxy-drop { border-color: var(--sidebar-active, #0377c2) !important; background-color: color-mix(in srgb, var(--sidebar-active, #0377c2) 8%, var(--oxy-surface, #fff)) !important;
+  scale: 1.01; transition: scale .3s var(--oxy-spring), background-color .2s; }
+input[type=file].oxy-file-ok { animation: oxyOkRing 1s var(--oxy-ease); }
+
+/* 31. On/off switches: the knob springs across */
+.form-switch .form-check-input { transition: background-position .4s var(--oxy-spring), background-color .2s, border-color .2s !important; }
+
+/* 32. Multi-select filter options and chips pop in */
+.ms-opt input:checked + * , .ms-opt input:checked { animation: oxyPop .3s var(--oxy-spring); }
+
+/* 33. Pill count rolls to the new number */
+.oxy-num { display: inline-block; overflow: hidden; height: 1.25em; line-height: 1.25em; vertical-align: bottom; }
+.oxy-num > span { display: block; transition: transform .4s var(--oxy-spring); }
+
+/* 35. Assistant: panel springs open, each message slides up */
+.oxa.oxa-open { transition: transform .35s var(--oxy-spring), width .2s ease !important; }
+.oxa-msg { animation: oxyUp .35s var(--oxy-spring); }
+
+/* 36. Alerts panel: items slide in */
+#notifPanelBody > * { animation: oxyUp .3s var(--oxy-ease) both; }
+#notifPanelBody > *:nth-child(2) { animation-delay: 30ms; } #notifPanelBody > *:nth-child(3) { animation-delay: 60ms; }
+#notifPanelBody > *:nth-child(n+4) { animation-delay: 90ms; }
+
+/* 37. Overdue & Pending panel and reminder lines slide in; attendance and other
+   pop-ups are Bootstrap modals (14) */
+#remPanelBody > * { animation: oxyUp .3s var(--oxy-ease) both; }
+#remPanelBody > *:nth-child(2) { animation-delay: 30ms; } #remPanelBody > *:nth-child(n+3) { animation-delay: 60ms; }
+
+/* 38. Phone bottom sheets: spring when opening and when let go after a drag */
+.oxs { transition: transform .42s var(--oxy-spring); }
+
+/* 39. Installed-app "Update" button pulses twice */
+.pwa-sheet .pwa-go { animation: oxyPulse 1s var(--oxy-ease) .4s 2; }
+
+/* 41. Model cards and tiles: slight lift on hover, press on tap */
+.mcd-card, a.oxt-link > .oxt-tile, a.oxt-link > .oxt-surface { transition: transform .35s var(--oxy-spring), box-shadow .25s, border-color .2s; }
+@media (hover: hover) { .mcd-card:hover, a.oxt-link:hover > .oxt-tile, a.oxt-link:hover > .oxt-surface { transform: translateY(-2px); } }
+.mcd-card:active, a.oxt-link:active > .oxt-tile, a.oxt-link:active > .oxt-surface { transform: scale(.98); transition-duration: .08s; }
+
+/* 42. Drag lists: the card being dragged tilts; the rest make room smoothly (motion.js) */
+[draggable="true"].oxy-dragging { rotate: -1.5deg; box-shadow: 0 8px 20px rgba(0, 0, 0, .14); opacity: .92; }
+
+/* 43. After sorting a column the rows fade in, top to bottom */
+table.gtable.oxy-sorted tbody tr { animation: oxyUp .3s var(--oxy-ease) both; }
+table.gtable.oxy-sorted tbody tr:nth-child(2) { animation-delay: 20ms; } table.gtable.oxy-sorted tbody tr:nth-child(3) { animation-delay: 40ms; }
+table.gtable.oxy-sorted tbody tr:nth-child(4) { animation-delay: 60ms; } table.gtable.oxy-sorted tbody tr:nth-child(5) { animation-delay: 80ms; }
+table.gtable.oxy-sorted tbody tr:nth-child(n+6) { animation-delay: 100ms; }
+
+/* 44. Empty states fade in */
+td.dataTables_empty > *, td.dataTables_empty { animation: oxyUp .4s var(--oxy-ease); }
+
+/* 45. Tooltips fade and rise a little */
+.tooltip.show .tooltip-inner { animation: oxyIn .18s var(--oxy-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  .oxy-bulk, .oxy-ink, .oxy-seg-ink, #oxyNavLine { transition: none !important; }
+  .oxy-spin { animation-duration: 1.2s !important; }
+}

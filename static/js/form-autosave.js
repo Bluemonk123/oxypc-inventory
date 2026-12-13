@@ -261,10 +261,13 @@
         'transition:opacity .2s;pointer-events:none;';
       document.body.appendChild(pill);
     }
-    pill.textContent = text;
-    pill.style.opacity = '1';
+    // Item 29 (2026-12-13): "Saving…" with a spinner while typing, then the
+    // saved text with a tick; the pill springs up (motion.css).
     clearTimeout(pillTimer);
-    pillTimer = setTimeout(function () { pill.style.opacity = '0'; }, 1200);
+    if (text === null) { pill.innerHTML = '<span class="oxy-spin" aria-hidden="true"></span>Saving…'; }
+    else { pill.innerHTML = '<i class="bi bi-check2 oxy-done-ic" aria-hidden="true"></i>'; pill.appendChild(document.createTextNode(text)); }
+    pill.style.opacity = '1'; pill.classList.add('on');
+    if (text !== null) pillTimer = setTimeout(function () { pill.style.opacity = '0'; pill.classList.remove('on'); }, 1400);
   }
 
   // ---- wire up one form -------------------------------------------------------
@@ -282,6 +285,7 @@
     var timer = null;
     function scheduleSave() {
       clearTimeout(timer);
+      flash(null);   // item 29: Saving...
       timer = setTimeout(function () {
         writeDraft(key, snapshot(form));
         flash('Draft saved');

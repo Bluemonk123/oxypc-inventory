@@ -50,6 +50,7 @@
               : '<span class="badge bg-secondary">Not-Matched</span> <span class="small">a new row will be created in crate ' + esc(v.crate) + '</span>';
           }
           msgEl.innerHTML = html;
+          msgEl.classList.remove('oxy-match'); void msgEl.offsetWidth; msgEl.classList.add('oxy-match');   // item 27 (2026-12-13)
           if (onResult) onResult(ok, d);
         })
         .catch(function () { msgEl.innerHTML = ''; if (onResult) onResult(false, null); });

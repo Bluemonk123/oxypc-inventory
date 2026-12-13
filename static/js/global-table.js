@@ -932,6 +932,9 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
     // overflow:hidden box scrolled by script. The header's frozen cells now
     // use position:relative and are shifted by the scroll amount instead
     // (--gt-hx, app.css); the body rows keep sticky, which works there.
+    // Row press effect on iPhone (2026-12-13): Safari only applies :active on
+    // touch when a touchstart listener exists; one empty passive listener.
+    if (!window.__oxyTouchActive) { window.__oxyTouchActive = 1; document.addEventListener('touchstart', function () {}, { passive: true }); }
     var scrollBody = $scrollWrap.find('.dataTables_scrollBody').get(0);
     if (scrollBody) {
       var syncHeadFreeze = function () { $scrollWrap.get(0).style.setProperty('--gt-hx', scrollBody.scrollLeft + 'px'); };

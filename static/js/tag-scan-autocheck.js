@@ -27,6 +27,7 @@ function initTagScanAutocheck({ inputId, tableSelector, rowTagAttr = 'data-tag',
         // 'change' listener (e.g. jQuery `.on('change', '.rowChk', ...)`) —
         // setting .checked directly doesn't fire that, so dispatch it.
         cb.dispatchEvent(new Event('change', { bubbles: true }));
+        if (window.oxyMotion) window.oxyMotion.hit(row);     // item 26: the ticked row pulses (2026-12-13)
       }
     });
     updateCount();
@@ -107,6 +108,7 @@ function initScanSelect({ inputId, dt, tableSelector, checkboxSelector, selectio
       if (!hit && rows.length === 1) hit = rows[0];
       if (hit) {
         exact = true;
+        if (window.oxyMotion) window.oxyMotion.hit(hit);      // item 26 (2026-12-13)
         hit.classList.add('table-active');
         setTimeout(function () { hit.classList.remove('table-active'); }, 1500);
         hit.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -121,6 +123,9 @@ function initScanSelect({ inputId, dt, tableSelector, checkboxSelector, selectio
       }
       var tr = chk.closest('tr');
       if (tr) tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (window.oxyMotion) { window.oxyMotion.hit(tr); window.oxyMotion.ok(input); }   // items 7, 26 (2026-12-13)
+    } else if (!exact && window.oxyMotion && !document.querySelector(tableSelector + ' tbody tr td:not(.dataTables_empty)')) {
+      window.oxyMotion.bad(input);                             // item 7: nothing matched the scan
     }
     if (exact || pendingReselect) rearm();
     pendingReselect = false;

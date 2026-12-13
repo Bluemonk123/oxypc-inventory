@@ -12,6 +12,26 @@
   /* Split Entity / Split Zone: white like every outline button on a tinted
      header (design system); hover and the "on" state keep Bootstrap's fill. */
   #splitEntityToggle:not(.active):not(:hover), #splitLocationToggle:not(.active):not(:hover) { background-color: #fff !important; }
+  /* Live Stages header on phones (2026-12-13): row 1 = title + the two Split
+     buttons (shown as "Entity" / "Zone"), row 2 = Returned · Scrap · On Rent
+     spread across the full width, with no trailing divider. */
+  @media (max-width: 767.98px) {
+    .pipeline-head .pipeline-side-stats { order: 3; flex: 1 0 100%; margin-left: 0 !important; justify-content: space-between; }
+    .pipeline-head .pipeline-side-stats > a { flex: 1 1 0; text-align: center; padding-left: .25rem !important; padding-right: .25rem !important; }
+    .pipeline-head .pipeline-side-stats > a:first-child { text-align: left; }
+    .pipeline-head .pipeline-side-stats > a:last-child { text-align: right; }
+    .pipeline-head .pipeline-side-stats .vr { display: none; }
+    .pipeline-head #splitEntityToggle { margin-left: auto !important; }
+  }
+  /* Split Zone sits next to Split Entity at every width (the shared
+     ".card-header > :last-child" rule pushed it to the far right). */
+  .pipeline-head > #splitLocationToggle { margin-left: 0 !important; }
+  @media (max-width: 359.98px) {   /* smallest phones: icons only, the full name stays in the tooltip */
+    .pipeline-head #splitEntityToggle, .pipeline-head #splitLocationToggle { font-size: 0; }
+    .pipeline-head #splitEntityToggle .bi, .pipeline-head #splitLocationToggle .bi { font-size: .9rem; margin-right: 0 !important; }
+  }
+  /* "Split …: On" was grey text on the grey active fill */
+  .pipeline-head #splitEntityToggle.active, .pipeline-head #splitLocationToggle.active { color: #fff !important; }
   .dash-wm-card > .card-header, .dash-wm-card > .card-body { position: relative; z-index: 1; }
   .dash-wm { position: absolute; right: -8px; bottom: -18px; font-size: 7rem; line-height: 1;
              color: rgba(14, 58, 122, .06); pointer-events: none; z-index: 0; }
@@ -309,7 +329,7 @@
 {# .gtable-card: same light-blue header as every Global Table card (app.css).
    .dash-wm-card + .dash-wm: faint watermark icon, bottom-right (2026-10-15). #}
 <div class="card border-0 shadow-sm h-100 gtable-card dash-wm-card">
-  <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2">
+  <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2 pipeline-head">
     {# Broadcast icon + "Live Stages" (2026-12-07; was Live Stage Pipeline,
        before that Device Stage Pipeline). #}
     <i class="bi bi-broadcast text-success"></i>
@@ -338,11 +358,11 @@
       {% endfor %}
       <span class="vr mx-2"></span>
     </div>
-    <button type="button" id="splitEntityToggle" class="btn btn-sm btn-outline-secondary text-nowrap">
-      <i class="bi bi-diagram-2 me-1"></i>Split Entity
+    <button type="button" id="splitEntityToggle" class="btn btn-sm btn-outline-secondary text-nowrap" title="Split Entity">
+      <i class="bi bi-diagram-2 me-1"></i><span class="d-none d-md-inline">Split </span>Entity
     </button>
-    <button type="button" id="splitLocationToggle" class="btn btn-sm btn-outline-secondary text-nowrap">
-      <i class="bi bi-geo-alt me-1"></i>Split Zone
+    <button type="button" id="splitLocationToggle" class="btn btn-sm btn-outline-secondary text-nowrap" title="Split Zone">
+      <i class="bi bi-geo-alt me-1"></i><span class="d-none d-md-inline">Split </span>Zone
     </button>
   </div>
   <div class="card-body py-3 d-flex flex-column">
@@ -416,8 +436,8 @@
       });
       updateRowWidth();
       entBtn.innerHTML = on
-        ? '<i class="bi bi-diagram-2 me-1"></i>Split Entity: On'
-        : '<i class="bi bi-diagram-2 me-1"></i>Split Entity';
+        ? '<i class="bi bi-diagram-2 me-1"></i><span class="d-none d-md-inline">Split </span>Entity: On'
+        : '<i class="bi bi-diagram-2 me-1"></i><span class="d-none d-md-inline">Split </span>Entity';
     });
   }
 
@@ -430,8 +450,8 @@
       });
       updateRowWidth();
       locBtn.innerHTML = on
-        ? '<i class="bi bi-geo-alt me-1"></i>Split Zone: On'
-        : '<i class="bi bi-geo-alt me-1"></i>Split Zone';
+        ? '<i class="bi bi-geo-alt me-1"></i><span class="d-none d-md-inline">Split </span>Zone: On'
+        : '<i class="bi bi-geo-alt me-1"></i><span class="d-none d-md-inline">Split </span>Zone';
     });
   }
 })();
