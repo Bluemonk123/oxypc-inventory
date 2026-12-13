@@ -40,6 +40,7 @@ ROUTE_ACTIONS = {
     ('GET', '/assistant/download'): None,  # download: attached file of a record; checks the record's module permission inside
     ('GET', '/assistant/export'): None,  # export: CSV of one list; checks that list's module 'export' tick inside
     ('POST', '/assistant/feedback'): None,  # feedback: thumbs up / down on the user's own answer (2026-12-11)
+    ('POST', '/app-installed'): None,  # the user's own installed-app flag on iPhone (2026-12-13); no business data
     ('POST', '/admin/white-label/save'): None,  # whitelabel save: owner / admin only, checked inside
     ('POST', '/admin/white-label/image'): None,  # whitelabel image: owner / admin only, checked inside
     ('POST', '/assistant/learning/teach'): None,  # learning_teach: admin only, checked inside

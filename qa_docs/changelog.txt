@@ -1,5 +1,7 @@
-4ec8c80|2026-12-12|iPhone fixes, faster first Assistant answer, Assistant answer times
+8362d7b|2026-12-13|iPhone: no Install prompt in Safari for users who have the app
+3fca697|2026-12-12|iPhone fixes, faster first Assistant answer, Assistant answer times
 ff7b124|2026-12-12|White-label settings, system colours, e-mail layout, ticket reply from alerts, neutral agents
+4ec8c80|2026-12-12|iPhone fixes, faster first Assistant answer, Assistant answer times
 e30519b|2026-12-12|White-label settings, system colours, e-mail layout, ticket reply from alerts, neutral agents
 bf78dfa|2026-12-11|OxyPC Assistant: a true zero is an answer, not a miss
 5001140|2026-12-11|OxyPC Assistant: "X and his team" questions, and "complete report" is not a status

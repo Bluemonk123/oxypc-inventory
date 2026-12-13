@@ -135,6 +135,16 @@
   var iosSafari = ios;
   function later() { try { var t = +localStorage.getItem(KEY); return t && Date.now() - t < DAYS * 864e5; } catch (e) { return false; } }
   function iosDone() { try { var t = +localStorage.getItem(IOS_DONE); return t && Date.now() - t < 180 * 864e5; } catch (e) { return false; } }
+  // iPhone app installed (2026-12-13): the Home Screen app tells the server once
+  // a month (it has its own storage, separate from Safari) ...
+  var csrf = (document.cookie.match(/(?:^|; )csrf_token=([^;]*)/) || [])[1];
+  if (standalone && ios && csrf) {
+    var MARK = 'oxy_pwa_marked', mt = 0; try { mt = +localStorage.getItem(MARK); } catch (e) {}
+    if (!mt || Date.now() - mt > 30 * 864e5) {
+      fetch('/app-installed', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': decodeURIComponent(csrf) } })
+        .then(function (r) { if (r.ok) { try { localStorage.setItem(MARK, String(Date.now())); } catch (e) {} } }).catch(function () {});
+    }
+  }
   if (standalone || !touch || later()) return;
 
   var deferred = null, sheet = null;
@@ -195,6 +205,11 @@
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; setTimeout(function () { show(false); }, 1200); });
   window.addEventListener('appinstalled', function () { hide(false); });
-  if (iosSafari && !iosDone()) window.addEventListener('load', function () { setTimeout(function () { show(true); }, 1500); });
+  // ... and Safari asks first: no Install prompt for someone who already has the app.
+  if (iosSafari && !iosDone()) window.addEventListener('load', function () {
+    var ask = csrf ? fetch('/app-installed', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }) : Promise.resolve({});
+    ask.then(function (d) { if (!(d && d.installed)) setTimeout(function () { show(true); }, 1500); });
+  });
   window.oxyPwaPreview = show;   // for screenshots / testing
 })();
