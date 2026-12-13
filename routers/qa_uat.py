@@ -385,8 +385,9 @@ async def auto_track_releases(db: AsyncSession) -> list[str]:
         items = groups[week_start]
         dates = sorted({i["date"] for i in items})
         start_d, end_d = dates[0], dates[-1]
-        bug_fixes = [i["msg"] for i in items if i["category"] == "Bug Fix"]
-        others = [i["msg"] for i in items if i["category"] != "Bug Fix"]
+        from services.qa_weekly import is_fix   # same rule as the weekly Defects (2026-12-13)
+        bug_fixes = [i["msg"] for i in items if i["category"] == "Bug Fix" or is_fix(i["msg"])]
+        others = [i["msg"] for i in items if not (i["category"] == "Bug Fix" or is_fix(i["msg"]))]
 
         version = f"v{major}.{next_minor}.0"
         start_label = datetime.strptime(start_d, "%Y-%m-%d").strftime("%b %d")
@@ -461,10 +462,18 @@ async def qa_dashboard(
     automated    = await _count(QATestCase, QATestCase.is_automated == True,
                                 QATestCase.status == TestCaseStatus.active)
 
-    # Executions (latest cycle — all-time totals)
-    exec_pass    = await _count(QATestExecution, QATestExecution.status == ExecutionStatus.pass_)
-    exec_fail    = await _count(QATestExecution, QATestExecution.status == ExecutionStatus.fail)
-    exec_total   = await _count(QATestExecution)
+    # Executions: the latest result of each test case (2026-12-13 — was all-time
+    # totals, which would count every automated run again on every deploy).
+    _latest: dict = {}
+    for _tc_id, _st in (await db.execute(
+            select(QATestExecution.test_case_id, QATestExecution.status)
+            .order_by(QATestExecution.executed_at.desc()))).all():
+        _latest.setdefault(_tc_id, _st)
+    exec_pass    = sum(1 for v in _latest.values() if v == ExecutionStatus.pass_)
+    exec_fail    = sum(1 for v in _latest.values() if v == ExecutionStatus.fail)
+    exec_total   = exec_pass + exec_fail
+    from services.qa_weekly import test_run_summary
+    test_run     = test_run_summary()
 
     # Defects by status
     def_new      = await _count(QADefect, QADefect.status == DefectStatus.new)
@@ -539,7 +548,7 @@ async def qa_dashboard(
         "total_reqs": total_reqs, "open_reqs": open_reqs,
         "total_tcs": total_tcs, "automated": automated,
         "exec_pass": exec_pass, "exec_fail": exec_fail,
-        "exec_total": exec_total, "pass_rate": pass_rate,
+        "exec_total": exec_total, "pass_rate": pass_rate, "test_run": test_run,
         "def_new": def_new, "def_open": def_open,
         "def_critical": def_critical, "def_total": def_total,
         "uat_total": uat_total, "uat_pass": uat_pass, "uat_pending": uat_pending,
@@ -1278,21 +1287,29 @@ WORKFLOW_FLOWS = [
               ("Cosmetic Repair", "Stage Cosmetic Received", "success")]),
             # 2026-11-09 (Pankaj): the rest of the device's life — sale, after-sale and scrap.
             ("Final QC → Ready to Sale", "Final QC Report",
-             "After repair, stress test and cosmetic, Final QC passes the tag to Ready to Sale.",
-             [("Pass", "Ready to Sale", "success"),
-              ("Hold / Fail", "Back to the repair line", "warning")]),
+             "After repair, stress test and cosmetic, Final QC records Pass or Fail and the tag moves on at once — no manual Move from a hold (2026-11-16; the hold step is still recorded for WorkID Status and Repair Summary).",
+             [("Pass", "Straight to Ready to Sale", "success"),
+              ("Fail (reason required)", "Hardware → L1/L2 (or TRC Production) · Software → Stress Test · Cosmetic → Cosmetic Received", "warning")]),
+            # 2026-12-13: Pre-Sale QC and Internal Only sales.
+            ("Pre-Sale QC", "Pre-Sale QC page (or Add Tag / Change Stage)",
+             "A WorkID queue before the sale: adding a tag from any stage moves it to Ready to Sale and the Showroom. Mark Complete needs Pass or Fail; a completed tag can be sent round again with Start Again.",
+             [("Pass", "Stays at Ready to Sale", "success"),
+              ("Fail (Hardware / Software / Cosmetic)", "Routed like a Final QC fail", "warning")]),
             ("Sale & Gate Pass", "Ready to Sale → New Sale / New Tag Sale",
-             "A Sale is created per tag (customer, invoice, payment mode, warranty) and the tag moves to Sold. The tag's invoice number becomes the sale invoice.",
+             "A Sale is created per tag (customer, invoice, payment mode, warranty) and the tag moves to Sold. The tag's invoice number becomes the sale invoice; invoices and challans use the Tax Invoice layout with Dispatch From and Ship To.",
              [("Blocked or wrong-entity tag", "Refused", "danger"),
+              ("Internal Only (sister company)", "Sale and invoice saved, tag keeps its stage, no warranty; not on Gate Pass; a repeat internal sale needs a ReGRN first", "info"),
               ("Gate Pass → Confirm Exit", "Dispatched with transport details", "success")]),
             ("Customer Return", "Returns → Process Return (Internal / External Tag)",
-             "Reason, complaint and condition are required. The tag moves to Stock In at once and shows on Inventory Manager → Return Stock; warranty decides if the repair is paid.",
-             [("Manager approval", "Approve: tag stays at Stock In · Reject (reason): tag back to Sold, off Return Stock — refused once repair has started", "warning"),
-              ("Return Stock", "Move to L1/L2 → repair → Verify Payment → Ready to Dispatch (re-sale) → Gate Pass → Return Complete", "success"),
+             "Reason, complaint and condition are required; warranty (only if picked on the sale) decides if the repair is paid. The tag passes Stock In and lands on RMA Devices as Repair Pending, unassigned for Pick This (2026-11-27); it is also listed on Inventory Manager → Return Stock.",
+             [("Manager approval", "Approve keeps the return · Reject (reason): tag back to Sold, off Return Stock — refused once repair has started", "warning"),
+              ("RMA Devices", "Pick This → repair (Request to L3/L4 and back when needed) → Mark Complete = Ready", "success"),
+              ("Return Stock", "Verify Payment → Ready to Dispatch (re-sale copied from the original) → Gate Pass → Return Complete", "success"),
               ("Only Stock In", "Return completed; tag stays in stock, no re-sale", "info")]),
-            ("Replacement", "Process Return → Replace Now = Yes",
-             "A Ready to Sale tag is sold to the same customer at ₹0 and takes over the original invoice; the returned tag shows Replaced by <tag>.",
-             [("Replacement tag", "Must be at Ready to Sale and not the returned tag", "info")]),
+            ("Replacement", "RMA Devices → Replace",
+             "Replace Now is no longer on Process Return: the RMA engineer replaces. The customer's tag moves to IQC; a stock tag goes on as Ready and is listed on Return Stock with the customer's return (charges carried over, ₹0 re-sale).",
+             [("Replacement tag", "A stock tag at Ready to Sale, not the returned tag", "info"),
+              ("Replacement Scrap at L3/L4", "Replace first, then Verify on Scrap Products", "warning")]),
             ("Credit Note", "Returns → Credit Note tab, then Credit Note page",
              "Scan the tags and enter the Debit Note Number. Each tag goes through Return Received → Debit Note Verified → Verify Payment → Payment Invoice Done → Restock Pending → CN Complete.",
              [("Payment Invoice Done", "Old tag is closed as Sold at ₹0, Payment Mode Credit Note", "success"),
@@ -1499,21 +1516,21 @@ WORKFLOW_DIAGRAMS = {
             ("l12", 4, 10, 0, "L1/L2 Repair|pending WorkID", "ok"),
             ("stress", 4, 10, 1, "Stress Test", "ok"),
             ("cos", 4, 10, 2, "Cosmetic|& Paint", "ok"),
-            ("fqc", 5, 11, 0, "Final QC|Pass / Hold", "step"),
+            ("fqc", 5, 11, 0, "Final QC|Pass → Ready · Fail → by reason", "step"),
             ("rts", 5, 12, 0, "Ready to Sale", "ok"),
             ("l34", 4, 11, 1, "L3/L4 Repair|or scrap", "step"),
             ("sale", 5, 13, 0, "New Sale|invoice, warranty", "step"),
             ("gate", 5, 14, 0, "Gate Pass|Confirm Exit", "end"),
             ("ret", 6, 14, 0, "Process Return|Internal / External", "warn"),
-            ("rpl", 6, 14, 1, "Replace Now|ready tag sold ₹0", "warn"),
+            ("rpl", 6, 14, 1, "Replace (RMA)|stock tag sold ₹0", "warn"),
             ("cn", 6, 14, 4, "Credit Note|Debit Note No.", "warn"),
-            ("rstk", 6, 15, 0, "Return Stock|tag at Stock In", "step"),
+            ("rstk", 6, 15, 0, "RMA Devices|Repair Pending", "step"),
             ("appr", 6, 15, 2, "Manager|approves?", "decision"),
             ("cnst", 6, 15, 4, "CN stages|verify → pay invoice", "step"),
-            ("aok", 6, 16, 2, "Approved|stays at Stock In", "ok"),
+            ("aok", 6, 16, 2, "Approved|return kept", "ok"),
             ("arej", 6, 16, 3, "Rejected|back to Sold", "bad"),
             ("cnok", 6, 16, 4, "CN Complete|old tag sold ₹0", "end"),
-            ("rfix", 6, 16, 0, "L1/L2 repair|verify payment", "step"),
+            ("rfix", 6, 16, 0, "RMA repair|Ready → verify payment", "step"),
             ("ronly", 6, 16, 1, "Only Stock In|Stocked In", "ok"),
             ("rdone", 6, 17, 0, "Ready to Dispatch|re-sale → Gate Pass", "end"),
             ("rent", 7, 13, 0, "On Rent|RNT- record", "warn"),
@@ -1534,9 +1551,9 @@ WORKFLOW_DIAGRAMS = {
                   ("pm", "l12", ""), ("pm", "stress", ""), ("pm", "cos", ""),
                   ("l12", "stress", ""), ("stress", "cos", "Pass"), ("cos", "fqc", ""), ("fqc", "rts", "Pass"),
                   ("l12", "l34", "L3/L4 needed"), ("rts", "sale", ""), ("sale", "gate", ""),
-                  ("sale", "ret", "Customer return"), ("ret", "rpl", "Replace Now"), ("sale", "cn", "Credit Note"),
+                  ("sale", "ret", "Customer return"), ("ret", "rpl", "Replace on RMA"), ("sale", "cn", "Credit Note"),
                   ("ret", "rstk", ""), ("ret", "appr", ""), ("appr", "aok", "Approve"), ("appr", "arej", "Reject"),
-                  ("rstk", "rfix", "Move to L1/L2"), ("rstk", "ronly", "Only Stock In"), ("rfix", "rdone", ""),
+                  ("rstk", "rfix", "Pick This"), ("rstk", "ronly", "Only Stock In"), ("rfix", "rdone", ""),
                   ("cn", "cnst", ""), ("cnst", "cnok", ""),
                   ("rts", "rent", "Rental"), ("rent", "rret", ""), ("rret", "rback", ""),
                   ("l34", "sdec", "Scrap"), ("sdec", "binv", ""), ("binv", "tsc", ""), ("tsc", "sid", "Verify"),
@@ -1774,12 +1791,12 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
     {
         "key": "regrn", "group": "Device pipeline",
         "title": "Re-GRN (Item ReGRN)",
-        "stages": ["Any stage", "New GRN", "Same stage (Sold → Ready to Sale)"],
+        "stages": ["Any stage", "New GRN", "Same stage (Sold stays Sold)"],
         "detail": [
             ("Pick tags", "Paste or upload tag numbers; any live tag in any stage qualifies. Not found or trashed tags are reported and not moved."),
             ("Choose GRN", "Change Entities → Move tags to GRN (must have an entity); invoice PDF optional."),
             ("Apply", "Old GRN keeps the tag in GRN Stocked; tag takes the new GRN number, invoice, entity and GRN location. Tag number never changes."),
-            ("Stage", "Sold tags go back to Ready to Sale (old sale kept as history); every other stage is unchanged. A REGRN entry is added to the tag history."),
+            ("Stage", "Every tag keeps its stage, Sold included (2026-11-18: the sister company sells it on with an Internal Only sale). Change location is optional; a repair-line tag keeps its TRC location. A REGRN entry is added to the tag history."),
             ("Onward", "The tag carries on from its stage exactly as in New GRN — repair, scrap at L3/L4, sale, return, replacement, credit note and rentals all work the same under the new GRN."),
         ],
     },
@@ -1790,7 +1807,7 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
         "detail": [
             ("L1/L2 Repair", "Engineer works the tag; parts requested against it (see Spare parts). Mark Complete is blocked while PNA parts are open."),
             ("Request L3/L4", "Escalates to L3/L4 with an L3L4 WorkID."),
-            ("L3/L4 Complete", "Complete sends the tag back to L1/L2 (Returned from L3/L4)."),
+            ("L3/L4 Complete", "Complete sends the tag back to L1/L2 (Returned from L3/L4); a customer return (Customer Return badge) goes back to RMA Devices."),
             ("L3/L4 Scrap", "Normal or Replacement Scrap with a reason; the tag returns to L1/L2 and Back to Inventory moves it to Tags Scrapped (see Scrap from L3/L4)."),
             ("Mark Complete", "L1/L2 → Stress Test with a STRS WorkID. Exception: a customer return (Return for Repair / external tag) goes straight back to Sold."),
         ],
@@ -1819,11 +1836,12 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
     {
         "key": "final_qc", "group": "Device pipeline",
         "title": "Final QC → Ready to Sale",
-        "stages": ["Final QC", "Pass Hold / Fail Hold", "Ready to Sale"],
+        "stages": ["Final QC", "Ready to Sale (Pass) / by Failure Reason (Fail)"],
         "detail": [
-            ("Final QC", "Inspector records Pass or Fail (Fail needs a reason)."),
-            ("Pass Hold", "Price is finalised once per device; Move sends the tag to Ready to Sale."),
-            ("Fail Hold", "Move by failure reason: Hardware → L1/L2 (or TRC Production when no engineer resolves), Software → Stress Test, Cosmetic → Cosmetic Received."),
+            ("Final QC", "Inspector records Pass or Fail (Fail needs a reason). The tag moves on at once (2026-11-16); the Pass / Fail hold step is still recorded, so WorkID Status and Repair Summary counts are unchanged."),
+            ("Pass", "Straight to Ready to Sale."),
+            ("Fail", "Routed by failure reason: Hardware → L1/L2 (or TRC Production when no engineer resolves), Software → Stress Test, Cosmetic → Cosmetic Received."),
+            ("Older holds", "Tags still in Pass Hold / Fail Hold from before the change keep their Move buttons."),
         ],
     },
     {
@@ -1831,33 +1849,33 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
         "title": "Ready to Sale → Sold",
         "stages": ["Ready to Sale", "Pre-Sale QC", "Sold"],
         "detail": [
-            ("Ready to Sale", "Listed on Ready to Sale (Tags / Lots). Pre-Sale QC is a WorkID queue — the tag stays in Ready to Sale; Mark Complete needs Pass or Fail (Fail needs a reason)."),
+            ("Ready to Sale", "Listed on Ready for Sale (Tags / Lots, Models as Card or Table). Pre-Sale QC is a WorkID queue: adding a tag from any stage moves it to Ready to Sale + Showroom; Mark Complete needs Pass or Fail — a Fail asks Hardware / Software / Cosmetic and routes like Final QC; Start Again sends a completed tag round again."),
             ("Blocked / On Hold", "A flag, not a stage: a blocked tag cannot be sold."),
-            ("Sold", "New Tag Sale creates the sale record. A sale is allowed from any stage unless the tag is blocked."),
+            ("Sold", "New Tag Sale creates the sale record. A sale is allowed from any stage unless the tag is blocked. Internal Only (sister company): sale and invoice saved, the tag keeps its stage, warranty none, left out of Gate Pass and Sales Coordinator."),
             ("Gate Pass", "Confirm Exit dispatches the sold tags with transport details."),
         ],
     },
     # ── After sale ──
     {
         "key": "customer_return", "group": "After sale",
-        "title": "Customer Return → Return Stock",
-        "stages": ["Sold", "Stock In (return)", "L1/L2", "Sold"],
+        "title": "Customer Return → RMA Devices",
+        "stages": ["Sold", "RMA Devices (Repair Pending)", "Ready", "Ready to Dispatch", "Sold"],
         "detail": [
-            ("Process Return", "Returns → Internal Tag (a tag we sold) or External Tag (walk-in). Reason, complaint and condition are required; warranty decides if the repair is paid. The tag moves to Stock In at once and shows on Inventory Manager → Return Stock."),
-            ("Manager approval", "Approve: the tag stays at Stock In. Reject (reason required): the tag goes back to Sold and leaves Return Stock (Return Rejected) — refused once repair has started."),
-            ("Return Stock", "Move to L1/L2 (repair), or Only Stock In (return completed, tag stays in stock, no re-sale)."),
-            ("L1/L2 Mark Complete", "Return for Repair goes back to Sold — no new sale, no Stress WorkID."),
+            ("Process Return", "Returns → Internal Tag (a tag we sold) or External Tag (walk-in). Reason, complaint and condition are required; warranty (only when picked on the sale) decides if the repair is paid. The tag passes Stock In and lands on RMA Devices as Repair Pending, unassigned (2026-11-27); Inventory Manager → Return Stock lists it."),
+            ("Manager approval", "Approve keeps the return. Reject (reason required): the tag goes back to Sold and leaves Return Stock (Return Rejected) — refused once repair has started."),
+            ("RMA Devices", "Pick This, repair, request parts; Request to L3/L4 and the tag comes back to RMA on L3/L4 Mark Complete. Mark Complete = Ready. Return Stock shows a tag still on L1/L2, L3/L4 or RMA as Repair Pending."),
+            ("Only Stock In", "From Return Stock: return completed, tag stays in stock, no re-sale."),
             ("Verify Payment → Ready to Dispatch", "A receipt number is required when a paid repair cost is due; Ready to Dispatch is refused until payment is verified, then a new sale copied from the original is created and the tag shows on Gate Pass → Return Complete."),
         ],
     },
     {
         "key": "replacement", "group": "After sale",
         "title": "Replacement",
-        "stages": ["Sold (returned tag)", "Stock In", "Replacement tag: Ready to Sale → Sold"],
+        "stages": ["Returned tag on RMA Devices", "Replace", "Customer tag → IQC", "Stock tag → Sold (₹0)"],
         "detail": [
-            ("Replace Now = Yes", "On Process Return, pick a replacement tag. It must be at Ready to Sale and cannot be the returned tag."),
-            ("Replacement sale", "The replacement is sold to the same customer at ₹0 and takes over the original invoice."),
-            ("Returned tag", "Goes to Stock In / Return Stock and shows Replaced by <tag>; it is repaired and stocked like any return."),
+            ("Replace on RMA Devices", "Replace Now is no longer on Process Return (2026-11-27): the RMA engineer picks a stock tag at Ready to Sale (not the returned tag) and uses Replace."),
+            ("Replacement sale", "The stock tag goes on as Ready and is listed on Return Stock with the customer's return — charges carried over, re-sold to the same customer at ₹0, taking over the original invoice."),
+            ("Returned tag", "Moves to IQC (Customer Return badge) and shows Replaced by <tag>; it is checked and stocked like any other tag."),
             ("Replacement Scrap", "At L3/L4, Replacement Scrap needs Replace (pick the replacement tag) before Verify on Scrap Products."),
         ],
     },
@@ -1986,7 +2004,9 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
             ("Negotiations", "Updated Quote plus Level 1; a rejection sends the deal back to Pricing Approval."),
             ("Sales Order", "Level 1 only (Accounts → Sales Order card) plus the customer PO file."),
             ("Payment", "Level 1 request + Invoice. Accounts → Customer Payment card / page: Verify = Complete Payment → stage Done; Reject needs a reason."),
-            ("Stock Handover", "Assign to Inventory starts the pickup (Created → Scheduled → Completed → Handover). Then Closed — Won, or Lost with a reason."),
+            ("Stock Handover", "Assign to Inventory starts the pickup (Created → Scheduled → Completed → Handover)."),
+            ("Close Deal", "Won / Lost can be set before Payment (2026-12-07); Close Deal ends it. Deal Info carries GTM and OEM (2026-12-09)."),
+            ("ReOpen Request", "A closed deal can ask to reopen: CTO / CEO / VP / GM designations or Admin Approve or Reject on the Activity Board; Approve sends the deal back to Quote with its approvals pending, and the requester and Account Manager are notified."),
         ],
     },
     {
@@ -1994,7 +2014,7 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
         "title": "Deal Quotations",
         "stages": ["Added", "Negotiation", "Approved / Rejected / Expired"],
         "detail": [
-            ("Create", "CRM → Quotes → New, or from a Lot; From Entity defaults to the creator's entity; number QT-DEAL-<MMYYYY><NNNN> (NNNN restarts each month); totals worked out on the server. Can be linked to a deal."),
+            ("Create", "CRM → Quotes → New, or from a Lot; From Entity defaults to the creator's entity; number QT-DEAL-<MMYYYY><NNNN> (NNNN restarts each month); totals worked out on the server. Can be linked to a deal. Lines switch Products / Services / Solutions and pick a Line Item Master name (category copied onto the line); Model Name autofills computer specs; Ship To card; Expected Close Date (was Valid Until)."),
             ("Generate / Download", "Generate builds the PDF with the chosen terms; Download gets it."),
             ("Status", "Added → Negotiation → Approved, Rejected or Expired (beside the status badge on the quote)."),
             ("Approvals", "Quote Level 1 / Level 2 in the deal's Stage Progress; both approved (either order) creates the Sales Order."),
@@ -2006,7 +2026,8 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
         "title": "Telecalling Quotations",
         "stages": ["Added", "Negotiation", "Level 1 Approved / Rejected", "Download Quote"],
         "detail": [
-            ("Create", "Dealers → Quotation (or Quotations → Add Quote); number QT-TELE-<MMYYYY><NNNN>; status Added."),
+            ("Create", "Dealers → Quotation (or Quotations → Add Quote); number QT-TELE-<MMYYYY><NNNN>; status Added. Category dropdowns, specs only for computers, Ship To card."),
+            ("Payment first", "The customer pays first (2026-12-10): the quotation waits as Pending at Manager and the board shows its Payment Status."),
             ("Negotiation / Expired", "Quotations table: move Added to Negotiation, or mark Expired."),
             ("Level 1", "TeleSales Dashboard → Telecalling Quotations → Pending Approval: the creator's Report To, anyone above them in Report To, or an admin clicks Approve or Reject."),
             ("Download", "Approved quotations show 'Quote' in the Download column — a printable quotation (print / save as PDF)."),
@@ -2053,6 +2074,27 @@ STAGE_WORKFLOWS = [  # rewritten 2026-11-04; after-sale, spare parts and CRM gro
             ("Supplier flow", "Created → Scheduled → In-progress → Completed → In-transit → Received."),
             ("Customer flow", "Created → Scheduled → Completed → Handover (In-progress and In-transit show Not Required)."),
             ("Move on", "CRM → Pickup Process: the assignee (or a manager) moves each pickup one step with an optional note; tiles count each step For Supplier / For Customer."),
+        ],
+    },
+    # ── Support (2026-12-13) ──
+    {
+        "key": "tickets", "group": "Support",
+        "title": "Support Tickets (Raise Ticket → Ticket Board)",
+        "stages": ["Raised (Open)", "Pending / Hold", "Solved"],
+        "detail": [
+            ("Raise", "Raise Ticket in the top bar (always there, orange) or from the login page. Ticket number is 8 digits; type Issue, Feedback, Feature or Task; attachments are checked by their real file type; a ticket with no group lands in Support."),
+            ("Work it", "Ticket Board (Permission Matrix: Ticket Board): categories, the conversation, properties and the requester's context. A public reply or an internal note is sent with Submit as Open, Pending, Hold or Solved; every change is in the activity log. A ticket can be converted to a task."),
+            ("Requester", "Tickets Raised shows Open / Closed. Replies arrive as alerts, and the requester can answer straight from the alert."),
+        ],
+    },
+    {
+        "key": "care_agent", "group": "Support",
+        "title": "Customer Care Agent (warranty & care tickets)",
+        "stages": ["Sold device", "Agent paired", "Warranty shown", "Care ticket", "Resolved / Closed"],
+        "detail": [
+            ("Pair", "The customer installs the Care agent (Windows tray or Mac menu bar). Staff create a pairing; the agent pairs once with a short-lived code and then uses its own device-bound key (rotated), so it only ever sees its own device."),
+            ("Warranty", "The agent shows a plain message: active until DD-MM-YYYY (N days left); ended — a ticket can still be raised; being set up (paired within the last 7 days); or not found — raise a ticket with “Warranty question”."),
+            ("Care ticket", "Raised from the agent with a category and description; diagnostics and heartbeats help support. Statuses: open → assigned → in progress → awaiting customer / needs pickup → resolved or closed (cancelled / reopened when needed)."),
         ],
     },
 ]
@@ -2251,17 +2293,19 @@ async def srs_functional_spec_download(current_user: User = Depends(_view)):
 
 
 # Product Handbook (2026-11-04; set replaced 2026-11-06, Pankaj) — 7 documents
-# plus the combined handbook, fixed PDFs in qa_docs/handbook/ (updated 6 Nov 2026).
+# plus the combined handbook, fixed PDFs in qa_docs/handbook/. 2026-12-13: each
+# document gained "Update — 13 Dec 2026" pages (qa_docs/handbook_updates/build.py)
+# and the Design System is v2.8.
 # (key, file, title, description, pages)
 SRS_HANDBOOK = [
-    ("handbook", "00_OxyPC_Handbook_All_Documents.pdf", "Complete Handbook", "All 7 documents in one file", 247),
-    ("product-overview", "01_Product_Overview.pdf", "Product Overview", "Key findings, vision, roadmap and KPI definitions", 23),
-    ("brd", "02_Business_Requirements_BRD.pdf", "Business Requirements (BRD)", "Objectives, scope, requirements, risks; business rules & SOPs", 29),
-    ("personas", "03_Personas_and_Journeys.pdf", "Personas & Journeys", "The 12 roles, their journeys, and how a device moves through every stage", 34),
-    ("permission-security", "04_Permission_and_Security_Rules.pdf", "Permission & Security Rules", "Who can see and do what, and how the app protects its data", 32),
-    ("technical-architecture", "05_Technical_Architecture.pdf", "Technical Architecture", "System design, data model, integrations and decisions", 61),
-    ("uat-dr", "06_UAT_and_Disaster_Recovery.pdf", "UAT & Disaster Recovery", "Test and sign-off, recovery runbook, deployment", 35),
-    ("design-system", "07_Design_System_v2.7.pdf", "Design System v2.7", "Colours, type, layout, components, menus and their rules", 31),
+    ("handbook", "00_OxyPC_Handbook_All_Documents.pdf", "Complete Handbook", "All 7 documents in one file · updated 13 Dec 2026", 258),
+    ("product-overview", "01_Product_Overview.pdf", "Product Overview", "Key findings, vision, roadmap and KPI definitions", 25),
+    ("brd", "02_Business_Requirements_BRD.pdf", "Business Requirements (BRD)", "Objectives, scope, requirements, risks; business rules & SOPs", 31),
+    ("personas", "03_Personas_and_Journeys.pdf", "Personas & Journeys", "The 12 roles, their journeys, and how a device moves through every stage", 35),
+    ("permission-security", "04_Permission_and_Security_Rules.pdf", "Permission & Security Rules", "Who can see and do what, and how the app protects its data", 33),
+    ("technical-architecture", "05_Technical_Architecture.pdf", "Technical Architecture", "System design, data model, integrations and decisions", 63),
+    ("uat-dr", "06_UAT_and_Disaster_Recovery.pdf", "UAT & Disaster Recovery", "Test and sign-off, recovery runbook, deployment", 36),
+    ("design-system", "07_Design_System_v2.8.pdf", "Design System v2.8", "Colours, type, layout, components, menus, motion and their rules", 33),
 ]
 _SRS_HANDBOOK_BY_KEY = {k: f for k, f, *_ in SRS_HANDBOOK}
 

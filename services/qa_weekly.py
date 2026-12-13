@@ -152,10 +152,14 @@ async def auto_track_weekly_qa(db) -> dict:
     now = app_now()
     reqs = {r.req_code: r for r in (await db.execute(
         select(QARequirement).where(QARequirement.req_code.like("REQ-____-W%")))).scalars().all()}
-    tcs = set((await db.execute(select(QATestCase.tc_code).where(
-        QATestCase.tc_code.like("TC-____-W%")))).scalars().all())
-    bugs = set((await db.execute(select(QADefect.defect_code).where(
-        QADefect.defect_code.like("BUG-____-W%")))).scalars().all())
+    _tc_rows = (await db.execute(select(QATestCase.tc_code, QATestCase.steps).where(
+        QATestCase.tc_code.like("TC-____-W%")))).all()
+    tcs = {c for c, _s in _tc_rows}
+    tc_paths = {st for _c, st in _tc_rows if st}
+    _bug_rows = (await db.execute(select(QADefect.defect_code, QADefect.title).where(
+        QADefect.defect_code.like("BUG-____-W%")))).all()
+    bugs = {c for c, _t in _bug_rows}
+    bug_titles = {(c[4:12], t) for c, t in _bug_rows}
     uats = {u.uat_code: u for u in (await db.execute(select(QAUATScenario).where(
         QAUATScenario.uat_code.like("UAT-____-W%")))).scalars().all()}
     releases = [(r.version, r.planned_date, r.release_date) for r in (await db.execute(
@@ -219,10 +223,17 @@ async def auto_track_weekly_qa(db) -> dict:
         elif u.created_by == CREATED_BY and u.status == UATStatus.pending and u.scenario != uat_scn:
             u.title, u.scenario = uat_title, uat_scn      # the week was still running — refresh it
 
-        for i, (d, path, summ) in enumerate(w["tests"], 1):
-            tcode = f"TC-{code}-{i:02d}"
-            if tcode in tcs:
+        # Codes follow the order things were first seen, and an item already
+        # recorded (by its test file / its text) is never added again (2026-12-13:
+        # numbering by position made a same-day addition re-add an earlier row).
+        for d, path, summ in w["tests"]:
+            if f"pytest -q {path}" in tc_paths:
                 continue
+            n = 1
+            while f"TC-{code}-{n:02d}" in tcs:
+                n += 1
+            tcode = f"TC-{code}-{n:02d}"
+            tc_paths.add(f"pytest -q {path}")
             db.add(QATestCase(
                 tc_code=tcode, requirement_id=req.id, title=_title_from_test(path, summ),
                 scenario=(summ or "") + f"\nAutomated test: {path}",
@@ -233,10 +244,14 @@ async def auto_track_weekly_qa(db) -> dict:
             tcs.add(tcode)
             made["test_cases"] += 1
 
-        for i, (d, text) in enumerate(w["fixes"], 1):
-            bcode = f"BUG-{code}-{i:02d}"
-            if bcode in bugs:
+        for d, text in w["fixes"]:
+            if (code, text[:200]) in bug_titles:
                 continue
+            n = 1
+            while f"BUG-{code}-{n:02d}" in bugs:
+                n += 1
+            bcode = f"BUG-{code}-{n:02d}"
+            bug_titles.add((code, text[:200]))
             at = datetime.combine(d, datetime.min.time()).replace(hour=12)
             db.add(QADefect(
                 defect_code=bcode, title=text[:200], description=text,
@@ -248,3 +263,140 @@ async def auto_track_weekly_qa(db) -> dict:
             made["defects"] += 1
     await db.commit()
     return made
+
+
+def is_fix(text: str) -> bool:
+    """A change that fixes something (same rule as the weekly Defects)."""
+    return bool(_FIX.search(text or ""))
+
+
+async def dedupe_auto_qa(db) -> dict:
+    """Remove repeats the old position-based numbering created (2026-12-13):
+    a system-auto Defect with the same title in the same week, or a system-auto
+    Test Case for the same test file. Keeps the lowest code; only rows this
+    service made, never one a person added or ran. Audit-logged first."""
+    from sqlalchemy import select
+    from models.qa_uat import QADefect, QATestCase, QATestExecution
+    from services.audit_engine import audit
+    gone = {"defects": 0, "test_cases": 0}
+    rows = (await db.execute(select(QADefect).where(QADefect.reported_by == CREATED_BY,
+            QADefect.defect_code.like("BUG-____-W%")).order_by(QADefect.defect_code))).scalars().all()
+    seen = set()
+    for r in rows:
+        k = (r.defect_code[4:12], r.title)
+        if k in seen:
+            await audit(db, "QA_AUTO_DEDUPE", None, "qa_defects", str(r.id)[:50],
+                        old_value={"code": r.defect_code, "title": r.title}, notes="repeat of an earlier auto defect")
+            await db.delete(r)
+            gone["defects"] += 1
+        else:
+            seen.add(k)
+    tcs = (await db.execute(select(QATestCase).where(QATestCase.created_by == CREATED_BY,
+           QATestCase.tc_code.like("TC-____-W%")).order_by(QATestCase.tc_code))).scalars().all()
+    ran = set((await db.execute(select(QATestExecution.test_case_id).where(
+        QATestExecution.executed_by != CREATED_BY))).scalars().all())
+    seen = set()
+    for t in tcs:
+        if t.steps in seen and t.id not in ran:
+            for ex in (await db.execute(select(QATestExecution).where(QATestExecution.test_case_id == t.id))).scalars().all():
+                await db.delete(ex)
+            await audit(db, "QA_AUTO_DEDUPE", None, "qa_test_cases", str(t.id)[:50],
+                        old_value={"code": t.tc_code, "steps": t.steps}, notes="repeat of an earlier auto test case")
+            await db.delete(t)
+            gone["test_cases"] += 1
+        elif t.steps:
+            seen.add(t.steps)
+    if gone["defects"] or gone["test_cases"]:
+        await db.commit()
+    return gone
+
+
+_REL_TITLE = re.compile(r"^(?P<head>.* batch — )(?P<n>\d+) changes \((?P<f>\d+) fixes\)$")
+
+
+async def refresh_auto_release_titles(db) -> int:
+    """System-auto releases say "N changes (M fixes)". M used to count only
+    commits starting "fix:", so every release since September said "0 fixes"
+    (2026-12-13). Recount M with the Defects rule over the release's dates."""
+    from sqlalchemy import select
+    from models.qa_uat import QARelease
+    from routers.qa_uat import _get_recent_commits
+    commits = _get_recent_commits()
+    changed = 0
+    for r in (await db.execute(select(QARelease).where(QARelease.created_by == "system-auto"))).scalars().all():
+        m = _REL_TITLE.match(r.title or "")
+        if not m or not r.planned_date or not r.release_date:
+            continue
+        a, b = r.planned_date.strftime("%Y-%m-%d"), r.release_date.strftime("%Y-%m-%d")
+        items = [c for c in commits if a <= c["date"] <= b]
+        if not items:
+            continue
+        fixes = sum(1 for c in items if c["category"] == "Bug Fix" or is_fix(c["msg"]))
+        title = f"{m.group('head')}{m.group('n')} changes ({fixes} fixes)"
+        if title != r.title:
+            r.title = title
+            changed += 1
+    if changed:
+        await db.commit()
+    return changed
+
+
+TEST_RESULTS = os.path.join(_ROOT, "qa_docs", "test_results.txt")
+
+
+def test_run_summary():
+    """The latest automated run from qa_docs/test_results.txt (written by
+    _gen_qa_test_results.py): {"at": datetime, "commit", "passed", "failed",
+    "skipped", "files": {path: (passed, failed, skipped)}} or None."""
+    try:
+        with open(TEST_RESULTS, encoding="utf-8") as fh:
+            lines = [ln.rstrip("\n") for ln in fh if ln.strip()]
+    except OSError:
+        return None
+    if not lines or not lines[0].startswith("#run|"):
+        return None
+    try:
+        _t, at, sha, p, f, sk = lines[0].split("|")
+        files = {}
+        for ln in lines[1:]:
+            path, a, b, c = ln.split("|")
+            files[path] = (int(a), int(b), int(c))
+        return {"at": datetime.strptime(at, "%Y-%m-%d %H:%M"), "commit": sha, "passed": int(p),
+                "failed": int(f), "skipped": int(sk), "files": files}
+    except ValueError:
+        return None
+
+
+async def record_test_results(db) -> int:
+    """One Test Execution per automated Test Case for the latest run
+    (2026-12-13): Pass when every test in the file passed, Fail when any
+    failed, Skipped when all were skipped. Idempotent per run."""
+    from sqlalchemy import select
+    from models.qa_uat import ExecutionStatus, QARelease, QATestCase, QATestExecution
+    run = test_run_summary()
+    if not run:
+        return 0
+    tag = f"Automated run {run['at']:%Y-%m-%d %H:%M}" + (f" ({run['commit']})" if run["commit"] else "")
+    done = set((await db.execute(select(QATestExecution.test_case_id).where(
+        QATestExecution.notes == tag))).scalars().all())
+    rel = (await db.execute(select(QARelease.version).where(QARelease.release_date.isnot(None))
+           .order_by(QARelease.release_date.desc()).limit(1))).scalars().first()
+    tcs = (await db.execute(select(QATestCase).where(QATestCase.is_automated == True,   # noqa: E712
+           QATestCase.steps.like("pytest -q tests/%")))).scalars().all()
+    made = 0
+    for tc in tcs:
+        path = tc.steps[len("pytest -q "):].strip()
+        res = run["files"].get(path)
+        if not res or tc.id in done:
+            continue
+        p, f, sk = res
+        status = ExecutionStatus.fail if f else (ExecutionStatus.pass_ if p else ExecutionStatus.skipped)
+        db.add(QATestExecution(test_case_id=tc.id, status=status,
+                               actual_result=f"{p} passed, {f} failed, {sk} skipped",
+                               notes=tag, build_version=rel, environment="Automated",
+                               executed_by=CREATED_BY, executed_at=run["at"]))
+        made += 1
+    if made:
+        await db.commit()
+    return made
+

@@ -1,3 +1,9 @@
+2026-12-13|tests/test_table_checkbox_look.py|Table checkboxes look the same on every device (2026-12-13, Pankaj).
+2026-12-13|tests/test_qa_tracking_refresh.py|Product Management kept current (2026-12-13, Pankaj).
+2026-12-13|tests/test_pwa_and_assistant_timing.py|Installed app and Assistant timing (2026-12-12/13, Pankaj).
+2026-12-13|tests/test_models_table_header.py|All Inventories › Models: Card / Table share one header (2026-12-13, Pankaj).
+2026-12-13|tests/test_loading_rows_upload_stage_fx.py|Loading rows, upload progress and stage-change rows (2026-12-13, Pankaj).
+2026-12-13|tests/test_care_warranty_message.py|Care agent: plain warranty wording (2026-12-13, Pankaj).
 2026-12-06|tests/test_showroom_rule.py|Moving a tag to the Showroom sets its stage (2026-12-06, Pankaj).
 2026-12-06|tests/test_short_amounts.py|Short amounts on screen (2026-12-06, Pankaj): above 99,999 -> NN.NN Lk / Cr / Ar, full figure kept as the element's text; documents keep / inr.
 2026-12-05|tests/test_upload_guard_and_https.py|Data Security Checklist (2026-12-05): an upload floor for every route (A6 / B3) and HTTPS hardening (A11 / C1 / E1).

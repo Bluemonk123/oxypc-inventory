@@ -1,3 +1,10 @@
+4a389b68|2026-12-14|Product Management brought up to date (13 Dec 2026)
+fcf89d2b|2026-12-13|Models table header like the cards; loading rows, upload progress, stage-change rows
+1c4edc52|2026-12-13|Table checkboxes clearly visible on every device
+d1760b2a|2026-12-13|Grey checkboxes for rows that can't be ticked
+bad28251|2026-12-13|Phones open in their final layout; orange Raise Ticket; gold Assistant icon; warranty wording
+17c6bce0|2026-12-13|Micro-interactions across the app; Live Stages header on phones
+61208846|2026-12-13|iPhone: no Install prompt in Safari for users who have the app
 40647cc|2026-12-13|Models table header like the cards; loading rows, upload progress, stage-change rows
 1c4edc5|2026-12-13|Table checkboxes clearly visible on every device
 d1760b2|2026-12-13|Grey checkboxes for rows that can't be ticked
@@ -9,10 +16,19 @@ c2e216c|2026-12-13|Grey checkboxes for rows that can't be ticked
 aa287e6|2026-12-13|Phones open in their final layout; orange Raise Ticket; gold Assistant icon; warranty wording
 a9ef834|2026-12-13|Micro-interactions across the app; Live Stages header on phones
 8362d7b|2026-12-13|iPhone: no Install prompt in Safari for users who have the app
+3fca6978|2026-12-12|iPhone fixes, faster first Assistant answer, Assistant answer times
+ff7b124d|2026-12-12|White-label settings, system colours, e-mail layout, ticket reply from alerts, neutral agents
 3fca697|2026-12-12|iPhone fixes, faster first Assistant answer, Assistant answer times
 ff7b124|2026-12-12|White-label settings, system colours, e-mail layout, ticket reply from alerts, neutral agents
 4ec8c80|2026-12-12|iPhone fixes, faster first Assistant answer, Assistant answer times
 e30519b|2026-12-12|White-label settings, system colours, e-mail layout, ticket reply from alerts, neutral agents
+bf78dfa4|2026-12-11|OxyPC Assistant: a true zero is an answer, not a miss
+5001140d|2026-12-11|OxyPC Assistant: "X and his team" questions, and "complete report" is not a status
+9f89a9cd|2026-12-11|OxyPC Assistant: learns from chats and platform data, follow-ups, interlinked answers
+e0c166b2|2026-12-11|Overdue & Pending alarm, Ready for Sale page filter, Pre-Sale QC Start Again, top search for models and documents
+4ffd1647|2026-12-11|Pre-Sale QC: table shows for every role, Assigned By column (sort + filter), fewer filters
+a2395e17|2026-12-11|Sales Coordinator: admin counts only Sales Coordinator-role users; No Floor pill; Report button in the filter row
+7d4bda68|2026-12-11|Sales Coordinator admin view = coordinators' tags + coordinator picker; Pre-Sale QC lists queued As-Is sub-lot tags
 bf78dfa|2026-12-11|OxyPC Assistant: a true zero is an answer, not a miss
 5001140|2026-12-11|OxyPC Assistant: "X and his team" questions, and "complete report" is not a status
 9f89a9c|2026-12-11|OxyPC Assistant: learns from chats and platform data, follow-ups, interlinked answers
@@ -27,6 +43,13 @@ a2395e1|2026-12-11|Sales Coordinator: admin counts only Sales Coordinator-role u
 0215a46|2026-12-11|Pre-Sale QC: table shows for every role, Assigned By column (sort + filter), fewer filters
 4f92f6f|2026-12-11|Sales Coordinator: admin counts only Sales Coordinator-role users; No Floor pill; Report button in the filter row
 8e0c19e|2026-12-11|Sales Coordinator admin view = coordinators' tags + coordinator picker; Pre-Sale QC lists queued As-Is sub-lot tags
+312226f8|2026-12-10|Documents redesign, quotation Ship To + line-item categories, Dealer Management overhaul, Telecaller End Users, payment-first flow, Rentals tiles
+2d9cee8c|2026-12-10|Model Names Reload fix + replace-all, dealer Bulk Actions, Executives multi-select
+4a7f46db|2026-12-10|Consumed edit moves Balance, Salesperson multi-select, SAM fixes
+d4e35918|2026-12-10|SAM switcher covers team, Inward / Balance Qty, harvest in Inward
+d720d026|2026-12-10|iPhone install prompt, Purchased Qty fallback, Consumed overwrite
+695a0bbe|2026-12-10|Dealer table filters, Zone/State/City menu, TeleSales SAM switcher
+5dd17c6d|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
 312226f|2026-12-10|Documents redesign, quotation Ship To + line-item categories, Dealer Management overhaul, Telecaller End Users, payment-first flow, Rentals tiles
 2d9cee8|2026-12-10|Model Names Reload fix + replace-all, dealer Bulk Actions, Executives multi-select
 4a7f46d|2026-12-10|Consumed edit moves Balance, Salesperson multi-select, SAM fixes
@@ -41,6 +64,15 @@ c2f7acd|2026-12-10|Model Names Reload fix + replace-all, dealer Bulk Actions, Ex
 302bf7c|2026-12-10|iPhone install prompt, Purchased Qty fallback, Consumed overwrite
 c439f31|2026-12-10|Dealer table filters, Zone/State/City menu, TeleSales SAM switcher
 dad0fef|2026-12-10|Faster queue pages, Parts GRN per-part rows, dealer bulk tools
+e110cb30|2026-12-09|Line Item Master, deal GTM/OEM, quotation line types, ReOpen decisions, mobile polish
+6a05b02d|2026-12-09|Login card animation, app loading screen on launch, responsive stock card
+6304bbf5|2026-12-09|Dealer Leads, Lead Detail layout, Daily Stock speed, Dealer table fix
+ad4f80a0|2026-12-09|Installed app: "Update available" prompt after a new release
+f7eb2295|2026-12-09|Parts Manager speed + in-place edit; shrinking card-header search
+526eb969|2026-12-09|Models: Card | Table switch, Grade filter, Location column, tidier header
+e7071305|2026-12-09|Top-bar search box 120px with placeholder on small desktops
+64d7e506|2026-12-09|Bulk Change Entities on User Management; phone app loading screen
+8f17800e|2026-12-09|Installable "Inventory Lifecycle" phone app (PWA)
 e110cb3|2026-12-09|Line Item Master, deal GTM/OEM, quotation line types, ReOpen decisions, mobile polish
 6a05b02|2026-12-09|Login card animation, app loading screen on launch, responsive stock card
 6304bbf|2026-12-09|Dealer Leads, Lead Detail layout, Daily Stock speed, Dealer table fix
@@ -59,6 +91,12 @@ f129274|2026-12-09|Models: Card | Table switch, Grade filter, Location column, t
 10586b6|2026-12-09|Top-bar search box 120px with placeholder on small desktops
 0b38ded|2026-12-09|Bulk Change Entities on User Management; phone app loading screen
 2ade552|2026-12-09|Installable "Inventory Lifecycle" phone app (PWA)
+1fdadf47|2026-12-08|Feature Intro Modal, chatbot tour, alerts dropdown, first-login password
+9fd0eb75|2026-12-08|Dark theme readability, logo before hamburger, one card-title style
+083a82a6|2026-12-08|Glare sweep on tile hover; assistant tag line, first message and icon hover
+1302c522|2026-12-08|OxyPC Assistant (help chatbot); Team Attendance filters on top; bell centred
+c4a13ec6|2026-12-08|Sidebar Config in two columns; Serial in Data Fixes Make / Model exports
+03ef8c20|2026-12-08|Sidebar Config: drag items within or between sections; WorkID Status data view only
 1fdadf4|2026-12-08|Feature Intro Modal, chatbot tour, alerts dropdown, first-login password
 9fd0eb7|2026-12-08|Dark theme readability, logo before hamburger, one card-title style
 083a82a|2026-12-08|Glare sweep on tile hover; assistant tag line, first message and icon hover
@@ -71,6 +109,11 @@ d89caf9|2026-12-08|Dark theme readability, logo before hamburger, one card-title
 f81d3cf|2026-12-08|OxyPC Assistant (help chatbot); Team Attendance filters on top; bell centred
 cdb2efc|2026-12-08|Sidebar Config in two columns; Serial in Data Fixes Make / Model exports
 7159804|2026-12-08|Sidebar Config: drag items within or between sections; WorkID Status data view only
+252435a0|2026-12-07|Account & Dealer pages redesign, deal close flow, payments, reminders, India Zones
+6a960d38|2026-12-07|WorkID Status: a date filter shows only what was completed within it
+f5a93c65|2026-12-07|One font everywhere: codes use Inter with equal-width digits
+c479c2d1|2026-12-07|Top bar: ONLINE/OFFLINE label on mobile, segment and status padding
+ac295403|2026-12-07|Desktop view from 1180px, compact search on small desktops, Live Stages
 252435a|2026-12-07|Account & Dealer pages redesign, deal close flow, payments, reminders, India Zones
 6a960d3|2026-12-07|WorkID Status: a date filter shows only what was completed within it
 f5a93c6|2026-12-07|One font everywhere: codes use Inter with equal-width digits
@@ -81,6 +124,12 @@ ac29540|2026-12-07|Desktop view from 1180px, compact search on small desktops, L
 3d508e8|2026-12-07|One font everywhere: codes use Inter with equal-width digits
 4ed08cf|2026-12-07|Top bar: ONLINE/OFFLINE label on mobile, segment and status padding
 b1bac6c|2026-12-07|Desktop view from 1180px, compact search on small desktops, Live Stages
+48379aca|2026-12-06|Data Fixes layout: small cards four per row, top lists show 12 rows
+41e302f3|2026-12-06|Product Management pages current to today; Data Fixes card order
+81beba8c|2026-12-06|Loading bar everywhere, short amounts on screen, page exports honour Pricing Export
+2e1d9f9b|2026-12-06|Keep stage and location in step: Showroom rule, ReGRN repair line, CI scan fix
+87f5ddd2|2026-12-06|Short entity labels everywhere: OxyPC / Renew / Deshwal
+94ba7e4b|2026-12-06|Phone card headers: show bulk/reset buttons only when relevant, fixed button order
 48379ac|2026-12-06|Data Fixes layout: small cards four per row, top lists show 12 rows
 41e302f|2026-12-06|Product Management pages current to today; Data Fixes card order
 81beba8|2026-12-06|Loading bar everywhere, short amounts on screen, page exports honour Pricing Export
@@ -89,6 +138,13 @@ b1bac6c|2026-12-07|Desktop view from 1180px, compact search on small desktops, L
 94ba7e4|2026-12-06|Phone card headers: show bulk/reset buttons only when relevant, fixed button order
 b34ab55|2026-12-06|Data Fixes layout: small cards four per row, top lists show 12 rows
 f7540ba|2026-12-06|Product Management pages current to today; Data Fixes card order
+7430e840|2026-12-05|Tiles never cut off text; OFFLINE label on every screen; profile menu fixes
+97379fcb|2026-12-05|Dashboard filters fold on phones; Dashboard/Data switch in the tablet top row
+d52beb37|2026-12-05|Tablet layout, joined phone search box, card hover shadow, no secrets in code
+62cfc126|2026-12-05|Stop repeated notification toasts; header filters on Users; Report To filters
+a32b92b8|2026-12-05|Faster slow pages; phone filter panel and bottom sheets; blue filter headers
+734ba3ed|2026-12-05|Dashboard scripts run under the security policy; sidebar spacing; Users header
+5f849ae5|2026-12-05|Security checklist fixes (except MFA), responsive layout, Docker backups
 7430e84|2026-12-05|Tiles never cut off text; OFFLINE label on every screen; profile menu fixes
 97379fc|2026-12-05|Dashboard filters fold on phones; Dashboard/Data switch in the tablet top row
 d52beb3|2026-12-05|Tablet layout, joined phone search box, card hover shadow, no secrets in code
@@ -96,6 +152,14 @@ d52beb3|2026-12-05|Tablet layout, joined phone search box, card hover shadow, no
 a32b92b|2026-12-05|Faster slow pages; phone filter panel and bottom sheets; blue filter headers
 734ba3e|2026-12-05|Dashboard scripts run under the security policy; sidebar spacing; Users header
 5f849ae|2026-12-05|Security checklist fixes (except MFA), responsive layout, Docker backups
+a88825a5|2026-12-04|Team Productivity export: Tag Summary drops the Stage column
+3d3d32d0|2026-12-04|Phones: landscape keeps the phone layout; pages never wider than the screen
+91e28e43|2026-12-04|Phone top bar, Dashboard/Data sliding switch, Block / Hold barcode search, mobile menu fix
+1ddebb6c|2026-12-04|Top bar: search before the bell, connection status by the title; sidebar menu scroll; mobile login spacing
+da0fd4bc|2026-12-04|Model card redesign, System Colors follow the A2 design, export sheet cleanup
+27818312|2026-12-04|WorkID cards count a tag once per stage; leaving a stage closes its WorkIDs; export matches cards
+b3accd79|2026-12-04|ReGRN optional location; repair stages + RMA always to TRC Floor; grade list click toggle
+6536d431|2026-12-04|Physical Audit: delete a Scan Report; floating pager only past 12 rows
 a88825a|2026-12-04|Team Productivity export: Tag Summary drops the Stage column
 3d3d32d|2026-12-04|Phones: landscape keeps the phone layout; pages never wider than the screen
 91e28e4|2026-12-04|Phone top bar, Dashboard/Data sliding switch, Block / Hold barcode search, mobile menu fix
@@ -104,13 +168,28 @@ da0fd4b|2026-12-04|Model card redesign, System Colors follow the A2 design, expo
 2781831|2026-12-04|WorkID cards count a tag once per stage; leaving a stage closes its WorkIDs; export matches cards
 b3accd7|2026-12-04|ReGRN optional location; repair stages + RMA always to TRC Floor; grade list click toggle
 6536d43|2026-12-04|Physical Audit: delete a Scan Report; floating pager only past 12 rows
+d44ce633|2026-12-03|UI consistency batch: header tools, floating pager, repair pick-first, Floor Audit entities
 d44ce63|2026-12-03|UI consistency batch: header tools, floating pager, repair pick-first, Floor Audit entities
+193f19a6|2026-12-02|Tags Returned tile counts RMA Devices; Device Detail GRN link opens GRN Detail
+6bc8975e|2026-12-02|Repair Summary: add the All Inventory export's 14 ageing columns
+4eb8d75b|2026-12-02|Fix Edit Device entity save; green sidebar hover; ignore generated manual PDF
+b986a14d|2026-12-02|CPU dropdowns from Master Data, GRN in Customise, ReGRN Correction
+d44319c8|2026-12-02|A2 polish: navy active item, dark page header, readable hovers
+bb48ece3|2026-12-02|A2 design across the app, page filters, simpler attendance rules
 193f19a|2026-12-02|Tags Returned tile counts RMA Devices; Device Detail GRN link opens GRN Detail
 6bc8975|2026-12-02|Repair Summary: add the All Inventory export's 14 ageing columns
 4eb8d75|2026-12-02|Fix Edit Device entity save; green sidebar hover; ignore generated manual PDF
 b986a14|2026-12-02|CPU dropdowns from Master Data, GRN in Customise, ReGRN Correction
 d44319c|2026-12-02|A2 polish: navy active item, dark page header, readable hovers
 bb48ece|2026-12-02|A2 design across the app, page filters, simpler attendance rules
+4a1a491d|2026-12-01|Attendance: ask "Submit Your Attendance" after login (6:00 AM - 2:00 PM IST)
+96a96507|2026-12-01|Hide top-bar "+"; Pre-Sale QC completed before Pass/Fail counts as Pass
+118519ee|2026-12-01|WorkID Status: team line Attendance/Worked/Total by entity; Team Productivity sheets
+14efef93|2026-12-01|Table dropdowns no longer clipped by the table's scroll box
+f754c053|2026-12-01|Bulk forms >1,000 tags, faster bulk stage moves, audit upload by Barcode column, Returnables
+8108e069|2026-12-01|Physical Audits: Upload Tag for all auditors, no tag limit; records colours + today filter
+3fcd6ad7|2026-12-01|Exports: no row caps, >1,000 ticked tags no longer 400; faster bulk sales
+79b258cf|2026-12-01|Users: Bulk Deactivate; a deactivated user's next action goes to login
 4a1a491|2026-12-01|Attendance: ask "Submit Your Attendance" after login (6:00 AM - 2:00 PM IST)
 96a9650|2026-12-01|Hide top-bar "+"; Pre-Sale QC completed before Pass/Fail counts as Pass
 118519e|2026-12-01|WorkID Status: team line Attendance/Worked/Total by entity; Team Productivity sheets
@@ -119,23 +198,50 @@ f754c05|2026-12-01|Bulk forms >1,000 tags, faster bulk stage moves, audit upload
 8108e06|2026-12-01|Physical Audits: Upload Tag for all auditors, no tag limit; records colours + today filter
 3fcd6ad|2026-12-01|Exports: no row caps, >1,000 ticked tags no longer 400; faster bulk sales
 79b258c|2026-12-01|Users: Bulk Deactivate; a deactivated user's next action goes to login
+a703f766|2026-11-30|Repair side panel, adapters on sales, company logo/terms, invoice + challan redesign
+aa0efe93|2026-11-30|Cosmetic card Pass counts Cleaning finishes; Ready for Sale button tidy-up
+7f8bac92|2026-11-30|Email: settings survive rebuilds, staging never sends, proper headers
+56edc1f5|2026-11-30|Staging banner: "Staging Only - Not a Main Server" on every page
+e596cd77|2026-11-30|Security hardening, FastAPI upgrade, MFA, Software Terms, rentals and UI consistency
 a703f76|2026-11-30|Repair side panel, adapters on sales, company logo/terms, invoice + challan redesign
 aa0efe9|2026-11-30|Cosmetic card Pass counts Cleaning finishes; Ready for Sale button tidy-up
 7f8bac9|2026-11-30|Email: settings survive rebuilds, staging never sends, proper headers
 56edc1f|2026-11-30|Staging banner: "Staging Only - Not a Main Server" on every page
 e596cd7|2026-11-30|Security hardening, FastAPI upgrade, MFA, Software Terms, rentals and UI consistency
+4088a400|2026-11-27|Returns straight to RMA Devices, return stage filter, cosmetic scan-select, UI polish
+04674138|2026-11-27|RMA Devices: own columns, Request to L3/L4 round trip; Cleaning Cosmetic Complete
+4af56730|2026-11-27|Return Stock: leave out Credit Note returns; Data Fix to move L1/L2 customer returns to RMA Devices
+d730f241|2026-11-27|RMA Devices page, hide-rule everywhere, WorkID dashboard by tags, export updates
 4088a40|2026-11-27|Returns straight to RMA Devices, return stage filter, cosmetic scan-select, UI polish
 0467413|2026-11-27|RMA Devices: own columns, Request to L3/L4 round trip; Cleaning Cosmetic Complete
 4af5673|2026-11-27|Return Stock: leave out Credit Note returns; Data Fix to move L1/L2 customer returns to RMA Devices
 d730f24|2026-11-27|RMA Devices page, hide-rule everywhere, WorkID dashboard by tags, export updates
+e869b84d|2026-11-26|GRN moved-tag notes, export Stock In = Registered date + GRN Date, GRN Date data fix
 e869b84|2026-11-26|GRN moved-tag notes, export Stock In = Registered date + GRN Date, GRN Date data fix
+508f2b77|2026-11-25|Keep partner payment proofs on the server (private_uploads bind mount)
+941dbfd8|2026-11-25|Register/Edit Device identity rows, RAM/HDD autofill, keyboard & touchpad tests; tag hidden-character fix; email Reply-To + Microsoft 365 Graph
 508f2b7|2026-11-25|Keep partner payment proofs on the server (private_uploads bind mount)
 941dbfd|2026-11-25|Register/Edit Device identity rows, RAM/HDD autofill, keyboard & touchpad tests; tag hidden-character fix; email Reply-To + Microsoft 365 Graph
+c5036cb8|2026-11-23|Parts GRN: Edit Part like Add Line Item, Parts Dropdowns synced with Master Data; PNA Part Name in export
+9fd367d0|2026-11-23|IQC history rebuild runs in the background in batches; drop audit scrap-merge card
+e03acd43|2026-11-23|WorkID Status tiles, Pre-Sale QC flow, IQC Compare, Notes History, Manage Lots rework
 c5036cb|2026-11-23|Parts GRN: Edit Part like Add Line Item, Parts Dropdowns synced with Master Data; PNA Part Name in export
 9fd367d|2026-11-23|IQC history rebuild runs in the background in batches; drop audit scrap-merge card
 e03acd4|2026-11-23|WorkID Status tiles, Pre-Sale QC flow, IQC Compare, Notes History, Manage Lots rework
+d5bf48b3|2026-11-19|Compact pill tabs app-wide; won/lost row colours in Latest deals
+262e4699|2026-11-19|Rental return Custom Price + condition, New Rental Add This, ticket filters + Convert to Task, Sales Person from sales only, Ready for Sale Model Cards tab
 d5bf48b|2026-11-19|Compact pill tabs app-wide; won/lost row colours in Latest deals
 262e469|2026-11-19|Rental return Custom Price + condition, New Rental Add This, ticket filters + Convert to Task, Sales Person from sales only, Ready for Sale Model Cards tab
+76b86b92|2026-11-18|All Inventories export: sheet column order/colours, name-matched values, 5x faster
+98b2b1ea|2026-11-18|Internal Only inter-company sales; All Inventories export as Excel with ageing
+c7df7c2c|2026-11-18|All Inventories export: Ageing columns (working days); Holidays master list
+b38d8c20|2026-11-18|Data Fixes Make card: "No make" row with download
+2ca15dba|2026-11-18|Data Fixes downloads: tag column header "barcode"
+f4a3fa54|2026-11-18|Data Fixes: sortable columns on Product Model Name and Make tables
+4fab4d28|2026-11-18|Sale forms: Internal Only, Haryana default, aligned layout; card entity default
+57da4ee7|2026-11-18|Sales Coordinator Add Tags; model card header, sizes and dynamic variants
+beb467a3|2026-11-18|Model cards: lighter category icon and hover highlight shadow
+b8e7d596|2026-11-18|Model cards on Ready for Sale / Lots / All Inventories, and related fixes
 76b86b9|2026-11-18|All Inventories export: sheet column order/colours, name-matched values, 5x faster
 98b2b1e|2026-11-18|Internal Only inter-company sales; All Inventories export as Excel with ageing
 c7df7c2|2026-11-18|All Inventories export: Ageing columns (working days); Holidays master list
@@ -146,28 +252,56 @@ f4a3fa5|2026-11-18|Data Fixes: sortable columns on Product Model Name and Make t
 57da4ee|2026-11-18|Sales Coordinator Add Tags; model card header, sizes and dynamic variants
 beb467a|2026-11-18|Model cards: lighter category icon and hover highlight shadow
 b8e7d59|2026-11-18|Model cards on Ready for Sale / Lots / All Inventories, and related fixes
+2b1337dd|2026-11-17|Users can belong to several entities (Primary + Additional)
+4d38477d|2026-11-17|No title icon on card headers inside a tab
+f0810e93|2026-11-17|Ready for Sale tiles and filters, profile Entity default, sorted roles
+098ff510|2026-11-17|Sales Coordinator: keep Done records, drop tags that left the showroom
+6d965967|2026-11-17|Show Sales Coordinator link for roles with only that page enabled
 2b1337d|2026-11-17|Users can belong to several entities (Primary + Additional)
 4d38477|2026-11-17|No title icon on card headers inside a tab
 f0810e9|2026-11-17|Ready for Sale tiles and filters, profile Entity default, sorted roles
 098ff51|2026-11-17|Sales Coordinator: keep Done records, drop tags that left the showroom
 6d96596|2026-11-17|Show Sales Coordinator link for roles with only that page enabled
+44d47b3e|2026-11-16|Final QC routes on without hold; model download, brand reload, topbar polish
+dde72167|2026-11-16|Ticket requester conversation and alerts; Return Waive Off; Deals card flush table
+8563e7a6|2026-11-16|Manage Lots straight to Catalog with Set Price; With Painting labour; dashboard tile icons and access
+a98eded2|2026-11-16|Location Master: fix delete, flag removed zones, bulk actions; Data View default when Dashboard View is off
+5a6d390d|2026-11-16|Dashboards, partner deal flow, unified quotations, Extra Settings and Model Summary
 44d47b3|2026-11-16|Final QC routes on without hold; model download, brand reload, topbar polish
 dde7216|2026-11-16|Ticket requester conversation and alerts; Return Waive Off; Deals card flush table
 8563e7a|2026-11-16|Manage Lots straight to Catalog with Set Price; With Painting labour; dashboard tile icons and access
 a98eded|2026-11-16|Location Master: fix delete, flag removed zones, bulk actions; Data View default when Dashboard View is off
 5a6d390|2026-11-16|Dashboards, partner deal flow, unified quotations, Extra Settings and Model Summary
+24935883|2026-11-13|Device Detail header shadow; selected row carries the hover left accent
+29c5ac66|2026-11-13|Partner catalog: lot number in stock card title, no clear chip, click fix
+8cd046d2|2026-11-13|Partner catalog: QTY columns, Screen Size, fixed Grand Total, Category filter, selected lot
+e8b54f37|2026-11-13|Transfers delete fix, Ready for Sale Location filter, global tabs sizing
+b77112dc|2026-11-13|Ticket Board, partner first sign-in password, Manage Lots GRN/IQC (test, kept separate), Transfers delete, partner stock summary
 2493588|2026-11-13|Device Detail header shadow; selected row carries the hover left accent
 29c5ac6|2026-11-13|Partner catalog: lot number in stock card title, no clear chip, click fix
 8cd046d|2026-11-13|Partner catalog: QTY columns, Screen Size, fixed Grand Total, Category filter, selected lot
 e8b54f3|2026-11-13|Transfers delete fix, Ready for Sale Location filter, global tabs sizing
 b77112d|2026-11-13|Ticket Board, partner first sign-in password, Manage Lots GRN/IQC (test, kept separate), Transfers delete, partner stock summary
+c998ad62|2026-11-12|Telesales Dashboard: global tables, Entity tile + filter, Apply/Reset; global table total-row gap
+6727f4a4|2026-11-12|Supplier Deal card on Inventory + Parts Manager with Received/Reject; Customize Brand; dashboard totals; header hover
+47cc8476|2026-11-12|Searchable dropdowns: search box works inside popups
+cf42a632|2026-11-12|TeleSales Dashboard: count typed Sales Person names for a manager's team
+cc565c25|2026-11-12|Sales Person linked to users, new TeleSales Dashboard, Ready to Sale tab order
 c998ad6|2026-11-12|Telesales Dashboard: global tables, Entity tile + filter, Apply/Reset; global table total-row gap
 6727f4a|2026-11-12|Supplier Deal card on Inventory + Parts Manager with Received/Reject; Customize Brand; dashboard totals; header hover
 47cc847|2026-11-12|Searchable dropdowns: search box works inside popups
 cf42a63|2026-11-12|TeleSales Dashboard: count typed Sales Person names for a manager's team
 cc565c2|2026-11-12|Sales Person linked to users, new TeleSales Dashboard, Ready to Sale tab order
+090f5186|2026-11-11|Trade Partner portal: My Tickets, dark menu, global tables, faster catalog; Accounts team mapping and locations
+aebe6ba3|2026-11-11|Deal payments & approvals in Accounts, Pickup Process, quotations v2, email settings screen
 090f518|2026-11-11|Trade Partner portal: My Tickets, dark menu, global tables, faster catalog; Accounts team mapping and locations
 aebe6ba|2026-11-11|Deal payments & approvals in Accounts, Pickup Process, quotations v2, email settings screen
+18f7229c|2026-11-06|Activity Board, dark Stage Progress, Verify Credit, four tile types on every page
+c36d6f77|2026-11-06|Model Name Apply: remove an old saved name before saving it again; show the real reason on failure
+4225f5a6|2026-11-06|Model Name card: fix 500 on Apply when renaming into an existing model; Category column; name suggestions
+c4744bcb|2026-11-06|Master Data: Product Model Names linked to Make (Reload from tags); Model Name card lists every model
+865ff057|2026-11-06|Data Fixes: Apply without page reload (toast + card refresh); Model Name rows by Make, renames, downloads
+6058a111|2026-11-06|QA: SRS card shows the updated 7-document set; fix 7 Database Diagram images
 18f7229|2026-11-06|Activity Board, dark Stage Progress, Verify Credit, four tile types on every page
 c36d6f7|2026-11-06|Model Name Apply: remove an old saved name before saving it again; show the real reason on failure
 4225f5a|2026-11-06|Model Name card: fix 500 on Apply when renaming into an existing model; Category column; name suggestions
@@ -175,6 +309,13 @@ c4744bc|2026-11-06|Master Data: Product Model Names linked to Make (Reload from 
 865ff05|2026-11-06|Data Fixes: Apply without page reload (toast + card refresh); Model Name rows by Make, renames, downloads
 6058a11|2026-11-06|QA: SRS card shows the updated 7-document set; fix 7 Database Diagram images
 52e2b36|2026-11-06|Activity Board, dark Stage Progress, Verify Credit, four tile types on every page
+f6837c40|2026-11-05|Data Fixes: Model Name card first, related cards side by side, equal heights, 20-row lists
+d2c436e2|2026-11-05|Return Stock redesign; required return fields; External Tag specs via CUST + IQC; return clean-up
+330e68ad|2026-11-05|QA: Journey Diagrams tab — combined + per-module database diagrams with zoom, horizontal user journeys
+9231e350|2026-11-05|Model Name data fix + save rule; Repair Summary parts per round; Trash delete fix; Parts Edit modal
+d61491ed|2026-11-05|Final QC Pass export: parts of this refurbishment only
+574ffad7|2026-11-05|WorkID Status: Final QC Pass export (tags passed Final QC in Work Date range, Repair Summary layout)
+97e796b8|2026-11-05|Global Table date display and one export format for every download
 f6837c4|2026-11-05|Data Fixes: Model Name card first, related cards side by side, equal heights, 20-row lists
 d2c436e|2026-11-05|Return Stock redesign; required return fields; External Tag specs via CUST + IQC; return clean-up
 330e68a|2026-11-05|QA: Journey Diagrams tab — combined + per-module database diagrams with zoom, horizontal user journeys
@@ -182,6 +323,18 @@ d2c436e|2026-11-05|Return Stock redesign; required return fields; External Tag s
 d61491e|2026-11-05|Final QC Pass export: parts of this refurbishment only
 574ffad|2026-11-05|WorkID Status: Final QC Pass export (tags passed Final QC in Work Date range, Repair Summary layout)
 97e796b|2026-11-05|Global Table date display and one export format for every download
+7b2eda13|2026-11-04|QA CSRF on every write, Hardware grid clears remove a price, drop unused template
+b16537a3|2026-11-04|Pricing Calculator: uploads replace the table, Clear Table, info above card; Device Detail hover
+1ab1d86b|2026-11-04|QA Workflow tabs with PDFs and Figma upload, spare parts split cell, sidebar order
+83af71b9|2026-11-04|QA workflow diagrams, Hardware page Design 1 only, calculator columns centred
+5bc41a64|2026-11-04|New Tag Sale tidy-up, ticket file attachments, competitor website prices
+6ec60d2f|2026-11-04|Customise Model Name, Ready to Sale default entities, Trash Trashed By
+689da6fd|2026-11-04|QA page refresh, Trash safeguards, Delete permission fix, calculator discount
+94057066|2026-11-04|Parts Manager exports: YYYY-MM-DD dates and plain-number amounts
+e8ec94d5|2026-11-04|Spare Parts tiles: 7 cards split New / Harvest, recounted from table rows
+9cf778d4|2026-11-04|Parts GRN: edit GRN + part lines, list as global table; hide calculator Avg column
+d03fbe5e|2026-11-04|Pricing Calculator rework; 5-digit SKUs; Hardware Save; Pre-Sale QC tile
+c8adbd75|2026-11-04|Pricing Add + Pricing View sweeps; finance_manager gets Pricing Add
 7b2eda1|2026-11-04|QA CSRF on every write, Hardware grid clears remove a price, drop unused template
 b16537a|2026-11-04|Pricing Calculator: uploads replace the table, Clear Table, info above card; Device Detail hover
 1ab1d86|2026-11-04|QA Workflow tabs with PDFs and Figma upload, spare parts split cell, sidebar order
@@ -194,6 +347,13 @@ e8ec94d|2026-11-04|Spare Parts tiles: 7 cards split New / Harvest, recounted fro
 9cf778d|2026-11-04|Parts GRN: edit GRN + part lines, list as global table; hide calculator Avg column
 d03fbe5|2026-11-04|Pricing Calculator rework; 5-digit SKUs; Hardware Save; Pre-Sale QC tile
 c8adbd7|2026-11-04|Pricing Add + Pricing View sweeps; finance_manager gets Pricing Add
+21578001|2026-11-03|Pre-Sale QC Pass/Fail; pricing View/Add/Export split; matrix, dashboard, Bulk Edit, sidebar
+45f70d4d|2026-11-03|WorkID Status: Cosmetic Pending = tags in Cosmetic now; clickable tiles; Pre-Sale QC
+491caa38|2026-11-03|WorkID Status: Cosmetic card Received / Completed from tag moves
+e88467e3|2026-11-03|WorkID Status: Stage filter no longer drops Cosmetic passes
+9a397b18|2026-11-03|GRN: E-Way Bill Number / Date required only above 50,000 Invoice Price
+554f4f2f|2026-11-03|Cosmetic Pass credit everywhere; year-first export dates; Ready Model Summary Location
+3dd902a6|2026-11-03|Dealers: Assigned On + Assign Date filter + Not Contacted Yet; global tabs; New Tag Sale card
 2157800|2026-11-03|Pre-Sale QC Pass/Fail; pricing View/Add/Export split; matrix, dashboard, Bulk Edit, sidebar
 45f70d4|2026-11-03|WorkID Status: Cosmetic Pending = tags in Cosmetic now; clickable tiles; Pre-Sale QC
 491caa3|2026-11-03|WorkID Status: Cosmetic card Received / Completed from tag moves
@@ -201,12 +361,31 @@ e88467e|2026-11-03|WorkID Status: Stage filter no longer drops Cosmetic passes
 9a397b1|2026-11-03|GRN: E-Way Bill Number / Date required only above 50,000 Invoice Price
 554f4f2|2026-11-03|Cosmetic Pass credit everywhere; year-first export dates; Ready Model Summary Location
 3dd902a|2026-11-03|Dealers: Assigned On + Assign Date filter + Not Contacted Yet; global tabs; New Tag Sale card
+5c38cb29|2026-11-02|New Tag Sale: Model Name column, Model tab first, header style; global field shadow
+c92ee1d7|2026-11-02|WorkID Status: Cosmetic Pass/Fail from moves; New Tag Sale price card layout
+1b8d6c29|2026-11-02|New Tag Sale layout + Model pricing, Cosmetic tile in tags, Harvest rename fix
+0c327323|2026-11-02|Parts pricing: Harvest = lowest GRN price, upload prices; Parts GRN Detail page
+d423b28c|2026-11-02|Faster dashboard, Move to Stage, parts availability by part, UI tidy-ups
+af69de28|2026-11-02|Sales Orders, accounts verification, handover by type, old-GRN tax fix
 5c38cb2|2026-11-02|New Tag Sale: Model Name column, Model tab first, header style; global field shadow
 c92ee1d|2026-11-02|WorkID Status: Cosmetic Pass/Fail from moves; New Tag Sale price card layout
 1b8d6c2|2026-11-02|New Tag Sale layout + Model pricing, Cosmetic tile in tags, Harvest rename fix
 0c32732|2026-11-02|Parts pricing: Harvest = lowest GRN price, upload prices; Parts GRN Detail page
 d423b28|2026-11-02|Faster dashboard, Move to Stage, parts availability by part, UI tidy-ups
 af69de2|2026-11-02|Sales Orders, accounts verification, handover by type, old-GRN tax fix
+8a2f7929|2026-10-31|Dashboard speed + layout; global toast; All Inventory date filters hidden
+47447b2a|2026-10-31|GRN: new Add/Edit layout, uploads, Vendor State + auto tax, GRN Detail page
+94d12ca5|2026-10-31|Repair stages move the tag to TRC Floor
+33b7b1cc|2026-10-31|Spare parts: one crate = one part; Data Fixes cards tidy-up
+de5db68d|2026-10-31|Sidebar: Alerts moves into SUPPORT, before Tickets Raised
+440d6e03|2026-10-31|Data Fix: spare parts — one price per part, blank crates
+dbe0e383|2026-10-31|Part Master: Crate Number first, GRN in its place, Code column hidden
+74b6b82c|2026-10-31|L1/L2 Mark Complete: replaced / credit-note returns follow the usual process
+6c8298bd|2026-10-31|Spare parts: crate rows (Part Name + Make + Model + New/Harvest + Crate)
+9abba937|2026-10-31|Dashboard: Total Inventory / Total Spare Parts cards, section order, tint tiles
+a7c8bd01|2026-10-31|Data Fixes: Part Name to the Parts Consumption names
+15a3e5a5|2026-10-31|Dashboard 12 Device Type tiles, Total Inventory, location export, return fixes
+bf6124ca|2026-10-31|Dashboard tiles and defaults, All Inventory Zone filter, WorkID tag cards
 8a2f792|2026-10-31|Dashboard speed + layout; global toast; All Inventory date filters hidden
 47447b2|2026-10-31|GRN: new Add/Edit layout, uploads, Vendor State + auto tax, GRN Detail page
 94d12ca|2026-10-31|Repair stages move the tag to TRC Floor
@@ -220,6 +399,15 @@ dbe0e38|2026-10-31|Part Master: Crate Number first, GRN in its place, Code colum
 a7c8bd0|2026-10-31|Data Fixes: Part Name to the Parts Consumption names
 15a3e5a|2026-10-31|Dashboard 12 Device Type tiles, Total Inventory, location export, return fixes
 bf6124c|2026-10-31|Dashboard tiles and defaults, All Inventory Zone filter, WorkID tag cards
+fca62c1b|2026-10-30|WorkID Status: Aging/Stage last, Start Date in export; sidebar separators
+bfa33897|2026-10-30|Return Stock payment flow, customer-return L1/L2 to Sold, spec edits kept
+939fb6ea|2026-10-30|WorkID Status: current engineer names; admin Delete WorkID
+3b02c59c|2026-10-30|Fix Credit Note 500 for 4+ tags: audit record_id overflow
+c658c6e4|2026-10-30|WorkID Status: Pre-Sale IQC tile follows the Work Date range
+18534a36|2026-10-30|Customise modal: Screen Size is a Master Data dropdown
+9fb0e763|2026-10-30|WorkID Status Pre-Sale IQC tile: Moved / Started; matrix row renamed
+8a6aeaf0|2026-10-30|Ready for Sale: Assign to Pre-Sale shown to every user
+ce06926b|2026-10-30|Pre-Sale IQC: floor Device Detail view and own Parts Manager tab
 fca62c1|2026-10-30|WorkID Status: Aging/Stage last, Start Date in export; sidebar separators
 bfa3389|2026-10-30|Return Stock payment flow, customer-return L1/L2 to Sold, spec edits kept
 939fb6e|2026-10-30|WorkID Status: current engineer names; admin Delete WorkID
@@ -229,9 +417,27 @@ c658c6e|2026-10-30|WorkID Status: Pre-Sale IQC tile follows the Work Date range
 9fb0e76|2026-10-30|WorkID Status Pre-Sale IQC tile: Moved / Started; matrix row renamed
 8a6aeaf|2026-10-30|Ready for Sale: Assign to Pre-Sale shown to every user
 ce06926|2026-10-30|Pre-Sale IQC: floor Device Detail view and own Parts Manager tab
+369dad78|2026-10-29|Pre-Sale IQC page, return waivers, Device Detail header, WorkID/Ready for Sale updates
+061ff51f|2026-10-29|WorkID Status: Repair Summary re-enabled — tags moved into Ready for Sale
+3f591a21|2026-10-29|Repair cost formula, Repair/Consumption Summary exports, Customise fixes, storage cleanup
 369dad7|2026-10-29|Pre-Sale IQC page, return waivers, Device Detail header, WorkID/Ready for Sale updates
 061ff51|2026-10-29|WorkID Status: Repair Summary re-enabled — tags moved into Ready for Sale
 3f591a2|2026-10-29|Repair cost formula, Repair/Consumption Summary exports, Customise fixes, storage cleanup
+dbcae2c9|2026-10-28|Ready for Sale tiles + Lots filters/Export; WorkID Repeat Tags; sidebar order; global tile hover
+7b0918f0|2026-10-28|WorkID Status opens on today, faster all-dates tiles, total count badge; L3/L4 Scrap Reason + Notes
+5a351422|2026-10-28|WorkID Status: tiles and Stage/Staff Summary count WorkIDs; Ongoing = every open WorkID
+651fd51e|2026-10-28|WorkID Status: Cosmetic Pass | Fail, result columns in export, no Waiting count
+cf6b4917|2026-10-28|WorkID Status: Final QC Pass/Fail ignores the same-stage "price finalized" row
+c104619d|2026-10-28|WorkID Status: one date range, Stress / Final QC Pass | Fail, tiles follow the table search
+2a5e106b|2026-10-28|WorkID Status: Work Date filter; open WorkIDs show their own stage
+d0a123fc|2026-10-28|Data Fixes: keep Inventory Request assignments open; reopen ones closed by mistake; admin error log page
+1250d212|2026-10-28|Data Fix: close WorkIDs still open on Ready to Sale / Sold tags; test harness fixes
+51e2ca83|2026-10-28|Bulk QC report zips; WorkID Status Stage list and Scrap default; QC report wording
+b27c9557|2026-10-28|Pick This and Edit Tag Details without a page reload; Stress panel header buttons
+2d3b162d|2026-10-28|Stress Test page: CPU / CPU Gen / RAM / Storage columns, Grade badge and Grade in Edit
+1fca9024|2026-10-28|"16 GB" spacing on every page; Stress / Final QC Pick This layout; duplicate review columns
+f4c4bfe5|2026-10-28|Bulk Upload duplicate review: window opens and Update All works
+a1d49f23|2026-10-28|One WorkID per stage visit for L1/L2, L3/L4, Stress, Final QC; Ready for Sale - Lots page
 dbcae2c|2026-10-28|Ready for Sale tiles + Lots filters/Export; WorkID Repeat Tags; sidebar order; global tile hover
 7b0918f|2026-10-28|WorkID Status opens on today, faster all-dates tiles, total count badge; L3/L4 Scrap Reason + Notes
 5a35142|2026-10-28|WorkID Status: tiles and Stage/Staff Summary count WorkIDs; Ongoing = every open WorkID
@@ -247,6 +453,16 @@ b27c955|2026-10-28|Pick This and Edit Tag Details without a page reload; Stress 
 1fca902|2026-10-28|"16 GB" spacing on every page; Stress / Final QC Pick This layout; duplicate review columns
 f4c4bfe|2026-10-28|Bulk Upload duplicate review: window opens and Update All works
 a1d49f2|2026-10-28|One WorkID per stage visit for L1/L2, L3/L4, Stress, Final QC; Ready for Sale - Lots page
+8740b270|2026-10-27|WorkID Status: scrap counted apart from Completed; Assigned = every tag
+f5fc8052|2026-10-27|WorkID Status counts match for every stage; RAM/Storage swap repair
+26e021bf|2026-10-27|WorkID Status stage tiles + Excel export; RAM/Storage "16 GB" spacing
+fc1540a5|2026-10-27|Cosmetic & Paint: managers whose role has all six stages get manager view
+c90c5a41|2026-10-27|Ready to Sale: entity counts per model; All Inventory-style tag cell
+57853257|2026-10-27|Ready to Sale filters + Export; deal pages header polish
+bccb7908|2026-10-27|Log Call page: dealer name with phone below it
+2af55dcd|2026-10-27|Telecaller pages: locked assignee, Add Quote, dark/tint tiles
+8494d890|2026-10-27|Buyer Deal stage workflow; CRM list/table polish; overlay page scrollbar
+c925fe82|2026-10-27|Sourcing Deal stage workflow; Trash bulk restore + Upload Tag
 8740b27|2026-10-27|WorkID Status: scrap counted apart from Completed; Assigned = every tag
 f5fc805|2026-10-27|WorkID Status counts match for every stage; RAM/Storage swap repair
 26e021b|2026-10-27|WorkID Status stage tiles + Excel export; RAM/Storage "16 GB" spacing
@@ -257,6 +473,14 @@ bccb790|2026-10-27|Log Call page: dealer name with phone below it
 2af55dc|2026-10-27|Telecaller pages: locked assignee, Add Quote, dark/tint tiles
 8494d89|2026-10-27|Buyer Deal stage workflow; CRM list/table polish; overlay page scrollbar
 c925fe8|2026-10-27|Sourcing Deal stage workflow; Trash bulk restore + Upload Tag
+c9ea75a8|2026-10-26|Final QC layout; uniform filter-bar fields; Global Table hover accent
+ebd3aa92|2026-10-26|Quick spec edit on L1/L2, Stress Test, Final QC; Parts Consumption open to all
+5fbb08a9|2026-10-26|Trash Updated On column; All Inventories tabs; WorkID Status tile order
+3a79d58e|2026-10-26|Device Detail PNA success popup; L1/L2 + L3/L4 card header tidy
+2b7cdade|2026-10-26|PNA open to any signed-in user again; refused fetch calls get JSON
+c83c02ec|2026-10-26|Transfers Entity filter/column/export; L3/L4 Unassigned tags
+8d59ff0f|2026-10-26|Merge Pricing Visibility into the Permission Matrix Pricing tick; remove the tab
+f853ee39|2026-10-26|Permission Matrix: enforce Pricing / Add / Edit / Delete / Upload / Export per module; Hardware page redesign
 c9ea75a|2026-10-26|Final QC layout; uniform filter-bar fields; Global Table hover accent
 ebd3aa9|2026-10-26|Quick spec edit on L1/L2, Stress Test, Final QC; Parts Consumption open to all
 5fbb08a|2026-10-26|Trash Updated On column; All Inventories tabs; WorkID Status tile order
@@ -265,6 +489,26 @@ ebd3aa9|2026-10-26|Quick spec edit on L1/L2, Stress Test, Final QC; Parts Consum
 c83c02e|2026-10-26|Transfers Entity filter/column/export; L3/L4 Unassigned tags
 8d59ff0|2026-10-26|Merge Pricing Visibility into the Permission Matrix Pricing tick; remove the tab
 f853ee3|2026-10-26|Permission Matrix: enforce Pricing / Add / Edit / Delete / Upload / Export per module; Hardware page redesign
+73abd3a1|2026-10-24|Physical Audits: faster Upload Tag, Total row, Zip of shown rows' files
+4449a061|2026-10-24|Sidebar: Rentals before Return from Customer, Exit Gate Pass after it; Rentals table tooltips + alignment
+2bdaf95c|2026-10-24|Rentals: Rental Return, Payment Due / Mark Paid, status tabs, Quantity modal
+af576680|2026-10-24|Data Fixes: Missing-tag removal matches ignoring hidden scan characters
+2a85f279|2026-10-24|Data Fixes: remove listed Physical Audit Missing tags
+9eca3fe9|2026-10-24|Physical Audits: Final QC audits Final QC + Pass Hold + Fail Hold as one stage
+f7a712fa|2026-10-24|Physical Audits: Current Count shows the live system count
+05448d75|2026-10-24|Physical Audits: No Tags switch records a Stage + Location with all counts 0
+bcba45be|2026-10-24|Cosmetic Water Sanding: Paint Fail sends the tag back to Painting
+a93f9ffc|2026-10-24|Physical Audits: admin Upload Tag (bulk record a tag file); Ready to Sale search matches assigned user
+7529fff9|2026-10-24|Release clears the Block For assignment; Data Fixes card for released tags still Blocked; audit Export/Download file names
+87713508|2026-10-24|Physical Audits: select the tag in the scan box after a failed scan so the next scan overwrites it
+d8ba0cb4|2026-10-24|Physical Audits: PNA checkbox on the same line as the stage dropdown
+d695cc63|2026-10-24|Data Fixes: split plain L1/L2 / L3/L4 audit rows into PNA / Line
+0a5e8164|2026-10-24|Top bar: server status as a tinted pill
+995c9e55|2026-10-24|Physical Audits: PNA / Line rows, Scrapped+Scrap for Sale, faster records
+e8e77165|2026-10-24|L1/L2 + L3/L4 Customer Return filter; Work ID Status scrap / return tiles
+874d9d19|2026-10-24|Physical Audits: PNA counts on L1/L2 and L3/L4 rows; more sheet columns
+cbc830c4|2026-10-24|Physical Audits: Audit/Physical labels, one row per date + stage + location
+60e1b043|2026-10-24|Top bar: Search / Scan Tag Number box, plain server status; dashboard order
 73abd3a|2026-10-24|Physical Audits: faster Upload Tag, Total row, Zip of shown rows' files
 4449a06|2026-10-24|Sidebar: Rentals before Return from Customer, Exit Gate Pass after it; Rentals table tooltips + alignment
 2bdaf95|2026-10-24|Rentals: Rental Return, Payment Due / Mark Paid, status tabs, Quantity modal
@@ -285,6 +529,16 @@ e8e7716|2026-10-24|L1/L2 + L3/L4 Customer Return filter; Work ID Status scrap / 
 874d9d1|2026-10-24|Physical Audits: PNA counts on L1/L2 and L3/L4 rows; more sheet columns
 cbc830c|2026-10-24|Physical Audits: Audit/Physical labels, one row per date + stage + location
 60e1b04|2026-10-24|Top bar: Search / Scan Tag Number box, plain server status; dashboard order
+e3974ff4|2026-10-23|Add unused logo-dark.png / logo-light.png to static/img
+fd0f762e|2026-10-23|Scrap flow: Tags Scrapped -> Scrap ID -> Scrap Sale Report
+ef84f959|2026-10-23|Work ID Status: Scrap column and Scrap Type filter
+d1d9fd19|2026-10-23|QC Report: simpler one-page PDF; QC Report column on Ready to Sale
+e1bc0d3c|2026-10-23|Physical Audits: never a second row for one date; Data Fixes merge
+67500bb5|2026-10-23|Physical Audits: one row per date, Missing = unknown tags, new sheets
+974c4365|2026-10-23|Physical Audits: Missing Tags sheet and Missing column; plain Current Count
+a4fa6b87|2026-10-23|Physical Audits workbook: Difference Tags sheet
+b4a00a81|2026-10-23|Physical Audits: Matched/Unmatched badges, Excel workbook exports, count colours
+9a487a69|2026-10-23|WorkIDs: Reassigned (not Completed) on Pick This / Change Engineer / moves
 e3974ff|2026-10-23|Add unused logo-dark.png / logo-light.png to static/img
 fd0f762|2026-10-23|Scrap flow: Tags Scrapped -> Scrap ID -> Scrap Sale Report
 ef84f95|2026-10-23|Work ID Status: Scrap column and Scrap Type filter
@@ -295,6 +549,23 @@ e1bc0d3|2026-10-23|Physical Audits: never a second row for one date; Data Fixes 
 a4fa6b8|2026-10-23|Physical Audits workbook: Difference Tags sheet
 b4a00a8|2026-10-23|Physical Audits: Matched/Unmatched badges, Excel workbook exports, count colours
 9a487a6|2026-10-23|WorkIDs: Reassigned (not Completed) on Pick This / Change Engineer / moves
+70f8748f|2026-10-22|All Inventory: PNA Check filter, Stage after Entity, "Exclude Sold"
+ecaf4fd8|2026-10-22|Dashboard date range, case-duplicate check, Trash sale/return filter
+a0d622e0|2026-10-22|Data Fixes page: RAM/Storage fill, Sub-Category fill, data check
+3a4290e6|2026-10-22|Dashboard pipeline: IQC through Final QC labels share IQC's grey
+4c1e5494|2026-10-22|RAM / Storage fill: each set fills its blanks from the others
+5e4e9c9e|2026-10-22|Dashboard 500 for admin: work queue no longer sends every stage
+95a2b2c6|2026-10-22|RAM / Storage: two values in Upload and Export, eight fields per tag
+91f037c9|2026-10-22|Credit Note sale at Payment Invoice Done; Sales filters; Device Type pairing
+7aff8dd0|2026-10-22|All Inventory location cell, admin Sold in Customise, Return page auto-lookup
+3edb0e86|2026-10-22|Company Setting is live on every document; ReGRN Tag Number box is back
+6877ec1f|2026-10-22|Schema startup: a refused enum change no longer blocks table creation
+531b9ed5|2026-10-22|Admin System Health: read-only schema report + on-demand schema fix
+d553fde7|2026-10-22|Rentals module, L1/L2 + L3/L4 Yes/No filters and Export, sort-arrow spacing
+f040680f|2026-10-22|Ready to Sale: Entity as the first filter in all four tabs
+b9749aa0|2026-10-22|Floor Movement blocks for assignee, export From/To as Location IDs; Ready to Sale tweaks
+fc97bb84|2026-10-22|Ready to Sale: Availability filter, Total/Open counts, per-model export
+bad77d29|2026-10-22|Sourcing deal page: vertical stage progress, Deal Info on top, Offer Price column
 70f8748|2026-10-22|All Inventory: PNA Check filter, Stage after Entity, "Exclude Sold"
 ecaf4fd|2026-10-22|Dashboard date range, case-duplicate check, Trash sale/return filter
 a0d622e|2026-10-22|Data Fixes page: RAM/Storage fill, Sub-Category fill, data check
@@ -312,6 +583,17 @@ f040680|2026-10-22|Ready to Sale: Entity as the first filter in all four tabs
 b9749aa|2026-10-22|Floor Movement blocks for assignee, export From/To as Location IDs; Ready to Sale tweaks
 fc97bb8|2026-10-22|Ready to Sale: Availability filter, Total/Open counts, per-model export
 bad77d2|2026-10-22|Sourcing deal page: vertical stage progress, Deal Info on top, Offer Price column
+6fa9af91|2026-10-21|GRN Post IQC: Entity filter, Export, GRN Pending accordion, hide lot/map buttons
+033688db|2026-10-21|GRN Stocked: count tags mapped to the GRN, kept after ReGRN
+5bec96f5|2026-10-21|Edit GRN = Add GRN, add-only Stocked count by invoice, top bar, OxyPC box logo
+424cd2b0|2026-10-21|Trade Partner login: same layout as the staff login
+bfca61de|2026-10-21|Report exports: FY export, export counts, Excel-safe dates, Daily Report workbook
+eb48f294|2026-10-21|Replacement tags carry the customer's invoice
+ab8d459b|2026-10-21|Change Sale Date picks up the sales ticked in the table
+8a0091b0|2026-10-21|Sales list: admin-only Change Sale Date
+e1aabb79|2026-10-21|One-time backfills: tag Zone/Location Type text and Sold tags' sale invoice
+253854fd|2026-10-21|GRN Location ID flows to tags; IQC matches by GRN or invoice; sale invoice on tag
+5385d961|2026-10-21|Simplify GRN -> IQC -> Stock In and replace entity moves with ReGRN
 6fa9af9|2026-10-21|GRN Post IQC: Entity filter, Export, GRN Pending accordion, hide lot/map buttons
 033688d|2026-10-21|GRN Stocked: count tags mapped to the GRN, kept after ReGRN
 5bec96f|2026-10-21|Edit GRN = Add GRN, add-only Stocked count by invoice, top bar, OxyPC box logo
@@ -323,6 +605,16 @@ ab8d459|2026-10-21|Change Sale Date picks up the sales ticked in the table
 e1aabb7|2026-10-21|One-time backfills: tag Zone/Location Type text and Sold tags' sale invoice
 253854f|2026-10-21|GRN Location ID flows to tags; IQC matches by GRN or invoice; sale invoice on tag
 5385d96|2026-10-21|Simplify GRN -> IQC -> Stock In and replace entity moves with ReGRN
+6b6bf968|2026-10-19|Run Backup Now: pg_dump 17 in the image; button never prunes backups
+ec4c34ae|2026-10-19|New app logo: tick on the top face, larger van on the right face
+d3937218|2026-10-19|Sidebar header: white-box app logo instead of the laptop icon
+58f32675|2026-10-19|Sell from any stage (entity-checked), 10k-tag sales, SELLING menu, header user menu
+170c51f6|2026-10-19|Gate Pass: Select All across pages, scan auto-select, filter-bar Search
+22d57103|2026-10-19|Manuals page: show only manuals for modules enabled for the user's role
+d67282a2|2026-10-19|Green processing bar during exports and modal saves; bell count on the bell
+fb8952b2|2026-10-19|Pick This on L1/L2 + L3/L4, scan box auto-replace, Design System v2.3, Cosmetic flow badges
+dd2d63e5|2026-10-19|Faster exports app-wide, Indian number format, All Inventory export fixes, Parts Manager tiles, Tags Scrapped count, Daily Stock note
+52b5bf6f|2026-10-19|RAM/Storage "12 GB" spacing, Parts Manager Global Tables + speed + tiles, Active Stock rule, navy active tab
 6b6bf96|2026-10-19|Run Backup Now: pg_dump 17 in the image; button never prunes backups
 ec4c34a|2026-10-19|New app logo: tick on the top face, larger van on the right face
 d393721|2026-10-19|Sidebar header: white-box app logo instead of the laptop icon
@@ -333,6 +625,20 @@ d67282a|2026-10-19|Green processing bar during exports and modal saves; bell cou
 fb8952b|2026-10-19|Pick This on L1/L2 + L3/L4, scan box auto-replace, Design System v2.3, Cosmetic flow badges
 dd2d63e|2026-10-19|Faster exports app-wide, Indian number format, All Inventory export fixes, Parts Manager tiles, Tags Scrapped count, Daily Stock note
 52b5bf6|2026-10-19|RAM/Storage "12 GB" spacing, Parts Manager Global Tables + speed + tiles, Active Stock rule, navy active tab
+c9714fa9|2026-10-18|Pricing Calculator: header buttons stay on the right; formula wraps beside the title
+046d61a1|2026-10-18|Pricing Calculator: formula line moved into the card header, reworded
+35f392e0|2026-10-18|Pricing Calculator: add a row only if its configuration matches Product Master
+f42a1283|2026-10-18|Success messages as top-right toast on shop-floor pages; sidebar active fix
+93779be4|2026-10-18|Ready to Sale Bulk Upload Tags: grouped results with a download per group
+e15bd7a8|2026-10-18|Pricing Calculator: success message as a top-right toast
+721c4719|2026-10-18|Pricing Calculator: drop duplicate success/error banner (base.html already shows it)
+2342eafc|2026-10-18|Pricing Calculator: one combined table, matching rows add to Quantity; SKU Alerts popup
+2d9fe80f|2026-10-18|Pricing Calculator: skip already-added configurations; hide SKU column
+7d7e41eb|2026-10-18|Pricing Calculator: delete icon per table line
+d49e9b69|2026-10-18|Pricing Calculator: add only known SKUs, popup + download for the rest; SKU column
+3d4ffd0c|2026-10-18|Product Master Export: SKU first column; Pricing Calculator accepts the export
+f1398adf|2026-10-18|Pricing Calculator: upload file, live-priced table; 12-digit product SKU
+b2ac1b9a|2026-10-18|Product Pricing: save RAM/Storage picks without validation; price fills in once Hardware has it
 c9714fa|2026-10-18|Pricing Calculator: header buttons stay on the right; formula wraps beside the title
 046d61a|2026-10-18|Pricing Calculator: formula line moved into the card header, reworded
 35f392e|2026-10-18|Pricing Calculator: add a row only if its configuration matches Product Master
@@ -347,6 +653,35 @@ d49e9b6|2026-10-18|Pricing Calculator: add only known SKUs, popup + download for
 3d4ffd0|2026-10-18|Product Master Export: SKU first column; Pricing Calculator accepts the export
 f1398ad|2026-10-18|Pricing Calculator: upload file, live-priced table; 12-digit product SKU
 b2ac1b9|2026-10-18|Product Pricing: save RAM/Storage picks without validation; price fills in once Hardware has it
+0fea9645|2026-10-17|Product Master pages: card-header filters + Export, Competitive Brands, Hardware Updated On/By, spaced names, Pricing Calculator page
+8aa8032e|2026-10-17|Global Table: header and body columns line up again with inline sort arrows
+5583f89a|2026-10-17|Global Table: header separators, 12px cell padding, sort arrows 12px after label; Action columns never sort; more sortable columns
+daeebed8|2026-10-17|Stock In and Create GRN tiles: Business P&L padding (1.1rem 1rem) and min-height 96px
+946fb272|2026-10-17|Sidebar header strip to OxyPC Forest #129042
+49f5c070|2026-10-17|Sidebar uses success green #0F7A37 (drop #198754 override); doc updated
+bf8c7d8a|2026-10-17|Sidebar header band to OxyPC Leaf #54BA48; design doc text cleanup
+fe532b1f|2026-10-17|Design doc: keep headings with their content
+f1e136bb|2026-10-17|Design doc: version 2.2
+855d3a55|2026-10-17|Design doc: reorder brand swatches
+9c554af8|2026-10-17|Design doc: rename colours (Bluemonk Navy/Blue, Sky Blue, Dark/Light Colour)
+dcb3e676|2026-10-17|Design doc: merge OxyPC greens into Brand and neutrals
+0ff6f9b4|2026-10-17|Design doc: drop Light background and OxyPC Success swatches
+c2b60b23|2026-10-17|Design doc: remove remaining Navy / sidebar-bg mentions (Navy now called brand blue)
+f73808e5|2026-10-17|Design doc: drop Navy and Sidebar background swatches
+40a66920|2026-10-17|Design system doc v1.2: OxyPC colours, sidebar #212529, new Global Table; HTML source + builder
+cab0da1e|2026-10-17|Sidebar background: #212529 (Dark text) instead of #1e2a3a (Dark background)
+9cb91617|2026-10-17|Brand blue (--brand-blue) changed from #0377c2 to #0e3a7a; sidebar active item kept at #0377c2
+5f1e3cc3|2026-10-17|Success colour #0F7A37 (buttons, text, charts, tiles); success badge solid #0F7A37 with white text; tile mint #E8F5E6; .profit-positive #129042. Sidebar unchanged.
+75b36f5c|2026-10-17|OxyPC greens: success buttons, mint/dark-green labels, green tiles and chart colours; new logo as browser-tab icon. Sidebar left unchanged.
+bc207b51|2026-10-17|App icon in OxyPC greens; ticked-row shadow uses the same per-cell method as the hover shadow (no double shadow after merging production)
+7e722100|2026-10-17|Entity Movement, Trash duplicates, User Entity, PNA block, Asset History order, one Stress ID
+22606ccd|2026-10-17|Returns: Add New Return in card header; IQC: tab card headers and selection export
+715360b5|2026-10-17|Returns export: Customer Tag + Replaced Tag columns; Global Table shadows and grey footer total row
+d8bc4984|2026-10-17|Login session length: 1 day on production and staging
+9769d077|2026-10-17|L1/L2: Tag Number and parts icon on one line; Bulk Part Request accordion, collapsed by default
+d7b1da80|2026-10-17|L1/L2 and L3/L4: success messages as a top-right toast like live notifications
+2c2a6923|2026-10-17|Tag lookups: prefer live, exact-case tag over trashed duplicate-case copies
+8b765b45|2026-10-17|Bulk Upload IQC: warn about Tag Numbers in Trash; Extended Warranty Set matches tags case-insensitively
 0fea964|2026-10-17|Product Master pages: card-header filters + Export, Competitive Brands, Hardware Updated On/By, spaced names, Pricing Calculator page
 8aa8032|2026-10-17|Global Table: header and body columns line up again with inline sort arrows
 5583f89|2026-10-17|Global Table: header separators, 12px cell padding, sort arrows 12px after label; Action columns never sort; more sortable columns
@@ -376,6 +711,43 @@ d8bc498|2026-10-17|Login session length: 1 day on production and staging
 d7b1da8|2026-10-17|L1/L2 and L3/L4: success messages as a top-right toast like live notifications
 2c2a692|2026-10-17|Tag lookups: prefer live, exact-case tag over trashed duplicate-case copies
 8b765b4|2026-10-17|Bulk Upload IQC: warn about Tag Numbers in Trash; Extended Warranty Set matches tags case-insensitively
+f90a3dad|2026-10-16|Tables: cells stay on one line (table scrolls instead of squashing); long values clamp to 2 lines within 160-260px
+10539a99|2026-10-16|Tables: light shadow on ticked rows, deeper shadow on the hovered row
+e3f7ad27|2026-10-16|Fix 6 page errors: sale_number_seq self-heal (New Sale / New Tag Sale / bulk + stock sales); Stock Aging tolerates devices with no created_at; Parts GRN script after jQuery; Spare Parts empty consumption table; New Part Sale script only with form
+6a3f1fb4|2026-10-16|Tables: new style (navy rounded header, plain rows, ticked-row highlight, shadow) applied to every Global Table; opts.plainStyle opts out
+94f0cb9c|2026-10-16|Topbar: slightly smaller back/forward triangles, tighter gap
+d5ac6fc8|2026-10-16|Topbar: a little more space between back/forward triangles
+038b6999|2026-10-16|Topbar: larger back/forward triangles, closer together
+5eab6546|2026-10-16|Topbar: back/forward use filled triangle (caret) icons
+e973b645|2026-10-16|Topbar: bigger back/forward arrows
+798f5ea2|2026-10-16|Topbar: back/forward use arrows instead of chevrons
+521f21cf|2026-10-16|Topbar: back/forward history as plain chevrons (no pill or filled buttons)
+272ecfaa|2026-10-16|Tables (Sky style): soft shadow behind the table
+c3e34a7f|2026-10-16|Tables (Sky style): dark brand-navy header with white labels
+8eab31d5|2026-10-16|Tables: more left padding on every Global Table's first column
+cd657bf1|2026-10-16|Tables (Sky style): plain white rows, no row gaps or tray; divider runs through the checkbox column
+2fa2d9e3|2026-10-16|Tables (Sky Cards): no outline around the table
+39c65832|2026-10-16|Tables: opt-in 'Sky Cards' Global Table style (light-blue header, 0.5px grey outline, light tray, card rows); enabled on All Inventory for review
+0a2e8cf9|2026-10-16|Dashboard speed: Stage Pipeline 33 queries -> 2 grouped queries; DISTINCT ON for latest location; pipeline/analytics caches refresh on their own 30s timer (were stale until restart); template pre-compiled at startup
+dd526eab|2026-10-16|Login: no auto-focus on the username field
+4923f1d7|2026-10-16|Login: show application version instead of deploy-check line
+8ef9f1ce|2026-10-16|Login: 'Contact admin for access/issues' opens a ticket form with editable name; tickets reach /tickets and notify admins
+06b9b38a|2026-10-16|Tickets: Raised By shows the user's full display name
+cf528dfb|2026-10-16|Login: logo badge without white border; more space between welcome and heading
+e15c15b7|2026-10-16|Login: welcome 40% narrower with more vertical spacing
+d148311a|2026-10-16|Login: welcome redrawn in flowing calligraphy style with swashes
+9ba80c8a|2026-10-16|Login: welcome script 30% narrower, moved above the heading (light gradient on blue)
+b8fe7857|2026-10-16|Login: animated handwritten 'welcome' above the sign-in form
+99ceb3bc|2026-10-16|Login: logo badge 30% smaller
+60e78944|2026-10-16|Login: new OxyPC logo in a circular badge overlapping the card top edge
+913dcbe6|2026-10-16|Login: subtle animated background (drifting device icons, moving grid)
+7c5d64a7|2026-10-16|Inventory Search: Bin Location column + export; Move Device clears Bin Location
+1dda5f7b|2026-10-16|Customise: Bin Location is a typed per-tag field; modal layout; white header outline buttons
+09651337|2026-10-16|Dashboard: drop Sold bar from Inventory by Category & Stage chart
+0c496bf8|2026-10-16|Manuals: one manual per sidebar page (105), grouped/searchable page, fresh PDFs
+2787429b|2026-10-16|Scrap for Sale: Custom Sale modal + Scrap Sale Report page
+f01cfb08|2026-10-16|Ready to Sale: filters in card header right, bulk buttons before table search box
+8c5de215|2026-10-16|Business P&L / Lot P&L: per-month and per-lot tag export icons
 f90a3da|2026-10-16|Tables: cells stay on one line (table scrolls instead of squashing); long values clamp to 2 lines within 160-260px
 10539a9|2026-10-16|Tables: light shadow on ticked rows, deeper shadow on the hovered row
 e3f7ad2|2026-10-16|Fix 6 page errors: sale_number_seq self-heal (New Sale / New Tag Sale / bulk + stock sales); Stock Aging tolerates devices with no created_at; Parts GRN script after jQuery; Spare Parts empty consumption table; New Part Sale script only with form
@@ -413,6 +785,43 @@ b8fe785|2026-10-16|Login: animated handwritten 'welcome' above the sign-in form
 2787429|2026-10-16|Scrap for Sale: Custom Sale modal + Scrap Sale Report page
 f01cfb0|2026-10-16|Ready to Sale: filters in card header right, bulk buttons before table search box
 8c5de21|2026-10-16|Business P&L / Lot P&L: per-month and per-lot tag export icons
+f29168b3|2026-10-15|Lot P&L: Last Updated column, table sorted newest activity first
+eb8b4e2d|2026-10-15|Charts: fix hover/tooltip misalignment under app-wide CSS zoom
+9fb39c6d|2026-10-15|Business P&L: taller KPI tile cards
+9e09613d|2026-10-15|Dashboard: Inventory by Category chart uses Stage Pipeline steps
+ced2778f|2026-10-15|Dashboard: reorder charts, remove Weekly Parts Price chart
+3edc1aa5|2026-10-15|Dashboard: stop computing removed Analytics stat-card data (charts kept)
+72cdf6e9|2026-10-15|Dashboard Analytics: remove the count/stat tile cards (charts stay)
+2b7108cb|2026-10-15|Dashboard: chart boxes get a fixed 280px height so charts stop growing on load
+0d04ad11|2026-10-15|Business P&L: chart in a fixed-height box (maintainAspectRatio off) so it no longer keeps resizing on load
+74cf72cd|2026-10-15|Sales Report (Tag P&L): ~4x faster — orphan lookup limited to orphan devices (NOT EXISTS), rows sent as JSON and rendered on demand (deferRender)
+04111213|2026-10-15|Sales Report (Tag P&L): Global Table with select checkboxes, shared filter bar, blank brand/model shows a dash
+69f5de6c|2026-10-15|Lot P&L Global Table with select checkboxes; Gate Pass tag upload auto-select for bulk Confirm Exit; Spare Parts and Pricing Pending/Completed tabs
+c9efef2c|2026-10-15|Gate Pass: Confirm Exit popup moved outside the page card so it renders as a proper modal
+02433f58|2026-10-15|Lot P&L: exclude trashed lots/devices, net revenue after returns, Cost of Sold Units + Profit on Sold Units
+c7b021d6|2026-10-15|Transport details: Update Transport on Sale Detail; optional transport in Gate Pass Confirm Exit; Transport Mode + Delivery Courier from Master Data
+4ea184f6|2026-10-15|QA Dashboard: Design System PDF under SRS Documents; Business P&L: light tile design on KPI cards
+1e011606|2026-10-15|Design rules: light tiles on Inventory Manager / Create GRN match Production Manager (8% watermark, spacing); every dashboard data card uses the blue header
+72e3fba7|2026-10-15|Dashboard: Financial Summary = Business P&L FY totals (Revenue, Net Profit = Gross Profit), Profit This Month card, global-table header colour, pipeline watermark/80px tiles/.75rem labels/green filled arrows, white Split buttons, tighter summary spacing
+857eef46|2026-10-15|Business P&L: Parts Cost from verified part changes, Labour Cost per qualifying tag (repair_labour_rate), COGS -> Cost, Indian grouping, financial years (Apr-Mar, 2025-26 tabs); Dashboard Financial Summary: FY picker on the card, Total Investment = FY Device Cost
+513ab292|2026-10-15|Production Manager tiles: more spacing between count/label/button; background icon opacity 18% -> 8%
+3c9dd8fd|2026-10-15|As-Is Lots in TRC: show 'Not Assigned Yet' when no engineer/department is assigned
+5563821d|2026-10-15|As-Is Lots in TRC: include L1/L2/L3 repair stages (real flow TRC Production -> repair -> QC -> cosmetic -> Final QC hold)
+99258c05|2026-10-15|Customise: Stock Type (As-Is Lot + Sub-Lot / Finish Good / In Progress), Bin Location after Invoice, GRN Number hidden; Production Manager: As-Is Lots in TRC tab with select, search auto-select and Export
+f996fbc1|2026-10-15|GRN Pending: Export (count) button; autosave banner: fixed under header, content width, 'Restore Last Values' / 'Close'
+ed3144f4|2026-10-15|Tickets: alert the raiser (only) when someone else closes their ticket
+9ba44750|2026-10-15|GRN Add/Edit Lot: keep the GRN's own Quantity when mapping an existing Lot
+c9dc0d89|2026-10-15|Customise: any stage move for all users on All Inventory + Inventory Manager (never into Sold); fix GRN row buttons; invoice search on All Inventory; device detail shows tag's own invoice and entity
+aed9dab3|2026-10-15|Global table + filter on Sale Report (Tags/Parts) and Ready to Sale Parts; global filter on Ready for Sale Tags; Sale ID under Sold stage; GRN Added By column
+7ba28faa|2026-10-15|Sales: (Box - <blockid>) under Sale ID; As-Is Lot search finds tag numbers; Ready to Sale tab padding
+2de26d4b|2026-10-15|Block Tags: Sell button opens New Sale with all of a block's tags; Block ID and entity on Sales list and detail
+0428ad68|2026-10-15|IQC global filter bar; Create GRN light tiles and GRN Pending table; white fields app-wide
+3003e4f6|2026-10-15|Changed parts applied when Final QC is skipped; Stock Type As-Is / Finish Good / In Progress
+0e73bc12|2026-10-15|WorkID Status: tiles by WorkID status
+4e908148|2026-10-15|WorkID Status and Dashboard: faster loading; WorkID tiles; dashboard layout
+e5538cfb|2026-10-15|Rebrand: OxyPC Inventory Lifecycle name, new brand blue and navy, sidebar colours
+f9b70b2c|2026-10-15|Breadcrumbs off by default; one-time switch-off of all saved breadcrumb toggles
+4ab9c77a|2026-10-15|Inventory Manager: summary tiles in the Production Manager style
 f29168b|2026-10-15|Lot P&L: Last Updated column, table sorted newest activity first
 eb8b4e2|2026-10-15|Charts: fix hover/tooltip misalignment under app-wide CSS zoom
 9fb39c6|2026-10-15|Business P&L: taller KPI tile cards
@@ -450,6 +859,55 @@ aed9dab|2026-10-15|Global table + filter on Sale Report (Tags/Parts) and Ready t
 e5538cf|2026-10-15|Rebrand: OxyPC Inventory Lifecycle name, new brand blue and navy, sidebar colours
 f9b70b2|2026-10-15|Breadcrumbs off by default; one-time switch-off of all saved breadcrumb toggles
 4ab9c77|2026-10-15|Inventory Manager: summary tiles in the Production Manager style
+cc0c5e57|2026-10-14|Product Master: count tiles moved above the tabs
+a9aff6cd|2026-10-14|Hardware: RAM Details and Storage Details as two tabs
+bd62dc99|2026-10-14|Global Table: card-body padding for tables in a card without a .card-body (Transfers, Credit Note, Extended Warranty and any future page)
+c7025592|2026-10-14|Production Manager tiles: box shadow and wider spacing
+fd5ecde2|2026-10-14|Production Manager tiles: light tint style (option B); Dashboard pipeline: coloured title strip tiles (option C)
+2706a840|2026-10-14|Production Manager: summary tiles in the Product Master style (solid colour, white text, watermark icon)
+8cc5b2d4|2026-10-14|Global Table in tabs: hide the button-less card header, card-body padding on the wrapper; Production Manager: Tag Number Allocation is the first tab
+0b71c6dc|2026-10-14|Stock In Return Stock: selected count shown in the Assign Bucket button
+1e6c120d|2026-10-14|Stock In: Bulk Move to L1/L2 and Return Stock Assign Bucket as primary buttons
+45e948dd|2026-10-14|Stock In: Flag Items first in header; remove 'N device(s) in stage' line
+41a03af4|2026-10-14|Stock In: action buttons in Inventory Stock card header; standard toolbar; Return Stock count+search before pagination
+08efe356|2026-10-14|Global filter + Global Table on Stock In, Production Manager, Extended Warranty, Credit Note, Transfers, WorkID Status
+e199e3fe|2026-10-14|Dashboard category tiles: labels 'In TRC' and 'In Ready'
+872199b5|2026-10-14|Dashboard category tiles: big number = all active; Under Pipeline + Ready to Sale lines below
+0b6efe1a|2026-10-14|Dashboard category tiles: big number = Under Pipeline (active minus Ready to Sale), plus a Ready to Sale line
+fd54fced|2026-10-14|Dashboard category tiles: 'Total' renamed to 'Under Pipeline'
+50e74303|2026-10-14|Outline buttons: very light tint (5% of their colour)
+5c760321|2026-10-14|App-wide: outline buttons on a light tint of their own colour
+4652dc00|2026-10-14|GRN post IQC: Add GRN as a primary button
+997b36ea|2026-10-14|GRN post IQC: drop page heading + Upload Invoice; Add GRN in the 'Create GRNs' card header
+7bedaa70|2026-10-14|All Inventory: remove the 'N device(s) total' line above the table
+71399dc5|2026-10-14|GRN post IQC: shared filter-bar and Global Table on both tables
+4abed51f|2026-10-14|App-wide: white background on all outline buttons (except outline-light)
+961aa758|2026-10-14|App-wide: white background on outline-secondary buttons
+93332048|2026-10-14|Stronger app-wide card shadow: .shadow-sm = 0 .25rem .5rem rgba(0,0,0,.5)
+50fb8a6d|2026-10-14|All Inventory: Lot Based Summary becomes a working Global Table when empty
+6dae3468|2026-10-14|All Inventory: Model Based Summary title, filters and Reset on one line
+dfa2b208|2026-10-14|Global Table: light sky blue card header with navy title everywhere
+61dd11e8|2026-10-14|Filter bar: buttons at the right edge
+3b1611f4|2026-10-14|Filter bar: filter-bar-6 variant (6 items per row); All Inventory uses it
+534c2d06|2026-10-14|All Inventory: use the shared filter-bar design
+851f5012|2026-10-14|Global .filter-bar style for full-width filter sections; dashboard uses it
+c7b6bd1a|2026-10-14|Dashboard filters: 1px navy separator
+9d82d0b6|2026-10-14|Dashboard filters: no box, navy separator line below the filter row
+e256b9b9|2026-10-14|Dashboard filters: light sky blue box (option 1)
+82901f8b|2026-10-14|Dashboard filters: stop the filter row clipping dropdown menus
+4991eb7b|2026-10-14|Dashboard filters: keep all filters and buttons on one row
+c02c3193|2026-10-14|Dashboard filters: navy box, black field text, light Clear button
+8d4a043f|2026-10-14|Dashboard filters: no labels (tooltips instead), soft blue box, white fields
+b3d0371c|2026-10-14|Dashboard: filters in a white card box, as on Production Manager
+8f919f5e|2026-10-14|Dashboard: coloured pipeline, category and summary tiles
+84c76cec|2026-10-14|Product Master: coloured count tiles with white watermark icon
+1c848111|2026-10-14|Product Master: one-time sync of Dropdown Configuration + Competitive Pricings from staging
+a243a189|2026-10-14|Product Master: RAM/Storage on Pricing, Competitive Pricings, Hardware grid
+7383f133|2026-10-14|Tickets: notify every active admin when a ticket is raised
+b887f887|2026-10-14|Dealers: not-yet-called first, most recently called dealer last
+276af678|2026-10-14|Product Master: one-time backfill of Dropdown Configuration from staging
+3867bf5c|2026-10-14|Ready to Sale Model Summary Total row; All Inventory "No Grade" filter
+4da105ca|2026-10-14|Product Master, Hardware, Spare Parts, Product Pricing pages
 cc0c5e5|2026-10-14|Product Master: count tiles moved above the tabs
 a9aff6c|2026-10-14|Hardware: RAM Details and Storage Details as two tabs
 bd62dc9|2026-10-14|Global Table: card-body padding for tables in a card without a .card-body (Transfers, Credit Note, Extended Warranty and any future page)
@@ -499,6 +957,23 @@ b887f88|2026-10-14|Dealers: not-yet-called first, most recently called dealer la
 276af67|2026-10-14|Product Master: one-time backfill of Dropdown Configuration from staging
 3867bf5|2026-10-14|Ready to Sale Model Summary Total row; All Inventory "No Grade" filter
 4da105c|2026-10-14|Product Master, Hardware, Spare Parts, Product Pricing pages
+7e21517a|2026-10-13|L1/L2: reset Status / L3/L4 Status when a tag is assigned in from another stage
+30d2336e|2026-10-13|All Inventory filters + Global Table: padding, rounded corners, centred select-all
+3220f07f|2026-10-13|Sales: Replaced badges for Replace Now sales; Returns: Return Received By
+107becf7|2026-10-13|Ready to Sale: Global Table + title header on all 4 tabs, Sub Lot first in As-Is Lot, hide device-count/New Sale row
+684fa270|2026-10-13|Progress bar no longer sticks after AJAX form saves; Assign Dealer Leads shows a success message after assigning
+70f6e518|2026-10-13|As-Is Lot Edit / Set price / Open Tag: fix 500 on Sub-Lot Numbers over 13 chars (audit record_id overflowed VARCHAR(50))
+e0839b76|2026-10-13|Ready to Sale: Grades filter on both Model Summary tabs; As-Is Lot edit shows the real error instead of a bare 500
+02093637|2026-10-13|Ready to Sale As-Is Lot: admin-only Edit (Sub-Lot Number, Assigned To)
+fb208b2c|2026-10-13|Ready to Sale: Grades column in Model Summary (purchase price hidden), full configuration rows in As-Is Model Names popup
+c3c3de4d|2026-10-13|Ready to Sale Model Summary: Total Quantity split by grade (A/B/C/D/E/NG), Sold badge removed
+e3e0b803|2026-10-13|Assign Dealer Leads: 4 tile cards, renamed filter checkboxes; Block Tags: Box/Bundle Number label
+672de7e7|2026-10-13|Dealer Type: filter ignores case, list from Master Dropdown, upload creates new types, delete removes unused ones
+de33f74e|2026-10-13|Dealer sub categories: upload reuses/reactivates existing values, delete removes unused ones
+84213c7e|2026-10-13|Dealers: Export button on both pages, Assign page shows user display names
+ff189bd9|2026-10-13|Set Price permission, 3-per-row dealer form, dealers sorted newest first
+bb2a8827|2026-10-13|Dealers: Sub Category/Website/Google CID, Google Maps upload, filters, select-all
+0845742e|2026-10-13|All Inventory Model Summary: per-spec rows, badges, total row, own filters
 7e21517|2026-10-13|L1/L2: reset Status / L3/L4 Status when a tag is assigned in from another stage
 30d2336|2026-10-13|All Inventory filters + Global Table: padding, rounded corners, centred select-all
 3220f07|2026-10-13|Sales: Replaced badges for Replace Now sales; Returns: Return Received By
@@ -516,6 +991,18 @@ de33f74|2026-10-13|Dealer sub categories: upload reuses/reactivates existing val
 ff189bd|2026-10-13|Set Price permission, 3-per-row dealer form, dealers sorted newest first
 bb2a882|2026-10-13|Dealers: Sub Category/Website/Google CID, Google Maps upload, filters, select-all
 0845742|2026-10-13|All Inventory Model Summary: per-spec rows, badges, total row, own filters
+95a96733|2026-10-10|Spec defaults backfill: skip GRN/IQC, sum multi-stick/drive, 0 count for 0 size, undo
+e881fee1|2026-10-10|Backfill script: fill blank RAM/HDD count+size and CPU Make with defaults
+7d99e8f2|2026-10-10|Changed parts: show part model only (no make); only the new value after Final QC pass / sale
+d1a050bd|2026-10-10|Changed parts: live Part Master make/model, capacity from Part Master text, safer GB parsing; backfill uses same rules
+3f4d6460|2026-10-10|Parts per visit + Faulty on verified part, coloured RAM/Storage cells, changed-parts backfill script
+418d0752|2026-10-10|Changed-parts lifecycle: spec card colours (orange/green/blue), RAM/HDD applied at Final QC pass, pipeline tag badge
+15b2a78d|2026-10-10|Sales list Cost/Unit: device price overrides lot average (avg marker), margin follows
+c497bce6|2026-10-10|Flag Items, Returned column, stress checklist + reports, invoice columns, Customise fields
+e3772db6|2026-10-10|Touch Type, Ready to Sale tabs/filters, All Inventory search, 6x3 block barcode
+4d5e97ac|2026-10-10|Block Tags: one row per block with Tags/Models popups, two-sheet Excel export
+64b77842|2026-10-10|Block Tags: scanner-friendly selection, upload-to-select, Box Number, clearer table
+26a730c0|2026-10-10|Add deploy-check line to login page
 95a9673|2026-10-10|Spec defaults backfill: skip GRN/IQC, sum multi-stick/drive, 0 count for 0 size, undo
 e881fee|2026-10-10|Backfill script: fill blank RAM/HDD count+size and CPU Make with defaults
 7d99e8f|2026-10-10|Changed parts: show part model only (no make); only the new value after Final QC pass / sale
@@ -528,6 +1015,15 @@ e3772db|2026-10-10|Touch Type, Ready to Sale tabs/filters, All Inventory search,
 4d5e97a|2026-10-10|Block Tags: one row per block with Tags/Models popups, two-sheet Excel export
 64b7784|2026-10-10|Block Tags: scanner-friendly selection, upload-to-select, Box Number, clearer table
 26a730c|2026-10-10|Add deploy-check line to login page
+61dc7768|2026-10-07|Stock Type columns, Finish Good rename, Entity filter on Ready to Sale
+aff99906|2026-10-07|Daily Stock Tag Based export: add Category, Make, Model, CPU, RAM, Storage, Grade, Entity
+2f289606|2026-10-07|Daily Stock: Daily Report table (auto-generated 9 PM files); exclude deactivated/trashed tags
+e92e6bbe|2026-10-07|Daily Stock: Opening excludes sold, Closing = Opening - day's sales, GRN excluded, sales by Sale Date
+99f76684|2026-10-07|WorkID Status: show assigned engineer, close WorkIDs on reassignment, date filter beats the row cap; New Sale: remove 500 cap
+967d2d25|2026-10-07|New Tag Sale page: per-tag prices on one invoice, no 500 cap; New Bulk Sale / New Sell buttons
+94fbe431|2026-10-07|WorkID Status: PNA History column (page + export)
+99f89e4d|2026-10-07|Close L1/L2 WorkIDs when a tag leaves L1/L2; export Stock column shows all four values
+86a3352f|2026-10-07|Ready to Sale pricing, PNA/Stock exports, tile summaries, Sales delete
 61dc776|2026-10-07|Stock Type columns, Finish Good rename, Entity filter on Ready to Sale
 aff9990|2026-10-07|Daily Stock Tag Based export: add Category, Make, Model, CPU, RAM, Storage, Grade, Entity
 2f28960|2026-10-07|Daily Stock: Daily Report table (auto-generated 9 PM files); exclude deactivated/trashed tags
@@ -537,6 +1033,22 @@ e92e6bb|2026-10-07|Daily Stock: Opening excludes sold, Closing = Opening - day's
 94fbe43|2026-10-07|WorkID Status: PNA History column (page + export)
 99f89e4|2026-10-07|Close L1/L2 WorkIDs when a tag leaves L1/L2; export Stock column shows all four values
 86a3352|2026-10-07|Ready to Sale pricing, PNA/Stock exports, tile summaries, Sales delete
+8feadf04|2026-10-01|Add Docker containerization design doc with final implementation state
+62261a8b|2026-10-01|Add second autodeploy e2e marker to verify the health-check polling fix
+e3a90c96|2026-10-01|Fix autodeploy health-check race found by end-to-end test
+1676a5a5|2026-10-01|Add marker comment to README (autodeploy end-to-end test)
+efc7388c|2026-10-01|Update autodeploy script for Docker-based deploys
+992255e4|2026-10-01|Add Docker containerization scaffold (app only, Postgres stays native)
+1a9edf53|2026-10-01|Add Daily Stock report (opening/closing stock reconstruction)
+770f4fb0|2026-10-01|Hide GRN card from the Dashboard Device Stage Pipeline
+95734fdc|2026-10-01|Add Block Tags feature and fix Sales Report export/select-all issues
+b3ac6ca0|2026-10-01|Rework Physical Audits grouping and fix Sales Report export caching
+2bc3f173|2026-10-01|Fix Physical Audits Submit button incorrectly showing "Could not submit audit."
+8223f075|2026-10-01|Add PNA parts summary export: Production Manager PNA tile + Part Estimation page button
+61922d7e|2026-10-01|Location Master: delete button, shorter Physical Audits location labels, nav move, zone dropdown wired to Master Data
+a2c2b65d|2026-10-01|Rework Physical Audits' Perform Audit flow and brief info layout
+08e382b1|2026-10-01|Fix 414 Request-URI Too Large on Ready to Sale's As-Is Lot and Model Summary Sell buttons
+826a6e86|2026-10-01|Add Invoice Number, Sales Person, Category, Stage, and Remarks to the Sales Report CSV export
 8feadf0|2026-10-01|Add Docker containerization design doc with final implementation state
 62261a8|2026-10-01|Add second autodeploy e2e marker to verify the health-check polling fix
 e3a90c9|2026-10-01|Fix autodeploy health-check race found by end-to-end test
@@ -553,13 +1065,34 @@ b3ac6ca|2026-10-01|Rework Physical Audits grouping and fix Sales Report export c
 a2c2b65|2026-10-01|Rework Physical Audits' Perform Audit flow and brief info layout
 08e382b|2026-10-01|Fix 414 Request-URI Too Large on Ready to Sale's As-Is Lot and Model Summary Sell buttons
 826a6e8|2026-10-01|Add Invoice Number, Sales Person, Category, Stage, and Remarks to the Sales Report CSV export
+3e63346d|2026-09-30|Ready to Sale As-Is lot release, inventory Zone/Bin fields, dashboard Zone filter, and new Physical Audits module
 3e63346|2026-09-30|Ready to Sale As-Is lot release, inventory Zone/Bin fields, dashboard Zone filter, and new Physical Audits module
+85fa13fc|2026-09-26|Fix trashed-device leakage in tag search, Inventory Manager/Ready-to-Sale UI polish
+6002bbf0|2026-09-26|Fix slow dashboard load, update Stage Distribution pie and Change Engineer stages
+23108f71|2026-09-26|Add backfill script for StockTransfer.received_by
+1297daf3|2026-09-26|Transfers page: fix Received By/timestamp/sort, reorder columns, add bulk delete
+8ef7df47|2026-09-26|Polish Account Team Mapping UI: filter labels, dropdown positioning, role display
+c7c2a3ff|2026-09-26|Add Account Team Mapping feature
 85fa13f|2026-09-26|Fix trashed-device leakage in tag search, Inventory Manager/Ready-to-Sale UI polish
 6002bbf|2026-09-26|Fix slow dashboard load, update Stage Distribution pie and Change Engineer stages
 23108f7|2026-09-26|Add backfill script for StockTransfer.received_by
 1297daf|2026-09-26|Transfers page: fix Received By/timestamp/sort, reorder columns, add bulk delete
 8ef7df4|2026-09-26|Polish Account Team Mapping UI: filter labels, dropdown positioning, role display
 c7c2a3f|2026-09-26|Add Account Team Mapping feature
+66ce5aa4|2026-09-25|Fix Ready to Sale table overflow and Scrap for Sale page showing no data
+54c3d47b|2026-09-25|Fix 404 on Location Dashboard tag click
+5b4fdb14|2026-09-25|Dashboard fixes: In Repair scope, chart hover, L3/L4 WorkOrder orphans
+c03e67bd|2026-09-25|Align Total Inventory and All Inventory's default view definitions
+3c6fb71e|2026-09-25|Exclude trashed devices from every stage queue app-wide
+45bdb521|2026-09-25|Dashboard: exclude trashed devices from remaining queries
+fdddec8a|2026-09-25|Spec: Account Team Mapping design
+285f742b|2026-09-25|Dashboard: lead with Ready to Sale on tiles, rework In Repair card
+f462aa62|2026-09-25|Dashboard: fix trashed-device leakage, exclude Sold from category tiles
+1689f1dc|2026-09-25|Dashboard: category tiles, Indian currency, chart layout, perf overhaul
+37ccf774|2026-09-25|Accounts: GST-based dedupe on bulk upload, list/search/form polish
+34606262|2026-09-25|Ready to Sale: temporarily hide Request-related buttons
+a76ed25f|2026-09-25|Part Estimation: hide the superseded Part Estimate / Create Estimate buttons
+6eff3fcd|2026-09-25|Part Estimation Open Estimate + Tag pricing/Ready-to-Sale batch + small fixes
 66ce5aa|2026-09-25|Fix Ready to Sale table overflow and Scrap for Sale page showing no data
 54c3d47|2026-09-25|Fix 404 on Location Dashboard tag click
 5b4fdb1|2026-09-25|Dashboard fixes: In Repair scope, chart hover, L3/L4 WorkOrder orphans
@@ -574,6 +1107,23 @@ f462aa6|2026-09-25|Dashboard: fix trashed-device leakage, exclude Sold from cate
 3460626|2026-09-25|Ready to Sale: temporarily hide Request-related buttons
 a76ed25|2026-09-25|Part Estimation: hide the superseded Part Estimate / Create Estimate buttons
 6eff3fc|2026-09-25|Part Estimation Open Estimate + Tag pricing/Ready-to-Sale batch + small fixes
+b6c74eb8|2026-09-24|Auto-track QA Releases on every startup, closing the gap for good
+766bb07e|2026-09-24|chore(qa): backfill QA dashboard release tracking, Jul 17 - Sep 24 (v1.11.0..v1.21.0)
+7b410f9c|2026-09-24|QA Dashboard: Global Table across all tabs, honest KPI numbers
+d597f866|2026-09-24|Mark Complete auto-resolves open part requests; fix dead Parts Consumed card
+29859b33|2026-09-24|Auto-log device location on Stock In / Ready to Sale entry; Returns filter polish
+fae1354c|2026-09-24|Product Return, Inventory Manager, and Credit Note enhancements
+a7e0cbf5|2026-09-24|Fix New Sale warranty dropdown silently defaulting every sale to No Warranty
+321d388d|2026-09-24|Extended Warranty: show current expiry + days-left badge on tag search
+2d77c626|2026-09-24|Fix Process Return / Device Detail showing Out of Warranty after an extension
+97dadabf|2026-09-24|WorkID Status: hide /transfers assignment WorkOrders
+30bf447a|2026-09-24|Ready to Sale page: fix Location ID and As-Is Lot Device Type bugs
+5d58c67a|2026-09-24|Ready to Sale / GRN / Transfers / Scrap for Sale: assignment tracking + new page
+45dae1ba|2026-09-24|External Partner Accounts: fix DataTables console error
+12388b16|2026-09-24|CRM Contacts: bulk-upload locations/contacts, table cleanup, partner delete fix
+bd40207a|2026-09-24|CRM Contacts + Deals: redirect fixes, empty-state illustration, Created By/Reports To, Trade Partner delete
+100586da|2026-09-24|Move Production tile after Stock In in dashboard stage pipeline
+cfba4e9c|2026-09-24|Fix duplicate WorkID race in Stock Transfer assignment; rename transfers filter label
 b6c74eb|2026-09-24|Auto-track QA Releases on every startup, closing the gap for good
 766bb07|2026-09-24|chore(qa): backfill QA dashboard release tracking, Jul 17 - Sep 24 (v1.11.0..v1.21.0)
 7b410f9|2026-09-24|QA Dashboard: Global Table across all tabs, honest KPI numbers
@@ -591,6 +1141,14 @@ a7e0cbf|2026-09-24|Fix New Sale warranty dropdown silently defaulting every sale
 bd40207|2026-09-24|CRM Contacts + Deals: redirect fixes, empty-state illustration, Created By/Reports To, Trade Partner delete
 100586d|2026-09-24|Move Production tile after Stock In in dashboard stage pipeline
 cfba4e9|2026-09-24|Fix duplicate WorkID race in Stock Transfer assignment; rename transfers filter label
+1141fbce|2026-09-23|Add CRM Contact Locations, User designation/reports-to, and All Deals page
+0b595bf6|2026-09-23|Fix WorkID Status duplicate rows for L3/L4 and L1/L2; remove backfilled no-WorkID rows
+fcb34d61|2026-09-23|Fix duplicate WorkID race for L3/L4, add Date Assigned column, redesign Final QC Passed table
+7a5afc5c|2026-09-23|Credit Note: lock CN Complete rows out of bulk selection, add Export
+7547cd56|2026-09-23|Fix trc_manager Cosmetic visibility, add Credit Note delete/bulk actions, fit Transfers filter bar to viewport
+acb37409|2026-09-23|Scope /transfers page to genuine /transfers/new submissions, fit filter bar on one row
+3025a01f|2026-09-23|Scope Credit Note pipeline to its own tab, fix Return stage/status, add replacement badge
+35c87e0d|2026-09-23|Fix Ready to Sale As-Is Lot crash, bulk-upload header aliases, and surface orphaned sold devices in Sales Report
 1141fbc|2026-09-23|Add CRM Contact Locations, User designation/reports-to, and All Deals page
 0b595bf|2026-09-23|Fix WorkID Status duplicate rows for L3/L4 and L1/L2; remove backfilled no-WorkID rows
 fcb34d6|2026-09-23|Fix duplicate WorkID race for L3/L4, add Date Assigned column, redesign Final QC Passed table
@@ -599,6 +1157,17 @@ fcb34d6|2026-09-23|Fix duplicate WorkID race for L3/L4, add Date Assigned column
 acb3740|2026-09-23|Scope /transfers page to genuine /transfers/new submissions, fit filter bar on one row
 3025a01|2026-09-23|Scope Credit Note pipeline to its own tab, fix Return stage/status, add replacement badge
 35c87e0|2026-09-23|Fix Ready to Sale As-Is Lot crash, bulk-upload header aliases, and surface orphaned sold devices in Sales Report
+801c7ffa|2026-09-22|Add Manage Lots search/bulk-move/count tiles; fix frozen-header dark-on-dark bug
+7f24751a|2026-09-22|Remove throwaway Manage Lots verification script
+d88787aa|2026-09-22|Add Credit Note workflow page, fix Cost Config 403, Manage Lots device edit modal, Lot P&L global table
+66d9ac02|2026-09-22|Add Ready to Sale As-Is Lot table with editable Min/Max Selling Price and multi-tag Sell
+2940773e|2026-09-22|Manage Lots (External Partner test data): GRN mapping on Asset IQC, page-scoped bulk upload template, Lot Number mapped-counts popup
+07ba2e6b|2026-09-22|Add Tag Return Status / Sub-Lot / Credit Note tracking across Return, Change Floor, GRN, Inventory Manager and Production Manager
+2ed0215a|2026-09-22|Add Entity filter to Final QC page
+dfb65954|2026-09-22|Embed real GRN/Lot CRUD + Bulk Upload IQC into Manage Lots, fully isolated
+269bcf38|2026-09-22|Isolate External Partner test data; Partner/Account page UI updates
+d862fa79|2026-09-22|Split Trade Partner module permission into 8 pages, rename to External Partner
+60a4b55c|2026-09-22|Hide L1/L2-side L3/L4 request movement from Workid-status page
 801c7ff|2026-09-22|Add Manage Lots search/bulk-move/count tiles; fix frozen-header dark-on-dark bug
 7f24751|2026-09-22|Remove throwaway Manage Lots verification script
 d88787a|2026-09-22|Add Credit Note workflow page, fix Cost Config 403, Manage Lots device edit modal, Lot P&L global table
@@ -610,14 +1179,31 @@ dfb6595|2026-09-22|Embed real GRN/Lot CRUD + Bulk Upload IQC into Manage Lots, f
 269bcf3|2026-09-22|Isolate External Partner test data; Partner/Account page UI updates
 d862fa7|2026-09-22|Split Trade Partner module permission into 8 pages, rename to External Partner
 60a4b55|2026-09-22|Hide L1/L2-side L3/L4 request movement from Workid-status page
+627cb87a|2026-09-21|Dashboard P&L From/To now scopes by completed date; rename return form's Device Identity label to Customer Tag
+55af24b8|2026-09-21|Fix /transfers Stage column to show live device stage; reorder Production Manager tiles
+7670e472|2026-09-21|Fix sold-without-sale return blocker; add Dashboard Split Location; split Parts Consumption export into Tags/Parts Summary
+781861fe|2026-09-21|Fix Internal Tags Return case-sensitivity bug; add Dashboard Stock In tile; add Parts Consumption Tag Make/Model columns
 627cb87|2026-09-21|Dashboard P&L From/To now scopes by completed date; rename return form's Device Identity label to Customer Tag
 55af24b|2026-09-21|Fix /transfers Stage column to show live device stage; reorder Production Manager tiles
 7670e47|2026-09-21|Fix sold-without-sale return blocker; add Dashboard Split Location; split Parts Consumption export into Tags/Parts Summary
 781861f|2026-09-21|Fix Internal Tags Return case-sensitivity bug; add Dashboard Stock In tile; add Parts Consumption Tag Make/Model columns
+4d4a6042|2026-09-19|Dashboard Split Entity fixed order/styling; Production Manager tile row fit + Change Engineer asset history
+a1510ffd|2026-09-19|Fix Production Manager L3/L4 tile, add Cosmetic tile; redefine WorkID Status Aging/Completed Date per-WorkID
+126b99cd|2026-09-19|Fix Dashboard Location ID filter; rename/hide L1/L2/L3 in stage dropdowns
+b4ed9608|2026-09-19|Move device stage to L3 for the L1/L2 <-> L3/L4 hand-off
 4d4a604|2026-09-19|Dashboard Split Entity fixed order/styling; Production Manager tile row fit + Change Engineer asset history
 a1510ff|2026-09-19|Fix Production Manager L3/L4 tile, add Cosmetic tile; redefine WorkID Status Aging/Completed Date per-WorkID
 126b99c|2026-09-19|Fix Dashboard Location ID filter; rename/hide L1/L2/L3 in stage dropdowns
 b4ed960|2026-09-19|Move device stage to L3 for the L1/L2 <-> L3/L4 hand-off
+9a871e32|2026-09-18|Fix Part Name filter, Parts Consumption UI, stale WorkID reuse, Location ID
+745640a3|2026-09-18|Clickable entity badges on All Tags Inventory; Parts Consumption Date Added
+0fa8be79|2026-09-18|Fix L1/L2 Pick This gaps; add Move to L1/L2 from Inventory Manager
+79880e20|2026-09-18|feat: L1/L2 Repair — "Pick This" button self-assigns an unclaimed tag
+5cc10027|2026-09-18|feat: Production Manager Bucket Name/Change Engineer/Global Table, Dashboard one-row pipeline, bucket reuse-by-name
+b700da44|2026-09-18|feat: Dashboard — IQC/Production pipeline tiles, Split Entity toggle, wider filter reach
+a623952d|2026-09-18|fix: align Stage filter dropdown exactly to its field, escape cache
+40a2e132|2026-09-18|fix: Stage filter dropdown clipped inside card on WorkID Status page
+fe0a5db3|2026-09-18|feat: Parts Consumption per-part rows; Change Floor location fix; Dashboard filters
 9a871e3|2026-09-18|Fix Part Name filter, Parts Consumption UI, stale WorkID reuse, Location ID
 745640a|2026-09-18|Clickable entity badges on All Tags Inventory; Parts Consumption Date Added
 0fa8be7|2026-09-18|Fix L1/L2 Pick This gaps; add Move to L1/L2 from Inventory Manager
@@ -627,6 +1213,16 @@ b700da4|2026-09-18|feat: Dashboard — IQC/Production pipeline tiles, Split Enti
 a623952|2026-09-18|fix: align Stage filter dropdown exactly to its field, escape cache
 40a2e13|2026-09-18|fix: Stage filter dropdown clipped inside card on WorkID Status page
 fe0a5db|2026-09-18|feat: Parts Consumption per-part rows; Change Floor location fix; Dashboard filters
+d4969d25|2026-09-15|feat: Multi Request tabbed modal; Date filter + Export on Sales/Part Sales
+7c5916ac|2026-09-15|fix: Cosmetic Received bulk Assign now also moves tags to Cleaning
+629c4472|2026-09-15|feat: GRN post IQC — Add/Edit Lot modal maps several Lots to one GRN
+a2de389b|2026-09-15|fix: Cosmetic Received — selection survives search, adds scan-to-select
+a210ea44|2026-09-15|feat: Transfers — show user display names instead of raw usernames
+e2613da4|2026-09-15|feat: Work ID Status multiselect Stage + L3/L4 fix; Transfers Location ID + list overhaul
+28a7d3b6|2026-09-15|feat: Device Detail Parts Consumption — Multi Request (batch part requests)
+02c616cb|2026-09-15|fix: Bulk Part Request modal "Applies to N tags" deducts already-requested tags
+09f40f31|2026-09-15|fix: L1/L2 Bulk Part Request — re-enable New/Replace Request buttons
+ef83e6a6|2026-09-15|feat: Search Tags — Search to View Asset History modal (6 pages)
 d4969d2|2026-09-15|feat: Multi Request tabbed modal; Date filter + Export on Sales/Part Sales
 7c5916a|2026-09-15|fix: Cosmetic Received bulk Assign now also moves tags to Cleaning
 629c447|2026-09-15|feat: GRN post IQC — Add/Edit Lot modal maps several Lots to one GRN
@@ -637,18 +1233,44 @@ e2613da|2026-09-15|feat: Work ID Status multiselect Stage + L3/L4 fix; Transfers
 02c616c|2026-09-15|fix: Bulk Part Request modal "Applies to N tags" deducts already-requested tags
 09f40f3|2026-09-15|fix: L1/L2 Bulk Part Request — re-enable New/Replace Request buttons
 ef83e6a|2026-09-15|feat: Search Tags — Search to View Asset History modal (6 pages)
+734762f8|2026-09-14|fix: Extended Warranty parser, Parts Manager engineer filter, Final QC pricing, L1/L2 Bulk Part Request
+5157a50a|2026-09-14|fix: Extended Warranty form + Cosmetic Received multi-select for Cosmetic Manager
+b4c3256a|2026-09-14|feat: Extended Warranty — Warranty Left column + clickable Tag Number
+6ca3739f|2026-09-14|feat: Product Return Replace Now, All Inventory Location ID export, Extended Warranty page
 734762f|2026-09-14|fix: Extended Warranty parser, Parts Manager engineer filter, Final QC pricing, L1/L2 Bulk Part Request
 5157a50|2026-09-14|fix: Extended Warranty form + Cosmetic Received multi-select for Cosmetic Manager
 b4c3256|2026-09-14|feat: Extended Warranty — Warranty Left column + clickable Tag Number
 6ca3739|2026-09-14|feat: Product Return Replace Now, All Inventory Location ID export, Extended Warranty page
+56a48748|2026-09-11|fix: Ready to Sale bulk Upload Tags reported existing tags as not found
 56a4874|2026-09-11|fix: Ready to Sale bulk Upload Tags reported existing tags as not found
+d23e2557|2026-09-09|feat: L3/L4 Request Part matches L1/L2 (plain link, not modal); L1/L2 Request Part always visible
+0a0ba95a|2026-09-09|chore: track manual_7.pdf uploaded via app runtime on the Internal Server
+2dc4ec98|2026-09-09|fix: L1/L2 and L3/L4 repair action buttons silently doing nothing
 d23e255|2026-09-09|feat: L3/L4 Request Part matches L1/L2 (plain link, not modal); L1/L2 Request Part always visible
 0a0ba95|2026-09-09|chore: track manual_7.pdf uploaded via app runtime on the Internal Server
 2dc4ec9|2026-09-09|fix: L1/L2 and L3/L4 repair action buttons silently doing nothing
+aadcbcdf|2026-09-07|fix: All Inventory export failing on the full (unfiltered) device set
+108a742e|2026-09-07|feat: fold select-all-header-checkbox fix into Global Table as a reusable option
+3f0dfc07|2026-09-07|chore: track manual_5.pdf uploaded via app runtime on the Internal Server
+77eb54ce|2026-09-07|fix: select-all header checkbox stopped working after Global Table adoption
 aadcbcd|2026-09-07|fix: All Inventory export failing on the full (unfiltered) device set
 108a742|2026-09-07|feat: fold select-all-header-checkbox fix into Global Table as a reusable option
 3f0dfc0|2026-09-07|chore: track manual_5.pdf uploaded via app runtime on the Internal Server
 77eb54c|2026-09-07|fix: select-all header checkbox stopped working after Global Table adoption
+f8596cdc|2026-09-03|docs: fold sticky-header specificity fix and pagination pattern into doc
+dbe693c5|2026-09-03|feat: Upload Tags banner to top of page + open /sales/ready to all roles
+c5ec5420|2026-09-03|feat: topbar profile section — reorder, stack, uppercase, resize
+0c5823a1|2026-09-03|fix: Fail Note info icon wraps onto its own line below the badge
+a276a233|2026-09-03|feat: WorkID Status one-row filter bar + Fail Note tooltip on 4 pages
+d033b0c4|2026-09-03|feat: Global Table pagination — chevron icons + tighter page-number pattern
+d32a2cf6|2026-09-03|fix: Global Table first column centers only when it's a checkbox
+5926765e|2026-09-03|fix: Global Table frozen-column sticky header lost to DataTables' sort CSS
+256404f9|2026-09-03|feat: relocate L1/L2 and QC filters to card header; rename Fail Note
+e7dcf940|2026-09-03|feat: Global Table for QC/Repair line + Final QC required-field validation
+5a2b487e|2026-09-03|feat: make the application topbar sticky (fixed while scrolling)
+b88d68a3|2026-09-03|feat: extend Global Table to All Inventory summaries, All Tags, WorkID Status
+4f83ab93|2026-09-03|docs: document Global Table cross-browser guarantee + cache-busting gotcha
+35eedfd0|2026-09-03|fix: bust cache for global-table.js edits (Edge frozen-column-header bug)
 f8596cd|2026-09-03|docs: fold sticky-header specificity fix and pagination pattern into doc
 dbe693c|2026-09-03|feat: Upload Tags banner to top of page + open /sales/ready to all roles
 c5ec542|2026-09-03|feat: topbar profile section — reorder, stack, uppercase, resize
@@ -663,6 +1285,13 @@ e7dcf94|2026-09-03|feat: Global Table for QC/Repair line + Final QC required-fie
 b88d68a|2026-09-03|feat: extend Global Table to All Inventory summaries, All Tags, WorkID Status
 4f83ab9|2026-09-03|docs: document Global Table cross-browser guarantee + cache-busting gotcha
 35eedfd|2026-09-03|fix: bust cache for global-table.js edits (Edge frozen-column-header bug)
+a308e744|2026-09-02|Tag Number first on WorkID Status; Cosmetic Stages onto Global Table
+097c736d|2026-09-02|Global Table: clamp a value of exactly clampLength characters, not just over it
+5952964b|2026-09-02|Self-attribute a WorkID on Stress Test submit; Tag Number before WorkID on Cosmetic Stages
+e8a72c8d|2026-09-02|Add maxlength to free-text fields on Device Edit and IQC Entry forms
+6b35ffb1|2026-09-02|Fix the real bug behind /iqc/new and /devices/edit 500s
+ae43e3fd|2026-09-02|Global Table behavior — server-side DataTables UX module
+ffcacca3|2026-09-02|Production Manager summary tiles + Scrap Products Replace flow
 a308e74|2026-09-02|Tag Number first on WorkID Status; Cosmetic Stages onto Global Table
 097c736|2026-09-02|Global Table: clamp a value of exactly clampLength characters, not just over it
 5952964|2026-09-02|Self-attribute a WorkID on Stress Test submit; Tag Number before WorkID on Cosmetic Stages
@@ -670,6 +1299,20 @@ e8a72c8|2026-09-02|Add maxlength to free-text fields on Device Edit and IQC Entr
 6b35ffb|2026-09-02|Fix the real bug behind /iqc/new and /devices/edit 500s
 ae43e3f|2026-09-02|Global Table behavior — server-side DataTables UX module
 ffcacca|2026-09-02|Production Manager summary tiles + Scrap Products Replace flow
+6c999cb4|2026-09-01|L1/L2 Back to Inventory routes to Tags Scrapped; Product Return receipt + External Tag
+6db827bb|2026-09-01|Master Data: Global Visibility tab; hide Buckets table to Stock In tags
+53009c34|2026-09-01|Production Manager Repair Line: clickable Bucket ID, hide empty buckets
+37717bef|2026-09-01|WorkID Status: Exclude Admin filter, narrowed CSV export to 8 fields
+85880bf5|2026-09-01|Backfill all stages for a date range (not one stage at a time); add Assigned Date column
+70391c21|2026-09-01|Backfill WorkID Status with StageMovements that have no WorkOrder
+13b68a0a|2026-09-01|Fix Return Stock bucket stuck at Move to Production; backfill per-WorkID Asset History
+b9df3563|2026-09-01|Return Stock: show all return_status=Yes tags; fix workid-status filters
+0704df6a|2026-09-01|Source WorkID Status Stage/Completed Date/Engineer from Asset History
+e3a73d23|2026-09-01|Add Return Stock table to Inventory Manager page
+94731ffd|2026-09-01|L1/L2 Repair: consolidate all filters into one row in the table wrapper
+5a1155d2|2026-09-01|Final QC Devices Failed: only Hardware parks in Tag Number Allocation when unassigned
+a1756e53|2026-09-01|Fix 500 on New Tag Sale / New Part Sale submit (Payment Mode column width + event log timezone bug)
+8594b81d|2026-09-01|"Failed from Final QC" badge + filter on L1/L2 Repair, Stress Test, Cosmetic Received, Production Manager; Bulk Assign to L1/L2
 6c999cb|2026-09-01|L1/L2 Back to Inventory routes to Tags Scrapped; Product Return receipt + External Tag
 6db827b|2026-09-01|Master Data: Global Visibility tab; hide Buckets table to Stock In tags
 53009c3|2026-09-01|Production Manager Repair Line: clickable Bucket ID, hide empty buckets
@@ -684,10 +1327,21 @@ e3a73d2|2026-09-01|Add Return Stock table to Inventory Manager page
 5a1155d|2026-09-01|Final QC Devices Failed: only Hardware parks in Tag Number Allocation when unassigned
 a1756e5|2026-09-01|Fix 500 on New Tag Sale / New Part Sale submit (Payment Mode column width + event log timezone bug)
 8594b81|2026-09-01|"Failed from Final QC" badge + filter on L1/L2 Repair, Stress Test, Cosmetic Received, Production Manager; Bulk Assign to L1/L2
+6eeecf14|2026-08-31|Final QC auto-attribution, export column fix, Multi-Sell 414 fix, per-stage Completed Date on workid-status
+be1afe6a|2026-08-31|Final QC/GRN entity fix, Ready to Sale fix, Payment Modes, Cosmetic Received bulk assign, workid-status tiles/filters
 6eeecf1|2026-08-31|Final QC auto-attribution, export column fix, Multi-Sell 414 fix, per-stage Completed Date on workid-status
 be1afe6|2026-08-31|Final QC/GRN entity fix, Ready to Sale fix, Payment Modes, Cosmetic Received bulk assign, workid-status tiles/filters
+03a418dd|2026-08-29|Final QC Devices Failed: per-tag rows, Move/Bulk Move, search
 03a418d|2026-08-29|Final QC Devices Failed: per-tag rows, Move/Bulk Move, search
+833f33bc|2026-08-28|feat: Final QC Assign now reuses Production Manager's Assign Bucket modal
 833f33b|2026-08-28|feat: Final QC Assign now reuses Production Manager's Assign Bucket modal
+ed6a6f89|2026-08-27|feat: Final QC bucket identity lock + Pick This reset on return
+e7939c02|2026-08-27|feat: dynamic selling company on invoices, Flow Data auto-assign for cosmetic moves
+5070276f|2026-08-27|feat: Cosmetic Manager/User roles, Flow Data, Group Config delete fix, Final QC Assign
+39ee7686|2026-08-27|fix: report_year missing from admin/master's Dropdown Configuration UI
+ba136b0b|2026-08-27|feat: Dashboard Yearly Financial Summary, cosmetic link fix, shared Year filter
+217cb8d2|2026-08-27|fix: Cosmetic Received Move to Final QC silently required an engineer
+1e1550ed|2026-08-27|feat: Assign Bucket no-engineer moves, Stress Test badge, All Tags filter
 ed6a6f8|2026-08-27|feat: Final QC bucket identity lock + Pick This reset on return
 e7939c0|2026-08-27|feat: dynamic selling company on invoices, Flow Data auto-assign for cosmetic moves
 5070276|2026-08-27|feat: Cosmetic Manager/User roles, Flow Data, Group Config delete fix, Final QC Assign
@@ -695,6 +1349,19 @@ e7939c0|2026-08-27|feat: dynamic selling company on invoices, Flow Data auto-ass
 ba136b0|2026-08-27|feat: Dashboard Yearly Financial Summary, cosmetic link fix, shared Year filter
 217cb8d|2026-08-27|fix: Cosmetic Received Move to Final QC silently required an engineer
 1e1550e|2026-08-27|feat: Assign Bucket no-engineer moves, Stress Test badge, All Tags filter
+8b56865c|2026-08-26|fix: All Tags badge/sort, table count badge on 8 cosmetic pages, no re-pick
+78874328|2026-08-26|feat: All Tags tab, un-modal'd Completed->Final QC move, Final QC scan+Pick
+f9a2e8fe|2026-08-26|test: cover a fully custom cosmetic role scoped to a late-pipeline stage
+5993bab1|2026-08-26|fix: Cosmetic Page sidebar link must not whitelist built-in role names
+a3b46d6e|2026-08-26|feat: dynamic Cosmetic Page sidebar link for non-manager cosmetic roles
+f3c6007a|2026-08-26|feat: Company entity, L1/L2 filters, transitive Group Config, admin bulk Assign
+bb05cfc2|2026-08-26|feat: Group Config visibility, Move-assign modal, split cosmetic perms
+a3588d8f|2026-08-26|feat: Cosmetic Received / Cosmetic Completed stages bracketing cosmetic line
+66889e19|2026-08-26|feat: scope Bucket Qty to trc_production stage; Release Bucket replaces Assign to Engineer
+634a2ddc|2026-08-26|feat: L1/L2 Engineer column + real Fail modal on Cleaning/Water Sanding pages
+5a0b33e9|2026-08-26|feat: real Devices/IQC/Lot/GRN Edit+Add permissions; hide CPU/RAM/Storage on Stress Test
+d49055dc|2026-08-26|refine: Stress Test checklist UX — All Pass placement/behavior, remove QC a Device button
+518096ff|2026-08-26|feat: Stress Test manual checklist, L1/L2 Engineer column, All Notes section; fix All Inventory Tags Table for pricing-hidden roles
 8b56865|2026-08-26|fix: All Tags badge/sort, table count badge on 8 cosmetic pages, no re-pick
 7887432|2026-08-26|feat: All Tags tab, un-modal'd Completed->Final QC move, Final QC scan+Pick
 f9a2e8f|2026-08-26|test: cover a fully custom cosmetic role scoped to a late-pipeline stage
@@ -708,6 +1375,16 @@ a3588d8|2026-08-26|feat: Cosmetic Received / Cosmetic Completed stages bracketin
 5a0b33e|2026-08-26|feat: real Devices/IQC/Lot/GRN Edit+Add permissions; hide CPU/RAM/Storage on Stress Test
 d49055d|2026-08-26|refine: Stress Test checklist UX — All Pass placement/behavior, remove QC a Device button
 518096f|2026-08-26|feat: Stress Test manual checklist, L1/L2 Engineer column, All Notes section; fix All Inventory Tags Table for pricing-hidden roles
+77a0e66d|2026-08-23|fix: scope Consumed pooling to Make/Model, save Make/Model on GRN/Harvest
+80a24b65|2026-08-23|Part Master global filter now actually filters the tiles
+06a29a33|2026-08-23|Deleted users now disappear from User Management by default
+46290f76|2026-08-23|Fix Delete button in User Management — quote-breaking confirm() string
+75b2ddc0|2026-08-23|Final QC Bucket Name textbox, User Management Delete button
+e1701d4a|2026-08-23|Fix bucket-reuse sweep, Consumed pooling, Ready to Sale stock filter
+eb62352b|2026-08-23|Part Master global filter, Move Parts transfer, cosmetic Fail button, GRN Pending fix
+90a4a72b|2026-08-23|Replace topbar Back button with a Back/Forward history pill
+84871f32|2026-08-23|Part Manager batch: Parts Consumption tab, Consumed tile, action-column width, upload modals, Add Harvest/GRN field trims, Edit Part row regroup, role-scoped Device Detail for floor roles
+8835f102|2026-08-23|fix: Diagnose Device agent dies silently on some hardware's blank SMBIOS data
 77a0e66|2026-08-23|fix: scope Consumed pooling to Make/Model, save Make/Model on GRN/Harvest
 80a24b6|2026-08-23|Part Master global filter now actually filters the tiles
 06a29a3|2026-08-23|Deleted users now disappear from User Management by default
@@ -718,6 +1395,20 @@ eb62352|2026-08-23|Part Master global filter, Move Parts transfer, cosmetic Fail
 90a4a72|2026-08-23|Replace topbar Back button with a Back/Forward history pill
 84871f3|2026-08-23|Part Manager batch: Parts Consumption tab, Consumed tile, action-column width, upload modals, Add Harvest/GRN field trims, Edit Part row regroup, role-scoped Device Detail for floor roles
 8835f10|2026-08-23|fix: Diagnose Device agent dies silently on some hardware's blank SMBIOS data
+965de42f|2026-08-22|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+f0d916c0|2026-08-22|fix: Hardware Damage filter keyed opposite of its own label
+5b828e9a|2026-08-22|fix: every device-creation path checks barcode existence case-insensitively
+6a9ce5ed|2026-08-22|feat: wire Spare Part Names/Brands to Part Master's three entry forms
+e3b864c6|2026-08-22|feat: multi-select inventory filters, corrected stage pipeline, WorkID export
+58dd2bd7|2026-08-22|fix: cancelling a part request no longer bars the part for good
+ca6c210e|2026-08-22|feat: Touchpad, Logic Card and Click Button are three parts, not one
+597c74e7|2026-08-22|fix: Part Master counted handed-over stock as still available
+4eb19ef1|2026-08-22|feat: desktop-only optical parts, case-tolerant tag upload, cosmetic Yes filter
+c9cfdeea|2026-08-22|feat: Parts Consumption follows the Spare Part Names master list
+d0370ce9|2026-08-22|feat: lot/make/model on Edit Part, invoice attachment on Add GRN
+fac334cf|2026-08-22|feat: consolidate spare part names into one master list
+77cf9be5|2026-08-22|feat: PNA part marking, Part Master/request filters, manual GRN entry
+901d22c4|2026-08-22|fix: IQC save errors 500ed because rollback expired current_user
 965de42|2026-08-22|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
 f0d916c|2026-08-22|fix: Hardware Damage filter keyed opposite of its own label
 5b828e9|2026-08-22|fix: every device-creation path checks barcode existence case-insensitively
@@ -732,13 +1423,32 @@ d0370ce|2026-08-22|feat: lot/make/model on Edit Part, invoice attachment on Add 
 fac334c|2026-08-22|feat: consolidate spare part names into one master list
 77cf9be|2026-08-22|feat: PNA part marking, Part Master/request filters, manual GRN entry
 901d22c|2026-08-22|fix: IQC save errors 500ed because rollback expired current_user
+13d89e9b|2026-08-20|fix: log tracebacks for database errors, add new-user IQC regression tests
 13d89e9|2026-08-20|fix: log tracebacks for database errors, add new-user IQC regression tests
+8b478527|2026-08-19|fix: stop the 4s alert auto-dismiss from deleting modal scope panels
+f47b28e7|2026-08-19|fix: qty available by part name, 8 cards in a row, open approve to all users
+f458e10f|2026-08-19|fix: exclude trashed parts from request modals, harden L1/L2 bulk actions
+434a43c0|2026-08-19|fix: part make/model cascade, parts manager cards, L1/L2 bulk request modal
+dfc27377|2026-08-19|feat: bucket->production stage move, bulk part request, part master upload fixes
+2bc537b3|2026-08-19|fix(iqc): Add New IQC Entry 500 error — get_or_create_unassigned_lot had a check-then-insert race on the UNIQUE lot_number constraint; two concurrent no-Lot-selected submissions could both try to create the sentinel Lot row, and the loser crashed with an unhandled IntegrityError. Now retries the lookup on conflict instead of raising; call site also wrapped as defense-in-depth
 8b47852|2026-08-19|fix: stop the 4s alert auto-dismiss from deleting modal scope panels
 f47b28e|2026-08-19|fix: qty available by part name, 8 cards in a row, open approve to all users
 f458e10|2026-08-19|fix: exclude trashed parts from request modals, harden L1/L2 bulk actions
 434a43c|2026-08-19|fix: part make/model cascade, parts manager cards, L1/L2 bulk request modal
 dfc2737|2026-08-19|feat: bucket->production stage move, bulk part request, part master upload fixes
 2bc537b|2026-08-19|fix(iqc): Add New IQC Entry 500 error — get_or_create_unassigned_lot had a check-then-insert race on the UNIQUE lot_number constraint; two concurrent no-Lot-selected submissions could both try to create the sentinel Lot row, and the loser crashed with an unhandled IntegrityError. Now retries the lookup on conflict instead of raising; call site also wrapped as defense-in-depth
+1744627e|2026-08-14|fix(production-manager): Bucket Allocation now keyed off a real Bucket.dept_assigned column instead of an inferred device-stage check, which silently hid buckets that accumulate stock_in devices via Add to Bucket long after being sent to production
+cf10dd5e|2026-08-14|fix(production-manager): Bucket Allocation tab now drops a bucket once Assign Bucket routes its devices off trc_production; feat(inventory-manager): remove RAM/Storage columns from Inventory Stock table; add backfill script for pre-fix Lot.grn_system_number gaps
+b45edca9|2026-08-14|fix(grn): Add Lot now populates Lot.grn_system_number too — Product IQC's Lot Numbers tab and Edit Lot page read that field directly, not GRNImport; rename GRN in TRC page header to 'Create GRN'
+2ab641dc|2026-08-14|fix(grn): Add Lot GRN-number autofill (get_lot_meta now matches lot_id FK, not just legacy free-text lot_number); fix(final-qc): bucket_name fallback to bucket_number when unnamed; feat(grn-trc): summary cards, header/upload layout, LOT column rename; feat: reorder sidebar so GRN post IQC sits below GRN with Invoice
+8ffb9040|2026-08-14|fix(final-qc): Move to Inventory/Production buttons — script ran before jQuery loaded; fix(grn-in-plant): Edit GRN modal 3-column row layout
+d624b07b|2026-08-14|fix(final-qc): editable Bucket field, warning banner instead of error on Fail, Full IQC tab; Assign Bucket modal radio-based engineer routing; clickable Bucket Name on Inventory Manager
+282bbdbb|2026-08-14|feat(grn-in-plant): Lot Number column, GRN-Lot field sync, Add/Edit Lot flow
+ef282044|2026-08-14|feat(location-dashboard): Zone/Type filters + client-side ID and Bin Location search
+a1a77d6f|2026-08-14|fix(production-manager): bucket allocation query + Repair Line tab group with Final QC Fail table
+606d8938|2026-08-14|feat(inventory-manager): Final QC Pass (Buckets) table + Release Bucket action
+7544ef48|2026-08-14|feat(final-qc): hold-stage PASS/FAIL flow with Devices Passed/Failed tabs
+694cc17c|2026-08-14|schema: add FQC hold stages, fail/pass notes, GRN-Lot link columns
 1744627|2026-08-14|fix(production-manager): Bucket Allocation now keyed off a real Bucket.dept_assigned column instead of an inferred device-stage check, which silently hid buckets that accumulate stock_in devices via Add to Bucket long after being sent to production
 cf10dd5|2026-08-14|fix(production-manager): Bucket Allocation tab now drops a bucket once Assign Bucket routes its devices off trc_production; feat(inventory-manager): remove RAM/Storage columns from Inventory Stock table; add backfill script for pre-fix Lot.grn_system_number gaps
 b45edca|2026-08-14|fix(grn): Add Lot now populates Lot.grn_system_number too — Product IQC's Lot Numbers tab and Edit Lot page read that field directly, not GRNImport; rename GRN in TRC page header to 'Create GRN'
@@ -751,10 +1461,32 @@ a1a77d6|2026-08-14|fix(production-manager): bucket allocation query + Repair Lin
 606d893|2026-08-14|feat(inventory-manager): Final QC Pass (Buckets) table + Release Bucket action
 7544ef4|2026-08-14|feat(final-qc): hold-stage PASS/FAIL flow with Devices Passed/Failed tabs
 694cc17|2026-08-14|schema: add FQC hold stages, fail/pass notes, GRN-Lot link columns
+dac157a4|2026-08-12|Create Estimate modal: removed checkboxes no longer count as always-selected
+91e6a15e|2026-08-12|Create Estimate modal: default all filter checkboxes unselected
+4545b530|2026-08-12|Create Estimate modal: simplify filters, rename Working->not working labels
+5de8b685|2026-08-12|Fix GRN download 404 fallback + Part Estimation checklist additions
 dac157a|2026-08-12|Create Estimate modal: removed checkboxes no longer count as always-selected
 91e6a15|2026-08-12|Create Estimate modal: default all filter checkboxes unselected
 4545b53|2026-08-12|Create Estimate modal: simplify filters, rename Working->not working labels
 5de8b68|2026-08-12|Fix GRN download 404 fallback + Part Estimation checklist additions
+8b734863|2026-08-11|FieldOps: UAT fixes — dead menu, hijacked errors, lockout, dead alert links
+7e8a3509|2026-08-11|Part Estimation IQC Data + Location Dashboard filtering + Gate Pass rewrite
+c4f3fcba|2026-08-11|Create Estimate: 160px fixed Field column, totals in one row
+650efc6b|2026-08-11|Fix Create Estimate: Generate always failed with 'Could not generate the estimate'
+7863a5f4|2026-08-11|Create Estimate: rename Cosmetic Damage Scope, single-grade dropdown
+a0132668|2026-08-11|Create Estimate: 3-scope Yes/No/Minor/Major filters, sticky column, parts count
+b662ad64|2026-08-11|Part Estimation: add Create Estimate — field-by-field checklist matrix
+0ae81796|2026-08-11|Entity Movement: add optional Invoice Number field to Change Entities modal
+7c68b8d0|2026-08-11|FieldOps: bootstrap without server access
+9bf94a64|2026-08-11|FieldOps: make the bootstrap admin password single-use
+fb464289|2026-08-11|FieldOps: standalone app with its own login, accounts and database
+881e940c|2026-08-11|FieldOps: share submitted work across devices
+29e948bc|2026-08-11|Move FieldOps out of static/ so the Reliance inventory is not public
+96b25541|2026-08-11|Add Reliance Asset FieldOps app at /fieldops
+9ae9f01e|2026-08-11|Inventory Manager: fit all 7 filters on a single row at md breakpoint
+a58c7bb8|2026-08-11|Inventory Manager: add slim per-entity total cards above the 4 analytics cards
+776e6ae0|2026-08-11|Inventory Manager: entity name + filter + badges (match All Inventory); move entity badges after length dropdown on both pages; fix employee/entity filters not reaching devicesTable ajax
+352685b9|2026-08-11|Customise modal: reduce to 8 fields (2/row) on All Inventory + Inventory Manager, remove from Product IQC
 8b73486|2026-08-11|FieldOps: UAT fixes — dead menu, hijacked errors, lockout, dead alert links
 7e8a350|2026-08-11|Part Estimation IQC Data + Location Dashboard filtering + Gate Pass rewrite
 c4f3fcb|2026-08-11|Create Estimate: 160px fixed Field column, totals in one row
@@ -773,6 +1505,27 @@ fb46428|2026-08-11|FieldOps: standalone app with its own login, accounts and dat
 a58c7bb|2026-08-11|Inventory Manager: add slim per-entity total cards above the 4 analytics cards
 776e6ae|2026-08-11|Inventory Manager: entity name + filter + badges (match All Inventory); move entity badges after length dropdown on both pages; fix employee/entity filters not reaching devicesTable ajax
 352685b|2026-08-11|Customise modal: reduce to 8 fields (2/row) on All Inventory + Inventory Manager, remove from Product IQC
+47b061fd|2026-08-10|Partner login: add password show/hide toggle, autocomplete hints, no-store cache header
+875b8d36|2026-08-10|Part Estimation: hide Generate Estimate button, make Part Estimate primary
+6376634c|2026-08-10|Part Master column cleanup; Bids Created column reorder/rename
+3d6d4f7c|2026-08-10|Fix Location ID showing blank for devices assigned via Assign One
+982d7a82|2026-08-10|Location ID on Device Detail / All Inventory / Inventory Manager; drop rupee symbol from Part Master table
+d709f8dc|2026-08-10|Sourcing Requests: a closed production row reaches Verify, not stuck forever
+b54d595c|2026-08-10|Part Estimate modal polish + Sourcing Requests cleanup, Confirm Request gate
+e445ddf4|2026-08-10|Part Estimate modal: multi-select status filters, layout cleanup
+3bf09f0c|2026-08-10|Part Estimate: Select Grade is a single dropdown, Generate is repeatable
+e72ba13d|2026-08-10|All Inventory export, Sourcing Requests cleanup, multi-grade Part Estimate
+14b79a2e|2026-08-10|Default Cosmetics to No, rename Touchpad Logicboard, add permanent delete on Trash
+25cec65c|2026-08-10|Stop browsers holding a stale page across a deploy
+70f107c1|2026-08-10|Unify the IQC cosmetic scales and cost lots model by model
+37dc822c|2026-08-10|Honour an explicit "No" at IQC; list every part in the estimate modal
+0bf85d0b|2026-08-10|Move the body and display parts to the foot of Parts Consumption
+5392b966|2026-08-10|One bid per lot, Ready-to-Sale catalog gate, body panels, estimate file removal
+d51ac078|2026-08-10|Get bcrypt off the event loop and derive the lot cascade from the FK graph
+7bb850df|2026-08-10|PO Preview shows a lot summary; drop the Pending for IQC dashboard card
+538ce3dc|2026-08-10|Open the app on My Attendance for everyone except admin
+72895117|2026-08-10|Enforce one attendance row per user per day at the database level
+865288a2|2026-08-10|Stop a double-clicked Check In from breaking My Attendance for the whole day
 47b061f|2026-08-10|Partner login: add password show/hide toggle, autocomplete hints, no-store cache header
 875b8d3|2026-08-10|Part Estimation: hide Generate Estimate button, make Part Estimate primary
 6376634|2026-08-10|Part Master column cleanup; Bids Created column reorder/rename
@@ -794,6 +1547,27 @@ d51ac07|2026-08-10|Get bcrypt off the event loop and derive the lot cascade from
 538ce3d|2026-08-10|Open the app on My Attendance for everyone except admin
 7289511|2026-08-10|Enforce one attendance row per user per day at the database level
 865288a|2026-08-10|Stop a double-clicked Check In from breaking My Attendance for the whole day
+c309f8ca|2026-08-07|Add Part Estimation so lots are costed before production starts
+450455ab|2026-08-07|Split Product IQC into three tabs and export the full IQC record
+fd5093b5|2026-08-07|Add the one-off backfill that moves GRN-carrying IQC tags to Stock Inward
+6e12e8e1|2026-08-07|Send an IQC entry straight to Stock Inward when it carries a GRN
+d1e72660|2026-08-07|Cover the whole window with the modal backdrop under the 90% zoom
+cd3c2d0b|2026-08-07|Show every permitted role the same dashboard the admin sees
+4bcf77ba|2026-08-07|Answer L1 part-stock questions from one query instead of thirteen
+aec16f48|2026-08-07|Drop Lot Number and Validate GRN from the GRN pages; one table layout everywhere
+6b4d8e6a|2026-08-07|Aggregate the Ready to Sale lot overview in SQL
+9c79c5e4|2026-08-07|Show 12 rows per table, keep headings on one line, drop the L1 Location column
+6db87661|2026-08-07|Aggregate the Model Summary in SQL and fetch its tag detail on demand
+10395f2c|2026-08-07|Stop feeding 22,000 UUIDs into IN clauses on the inventory pages
+705c4809|2026-08-07|Stop the L1 repair page issuing one stock query per part per device
+204fb980|2026-08-07|Scope repair queues to the current assignee, and make Grade one list everywhere
+5cf72ddf|2026-08-07|Publish the Module & Interconnectivity Map from the QA Dashboard, and scale the UI to 90%
+ee583df9|2026-08-07|fix: bulk IQC upload 500s on any oversized checklist value
+c28dee1e|2026-08-07|feat: entity column on IQC bulk upload; fix misaligned template example row
+a89ec87e|2026-08-07|fix: cache-bust tag-scan-autocheck.js; move scan boxes into table toolbars
+855e17f1|2026-08-07|fix: one search box per tag table, no new inputs
+29866d57|2026-08-07|feat: scan-to-select on the tag tables of four pages
+dc58a0a5|2026-08-07|fix: Inventory Manager stock table has one scan-driven search box
 c309f8c|2026-08-07|Add Part Estimation so lots are costed before production starts
 450455a|2026-08-07|Split Product IQC into three tabs and export the full IQC record
 fd5093b|2026-08-07|Add the one-off backfill that moves GRN-carrying IQC tags to Stock Inward
@@ -815,6 +1589,16 @@ a89ec87|2026-08-07|fix: cache-bust tag-scan-autocheck.js; move scan boxes into t
 855e17f|2026-08-07|fix: one search box per tag table, no new inputs
 29866d5|2026-08-07|feat: scan-to-select on the tag tables of four pages
 dc58a0a|2026-08-07|fix: Inventory Manager stock table has one scan-driven search box
+919ab6bf|2026-08-05|feat: All Inventory Tag Number column shows entity name instead of quantity badge
+2a6361ce|2026-08-05|fix: Entity Movement SEND TO was silently failing (enum value mismatch); add stage transitions + Requests for Lot table search/pagination
+a961f34a|2026-08-05|feat: All Inventory Employee (all users, Tom Select) + IQC-date filter; Sidebar Config additions + reorder
+41a8aa52|2026-08-05|feat: add bulk-upload feature to Manage Location page
+87cce043|2026-08-05|feat: Business P&L — add Parts Consumed and Lots Sold KPI cards
+c4d230d2|2026-08-05|feat: Product Scrapped page now filters Grade=scrap AND Stage=scrap_for_sale
+ec59894c|2026-08-05|feat: All Inventory filters+entity strip, relocate Scrap Products table to Production Manager
+d982a1f3|2026-08-05|feat: accept Tag No/Tag Number/barcode/tag_number aliases, reflow upload cards into one row
+4edf6396|2026-08-05|feat: rework Change Entity modal with SOLD TO/SEND TO + Tag Number Movement table
+b7c55e94|2026-08-05|feat: add TagNumberMovement model + DeviceStage.scrap_for_sale enum value
 919ab6b|2026-08-05|feat: All Inventory Tag Number column shows entity name instead of quantity badge
 2a6361c|2026-08-05|fix: Entity Movement SEND TO was silently failing (enum value mismatch); add stage transitions + Requests for Lot table search/pagination
 a961f34|2026-08-05|feat: All Inventory Employee (all users, Tom Select) + IQC-date filter; Sidebar Config additions + reorder
@@ -825,6 +1609,22 @@ ec59894|2026-08-05|feat: All Inventory filters+entity strip, relocate Scrap Prod
 d982a1f|2026-08-05|feat: accept Tag No/Tag Number/barcode/tag_number aliases, reflow upload cards into one row
 4edf639|2026-08-05|feat: rework Change Entity modal with SOLD TO/SEND TO + Tag Number Movement table
 b7c55e9|2026-08-05|feat: add TagNumberMovement model + DeviceStage.scrap_for_sale enum value
+89120bd0|2026-08-03|Swap only the strong-tag headlines in Bulk Move to TRC modal
+6c9227f4|2026-08-03|Rename Bulk Move to TRC destination labels
+ae6ceb12|2026-08-03|Map this GRN sets entity to OxyPC Computers; swap Bulk Move to TRC option order
+e9cb73da|2026-08-03|GRN Board: reorder tabs, fix table scaling, restrict Pending for TRC to Deshwal
+89e4c43d|2026-08-03|Add New IQC saves Stage IQC only; fix GRN Board freeze + Pending for TRC flow
+bb0ead17|2026-08-03|Fix startup crash: seed trc_production into stage_master (CANONICAL_STAGES)
+4efe309f|2026-08-03|Add Entity Movement page, GRN Board tabs + Bulk Move to TRC, PO Preview fix
+a53f3f3f|2026-08-03|Downgrade modal dropdowns, L3/L4 Mark Complete modal, Add IQC entity/GRN fixes
+37b0d97c|2026-08-03|Device Detail/Edit/IQC/Sales/Customize/Part Manager batch: entity, downgrade, layout
+b5cbb68f|2026-08-03|Add persistent Bulk Upload alert banner; fix Attendance status card auto-hiding
+aae258da|2026-08-03|Add Sale Date field to New Sale and New Spare Part Sale
+4480e793|2026-08-03|Production Manager: fix Bucket Allocation tab table, not the wrong lower section
+f7d52bd7|2026-08-03|Inventory Stock: scope to Stock In stage; allow corrective transitions back to Stock In
+7bed8cf2|2026-08-03|Inventory Manager: scanning/searching no longer drops prior tag selections
+0a39f85d|2026-08-03|Business P&L: admin-only Edit on Monthly Breakdown, rolls up to KPI cards
+453e935c|2026-08-03|Fix Customize Modal redirecting to the wrong page after submit
 89120bd|2026-08-03|Swap only the strong-tag headlines in Bulk Move to TRC modal
 6c9227f|2026-08-03|Rename Bulk Move to TRC destination labels
 ae6ceb1|2026-08-03|Map this GRN sets entity to OxyPC Computers; swap Bulk Move to TRC option order
@@ -841,12 +1641,245 @@ f7d52bd|2026-08-03|Inventory Stock: scope to Stock In stage; allow corrective tr
 7bed8cf|2026-08-03|Inventory Manager: scanning/searching no longer drops prior tag selections
 0a39f85|2026-08-03|Business P&L: admin-only Edit on Monthly Breakdown, rolls up to KPI cards
 453e935|2026-08-03|Fix Customize Modal redirecting to the wrong page after submit
+c9f8428c|2026-07-31|Add 4 sidebar entries missing from Sidebar Config / Page Titles / Permissions Matrix
+476f53ad|2026-07-31|Inventory Manager: show any device with a GRN, not just Stock In stage
+73b6bac0|2026-07-31|Production Manager: Bucket Name column + tabbed Bucket/Tag Allocation
+c8ee8c53|2026-07-31|Bids Created: add Generate PO action to Marked Won table
+f32fac40|2026-07-31|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+2b904103|2026-07-31|OxyQC agent: fix screen-size boundary and Dell model-code over-detection
+ab92074b|2026-07-31|Add Pending-for-IQC breakdown (Lot No / Category / Qty) to Dashboard
 c9f8428|2026-07-31|Add 4 sidebar entries missing from Sidebar Config / Page Titles / Permissions Matrix
 476f53a|2026-07-31|Inventory Manager: show any device with a GRN, not just Stock In stage
 73b6bac|2026-07-31|Production Manager: Bucket Name column + tabbed Bucket/Tag Allocation
 f32fac4|2026-07-31|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
 2b90410|2026-07-31|OxyQC agent: fix screen-size boundary and Dell model-code over-detection
 ab92074|2026-07-31|Add Pending-for-IQC breakdown (Lot No / Category / Qty) to Dashboard
+201fa441|2026-07-30|Fix GRN invoice vendor-name extraction picking wrong text
+e3710bdb|2026-07-30|Fix SyntaxError crashing the internal server (Python 3.10 f-string limit)
+53e6c4af|2026-07-30|Item 7: All Inventory — upload tags, select, bulk action via Customise
+079b719e|2026-07-30|Item 8: server-side DataTables for Accounts (final page of the batch)
+b0eebf16|2026-07-30|Item 8: server-side DataTables for Dealers
+65555adb|2026-07-30|Item 8: server-side DataTables for Ready to Sale Parts
+9b3c1190|2026-07-30|Item 8: server-side DataTables for Ready to Sale
+2f67dbe8|2026-07-30|Server-side DataTables for Inventory Manager's stock table
+d309be18|2026-07-30|Server-side DataTables for All Inventory, Product IQC and GRN in TRC
+09ed468f|2026-07-30|Capture request quantity, surface it, and align the Won lot link
+ee6682ac|2026-07-30|Stop a missing sequence turning the Sell button into a 500
+2f124df7|2026-07-30|Fix Sales List header alignment after the server-side conversion
+02b2787a|2026-07-30|Serve the Sales list a page at a time instead of 17 MB at once
 201fa44|2026-07-30|Fix GRN invoice vendor-name extraction picking wrong text
 e3710bd|2026-07-30|Fix SyntaxError crashing the internal server (Python 3.10 f-string limit)
 53e6c4a|2026-07-30|Item 7: All Inventory — upload tags, select, bulk action via Customise
+5f02c73e|2026-07-29|Add a Sales Person Name field to New Sale and New Spare Part Sale
+2b47dee2|2026-07-29|Repair the stale UAT tests and add the missing auth fixtures
+05d72749|2026-07-29|Include labour in Business P&L COGS; drop passlib and pin bcrypt
+03fa07b7|2026-07-29|Make the partner catalog panes actually scroll
+8f5b359a|2026-07-29|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+35b47640|2026-07-29|Add in-page keyboard and SMART tests, fix port counts, PO lines and catalog
+0bc6e6a2|2026-07-29|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+85512151|2026-07-29|Fix agent hardware readings and streamline IQC/GRN/inventory data entry
+6595c99c|2026-07-29|Restricted lots: open catalog by default, per-dealer grants as the exception
+a3d23443|2026-07-29|Batch 3: Customise modal access for Inventory Manager + date range filters
+2fc34864|2026-07-29|Batch 2: bid tabs, PO generation, and the partner payment chain
+4d282c71|2026-07-29|Batch 1: spare-parts sales chain (5 new pages)
+1ff37297|2026-07-29|Fix IQC submission failure: add missing CSRF tokens to 94 forms
+d7d6ded3|2026-07-29|Make Lot Number editable when creating a lot too
+74a4809d|2026-07-29|Lot Number editable on edit; open IQC entry to all roles without 500s
+2e4bb23f|2026-07-28|Four workflow features: Gate Pass, GRN auto-map + TAG gen, pricing gate, warranty cycle
+f53eb340|2026-07-28|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+daec747a|2026-07-28|On-device stress testing + PXE station deployment package
+f4b751ca|2026-07-28|Rebuild Diagnose_Device_Agent.exe with hardware-detection fixes
+d962a9f5|2026-07-28|Fix asyncpg ambiguous-parameter error in qc_failure_reason migration
+9c8b1175|2026-07-28|Fix audit backlog: IQC overhaul, Stress Test page, GRN bugs, RBAC 403s
+6e333eff|2026-07-27|Add KYC verification, and rework IQC/Scrap/Production Manager/L1-L2 Repair pages
+8b1a5223|2026-07-27|Processing bar: use 60% width segment, exclude background polling
+34af5001|2026-07-27|Replace Reconnecting overlay with topbar Server Status badge + global processing bar
+a474346f|2026-07-27|Restructure Add Account page into Company Details / KYC Documents / Contact Numbers
+801eddee|2026-07-27|Move CRM Dashboard content (KPIs/funnels/follow-ups) into Procure Dashboard
+58e5254d|2026-07-27|Add Procure Dashboard and document upload/payment-completion on Payments pages
+0d94139a|2026-07-27|Consolidate the two Company Settings pages, add term dropdowns to Generate PO modal
+a9bd8125|2026-07-27|Multi-company Company Setting page, timezone moved to Attendance Config, plus prior queued UI fixes
+a32a3941|2026-07-27|Add full stage history column to Overall Inventory export
+f82473a7|2026-07-27|Label Cosmetic Stages advance button with the actual next stage name
+06e060f3|2026-07-27|Reflect actual sourcing status on CRM Pending Requests table
+d2140749|2026-07-27|Lock handover quantity to requested amount, gate sourcing Verify on Close status
+fa168642|2026-07-27|fix: normalize grade values in Product IQC bulk upload
+d88f2de3|2026-07-27|fix: Add Dealer modal now defaults assigned_to to the creating user
+b570c08e|2026-07-27|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+1ea2db6f|2026-07-27|fix: Mac Diagnose Agent double-counted disk size + weak model name
+e904dd74|2026-07-27|chore: remove sub_admin test-user seed script
+0b5dbcb3|2026-07-27|fix(rbac): expose all admin-only pages in the general Permission Matrix
+e2cac63f|2026-07-27|feat(sidebar+rbac): reorder nav, add Model Requested demand view, sub_admin role control
+456d6dd0|2026-07-27|fix(trade-partner): show reset password + convert toggle to a modal
+bc13aa77|2026-07-27|fix(trade-partner): reset-password uses a real modal, not native confirm()
+b79209f6|2026-07-24|fix: logout redirect loop, and make logout always log you out
+615b087c|2026-07-24|fix: quote at the price the dealer agreed to, not the internal target
+dd4c81f4|2026-07-24|feat: quote a won lot in one click, from either the deal or the account
+3156c9a0|2026-07-24|fix: stop workstation data and phantom stock reaching customer quotes
+0d8dc1d0|2026-07-24|feat: surface the lot a Buyer Deal came from, and quote from it
+73ac8350|2026-07-24|feat: make quoting flow from the deal that produced it
+219126de|2026-07-24|feat: close the loop on bids — lost side, lot links, and partner visibility
+ffa34a0c|2026-07-24|feat: separate a lot's base price from its target selling price
+7a0abb18|2026-07-24|feat: bid on lots from the catalog, multi-assign lot visibility
+f1b20f7f|2026-07-24|fix: allocate dealer_code from MAX(code), not count(*) — fixes Enable 500
+6be147a7|2026-07-24|fix: require auth on both bulk-upload CSV template endpoints
+e11c5bbc|2026-07-24|feat: trade-partner bidding, Accounts-based portal provisioning, bulk upload
+d4c4b33f|2026-07-22|deploy: auto-deploy origin/main to the internal server
+f5f1f73c|2026-07-22|deploy: commit the nightly backup units and wrapper
+90655cc0|2026-07-22|deploy: commit the internal LAN nginx vhost
+41f86f26|2026-07-22|chore(git): ignore generated stress-test reports
+076752f0|2026-07-22|fix(timezone): stop mixing UTC timestamps with app-local now()
+627b52d3|2026-07-22|fix(backup): name backup files in local time, not UTC
+d29172d5|2026-07-22|feat(dealers): Call Records upload also creates and updates dealer records
+0b7c3aa3|2026-07-22|feat(dealers): Interested absorbs Detail Sent; group managers get bulk delete
+278bb5d0|2026-07-22|fix(calls): count outcomes by canonical key so the KPI cards stop reading zero
+6581afbd|2026-07-22|feat(inventory-requests): Upload Tags to select rows for bulk approve
+ebe05b74|2026-07-22|fix(dealers): credit imported calls to the rep, not whoever ran the upload
+d25ffe21|2026-07-22|fix(dealers): reorder action buttons; drop Overdue Orders; repair delete prompt
+d422f6e9|2026-07-22|fix(rbac): honour the Module Permission matrix instead of 403-ing anyway
+84bddb3e|2026-07-22|feat(dealers): call upload creates dealers; drop duplicate validation
+005bcf67|2026-07-22|fix(dealers): repair JS syntax error that silently disabled Bulk Delete
+ab36e1b7|2026-07-22|chore: ignore root-level throwaway diagnostic scripts
+f79c4376|2026-07-21|feat(dealers): Delete and Bulk Delete now remove the dealer and its call logs
+f4dbf27a|2026-07-21|fix(dealers): trashed dealers no longer block their own re-upload
+61ea4f7c|2026-07-20|feat(repair): scope L1/L2 and L3/L4 queues to the engineer's own work
+aa141e5b|2026-07-20|fix: CSV uploads silently mis-decoded; plus Ready-to-Sale, tickets, bulk approve
+ce2e5317|2026-07-20|fix(security): enforce CSRF across the whole dealers router
+48624f55|2026-07-20|feat: real Multi-Sell form, IQC-aligned Device Detail, dealer call upload
+ab957003|2026-07-20|perf(sales): make bulk sale set-based so large batches finish at all
+9e1a1ff0|2026-07-20|fix(rate-limit): give each user their own bucket so bulk actions stop 429ing
+a473817c|2026-07-17|feat(parts): Part Master bulk delete + Category→Name→Model cascade on request modals
+33b2bb55|2026-07-17|feat(parts): Crate/Make/Model, net stock sync, bulk upsert; Device Detail parts rework
+584bcdc4|2026-07-17|fix(final-qc): compare Final Status case-insensitively (prod Fail was read as Pass)
+e242ddc3|2026-07-17|feat(ui): Assign Stock to any user; repair/Final-QC/sidebar cleanup
+d6ef9126|2026-07-17|fix(auth): stop intermittent login ERR_TOO_MANY_REDIRECTS behind Railway proxy
+246fc0c2|2026-07-17|feat(repair): Repair Notes field + modal-free Complete across repair/stress flow
+bc1704c7|2026-07-17|fix(db): provision Text columns as TEXT, not VARCHAR(255); drop retired L3 dept
+91e6ceda|2026-07-17|fix(repair): stop devices stranding in the retired l2/l3 stages
+8dd3d552|2026-07-17|test: align repair suites with the withdrawn L2/L3 pages
+ee87f056|2026-07-17|feat(sales/repair/qc): bulk tag upload for Ready to Sale; retire L2/L3 repair pages
+c54d106d|2026-07-16|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+a1296ec0|2026-07-16|feat(iqc): RAM/Hard Drive plain summed size (GB/TB); mirror IQC hardware layout on Edit Device
+d2121d85|2026-07-16|fix(iqc): show RAM/Hard Drive (ram_summary/hdd_summary) in lists & detail; bulk import/export coverage; remove Assign GRN button
+e3401595|2026-07-16|chore(qa): backfill QA dashboard with July 13-16 work batch (REQ-240..255, v1.10.0)
+d01589a7|2026-07-16|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+81905ae2|2026-07-16|feat(iqc): swap RAM/HDD size vs summary fields, add Invoice Number, reorder CPU Make before CPU, hide Fan Working
+369e5760|2026-07-16|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+a88ff2dc|2026-07-16|feat: IQC CPU Make field, 3-row hardware layout, underscore HDD/RAM format, dual-OS agent detection
+9d5ad0f8|2026-07-16|fix: gate company P&L reports to management only (RBAC audit finding)
+8cf496b6|2026-07-16|feat: 14-item batch — Ready-to-Sale Multi-Sell, dealer delete, L3/L4 parts, IQC RAM/HDD fields, PO Category, UX
+07fb925b|2026-07-15|fix: keep L1/L2 status column consistent across all completion/fail paths
+48ad396c|2026-07-15|fix: 409 STAGE CONFLICT on /repair/complete after inline Complete-to-Stress
+eb10e93d|2026-07-15|docs: sync schema.dbml with recent columns (dispatch rejection, device RAM/HDD summaries)
+62e8ae23|2026-07-15|fix: auto-provision new Postgres enum values in db_validator (prod putty 500 root cause)
+8060953e|2026-07-15|ci: provision missing DB columns on deploy (fix prod schema drift → 500s)
+f3296ea6|2026-07-15|fix: remove WhatsApp integration, disable session auto-logout, fix L1 repair/parts flow + CSRF/timestamp/CI
+cd5f922c|2026-07-15|feat: Inventory Request permission module, Reject flow, restore L1/L2 Complete Job panel
+7f08a1a0|2026-07-14|feat: L1/L2<->L3/L4 repair hand-off rework, Stress Test Complete/Fail flow, Production Manager/Final QC/Cosmetic Stages UI cleanup
+1682bf8c|2026-07-14|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+6a528eaa|2026-07-14|Fix Mac Agent download, IQC field rework, repair-line tables, Pricing Visibility RBAC
+66bed78d|2026-07-14|Optimize backend for 100 concurrent users
+1e9a1100|2026-07-14|perf: self-host Bootstrap/jQuery/DataTables/Tom-Select/Chart.js instead of CDN
+ffd38925|2026-07-14|fix: revert Start Repair hard-block, add Back-to-Repair link on Device Detail
+368a14a4|2026-07-14|fix: L1/L2/L3 engineers get 403 on Stress Test page
+20453de3|2026-07-14|feat: finish remaining deferred items — Lot requests, timeline pause/resume, Production Assign button, Social Leads flat table, Trade Partner Manage Lots/Catalog, Final QC redesign
+00208bd7|2026-07-13|feat: Batches 2-8 + 10 partial of 28-item enhancement request
+9293a28f|2026-07-13|feat(care-agent): complete Phases 2-6 of Customer Care Agent
+b24b3886|2026-07-13|fix: systemic RBAC 403s, Stress Test report crash, user edit bugs (Batch 1)
+725db47f|2026-07-13|Add Customer Care Agent Phase 1: warranty/diagnostics/ticketing backend
+8ddc794c|2026-07-10|Fix ModuleNotFoundError: add reportlab to requirements.txt
+ca0c315b|2026-07-10|QA Dashboard: render SRS Technical/Functional Spec documents as presentable PDFs
+79a226db|2026-07-10|Admin login lands on Admin Dashboard first; backfill this week's QA/UAT tracking (REQ-230..239, v1.9.0)
+a0ecd6e0|2026-07-10|QA Dashboard: add SRS Documents card (Technical/Functional Spec downloads); Trade Partner: allow editing dealer's login mobile
+84a437e6|2026-07-10|Admin Dashboard: rename Total Stock to Total In/Out, reorder cards, source Total Sales from real data
+11922199|2026-07-10|Admin Dashboard: Inventory total + real GRN/Dealers totals + equal chart heights; QA: add Stage Workflows tab
+228b1b69|2026-07-10|Admin Dashboard: show Total count badge on each stat card, move Stage Products before Total Sales
+abd7a810|2026-07-10|Admin Dashboard: flat Operations-only layout, remove Admin Overview accordion + Stage Pipeline
+899778dc|2026-07-10|Replicate Product IQC's Customise modal to Overall Inventory (Tag + Lot tables); add Model Based Summary to Product IQC
+d0d655d5|2026-07-10|Product IQC: add sortable Stage column to the results table
+8f59b5d9|2026-07-10|Product IQC: add Search, Stage, Grade, Lot filters
+125f2b61|2026-07-10|Fix db_validator ADD COLUMN missing DEFAULT (root cause of dealer dropdown bug); seed QA Dashboard with July 7-10 batch work
+758e57e6|2026-07-10|Map Trade Partner dealer dropdown to full Dealer Management list + add app-wide live notification toast
+e49c9320|2026-07-10|Add BRD v6 (July 2026) with docx-js generator
+c28bc538|2026-07-10|Add Trade Partner PWA installable mode (Phase 1.5)
+d96d595a|2026-07-10|Add IQC duplicate-review modal + bulk stage move, Quotations nav, Admin Dashboard analytics overhaul
+71b02c2f|2026-07-09|Add OxyPC Trade Partner MVP: dealer-facing B2B portal with token booking
+913d05f7|2026-07-08|Add Quote Received upload, surface all deal docs, rework profitability calculator inputs
+bd2b429b|2026-07-08|Rework Sourcing Deal PO line items: offer price, model/total price labels, deal-driven financials
+e42a0236|2026-07-08|Fix Generate PO 500: crm_po_line_items.description is NOT NULL
+05852190|2026-07-08|Add Terms & Conditions module, PO line-items modal, deal PO items + Generate PO PDF
+ae777881|2026-07-08|Fix PO Create 500 + PO Offer Total; Contact Numbers email + list modal
+4d44691b|2026-07-08|Sourcing form layout + Purchase Order section with prefilled Add on contact
+8412c651|2026-07-08|Add browser-local form draft auto-save across all data-entry forms
+f0df59ca|2026-07-08|Add multi Contact Numbers per CRM contact + Purchase Deals tables
+764919ab|2026-07-08|chore: ignore verify_*/_scan_* scratch verification harnesses
+ae4a0185|2026-07-08|Show Agent filter dropdown for sourcing_sales role on Telecalling Dashboard
+e47f71b6|2026-07-08|Fix Mac storage-health sentinel bug + Windows fallback gaps + frontend falsy bug
+708f50ca|2026-07-08|Fix Diagnose Agent reporting Storage Health % as 0 on Windows
+4a953f9d|2026-07-08|Add per-page breadcrumb toggle to Landing Pages admin settings
+4605ce82|2026-07-08|Remove nixpacks.toml (wrong builder) — fix via RAILPACK_DEPLOY_APT_PACKAGES instead
+03a4cd1c|2026-07-08|Fix Run Backup Now failing in production: pg_dump missing from container
+8d054335|2026-07-08|Database backup fix + list/download/delete UI, sidebar footer version + branding
+7c7a8598|2026-07-08|Diagnose Agent self-update fix, QA workflow page, QA data backfill to May 2026
+2c37ea0c|2026-07-08|Dealer bulk-upload multi-number phone support, agent storage-health accuracy, mac single-file installer, QA workflow diagram
+434c07a9|2026-07-07|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+7bbb8757|2026-07-07|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+f440e483|2026-07-07|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+cec18941|2026-07-07|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+ea4150d8|2026-07-07|Optional lot price/qty, dealer bulk-upload validation, scan case-fix, QA changelog
+d970498e|2026-07-07|Convert remaining server-paginated pages to full-fetch + client pagination
+77a84655|2026-07-07|App-wide: standardize table pagination to 12/page, remove hard row caps
+1b2e5fd5|2026-07-07|Expand devices bulk upload to full IQC entry field set
+ff31916e|2026-07-07|Wire Device Type dropdowns to Master Data, fix PO Category visibility
+75dea27e|2026-07-07|Rework PO form, Parts Dashboard alerts, Ready to Sale model requests
+06f052b3|2026-07-07|Purchase Order rework, Part Master GRN column, and full-search inventory tables
+f673ca79|2026-07-07|Fix bulk-upload upstream error; Device Type columns; Move Item multi-scan; Attendance Check In modal + duration rules
+e2981ef3|2026-07-07|Add Attendance Config (group manager scoping); Part Master bulk upload; Harvest modal cleanup; PO Quantity rename
+b50b3402|2026-07-07|Fix root cause of GRN->Part Master sync failure; add soft-delete for GRN/Part Master
+f47ceb29|2026-07-07|Mirror Part GRN line items into Part Master; rename L1 Engineer role label
+b1f69e55|2026-07-07|Add Invoice/PO fields to IQC Customise modal; Device Type across inventory pages
+675bb5e1|2026-07-06|feat: Sourcing Sales sees all-user records, Call Log field revisions, Assigned/User columns
+b95106f0|2026-07-06|docs: add 3 project skills for custom-role checks, AJAX refresh, and financial snapshots
+9156f4d7|2026-07-06|Fix TRC Manager Approve visibility for custom roles; Dealer Mgmt filter/pagination/AJAX overhaul; add Dealer Quotation feature
+1e718958|2026-07-06|Add Parts Consumption/IQC/Dashboard feature batch, fix page-title cache, add project skills
+7108791a|2026-07-05|Fix Assign User 500, add pagination, share Add Dealer modal, harden bulk uploads
+19fc34c2|2026-07-04|Fix admin ticket visibility; Attendance Report Role column + today-only default
+394a036f|2026-07-04|Remove inline qty field from Parts Consumption Action column; fix In Stock crediting on Sourcing Request close-after-verify
+63812de8|2026-07-04|Part Request lifecycle status sync + Inventory Search pagination/search/Lot Detail
+c2a687cf|2026-07-04|Device Profile Parts Consumption: Verify button + Changed pill for handed-over parts
+0360633f|2026-07-04|Add Sidebar Config module for renaming sidebar labels + Permission Matrix
+8cdbf8af|2026-07-04|Rename Assign Social Leads path, fix accordion status filter, reorder Zone dropdowns
+6c73e3f8|2026-07-03|Add production DB drift-fix migration scripts (already applied to prod)
+eea38aae|2026-07-03|Fix two production 500s and remove an N+1 query on Storage Location Master
+36d2a880|2026-07-03|Dealer Call Log quantities, Application Settings permission matrix, Stock Inward location cascade, Attendance Role column, Storage Location edit
+6ba28ef4|2026-07-03|Device Edit/IQC parity, Model/Lot Based tables, optional Lot + text-box specs, Dealer Management overhaul
+0772beb2|2026-07-03|Unify Part Category across all parts modals, wire CRM detail dropdowns, fix Device Detail Location fields, fix Inventory Search export
+5aca703f|2026-07-03|Add 34 new Master Data dropdown categories with cache-backed master_options() global
+7ff59f7e|2026-07-03|Add Not In Stock/High Price/Invalid No statuses, Status filter, and accordion pill counts to Assign Social Leads
+ecbf1d3d|2026-07-03|Make sidebar scroll position exact — no visible movement on nav click
+401033e2|2026-07-03|Add connection watchdog: full-screen loader instead of raw 502 on backend downtime
+c70ca583|2026-07-03|Stop sidebar from resetting scroll to top on every navigation
+d0b0d800|2026-07-03|Rename Category to Part Category; add Part Category cascade to New Request/Replace modal
+e5a64cb7|2026-07-03|Rework Assign Social Leads: no-reload modals, deal-detail fields, summary cards
+fc1409a5|2026-07-03|Add telecalling deal-detail fields to call log + dashboard, admin-managed via Master Data
+cf57fa94|2026-07-03|Add one-shot migration/verification scripts, uploaded manuals, and warranty-agent Phase 2 scoping doc
+70a08d39|2026-07-03|Add 24-item UI/feature batch: session-expiry fix, IQC location cascade, Move Device 3-tab rework, Stock Inward/TRC cost tables, CRM sourcing docs, Part Master sync fix
+c20b3806|2026-07-02|Add Model Requests module for Sales/Telecalling to TRC demand requests
+a0b12459|2026-07-01|feat: capture today's changes on QA Dashboard + auto-add future commits going forward
+001402a4|2026-07-01|feat: nav reorg (Application Settings + FINANCE), fix sidebar auto-scroll bug, no-store on auth redirects
+67e48eea|2026-07-01|feat: make Inventory Search the actual root/home page URL, move Admin Dashboard to /dashboard
+0dd92acf|2026-07-01|fix: self-correcting Diagnose Agent status UI + real keyboard/click test
+9b715a3d|2026-07-01|feat: Inventory Search unconditional home page for all users; reorder User Management columns
+42f04812|2026-07-01|feat: Role Additional Permissions tab; fix Stress Test always-FAIL + macOS support
+8014eee1|2026-07-01|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
+c99efe95|2026-07-01|feat: Inventory Search as app default landing; Diagnose Agent macOS support
+7b34ebd2|2026-07-01|fix: cache-bust app.css so CSS edits show up without a hard refresh
+d15b7e38|2026-07-01|style: card-header padding + card-body table padding/radius app-wide
+a1c2df49|2026-07-01|feat: rename 4 role display labels; sync Master Data role dropdown with Add User; add role rename + duplicate validation
+bba1c157|2026-07-01|feat: new TeleSales Dashboard page — moved Business Snapshot out of Telecalling Dashboard
+d4d747f4|2026-07-01|feat: Final QC pricing (current/after-repair/updated) + itemized parts cost on device P&L
+936e191d|2026-07-01|rename: "Assign Leads" -> "Assign Social Leads" in nav, Permission Matrix, Landing Pages
+2967c109|2026-07-01|feat: user-scoped follow-up counts, nav reorder, Manuals to Support, richer Telecalling Dashboard
+4d523e53|2026-07-01|feat: Today Follow-ups button on Dealers Management; make Follow-ups Due card non-clickable
+84780e50|2026-07-01|feat: date+time on dealer follow-ups; Dealers Management column cleanup; fix Follow-ups Due scope
+145bca77|2026-07-01|feat: Assign Dealer Leads module — bulk-assign dealers to users via checkbox multi-select

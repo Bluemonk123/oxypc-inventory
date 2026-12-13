@@ -884,7 +884,17 @@ async def startup_event():
         from services.qa_weekly import auto_track_weekly_qa
         from database import AsyncSessionLocal as _ASL8
         async with _ASL8() as _sess8:
+            from services.qa_weekly import dedupe_auto_qa, refresh_auto_release_titles, record_test_results
+            _dd = await dedupe_auto_qa(_sess8)          # repeats from the old numbering (2026-12-13)
+            if _dd["defects"] or _dd["test_cases"]:
+                print(f"  [QA] Removed repeated auto rows: {_dd['defects']} defect(s), {_dd['test_cases']} test case(s)")
+            _rt = await refresh_auto_release_titles(_sess8)
+            if _rt:
+                print(f"  [QA] Release fix counts refreshed on {_rt} release(s)")
             _wk = await auto_track_weekly_qa(_sess8)
+            _tr = await record_test_results(_sess8)    # latest automated run (2026-12-13)
+            if _tr:
+                print(f"  [QA] Recorded the latest automated test run on {_tr} test case(s)")
         print(f"  [QA] Weekly tracking: {_wk['requirements']} requirement(s), "
               f"{_wk['test_cases']} test case(s), {_wk['defects']} defect(s), "
               f"{_wk.get('uat', 0)} UAT scenario(s) added")

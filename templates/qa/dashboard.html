@@ -40,6 +40,13 @@
           <span class="badge bg-success">{{ exec_pass }} pass</span>
           <span class="badge bg-danger ms-1">{{ exec_fail }} fail</span>
         </div>
+        {# Latest automated run (2026-12-13): test cases = test files; the line
+           below gives the individual tests too. #}
+        {% if test_run %}
+        <div class="small text-muted mt-1" style="font-size:.7rem">Latest result of each test case · automated run {{ test_run.at.strftime('%d %b %Y') }}: {{ '{:,}'.format(test_run.passed) }} of {{ '{:,}'.format(test_run.passed + test_run.failed) }} tests pass</div>
+        {% else %}
+        <div class="small text-muted mt-1" style="font-size:.7rem">Latest result of each test case</div>
+        {% endif %}
         {% else %}
         {# No QATestExecution has ever been logged — fall back to the
            changelog-derived proxy (Bug Fix = fail, everything else = pass)
