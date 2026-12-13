@@ -299,7 +299,7 @@
           <tr data-rs-search="{{ (d.barcode or '') ~ ' ' ~ (d.serial_no or '') ~ ' ' ~ (d.model or '') }}"
               data-rs-status="{{ row.status }}"
               data-rs-tab="{{ 'completed' if row.status in ('Return Complete', 'Stocked In') else 'received' }}">
-            <td>{% if row.can_move_l12 %}<input type="checkbox" class="rs-row-check" value="{{ d.barcode }}">{% endif %}</td>
+            <td>{% if row.can_move_l12 %}<input type="checkbox" class="rs-row-check" value="{{ d.barcode }}" aria-label="Select {{ d.barcode }}">{% else %}<input type="checkbox" class="rs-row-check" value="{{ d.barcode }}" disabled title="Can't be selected: not waiting for repair in Stock In" aria-label="{{ d.barcode }} can't be selected">{% endif %}</td>
             <td>
               <a href="/devices/{{ d.barcode }}" class="font-monospace text-decoration-none"><code>{{ d.barcode }}</code></a>
               {% if d.tag_return_status and d.tag_return_status.startswith('Replaced by ') %}
@@ -1310,7 +1310,7 @@ document.getElementById('returnStockTable').addEventListener('click', function(e
         var tr = cBtn.closest('tr');
         var st = tr.querySelector('.rs-status');
         if(st){ st.className = 'badge rs-status bg-info text-dark'; st.textContent = 'Ready at Gate Pass'; }
-        var chk = tr.querySelector('.rs-row-check'); if(chk) chk.remove();
+        var chk = tr.querySelector('.rs-row-check'); if(chk){ chk.checked = false; chk.disabled = true; }   // grey, can't be picked (2026-12-13)
         tr.querySelector('.rs-action-cell').innerHTML = '<span class="text-muted small">Waiting at Gate Pass</span>';
         rsUpdateSelectionUi();
       } else {

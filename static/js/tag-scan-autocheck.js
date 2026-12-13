@@ -21,7 +21,7 @@ function initTagScanAutocheck({ inputId, tableSelector, rowTagAttr = 'data-tag',
     table.querySelectorAll('tr[' + rowTagAttr + ']').forEach(function (row) {
       var tag = (row.getAttribute(rowTagAttr) || '').toUpperCase();
       var cb = row.querySelector(rowCheckboxSelector);
-      if (cb && tagSet[tag] && !cb.checked) {
+      if (cb && tagSet[tag] && !cb.checked && !cb.disabled) {   // a disabled (grey) row is never ticked by a scan
         cb.checked = true;
         // Pages often bind their own selected-count logic via a delegated
         // 'change' listener (e.g. jQuery `.on('change', '.rowChk', ...)`) —
@@ -115,6 +115,7 @@ function initScanSelect({ inputId, dt, tableSelector, checkboxSelector, selectio
       }
     }
 
+    if (chk && chk.disabled) { if (window.oxyMotion) window.oxyMotion.bad(input); chk = null; }   // scanned row can't be picked
     if (chk) {
       if (!chk.checked) {
         chk.checked = true;

@@ -1106,23 +1106,43 @@ body[data-models-first="1"] .nav > li:has(> [data-bs-target="#invCardsTab"], > [
 html.gt-boot body[data-models-first="1"] .nav:has([data-bs-target="#invCardsTab"], [data-bs-target="#readyModelCardsPane"], [data-bs-target="#asIsModelCardsPane"]),
 html.gt-boot body[data-models-first="1"] .tab-content:has(#invCardsTab, #readyModelCardsPane, #asIsModelCardsPane) { opacity: 0; }
 
-/* Disabled / read-only checkboxes in tables (2026-12-13, Pankaj): drawn grey —
-   grey box, grey tick when ticked, "not allowed" cursor — so a row that can't be
-   picked (e.g. CN Complete, a gate pass already out) is told apart from one that
-   can. Covers Bootstrap .form-check-input and plain checkboxes; read-only is
-   [readonly] or aria-disabled="true". */
-table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]) {
-  -webkit-appearance: none; appearance: none; width: 1em; height: 1em; min-width: 1em; margin-top: .2em; vertical-align: top;
-  border: 1px solid #adb5bd !important; border-radius: .25em; background-color: #e9ecef !important;
-  background-repeat: no-repeat; background-position: center; background-size: 100% 100%;
-  opacity: 1 !important; cursor: not-allowed; box-shadow: none !important; filter: none !important;
+/* Table checkboxes, one look on every device (2026-12-13, Pankaj: on iPhone the
+   enabled boxes faded into the row and the disabled ones vanished). Every
+   checkbox in a table head or body is drawn by us — appearance:none — so Mac,
+   Windows, iPhone, iPad and Chromebook all show the same 18px box:
+     enabled   white box, 1.5px slate border (#64748b, ≥4.7:1 on white rows)
+     ticked    Bluemonk-blue fill, white tick;  part-ticked header: white dash
+     disabled  grey box (#e2e8f0) with a grey border, "not allowed" cursor
+     disabled + ticked   grey fill (#94a3b8), white tick
+   Dark theme uses the same shapes with dark-theme colours. Switches
+   (.form-switch) are left alone. Read-only = [readonly] / aria-disabled. */
+table input[type=checkbox]:not([role=switch]):not(.form-switch *) {
+  -webkit-appearance: none; appearance: none; flex-shrink: 0; display: inline-block;
+  width: 18px; height: 18px; min-width: 18px; margin: 0; vertical-align: middle;
+  border: 1.5px solid #64748b !important; border-radius: 4px; background-color: #fff !important;
+  background-image: none; background-repeat: no-repeat; background-position: center; background-size: 14px 14px;
+  opacity: 1 !important; cursor: pointer; box-shadow: none; filter: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  transition: background-color .15s, border-color .15s;
 }
-table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]):checked {
-  background-color: #adb5bd !important; border-color: #adb5bd !important;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e") !important;
+table input[type=checkbox]:not([role=switch]):not(.form-switch *):checked {
+  background-color: var(--sidebar-active, #0e3a7a) !important; border-color: var(--sidebar-active, #0e3a7a) !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m5 10.5 3.5 3.5 6.5-7'/%3e%3c/svg%3e") !important;
 }
-[data-bs-theme=dark] table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]) { background-color: #495057 !important; border-color: #6c757d !important; }
-[data-bs-theme=dark] table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]):checked { background-color: #6c757d !important; border-color: #6c757d !important; }
+table input[type=checkbox]:not([role=switch]):not(.form-switch *):indeterminate {
+  background-color: var(--sidebar-active, #0e3a7a) !important; border-color: var(--sidebar-active, #0e3a7a) !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='3' d='M5.5 10h9'/%3e%3c/svg%3e") !important;
+}
+table input[type=checkbox]:not([role=switch]):not(.form-switch *):focus-visible { outline: 2px solid var(--sidebar-active, #0e3a7a); outline-offset: 2px; }
+table input[type=checkbox]:not([role=switch]):not(.form-switch *):is(:disabled, [readonly], [aria-disabled="true"]) {
+  background-color: #e2e8f0 !important; border-color: #94a3b8 !important; cursor: not-allowed;
+}
+table input[type=checkbox]:not([role=switch]):not(.form-switch *):is(:disabled, [readonly], [aria-disabled="true"]):checked {
+  background-color: #94a3b8 !important; border-color: #94a3b8 !important;
+}
+[data-bs-theme=dark] table input[type=checkbox]:not([role=switch]):not(.form-switch *) { background-color: transparent !important; border-color: #9aa5b1 !important; }
+[data-bs-theme=dark] table input[type=checkbox]:not([role=switch]):not(.form-switch *):is(:checked, :indeterminate) { background-color: #3d8bfd !important; border-color: #3d8bfd !important; }
+[data-bs-theme=dark] table input[type=checkbox]:not([role=switch]):not(.form-switch *):is(:disabled, [readonly], [aria-disabled="true"]) { background-color: #3a4350 !important; border-color: #5c6773 !important; }
+[data-bs-theme=dark] table input[type=checkbox]:not([role=switch]):not(.form-switch *):is(:disabled, [readonly], [aria-disabled="true"]):checked { background-color: #6c757d !important; border-color: #6c757d !important; }
 table tr:has(input[type=checkbox]:disabled) label, table td:has(> input[type=checkbox]:disabled) { cursor: not-allowed; }
 
 /* Row hover and row selection (2026-12-13, Pankaj picked hover "B · accent
@@ -1860,9 +1880,11 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
   background-repeat: no-repeat !important; background-size: 12px 10px !important; }
 .gt-pager .dataTables_length select option { background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529); }
-/* Row checkboxes as visible as the header one (2026-12-04) */
-:root:not([data-bs-theme=dark]) table tbody .form-check-input:not(:checked),
-:root:not([data-bs-theme=dark]) table tbody input[type=checkbox].form-check-input:not(:checked) { border-color: var(--oxy-border, #94a3b8) !important; }
+/* Row checkboxes as visible as the header one (2026-12-04): radios and other
+   .form-check-input in table rows keep the stronger border; checkboxes now use
+   the one table-checkbox look above (2026-12-13), so they're left out here. */
+:root:not([data-bs-theme=dark]) table tbody .form-check-input:not(:checked):not([type=checkbox]) { border-color: var(--oxy-border, #94a3b8) !important; }
+/* (2026-12-13) replaced by the one table-checkbox look above ("Table checkboxes, one look on every device"). */
 .gt-tabfloat-btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 0; border-radius: 10px;
   background: var(--brand-blue, #0d6efd); color: #fff; font-size: .8rem; font-weight: 600; box-shadow: 0 6px 18px rgba(15, 23, 42, .18); }
 .gt-tabfloat-btn .badge { background: rgba(255, 255, 255, .25); color: #fff; font-weight: 600; margin: 0 !important; }

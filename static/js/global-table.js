@@ -1002,7 +1002,7 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
     var saScope = opts.selectAll.scope === 'search' ? { search: 'applied' } : { page: 'current' };
     $(dt.table().container()).on('change', saHeader, function () {
       var checked = $(this).prop('checked');
-      $(dt.rows(saScope).nodes()).find(saRow).prop('checked', checked);
+      $(dt.rows(saScope).nodes()).find(saRow).not(':disabled').prop('checked', checked);   // disabled rows can't be picked (2026-12-13)
       saOnChange();
     });
     // Row checkboxes live in tbody, never relocated by scrollX, so a plain
