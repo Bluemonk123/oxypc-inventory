@@ -1,3 +1,5 @@
+7ef6c781|2026-12-14|Record the full automated test run (14 Dec 2026)
+9f73f7bc|2026-12-14|Product Management brought up to date (13 Dec 2026)
 4a389b68|2026-12-14|Product Management brought up to date (13 Dec 2026)
 fcf89d2b|2026-12-13|Models table header like the cards; loading rows, upload progress, stage-change rows
 1c4edc52|2026-12-13|Table checkboxes clearly visible on every device
