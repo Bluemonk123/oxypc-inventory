@@ -139,17 +139,21 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   --bs-btn-active-border-color: color-mix(in srgb, var(--bs-primary) 72%, #000); color: #fff !important; }
 /* top bar */
 :root:not([data-bs-theme=dark]) .topbar { border-bottom: 1px solid var(--oxy-border, #e2e8f0); box-shadow: 0 3px 14px rgba(15,23,42,.16) !important; }
-/* Top bar colours (2026-12-12, Pankaj): one action colour. Raise Ticket is an
-   outlined navy button (orange is kept for warnings), Change Stage is solid navy. */
-:root:not([data-bs-theme=dark]) .topbar .btn-warning { background: #fff !important; background-image: none !important;
-  border: 1px solid var(--brand-blue, #0e3a7a) !important; color: var(--brand-blue, #0e3a7a) !important; box-shadow: none !important; }
-:root:not([data-bs-theme=dark]) .topbar .btn-warning:hover { background: var(--brand-blue, #0e3a7a) !important; color: #fff !important; }
+/* Top bar colours. Change Stage is solid navy. Raise Ticket (2026-12-13,
+   Pankaj): filled orange (System Colours "Orange", --oxy-orange) so users can
+   find support at a glance — it is always shown, Change Stage only for some
+   roles; the bell is now the dark base colour, so orange doesn't read as an
+   alert. White icon / text: 5.2:1 on #c2410c. */
+:root:not([data-bs-theme=dark]) .topbar .btn-warning { background: var(--oxy-orange, #c2410c) !important; background-image: none !important;
+  border: 1px solid var(--oxy-orange, #c2410c) !important; color: #fff !important; box-shadow: 0 2px 6px color-mix(in srgb, var(--oxy-orange, #c2410c) 35%, transparent) !important; }
+:root:not([data-bs-theme=dark]) .topbar .btn-warning:hover, :root:not([data-bs-theme=dark]) .topbar .btn-warning:focus-visible {
+  background: color-mix(in srgb, var(--oxy-orange, #c2410c) 85%, #000) !important; border-color: color-mix(in srgb, var(--oxy-orange, #c2410c) 85%, #000) !important; color: #fff !important; }
 :root:not([data-bs-theme=dark]) .topbar > .tb-right > .btn-primary { background: var(--brand-blue, #0e3a7a) !important; background-image: none !important;
   border-color: var(--brand-blue, #0e3a7a) !important; }
 :root:not([data-bs-theme=dark]) .topbar > .tb-right > .btn-primary:hover { background: color-mix(in srgb, var(--brand-blue, #0e3a7a) 85%, #000) !important; }
-[data-bs-theme=dark] .topbar .btn-warning { background: transparent !important; background-image: none !important;
-  border: 1px solid #cbd5e1 !important; color: var(--oxy-text-main, #e2e8f0) !important; box-shadow: none !important; }
-[data-bs-theme=dark] .topbar .btn-warning:hover { background: var(--oxy-text-main, #e2e8f0) !important; color: #0f172a !important; }
+[data-bs-theme=dark] .topbar .btn-warning { background: #c2410c !important; background-image: none !important;   /* same orange in dark: white stays readable */
+  border: 1px solid #c2410c !important; color: #fff !important; box-shadow: none !important; }
+[data-bs-theme=dark] .topbar .btn-warning:hover, [data-bs-theme=dark] .topbar .btn-warning:focus-visible { background: #d9480f !important; border-color: #d9480f !important; color: #fff !important; }
 :root:not([data-bs-theme=dark]) .topbar .dash-toggle { color: var(--bs-primary, #1d4ed8) !important; background: var(--oxy-page-bg, #eaf1ff); border-color: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); }
 :root:not([data-bs-theme=dark]) .topbar .dash-toggle:hover { background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)); }
 /* top search box: light fill, inner shadow, pill shape (2026-12-04, Pankaj) */

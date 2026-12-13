@@ -91,11 +91,15 @@ class CareAgentTray:
         except IPCClientError as e:
             self._error(str(e))
             return
-        status = (data.get("status") or "unknown").replace("_", " ").title()
-        days_left = data.get("days_left")
-        msg = f"Warranty status: {status}"
-        if days_left is not None:
-            msg += f"\n{days_left} days remaining"
+        # The server sends a customer-friendly sentence (2026-12-13); older
+        # servers don't, so fall back to the plain status.
+        msg = data.get("message")
+        if not msg:
+            status = (data.get("status") or "unknown").replace("_", " ").title()
+            days_left = data.get("days_left")
+            msg = f"Warranty status: {status}"
+            if days_left is not None:
+                msg += f"\n{days_left} days remaining"
         self._info("Warranty", msg)
 
     def _show_offers(self, icon, item):

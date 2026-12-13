@@ -22,7 +22,7 @@
     svg.setAttribute('viewBox', '8 10 56 56'); svg.setAttribute('class', 'oxa-ico'); svg.setAttribute('aria-hidden', 'true');
     var box = document.createElementNS(NS, 'path');
     box.setAttribute('d', 'M21 41 V55 L36 62 L51 55 V41 L36 48Z M36 48 V62 M21 41 L11 37 M51 41 L61 37');
-    box.setAttribute('fill', 'none'); box.setAttribute('stroke', '#fff'); box.setAttribute('stroke-width', '3.4');
+    box.setAttribute('fill', 'none'); box.setAttribute('stroke', '#ffc107');   // box gold like the sparkle (2026-12-13) box.setAttribute('stroke-width', '3.4');
     box.setAttribute('stroke-linejoin', 'round'); box.setAttribute('stroke-linecap', 'round');
     var sp = document.createElementNS(NS, 'path');
     sp.setAttribute('d', 'M36 15 Q38.4 24.6 48 27 Q38.4 29.4 36 39 Q33.6 29.4 24 27 Q33.6 24.6 36 15Z'); sp.setAttribute('fill', '#ffc107');
@@ -84,7 +84,7 @@
   function close() { box.classList.remove('oxa-open'); back.classList.remove('oxa-open'); fab.classList.remove('oxa-hide'); }
   // Feature Intro Modal (2026-12-08, Pankaj): 4-slide tour before the panel opens,
   // until this user clicks "Accept and Close" (static/js/feature_intro.js).
-  var LOGO_SVG = '<svg viewBox="8 10 56 56" aria-hidden="true"><path d="M21 41 V55 L36 62 L51 55 V41 L36 48Z M36 48 V62 M21 41 L11 37 M51 41 L61 37" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 15 Q38.4 24.6 48 27 Q38.4 29.4 36 39 Q33.6 29.4 24 27 Q33.6 24.6 36 15Z" fill="#ffc107"/></svg>';
+  var LOGO_SVG = '<svg viewBox="8 10 56 56" aria-hidden="true"><path d="M21 41 V55 L36 62 L51 55 V41 L36 48Z M36 48 V62 M21 41 L11 37 M51 41 L61 37" fill="none" stroke="#ffc107" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 15 Q38.4 24.6 48 27 Q38.4 29.4 36 39 Q33.6 29.4 24 27 Q33.6 24.6 36 15Z" fill="#ffc107"/></svg>';
   var SPARK_SVG = '<svg class="fi-sp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><circle cx="12" cy="12" r="10" fill="#5a0d8f"/><path d="M12 5.5 Q13.3 10.7 18.5 12 Q13.3 13.3 12 18.5 Q10.7 13.3 5.5 12 Q10.7 10.7 12 5.5Z" fill="#ffc107"/></svg>';
   function introRow(t, m, pill, cls, link) { return '<div class="fi-row"><div><b>' + t + '</b><small>' + m + '</small></div><span class="fi-pill ' + (cls || '') + '">' + pill + '</span>' + (link ? '<i class="bi bi-box-arrow-up-right"></i>' : '') + '</div>'; }
   var INTRO = [

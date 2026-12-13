@@ -229,3 +229,10 @@
 .oxa-fb button:hover { background: var(--oxa-tint); color: var(--oxa-c); }
 .oxa-fb button.on { color: var(--oxa-c); background: var(--oxa-tint); }
 .oxa-head button[hidden] { display: none !important; }
+
+/* Gold box (2026-12-13, Pankaj): the open box is drawn in the sparkle's gold
+   too — top bar (phone and computer), round button and panel header, both
+   themes, at rest and on hover. Same colour variable as the sparkle. */
+.oxa-ico path:first-child,
+.oxa-top .oxa-ico path:first-child, .oxa-top:hover .oxa-ico path:first-child, .oxa-top:focus-visible .oxa-ico path:first-child,
+[data-bs-theme="dark"] .oxa-top .oxa-ico path:first-child { stroke: var(--bs-warning, #ffc107) !important; }

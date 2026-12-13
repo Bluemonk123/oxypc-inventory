@@ -186,6 +186,23 @@
  * Returns the DataTables API instance.
  */
 
+/* Boot hold release (2026-12-13, Pankaj: "elements first load for desktop then
+   rearrange for mobile"). base.html adds html.gt-boot before the first paint;
+   app.css then holds back card tables (only their first 12 rows take space)
+   and, on phones, fades card bodies and header buttons until they are set up.
+   Pages start their tables in jQuery ready handlers, so the class comes off
+   once all of those have run (this handler is registered first, its timeout
+   runs after theirs), with window load and a 5 s timer as backstops. */
+(function () {
+  var done = false;
+  function release() { if (done) return; done = true; document.documentElement.classList.remove('gt-boot'); }
+  function later() { setTimeout(function () { setTimeout(release, 0); }, 0); }
+  if (window.jQuery) window.jQuery(later); else document.addEventListener('DOMContentLoaded', later);
+  window.addEventListener('load', function () { setTimeout(release, 50); });
+  setTimeout(release, 5000);
+})();
+
+
 // Custom page-number pattern (2026-09-03), registered once at load: near
 // either end shows only the first/last 2 pages before the ellipsis (down
 // from DataTables' own default of 5), and away from both ends shows just

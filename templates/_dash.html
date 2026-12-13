@@ -260,7 +260,7 @@
           {% endif %}
 
           {% if w.isLanes %}
-            <div style="height: {{w.bh}}px; display: grid; grid-template-columns: repeat({{w.ln}}, minmax(0, 1fr)); gap: 12px">
+            <div class="dash-lanes" style="--ln: {{w.ln}}; height: {{w.bh}}px; display: grid; grid-template-columns: repeat({{w.ln}}, minmax(0, 1fr)); gap: 12px">
               {% for l in w.lanes %}
                 <div style="background: {{w.track}}; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
                   <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{l.c}}"></span>{{l.n}}<span style="margin-left: auto; background: {{l.c}}; color: #ffffff; border-radius: 999px; padding: 1px 8px; font-size: 11.5px">{{l.k}}</span></div>
@@ -268,7 +268,7 @@
                   {% if l.hasT %}<div style="font-size: 11px; color: {{w.mut}}; margin-top: -3px">{{l.t}}</div>{% endif %}
                   {% for ch in l.chips %}
                     <div style="background: {{w.cbg}}; border-radius: 8px; border-left: 3px solid {{l.c}}; padding: 7px 9px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06)">
-                      <div style="font-size: 12.5px; font-weight: 600">{{ch.t}}</div>
+                      <div style="font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere">{{ch.t}}</div>
                       <div style="font-size: 11.5px; color: {{w.mut}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ch.s}}</div>
                     </div>
                   {% endfor %}

@@ -114,6 +114,34 @@ async def pair(
     })
 
 
+# Customer wording for warranty (2026-12-13, Pankaj). The sales team records a
+# sale up to 48 hours after the device is handed over, so a newly sold device
+# can have no warranty yet. Instead of "Not Started", the agents show that it is
+# being set up; after a week with still nothing recorded they ask the customer
+# to raise a ticket. Status values themselves are unchanged (staff pages use them).
+_SETUP_WINDOW_DAYS = 7
+
+
+def warranty_message(w: dict, pairing) -> str:
+    st = w.get("status")
+    if st == "active":
+        d = w.get("days_left")
+        exp = w.get("expiry_date")
+        until = exp.strftime("%d-%m-%Y") if exp else None
+        if d is not None and until:
+            return f"Your warranty is active until {until} ({d} days left)."
+        return "Your warranty is active."
+    if st == "expired":
+        return "Your warranty has ended. You can still raise a ticket and our team will help you."
+    since = pairing.paired_at or getattr(pairing, "created_at", None)
+    recent = bool(since and (app_now() - since).days < _SETUP_WINDOW_DAYS)
+    if recent:
+        return ("Your warranty is being set up. It usually appears here within 2 days "
+                "of purchase. You can raise a ticket any time meanwhile.")
+    return ("We couldn't find your warranty details yet. Please raise a ticket "
+            "(choose \"Warranty question\") and our team will check it for you.")
+
+
 @router.get("/device")
 async def get_device(
     pairing: CareDevicePairing = Depends(get_current_pairing),
@@ -135,6 +163,7 @@ async def get_device(
         "serial_masked": masked_serial,
         "agent_status": "active" if pairing.is_active else "inactive",
         "warranty_status": w["status"],
+        "warranty_message": warranty_message(w, pairing),
         "open_ticket_count": len(open_count),
     })
 
@@ -145,7 +174,7 @@ async def get_warranty(
     db: AsyncSession = Depends(get_db),
 ):
     w = await resolve_warranty(db, pairing.device_id, pairing.sale_id)
-    return _envelope(w)
+    return _envelope(dict(w, message=warranty_message(w, pairing)))
 
 
 @router.get("/offers")

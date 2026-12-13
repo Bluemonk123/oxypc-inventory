@@ -1083,6 +1083,29 @@ fieldset:disabled .btn {
   box-shadow: none !important;
 }
 .gtable-cards table.gtable tbody tr:hover td { background-color: color-mix(in srgb, var(--bs-primary, #1d4ed8) 6%, var(--oxy-surface, #fff)) !important; }
+/* Boot hold (2026-12-13, see global-table.js): while html.gt-boot is on, a card
+   table shows at most its first 12 rows (the page size it will have), so the
+   page doesn't open hundreds of rows long and then shrink. On phones and tablets
+   the card's table area and its header buttons stay invisible until the table
+   and the phone header are set up, then fade in — instead of showing the
+   computer layout and rearranging. Titles, counts and tiles stay visible. */
+html.gt-boot .card table.table > tbody > tr:nth-child(n+13) { display: none; }
+@media (max-width: 1179.98px) {
+  /* every card header's buttons / fields (the phone header tidy moves them), and
+     the body of cards that hold a table (the table is still the raw one) */
+  html.gt-boot .card > .card-header > :not(:first-child),
+  html.gt-boot .card:has(table.table) > .card-body,
+  html.gt-boot .card:has(table.table) > .table-responsive { opacity: 0; }
+  .card > .card-header > *, .card:has(table.table) > .card-body, .card:has(table.table) > .table-responsive { transition: opacity .2s ease; }
+}
+/* "Models tab first" pages (body data-models-first, model-view-switch.js): the
+   Models tab is placed first by CSS from the start (the script then moves it in
+   the page too, no visible change), and the tab bar and its panes stay hidden
+   until the script has opened the Models view. */
+body[data-models-first="1"] .nav > li:has(> [data-bs-target="#invCardsTab"], > [data-bs-target="#readyModelCardsPane"], > [data-bs-target="#asIsModelCardsPane"]) { order: -1; }
+html.gt-boot body[data-models-first="1"] .nav:has([data-bs-target="#invCardsTab"], [data-bs-target="#readyModelCardsPane"], [data-bs-target="#asIsModelCardsPane"]),
+html.gt-boot body[data-models-first="1"] .tab-content:has(#invCardsTab, #readyModelCardsPane, #asIsModelCardsPane) { opacity: 0; }
+
 /* Row hover and row selection (2026-12-13, Pankaj picked hover "B · accent
    bar" and selection "C · press and settle"). Replaces the 2026-10-17 lift
    strips and the instant 8px left accent.
@@ -2312,6 +2335,14 @@ html.oxs-open, html.oxs-open body { overflow: hidden !important; }
 @media (max-width: 1179.98px) {
   .filter-bar.oxf .filter-bar-row { display: none !important; }
   .filter-bar.oxf .oxf-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  /* No jump on load (2026-12-13, Pankaj: "elements first load for desktop then
+     rearrange for mobile"): until mobile-sheet.js folds the bar, its fields are
+     hidden and a 44px line holds the folded bar's place, so the page below
+     doesn't move when "Filters" appears. A bar the script leaves unfolded gets
+     .oxf-none and shows its fields (base.html also releases any bar still
+     waiting after 4 s, in case the script never runs). */
+  .filter-bar:not(.oxf):not(.oxf-none):not([data-no-sheet]):has(.filter-bar-row) .filter-bar-row { display: none !important; }
+  .filter-bar:not(.oxf):not(.oxf-none):not([data-no-sheet]):has(.filter-bar-row)::before { content: ""; display: block; min-height: 44px; }
 }
 .oxf-open { border: 0; background: none; color: #fff; font-weight: 600; font-size: 16px; padding: 6px 0; display: inline-flex; align-items: center; gap: 8px; }
 .oxf-right { display: inline-flex; align-items: center; gap: 12px; color: #fff; font-weight: 600; font-size: 15px; }
@@ -2559,6 +2590,15 @@ body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 [data-bs-theme=dark] .mv-seg { background: var(--oxy-light, #232c37); box-shadow: none; }
 [data-bs-theme=dark] .mv-seg .mv-o { color: var(--oxy-text-main, #c3ccd8); }
 [data-bs-theme=dark] .mv-seg .mv-o.on { background: #2f6fe0; color: #fff; }
+/* Phones and tablets (2026-12-13, Pankaj: "unable to switch after scrolling"):
+   the Card / Table buttons were only ~20px tall, too small to hit reliably with
+   a finger, especially right after a scroll. Touch screens get a 34px target;
+   touch-action stops the double-tap zoom delay. */
+.mv-seg .mv-o { touch-action: manipulation; }
+@media (pointer: coarse) {
+  .mv-seg { padding: 3px; }
+  .mv-seg .mv-o { min-height: 34px; padding: .4rem .95rem; font-size: 13px; }
+}
 /* the title / search / count / switch group keeps its width; the filters shrink instead ("…") */
 @media (min-width: 1180px) {
   :not(#mcd) > .card-header:has(.mv-seg) .gt-hdr-left, :not(#mcd) > .card-header:has(.mv-seg) .gt-hdr-tools { flex-shrink: 0 !important; }
@@ -2716,6 +2756,22 @@ table.gt-pre > tbody > tr:nth-child(n+26) { display: none; }
 .oxt-row.oxt-row-sm .oxt-tile.oxt-single .oxt-label{font-size:.75rem !important; margin:0 !important; padding:0 0 0 1.4rem !important; order:0; align-self:center !important; line-height:1.2}
 .oxt-row-sm .oxt-tile.oxt-tint .oxt-wm{top:50% !important; transform:translateY(-50%); left:.75rem !important}
 .oxt-row-sm .oxt-count{font-size:1.15rem !important; letter-spacing:-.5px; margin:0 !important; order:2}
+/* Phones (2026-12-13): two compact tiles per row, and the label breaks only
+   between words ("Not / Interested", never "Inte / res / ted"). Grid, not
+   flex widths, so iPhone Safari can't round a row into wrapping early. */
+.oxt-row.oxt-row-sm .oxt-tile .oxt-label{overflow-wrap:normal !important; word-break:normal !important; hyphens:none}
+@media (max-width:575.98px){
+  .oxt-row.oxt-row-sm{display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr))}
+  .oxt-row.oxt-row-sm > div{min-width:0}
+}
+/* Dashboard lane boards (Return board, …) on phones and small tablets
+   (2026-12-13): each lane keeps a readable width and the board scrolls
+   sideways, lane by lane, instead of squeezing three lanes into the screen. */
+@media (max-width:767.98px){
+  .dash-lanes{grid-template-columns:repeat(var(--ln, 3), 78%) !important; overflow-x:auto; overscroll-behavior-x:contain;
+              scroll-snap-type:x mandatory; scrollbar-width:thin; padding-bottom:4px}
+  .dash-lanes > div{scroll-snap-align:start}
+}
 
 /* Pulsing tile (2026-12-11, Pankaj): a count that needs attention (Follow-ups
    Due, Rental / Returnable Overdue) pulses like the OFFLINE server badge: a ring

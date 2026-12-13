@@ -43,6 +43,8 @@
   <link rel="stylesheet" href="/static/css/theme-a2.css?v={{ ASSET_VERSION }}">
   {# Option C dashboards (2026-11-14): open in the view this page was last left
      in (dashboard or data) before first paint — static/js/dash.js #}
+  {# gt-boot (2026-12-13): page still setting up its tables / phone headers — app.css holds them back so phones don't see the computer layout first; global-table.js removes it. #}
+  <script nonce="{{ csp_nonce() }}">document.documentElement.classList.add('gt-boot');</script>
   <script nonce="{{ csp_nonce() }}">try{var _dv=new URLSearchParams(location.search).get('view')||localStorage.getItem('oxyDashView:'+location.pathname);if(_dv==='data')document.documentElement.classList.add('dash-show-data');}catch(e){}</script>
   {# System Colors (2026-11-08): Admin → Master Data → System Colors tokens, Light and Dark. #}
   <style id="systemColors">{{ system_colors_css() | safe }}</style>
@@ -1448,6 +1450,8 @@ $.extend(true, $.fn.dataTable.defaults, {
 <script src="/static/vendor/flatpickr/flatpickr.min.js"></script>
 <script src="/static/js/filter-fields.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/mobile-sheet.js?v={{ ASSET_VERSION }}"></script>
+{# Safety for the no-jump filter bar (2026-12-13, app.css): if mobile-sheet.js never folds a bar, show its fields after 4 s. #}
+<script nonce="{{ csp_nonce() }}">setTimeout(function () { document.querySelectorAll('.filter-bar:not(.oxf)').forEach(function (b) { b.classList.add('oxf-none'); }); }, 4000);</script>
 <script src="/static/js/dash.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/barcode.js"></script>
 <!-- Form draft auto-save: persists in-progress form entry to the browser so a

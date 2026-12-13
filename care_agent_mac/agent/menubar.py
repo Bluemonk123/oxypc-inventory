@@ -128,10 +128,12 @@ class CareAgentApp(rumps.App):
             if not self._paired():
                 return
             d = call("get_warranty")
-            status = (d.get("status") or "unknown").replace("_", " ").title()
-            msg = f"Warranty status: {status}"
-            if d.get("days_left") is not None:
-                msg += f"\n{d['days_left']} days remaining"
+            msg = d.get("message")            # friendly sentence from the server (2026-12-13)
+            if not msg:
+                status = (d.get("status") or "unknown").replace("_", " ").title()
+                msg = f"Warranty status: {status}"
+                if d.get("days_left") is not None:
+                    msg += f"\n{d['days_left']} days remaining"
             info("Warranty", msg)
         self._guard(go)
 

@@ -1,4 +1,5 @@
-# Uptime monitor (Data Security Checklist E9; both servers since 2026-12-05).
+# Uptime monitor (Data Security Checklist E9). Production only since 2026-12-13
+# (staging is office-network only; see the matrix note below).
 # Every 15 minutes GitHub checks /health on each server from outside our
 # network. If a site is down or its database check fails, the run fails and
 # GitHub emails the person who last changed this file (Settings → Notifications
@@ -23,7 +24,9 @@ jobs:
       matrix:
         site:
           - { name: production, url: "https://app.oxypc.com/health" }
-          - { name: staging,    url: "https://app.oxypc.org/health" }
+          # Staging removed 2026-12-13: app.oxypc.org now points to an office-network
+          # address (10.199.206.109), which GitHub can't reach, so every run since
+          # 2026-12-07 failed on staging alone and buried any real production alert.
     steps:
       - name: Check ${{ matrix.site.name }} (${{ matrix.site.url }})
         run: |

@@ -497,7 +497,11 @@
   }
   function initBars() {
     document.querySelectorAll('.filter-bar').forEach(function (bar) {
-      if (bar.__oxf || bar.hasAttribute('data-no-sheet') || !barFields(bar).length) return;
+      if (bar.__oxf || bar.hasAttribute('data-no-sheet')) return;
+      if (!barFields(bar).length) {           // fields may still be building (Dashboard): look again before giving up
+        if (!bar.__oxfWait) { bar.__oxfWait = setTimeout(function () { initBars(); if (!bar.__oxf) bar.classList.add('oxf-none'); }, 1200); }
+        return;                               // .oxf-none = not folded: show its fields (app.css)
+      }
       bar.__oxf = true;
       bar.classList.add('oxf');
       var top = document.createElement('div');

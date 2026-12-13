@@ -1,5 +1,7 @@
-a9ef834|2026-12-13|Micro-interactions across the app; Live Stages header on phones
+aa287e6|2026-12-13|Phones open in their final layout; orange Raise Ticket; gold Assistant icon; warranty wording
+17c6bce|2026-12-13|Micro-interactions across the app; Live Stages header on phones
 6120884|2026-12-13|iPhone: no Install prompt in Safari for users who have the app
+a9ef834|2026-12-13|Micro-interactions across the app; Live Stages header on phones
 8362d7b|2026-12-13|iPhone: no Install prompt in Safari for users who have the app
 3fca697|2026-12-12|iPhone fixes, faster first Assistant answer, Assistant answer times
 ff7b124|2026-12-12|White-label settings, system colours, e-mail layout, ticket reply from alerts, neutral agents
