@@ -206,3 +206,21 @@ td.dataTables_empty > *, td.dataTables_empty { animation: oxyUp .4s var(--oxy-ea
   .oxy-bulk, .oxy-ink, .oxy-seg-ink, #oxyNavLine { transition: none !important; }
   .oxy-spin { animation-duration: 1.2s !important; }
 }
+
+/* 3. Upload progress panel (2026-12-13) */
+.oxy-up { margin-top: .75rem; padding: .6rem .75rem; border: 1px solid var(--bs-border-color, #e3e8ef); border-radius: 10px;
+  background: var(--bs-body-bg, #fff); font-size: .85rem; animation: oxyUpIn .3s var(--oxy-spring, ease-out) both; }
+.oxy-up-f { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
+.oxy-up-f i { color: var(--bs-success, #198754); font-size: 1rem; }
+.oxy-up-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.oxy-up-n { white-space: nowrap; }
+.oxy-up-s { margin-left: auto; color: var(--bs-secondary-color, #64748b); font-weight: 400; white-space: nowrap; }
+.oxy-up-bar { height: 8px; margin: .5rem 0 .35rem; border-radius: 99px; background: var(--bs-tertiary-bg, #e9edf2); overflow: hidden; }
+.oxy-up-bar i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .15s linear;
+  background: linear-gradient(90deg, var(--sidebar-active, #0e3a7a), color-mix(in srgb, var(--sidebar-active, #0e3a7a) 65%, #fff), var(--sidebar-active, #0e3a7a));
+  background-size: 200% 100%; animation: oxyUpRun 1.4s linear infinite; }
+[data-bs-theme=dark] .oxy-up-bar i { background-color: #3d8bfd; background-image: linear-gradient(90deg, #3d8bfd, #8bb9fe, #3d8bfd); }
+.oxy-up-msg { color: var(--bs-secondary-color, #64748b); }
+@keyframes oxyUpIn { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes oxyUpRun { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .oxy-up, .oxy-up-bar i { animation: none !important; } }

@@ -13,13 +13,13 @@
           <div class="col-md-6">
             <div class="alert alert-success mb-0 no-autohide">
               <i class="bi bi-check-circle me-2"></i>
-              <strong>{{ inserted }}</strong> records inserted successfully
+              <strong class="oxy-count-up">{{ inserted }}</strong> records inserted successfully
             </div>
           </div>
           <div class="col-md-6">
             <div class="alert {{ 'alert-warning' if errors else 'alert-success' }} mb-0 no-autohide">
               <i class="bi bi-{{ 'exclamation-triangle' if errors else 'check-circle' }} me-2"></i>
-              <strong>{{ errors|length }}</strong> row(s) with errors
+              <strong class="oxy-count-up">{{ errors|length }}</strong> row(s) with errors
             </div>
           </div>
         </div>

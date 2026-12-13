@@ -293,18 +293,39 @@
     {# Title, the 6 filters and Reset stay on ONE line: the filters share the
        space left after the title and shrink together (text ends in "…"). #}
     <div class="d-flex justify-content-between align-items-center flex-nowrap gap-2">
-      <strong class="small text-nowrap flex-shrink-0"><i class="bi bi-collection me-1"></i>Model Table</strong>
+      {# Same title as the Card view (2026-12-13, Pankaj): Card | Table only changes the view. #}
+      <strong class="small text-nowrap flex-shrink-0">Models</strong>
       <div id="msFilters" class="d-flex flex-nowrap gap-2 align-items-center">
         {# Same 8 filters, same order, on All Inventory / Ready for Sale Tags / Lots (2026-11-16, Pankaj) #}
         {# Search in the card header; Grades as tabs inside the card (2026-11-17, Pankaj). #}
         <input type="search" class="form-control form-control-sm ms-hdr-search" data-table="modelSummaryTable" placeholder="Search Make, Model, CPU…" style="width:220px" autocomplete="off">
+        {#- Same actions as the Card view (2026-12-13, Pankaj): Entity, Device Type,
+            Touch, Stock and Location are left to the page filters above (they already
+            feed this table); Make is found by the search box. Kept in the page, hidden,
+            because msParams() reads their values. -#}
+        <div class="d-none" data-no-sheet>
         {{ ms.multiselect_inline('s_entity', 'Entity', entity_options + ['Unassigned'], '') }}
         {{ ms.multiselect_inline('s_device_type', 'Device Type', ms_dtype_options, '') }}
         {{ ms.multiselect_inline('s_make', 'Make', ms_make_options, '') }}
         {{ ms.multiselect_inline('s_touch', 'Touch Type', [('touch', 'Touch (T)'), ('non_touch', 'Non-Touch (NT)')], '') }}
         {{ ms.multiselect_inline('s_stock', 'Stock Type', [('finish_good', 'Finish Good'), ('as_is', 'As-Is'), ('in_progress', 'In Progress')], '') }}
         {{ ms.multiselect_inline('s_loc', 'Location', ms_loc_options, '') }}
-        {{ ms.multiselect_inline('s_avail', 'Availability', [('open', 'Open'), ('blocked', 'Blocked')], '') }}
+        </div>
+        {#- Availability: Open / Blocked checkboxes like the cards (both or neither = all). -#}
+        <input type="hidden" id="ms_val_s_avail" value="">
+        <div class="d-flex align-items-center gap-2 mcd-avail flex-shrink-0" title="Availability">
+          <div class="form-check mb-0 me-0"><input class="form-check-input" type="checkbox" id="msAvOpen" checked><label class="form-check-label small" for="msAvOpen">Open</label></div>
+          <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="msAvBlocked" checked><label class="form-check-label small" for="msAvBlocked">Blocked</label></div>
+        </div>
+        {#- Sort, same three orders as the cards. -#}
+        <div class="dropdown mcd-sort flex-shrink-0">
+          <button type="button" class="form-select form-select-sm text-start" data-bs-toggle="dropdown" aria-expanded="false" title="Sort" id="msSortBtn">Sort</button>
+          <ul class="dropdown-menu" aria-labelledby="msSortBtn" id="msSortMenu">
+            <li><button type="button" class="dropdown-item active" data-sort="stock"><i class="bi bi-check2"></i>Most in stock</button></li>
+            <li><button type="button" class="dropdown-item" data-sort="a"><i class="bi bi-check2"></i>Most grade A</button></li>
+            <li><button type="button" class="dropdown-item" data-sort="az"><i class="bi bi-check2"></i>A–Z</button></li>
+          </ul>
+        </div>
         <button type="button" id="msResetBtn" class="btn btn-sm btn-outline-secondary bg-white flex-shrink-0 hdr-reset" title="Reset filters" aria-label="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></button>
         {# Export (2026-11-16): every tag of the rows shown (filters + search), All Inventory format #}
         {% if can(current_user, 'devices', 'export') %}<button type="button" id="msExportAllBtn" class="btn btn-sm btn-primary text-nowrap flex-shrink-0" title="Export the tags of the rows shown — All Inventory format"><i class="bi bi-file-earmark-arrow-down me-1"></i><span class="ms-export-count">0</span></button>{% endif %}
@@ -850,7 +871,12 @@ $(document).ready(function() {
     ],
     language: { emptyTable: 'No models found.' },
     footerCallback: function () { msUpdateTotals(this.api()); },
-  });
+    // Count badge = tags, same number and look as the Card view (2026-12-13, Pankaj).
+    infoCallback: function () {
+      var n = 0; this.api().rows({ search: 'applied' }).data().each(function (r) { n += r.total || 0; });
+      return '<span class="badge bg-warning text-dark gtable-count-badge" title="Tags">' + n.toLocaleString('en-IN') + '</span>';
+    },
+  }, { loadingRows: true });   // shimmer rows until msLoad() fills it (2026-12-13)
   gtWhere(dtModel, 'input[type="search"]').attr({placeholder: 'Scan/Type here', title: 'Search Make, Model, CPU, RAM, Storage…'});
 
   // Total row: only the rows the search leaves visible (all pages)
@@ -898,6 +924,8 @@ $(document).ready(function() {
         MS.gradeOrder = d.grade_order || [];
         msGradeTabs(d.grade_tabs || []);
         dtModel.clear().rows.add(d.rows || []).draw();
+        var _cur = $('#msSortMenu .dropdown-item.active').data('sort');
+        if (_cur === 'a' && typeof msSort === 'function') msSort('a');
       })
       .catch(function () {
         if (my !== MS.req) return;
@@ -912,7 +940,28 @@ $(document).ready(function() {
   document.querySelectorAll('#msFilters .ms-all, #msFilters .ms-none').forEach(function (b) {
     b.addEventListener('click', msSchedule);
   });
+  // Open / Blocked (2026-12-13): one ticked = that one, both or neither = all.
+  function msAvailSync() {
+    var o = document.getElementById('msAvOpen').checked, b = document.getElementById('msAvBlocked').checked;
+    var v = o === b ? '' : (o ? 'open' : 'blocked'), h = document.getElementById('ms_val_s_avail');
+    if (h.value !== v) { h.value = v; msSchedule(); }
+  }
+  $('#msAvOpen, #msAvBlocked').on('change', msAvailSync);
+  // Sort (2026-12-13): same orders as the cards. Most grade A has no column,
+  // so it puts the rows in that order and clears the column sort.
+  function msSort(key) {
+    $('#msSortMenu .dropdown-item').each(function () { $(this).toggleClass('active', this.dataset.sort === key); });
+    if (key === 'stock') { dtModel.order([[MS_TOTAL_COL, 'desc']]).draw(); return; }
+    if (key === 'az') { dtModel.order([[0, 'asc']]).draw(); return; }
+    var rows = dtModel.rows().data().toArray().sort(function (x, y) {
+      return ((y.grade || {}).A || 0) - ((x.grade || {}).A || 0) || (y.total || 0) - (x.total || 0);
+    });
+    dtModel.order([]).clear().rows.add(rows).draw();
+  }
+  $('#msSortMenu').on('click', '[data-sort]', function () { msSort(this.dataset.sort); });
   $('#msResetBtn').on('click', function () {
+    $('#msAvOpen, #msAvBlocked').prop('checked', true); msAvailSync();
+    msSort('stock');
     document.querySelectorAll('#msFilters .ms-none').forEach(function (b) { b.click(); });
     var g = document.getElementById('ms_val_s_grade');
     if (g && g.value) { g.value = ''; msSchedule(); }

@@ -871,7 +871,60 @@ function initGlobalTable(tableSelector, dtOptions, opts) {
   }
   delete merged.gtKeepColumns;
   var dt = $table.DataTable(merged);
-  $table.removeClass('gt-pre');   // rows beyond the first page were hidden until now (2026-12-10 speed-up)
+  $table.removeClass('gt-pre');
+
+  // Loading rows (2026-12-13, Pankaj): a table whose rows arrive after the page
+  // opens (ajax / serverSide, or data: [] that the page fills by fetch) shows
+  // grey shimmer rows while it waits, instead of an empty card or "No data".
+  // (data: [] tables opt in with opts.loadingRows: true.)
+  // Only when it has no rows yet; a reload of a table that already has rows
+  // keeps them. A data: [] table stops at its first rows, at a page draw after
+  // the first 400 ms (a fetch that found nothing), or after 8 s.
+  // opts.loadingRows === false turns it off.
+  (function gtLoadingRows() {
+    // data: [] counts only when the page says it fills it later (opts.loadingRows:
+    // true) — a page that writes its rows in may simply have none.
+    var waits = opts.loadingRows !== false && (merged.serverSide || merged.ajax ||
+      (opts.loadingRows === true && Array.isArray(dtOptions.data) && dtOptions.data.length === 0));
+    if (!waits) return;
+    var loading = true, t0 = Date.now(), busy = false;
+    function paint() {
+      if (!loading || dt.data().count()) return;
+      var n = Math.max(1, dt.settings()[0].aoColumns.filter(function (c) { return c.bVisible; }).length), cells = '';
+      for (var c = 0; c < n; c++) cells += '<td><span class="gt-sk" style="width:' + (c === 0 ? 70 : 40 + ((c * 37) % 45)) + '%"></span></td>';
+      var rows = '';
+      for (var r = 0; r < 6; r++) rows += '<tr class="gt-skel" aria-hidden="true">' + cells + '</tr>';
+      $table.children('tbody').html(rows);
+      $table.attr('aria-busy', 'true');
+    }
+    function stop() { if (!loading) return; loading = false; $table.removeAttr('aria-busy'); var $w = $table.closest('.dataTables_wrapper').addClass('gt-rows-in'); setTimeout(function () { $w.removeClass('gt-rows-in'); }, 700); }
+    dt.on('processing.dt.gtsk', function (e, s, on) { busy = on; if (on && !dt.data().count()) { loading = true; setTimeout(paint, 0); } });
+    dt.on('xhr.dt.gtsk', function () { setTimeout(stop, 0); });
+    dt.on('draw.dt.gtsk', function () {
+      if (dt.data().count() || (!merged.ajax && !merged.serverSide && Date.now() - t0 > 400)) stop();
+      else if (loading || busy) setTimeout(paint, 0);
+    });
+    setTimeout(function () { if (loading) { stop(); dt.draw(false); } }, 8000);
+    paint();
+  })();
+
+  // Stage change (2026-12-13, Pankaj): rows that window.gtStageChanged() reloaded.
+  // When the fresh rows arrive, a row that is no longer in them slides out
+  // (it left this page's filter) before the table draws them.
+  dt.on('xhr.dt.gtfx', function (e, s, json) {
+    var fx = s._gtFx; if (!fx) return;
+    var txt = ''; try { txt = JSON.stringify((json && (json.data || json.aaData)) || json || ''); } catch (x) {}
+    fx.leave = fx.barcodes.filter(function (b) { return txt.indexOf(b) === -1; });
+  });
+  dt.on('preDraw.dt.gtfx', function (e, settings) {
+    var fx = settings._gtFx; if (!fx || !fx.leave) return;
+    settings._gtFx = null;
+    var trs = gtRowsWith($table, fx.leave);
+    if (!trs.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    trs.forEach(function (tr) { tr.classList.add('gt-leave'); });
+    setTimeout(function () { $.fn.dataTable.ext.internal._fnDraw(settings, true); }, 560);
+    return false;
+  });   // rows beyond the first page were hidden until now (2026-12-10 speed-up)
 
   // Toolbar layout (2026-12-03, Pankaj), every Global Table:
   //  * the search / scan box takes the left slot and the Page view dropdown
@@ -1113,3 +1166,56 @@ window.gtJsonRows = function (tableId, opts) {
     },
   };
 };
+
+// ── Stage change in tables (2026-12-13, Pankaj) ───────────────────────────
+// window.gtStageChanged([{barcode, to}]) — call after the page itself changed
+// those tags' stage (e.g. the Change Stage window). In every table on screen:
+// A) the row's Stage badge flips over to the new stage, then
+// E) tables that load their rows from the server reload quietly, and a row
+//    that no longer fits the page's filter slides out (see the xhr / preDraw
+//    hooks in initGlobalTable).
+// Returns false when no such table holds those tags — the caller reloads the
+// page instead (rows written into the page by the server can't refresh here).
+function gtRowTokens(tr) {   // every word in the row's text pieces, plus checkbox / input values
+  var set = {}, w = document.createTreeWalker(tr, NodeFilter.SHOW_TEXT), n;
+  while ((n = w.nextNode())) n.nodeValue.split(/[\s,;|·]+/).forEach(function (t) { if (t) set[t] = 1; });
+  tr.querySelectorAll('input[value]').forEach(function (i) { if (i.value) set[i.value] = 1; });
+  return set;
+}
+function gtRowsWith($table, barcodes) {
+  var out = [];
+  $table.children('tbody').children('tr').each(function () {
+    var tk = gtRowTokens(this);
+    for (var i = 0; i < barcodes.length; i++) { if (tk[barcodes[i]]) { this._gtBc = barcodes[i]; out.push(this); break; } }
+  });
+  return out;
+}
+window.gtStageChanged = function (changes) {
+  if (!window.jQuery || !$.fn.dataTable || !changes || !changes.length) return false;
+  var barcodes = changes.map(function (c) { return String(c.barcode); });
+  var to = {}; changes.forEach(function (c) { to[c.barcode] = c.to; });
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var handled = false;
+  $.fn.dataTable.tables({ visible: true, api: true }).iterator('table', function (settings) {
+    var dt = new $.fn.dataTable.Api(settings), $t = $(settings.nTable);
+    var trs = gtRowsWith($t, barcodes);
+    if (!trs.length) return;
+    var ajax = !!(settings.ajax || settings.sAjaxSource);
+    if (ajax) handled = true;
+    // the Stage column: a header called Stage or Status
+    var col = -1;
+    $(dt.table().header()).find('th').each(function (i) { if (col < 0 && /^\s*(current\s+)?(stage|status)\s*$/i.test(this.textContent)) col = i; });
+    trs.forEach(function (tr) {
+      var b = tr._gtBc;
+      var cell = col >= 0 ? tr.children[col] : null;
+      var badge = cell && (cell.querySelector('.badge') || cell);
+      if (!badge) return;
+      if (reduce) { if (to[b]) badge.textContent = to[b]; return; }
+      badge.classList.remove('gt-flip'); void badge.offsetWidth; badge.classList.add('gt-flip');
+      setTimeout(function () { if (to[b]) badge.textContent = to[b]; }, 230);
+    });
+    if (ajax) setTimeout(function () { settings._gtFx = { barcodes: barcodes }; dt.ajax.reload(null, false); }, 650);
+  });
+  return handled;
+};
+

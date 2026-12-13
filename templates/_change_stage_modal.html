@@ -257,7 +257,18 @@ document.getElementById('ceModal_submit').addEventListener('click', function(){
   chain.then(function(){
     if (!failed.length) {
       bootstrap.Modal.getInstance(document.getElementById('changeEngineerModal')).hide();
-      alert('Moved ' + ok.length + ' tag' + (ok.length === 1 ? '' : 's') + ' to ' + stageLabel + ' — unassigned, ready for Pick This.');
+      var doneMsg = 'Moved ' + ok.length + ' tag' + (ok.length === 1 ? '' : 's') + ' to ' + stageLabel + ' — unassigned, ready for Pick This.';
+      // Stage change in tables (2026-12-13, Pankaj): the rows on screen flip to the
+      // new stage and refresh in place (rows that leave this page slide out).
+      // Pages whose rows can't refresh in place still reload, as before.
+      var changes = ok.map(function (b) { return { barcode: b, to: stageLabel }; });
+      if (window.gtStageChanged && window.gtStageChanged(changes)) {
+        if (window.showTopToast) window.showTopToast('success', doneMsg); else alert(doneMsg);
+        btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Change Stage';
+        ceSelected = []; renderCeList();
+        return;
+      }
+      alert(doneMsg);
       window.location.reload();
       return;
     }

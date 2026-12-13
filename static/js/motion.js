@@ -85,6 +85,7 @@
       if (form.target && form.target !== '_self') return;
       var dl = /export|download/i.test(form.getAttribute('action') || '');
       if (btn && dl) { exporting(btn); return; }                // a file comes back, the page stays (item 18)
+      uploadProgress(form, btn);                                 // a CSV / Excel import: progress panel (3)
       if (btn && btn.matches('button') && !btn.classList.contains('oxy-busy') && !btn.classList.contains('btn-close')) {
         btn.classList.add('oxy-busy');
         if ((btn.textContent || '').trim()) {                   // icon-only buttons keep their size: no spinner
@@ -97,6 +98,51 @@
       navStart();
     }, 0);
   }, false);
+  /* 3. Upload progress (2026-12-13, Pankaj): a form that sends a CSV / Excel file
+     shows a panel under its buttons: file name, row count (counted here, CSV only),
+     then a bar — "Uploading…" and "Checking N rows…" — until the result page opens.
+     The server's own work can't be measured from here, so the bar eases towards
+     the end and waits there; the result page then shows the real counts. */
+  function uploadProgress(form, btn) {
+    var fi = [].slice.call(form.querySelectorAll('input[type=file]')).filter(function (i) { return i.files && i.files.length; })[0];
+    if (!fi) return;
+    var f = fi.files[0];
+    if (!/\.(csv|xlsx|xls|txt)$/i.test(f.name)) return;
+    var rows = 0, panel = null, bar, msg, t0 = performance.now(), est = 4000, timer;
+    function size(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+    function say() {
+      if (!panel) return;
+      var up = performance.now() - t0 < Math.min(2500, 600 + f.size / 2000);
+      msg.textContent = up ? 'Uploading…' : (rows ? 'Checking ' + rows.toLocaleString('en-IN') + ' rows…' : 'Checking rows…');
+    }
+    if (/\.(csv|txt)$/i.test(f.name) && f.size < 30 * 1048576 && f.text) {
+      f.text().then(function (t) {
+        rows = Math.max(0, t.split(/\r?\n/).filter(function (l) { return l.trim(); }).length - 1);
+        est = Math.min(60000, Math.max(3000, rows * 12));
+        if (panel) { panel.querySelector('.oxy-up-n').textContent = ' · ' + rows.toLocaleString('en-IN') + ' rows'; say(); }
+      }).catch(function () {});
+    }
+    setTimeout(function () {
+      panel = document.createElement('div');
+      panel.className = 'oxy-up'; panel.setAttribute('role', 'status'); panel.setAttribute('aria-live', 'polite');
+      panel.innerHTML = '<div class="oxy-up-f"><i class="bi bi-file-earmark-spreadsheet"></i><span class="oxy-up-nm"></span><span class="oxy-up-n"></span><span class="oxy-up-s"></span></div>' +
+        '<div class="oxy-up-bar"><i></i></div><div class="oxy-up-msg"></div>';
+      panel.querySelector('.oxy-up-nm').textContent = f.name;
+      panel.querySelector('.oxy-up-s').textContent = size(f.size);
+      if (rows) panel.querySelector('.oxy-up-n').textContent = ' · ' + rows.toLocaleString('en-IN') + ' rows';
+      bar = panel.querySelector('.oxy-up-bar i'); msg = panel.querySelector('.oxy-up-msg');
+      var spot = (btn && btn.closest('.modal-footer, .d-flex, .text-end, .mt-3, .mb-3')) || btn;
+      if (spot && form.contains(spot)) spot.insertAdjacentElement('afterend', panel); else form.appendChild(panel);
+      say();
+      timer = setInterval(function () {
+        var p = Math.min(1, (performance.now() - t0) / est), w = 92 * (1 - Math.pow(1 - p, 2.2));
+        bar.style.width = w.toFixed(1) + '%'; say();
+      }, 120);
+    }, 350);
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted && panel) { clearInterval(timer); panel.remove(); } }, { once: true });
+    setTimeout(function () { if (panel) { clearInterval(timer); bar.style.width = '96%'; msg.textContent = 'Still working on a big file — please keep this page open.'; } }, 90000);
+  }
+
   /* 6. tick on a button that saved without leaving the page (fetch saves show a success toast) */
   M.done = function (btn) {
     if (!btn) return;
@@ -166,7 +212,7 @@
        arrive later (dashboard sections load after the page) are picked up too,
        during the first 15 seconds only — later refreshes don't count up. */
     if (!RM && 'IntersectionObserver' in window) {
-      var CNT = '.oxt-count, .oxt-p-count, .oxt-s-count';
+      var CNT = '.oxt-count, .oxt-p-count, .oxt-s-count, .oxy-count-up';
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (en) { if (en.isIntersecting) { io.unobserve(en.target); countUp(en.target); } });
       }, { threshold: .4 });
