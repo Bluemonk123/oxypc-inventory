@@ -1106,6 +1106,25 @@ body[data-models-first="1"] .nav > li:has(> [data-bs-target="#invCardsTab"], > [
 html.gt-boot body[data-models-first="1"] .nav:has([data-bs-target="#invCardsTab"], [data-bs-target="#readyModelCardsPane"], [data-bs-target="#asIsModelCardsPane"]),
 html.gt-boot body[data-models-first="1"] .tab-content:has(#invCardsTab, #readyModelCardsPane, #asIsModelCardsPane) { opacity: 0; }
 
+/* Disabled / read-only checkboxes in tables (2026-12-13, Pankaj): drawn grey —
+   grey box, grey tick when ticked, "not allowed" cursor — so a row that can't be
+   picked (e.g. CN Complete, a gate pass already out) is told apart from one that
+   can. Covers Bootstrap .form-check-input and plain checkboxes; read-only is
+   [readonly] or aria-disabled="true". */
+table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]) {
+  -webkit-appearance: none; appearance: none; width: 1em; height: 1em; min-width: 1em; margin-top: .2em; vertical-align: top;
+  border: 1px solid #adb5bd !important; border-radius: .25em; background-color: #e9ecef !important;
+  background-repeat: no-repeat; background-position: center; background-size: 100% 100%;
+  opacity: 1 !important; cursor: not-allowed; box-shadow: none !important; filter: none !important;
+}
+table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]):checked {
+  background-color: #adb5bd !important; border-color: #adb5bd !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e") !important;
+}
+[data-bs-theme=dark] table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]) { background-color: #495057 !important; border-color: #6c757d !important; }
+[data-bs-theme=dark] table input[type=checkbox]:is(:disabled, [readonly], [aria-disabled="true"]):checked { background-color: #6c757d !important; border-color: #6c757d !important; }
+table tr:has(input[type=checkbox]:disabled) label, table td:has(> input[type=checkbox]:disabled) { cursor: not-allowed; }
+
 /* Row hover and row selection (2026-12-13, Pankaj picked hover "B · accent
    bar" and selection "C · press and settle"). Replaces the 2026-10-17 lift
    strips and the instant 8px left accent.
