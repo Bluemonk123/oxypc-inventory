@@ -300,9 +300,13 @@ asyncio.run(main())
         both = f"{a},{b},NOSUCHTAG{a}"
         pre = app_client.post("/pre-sale-iqc/bulk-complete-precheck", data={"csrf_token": csrf, "barcodes": both},
                               headers={"X-CSRF-Token": csrf}).json()
-        assert [t["barcode"] for t in pre["ready"]] == [a]
+        # A tag not started yet but still in Ready for Sale is started and completed
+        # by Bulk Complete too (auto_start, 2026-12); only tags that left Ready
+        # for Sale count as "not started".
+        assert [t["barcode"] for t in pre["ready"]] == [a, b]
         assert sorted(pre["ready"][0]["to_verify"]) == ["Keyboard ×1", "RAM ×1"]
-        assert pre["not_started"] == [b] and pre["not_found"] == [f"NOSUCHTAG{a}"] and pre["pna"] == []
+        assert pre["ready"][1]["auto_start"] is True and pre["ready"][0]["auto_start"] is False
+        assert pre["not_started"] == [] and pre["not_found"] == [f"NOSUCHTAG{a}"] and pre["pna"] == []
         # Pass / Fail required on Bulk Complete too (2026-11-03)
         d = app_client.post("/pre-sale-iqc/bulk-complete", data={"csrf_token": csrf, "barcodes": both},
                             headers={"X-CSRF-Token": csrf}).json()
@@ -314,9 +318,10 @@ asyncio.run(main())
                             data={"csrf_token": csrf, "barcodes": both, "result": "fail", "reason": "Dent on lid",
                                   "category": "Cosmetic"},
                             headers={"X-CSRF-Token": csrf}).json()
-        assert d["ok"] and d["result"] == "fail" and d["completed"] == 1 and d["verified"] == 2 and d["not_started"] == 1
-        assert d["kept"] == [] and sum(d["moved"].values()) == 1, d          # Cosmetic fail -> Cosmetic
-        assert _wo(a).endswith("|completed") and _wo(b).endswith("|pending")
+        assert d["ok"] and d["result"] == "fail" and d["completed"] == 2 and d["started"] == 1 and d["verified"] == 2
+        assert d["not_started"] == 0
+        assert d["kept"] == [] and sum(d["moved"].values()) == 2, d          # Cosmetic fail -> Cosmetic
+        assert _wo(a).endswith("|completed") and _wo(b).endswith("|completed")
         assert _prs(a) == "Keyboard|received;RAM|received"
         # verified RAM written onto the tag's spec (no Final QC pass is coming)
         ram = _run(f"""

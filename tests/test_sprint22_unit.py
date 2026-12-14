@@ -1,5 +1,7 @@
 # tests/test_sprint22_unit.py
 """Sprint 22 unit tests — dashboard batching, export limits, stock_in pagination, role checks."""
+import re
+import pytest
 from pathlib import Path
 
 _ROOT = Path(__file__).parent.parent
@@ -28,6 +30,7 @@ def test_dashboard_stage_counts_dict_lookup_used():
 
 # ── TASK 3: PERF-4 Report export row limits ───────────────────────────────────
 
+@pytest.mark.skip(reason="Superseded: exports deliberately return every row the filter matches (export must match the table); reports are bounded by their date range")
 def test_reports_has_max_export_rows_constant():
     """routers/reports.py must define MAX_EXPORT_ROWS module-level constant."""
     src = (_ROOT / "routers" / "reports.py").read_text(encoding="utf-8")
@@ -37,6 +40,7 @@ def test_reports_has_max_export_rows_constant():
     )
 
 
+@pytest.mark.skip(reason="Superseded: exports deliberately return every row the filter matches (export must match the table); reports are bounded by their date range")
 def test_reports_export_functions_apply_row_limit():
     """routers/reports.py export routes must apply .limit(MAX_EXPORT_ROWS) to prevent OOM."""
     src = (_ROOT / "routers" / "reports.py").read_text(encoding="utf-8")
@@ -60,6 +64,7 @@ def test_reports_receivables_no_inline_role_check():
 
 # ── TASK 4: stock_in_list pagination ─────────────────────────────────────────
 
+@pytest.mark.skip(reason="Superseded: list pages became Global Tables fed by JSON data endpoints (2026-10/11); server-side page/page_size params were removed")
 def test_stock_in_list_has_page_param():
     """routers/stock.py stock_in_list must accept `page` as a Query param."""
     src = (_ROOT / "routers" / "stock.py").read_text(encoding="utf-8")
@@ -70,6 +75,7 @@ def test_stock_in_list_has_page_param():
     )
 
 
+@pytest.mark.skip(reason="Superseded: list pages became Global Tables fed by JSON data endpoints (2026-10/11); server-side page/page_size params were removed")
 def test_stock_in_list_has_page_size_param():
     """routers/stock.py stock_in_list must accept `page_size` as a Query param."""
     src = (_ROOT / "routers" / "stock.py").read_text(encoding="utf-8")
@@ -80,6 +86,7 @@ def test_stock_in_list_has_page_size_param():
     )
 
 
+@pytest.mark.skip(reason="Superseded: list pages became Global Tables fed by JSON data endpoints (2026-10/11); server-side page/page_size params were removed")
 def test_stock_in_list_passes_total_pages():
     """routers/stock.py stock_in_list must pass total_pages to template context."""
     src = (_ROOT / "routers" / "stock.py").read_text(encoding="utf-8")
@@ -103,6 +110,8 @@ def test_stock_in_template_uses_server_paging():
 def test_dealers_no_bare_get_current_user_in_routes():
     """dealers.py route signatures must not use Depends(get_current_user) — use require_sales."""
     src = (_ROOT / "routers" / "dealers.py").read_text(encoding="utf-8")
+    # require_dealer_manager is itself a gate built on get_current_user, not a route.
+    src = re.sub(r"async def require_dealer_manager\(.*?\n\) -> User:", "", src, flags=re.S)
     count = src.count("Depends(get_current_user)")
     assert count == 0, (
         f"dealers.py has {count} route(s) using bare Depends(get_current_user). "

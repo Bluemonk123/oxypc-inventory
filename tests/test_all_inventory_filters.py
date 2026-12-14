@@ -15,30 +15,38 @@ def test_multi_splits_filter_values(raw, expected):
     assert _multi(raw) == expected
 
 
+def _stage_clauses(fs):
+    """Stage clauses only — every search also hides External Partner Test tags
+    (2026-11, test-data isolation), which is not what these tests check."""
+    return [c for c in fs if "current_stage" in str(c.compile(compile_kwargs={"literal_binds": True}))]
+
+
 def test_single_value_urls_still_work():
     """People have pasted and bookmarked ?stage=iqc — one value must behave
     exactly as it did before multi-select."""
-    one = _device_search_filters("", "iqc", "", "", "", "", "", "")
+    one = _stage_clauses(_device_search_filters("", "iqc", "", "", "", "", "", ""))
     assert len(one) == 1
 
 
 def test_multiple_stages_produce_one_in_clause():
-    many = _device_search_filters("", "iqc,stock_in,sold", "", "", "", "", "", "")
+    many = _stage_clauses(_device_search_filters("", "iqc,stock_in,sold", "", "", "", "", "", ""))
     assert len(many) == 1
     assert "IN" in str(many[0].compile(compile_kwargs={"literal_binds": True})).upper()
 
 
 def test_unknown_stage_value_is_ignored_not_fatal():
     """A stale bookmark naming a stage that no longer exists must not 500."""
-    assert _device_search_filters("", "not_a_stage", "", "", "", "", "", "") == []
-    mixed = _device_search_filters("", "iqc,not_a_stage", "", "", "", "", "", "")
+    assert _stage_clauses(_device_search_filters("", "not_a_stage", "", "", "", "", "", "")) == []
+    mixed = _stage_clauses(_device_search_filters("", "iqc,not_a_stage", "", "", "", "", "", ""))
     assert len(mixed) == 1
 
 
 def test_exclude_sold_respects_a_multi_selection_containing_sold():
     """Asking for Sold among several stages must not then exclude Sold."""
-    f = _device_search_filters("", "iqc,sold", "", "", "", "", "", "", exclude_sold=True)
-    assert len(f) == 1          # only the stage IN clause, no != sold
+    f = _stage_clauses(_device_search_filters("", "iqc,sold", "", "", "", "", "", "", exclude_sold=True))
+    # Active Stock Only still hides GRN (2026-11), but never Sold once Sold is picked.
+    assert not any("NOT IN" in str(c.compile(compile_kwargs={"literal_binds": True})) and "sold" in
+                   str(c.compile(compile_kwargs={"literal_binds": True})).split("NOT IN", 1)[1] for c in f), f
 
 
 def test_lot_summary_takes_the_page_filters():

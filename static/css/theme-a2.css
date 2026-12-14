@@ -471,3 +471,35 @@ html[data-bs-theme=dark] .card-header .mh-title { color: #8fbcff !important; }
 @supports (color: oklch(from red l c h)) { .oxy-fill { background-color: oklch(from var(--tc, #5c636a) min(l, .5) c h) !important; } }
 /* KPI strip: words on the filled chips stay white in the dark theme, whatever the chip's colour (2026-12-13). */
 [data-bs-theme=dark] .dash-kpi, [data-bs-theme=dark] .dash-kpi :is(.dash-kpi-l, .dash-kpi-v) { color: #fff !important; }
+
+/* ── One table-header text (2026-12-14, Pankaj) ───────────────────────────
+   Every table header: 11.5px (reduced from 12.8px the same day, Pankaj), semibold, dark,
+   uppercase, on one line; the Global Tables keep their sort arrows, header
+   band, frozen columns and widths (only the text changes here — nothing
+   about position / sticky / background, so the iPhone and Mac fixes stay).
+   DataTables' cloned scroll header and its hidden sizing header get the same
+   size, so header and body columns stay aligned. Plain tables only stop
+   wrapping inside a scrolling wrapper (.table-responsive). */
+:is(table.gtable, table.dataTable, table.gtable2, .card table.table) > thead > tr > th {
+  font-size: 11.5px !important; font-weight: 600 !important; letter-spacing: .5px !important; text-transform: uppercase; }
+:is(table.gtable, table.dataTable, table.gtable2, .table-responsive > table.table) > thead > tr > th { white-space: nowrap !important; }
+:root:not([data-bs-theme=dark]) :is(table.gtable, table.dataTable, table.gtable2, .card table.table) > thead > tr > th {
+  color: var(--oxy-text-main, #212529) !important; }
+
+/* ── Tables run edge to edge in their card (2026-12-14, Pankaj) ─────────────
+   The finalized standard (tint-flush, 2026-12-08) for every card whose body is
+   just a table: no padding between the table and the card, no second border,
+   square top corners under the header, rounded bottom corners with the card. */
+.card > .card-body:has(> :is(.gtable2-wrap, .table-responsive, table):only-child) { padding: 0 !important; }
+.card > .card-body > :is(.gtable2-wrap, .table-responsive):only-child {
+  border: 0 !important; margin: 0 !important; border-radius: 0 0 var(--bs-card-inner-border-radius, .5rem) var(--bs-card-inner-border-radius, .5rem); }
+.card > .card-body > :is(.gtable2-wrap, .table-responsive):only-child > table { margin-bottom: 0 !important; }
+.card > .card-body > :is(.gtable2-wrap, .table-responsive):only-child > table > tbody > tr:last-child > td { border-bottom: 0; }
+.card:has(> .card-body > :is(.gtable2-wrap, .table-responsive, table):only-child) > .card-header { border-bottom: 1px solid var(--oxy-border, #dee2e6) !important; }
+/* Long text in an upgraded plain table: one line, full text on hover (2026-12-14). */
+table.gtable2 td.gt2-clip { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+/* Frozen first column in card tables (2026-12-14): the app-wide ".card-body table
+   { overflow:hidden }" (rounded corners, 2026-11-08) made the Global Table's
+   sticky first column scroll away whenever the table sat in a card body — the
+   wrapper already rounds and clips, so the table itself must not. */
+.card-body table.gtable2 { overflow: visible !important; }

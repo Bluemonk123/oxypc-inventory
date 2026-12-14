@@ -1424,7 +1424,8 @@ async def dashboard(
             dash_kpis, dash_widgets = await _main_dash(db)
     except Exception:
         _log.exception("main dashboard analytics failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets = [], []
     _mark("option C analytics")
     _resp = templates.TemplateResponse("dashboard.html", {

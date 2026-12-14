@@ -192,7 +192,7 @@
 <div class="card border-0 shadow-sm mt-4">
   <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
     <span><i class="bi bi-shield-check me-2 text-success"></i>Database Backup</span>
-    <form method="post" action="/admin/backup-now" class="d-inline">
+    <form method="post" action="/admin/backup-now" class="d-inline" data-busy-toast="Backup is running, please be patient" data-busy-sub="This can take a few minutes. Keep this page open.">
       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
       <button type="submit" class="btn btn-sm btn-outline-primary">
         <i class="bi bi-download me-1"></i>Run Backup Now

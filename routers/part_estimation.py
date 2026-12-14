@@ -1,3 +1,4 @@
+import asyncio
 from utils.price_export import blank_prices as _blank_prices   # Pricing View (2026-11-03)
 """Part Estimation — cost the spare parts a lot needs before production starts.
 
@@ -230,7 +231,8 @@ async def part_estimation_page(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("part estimation dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets = [], []
     return templates.TemplateResponse("part_estimation/index.html", {
         "request": request, "current_user": current_user, "rows": rows,
@@ -301,7 +303,7 @@ async def lot_iqc_data_xlsx(
     ws.column_dimensions["A"].width = 20
 
     buf = io.BytesIO()
-    wb.save(buf)
+    await asyncio.to_thread(wb.save, buf)   # off the event loop (2026-12-14)
     buf.seek(0)
     safe_lot = "".join(ch for ch in (lot.lot_number or "lot") if ch.isalnum() or ch in "-_")
     filename = f"IQC_Data_{safe_lot}_{app_now().strftime('%Y%m%d-%H%M')}.xlsx"
@@ -671,7 +673,7 @@ async def generate_model_estimate(
     os.makedirs(UPLOAD_DIR, exist_ok=True)
     safe_lot = "".join(ch for ch in (lot.lot_number or "lot") if ch.isalnum() or ch in "-_")
 
-    xlsx = _build_model_workbook(
+    xlsx = await asyncio.to_thread(_build_model_workbook, 
         lot_number=lot.lot_number, generated_on=stamp.strftime("%d %b %Y %H:%M"),
         generated_by=current_user.username, grade=grade_label, blocks=blocks,
         unit_price_total=unit_price_total, parts_total=parts_total,
@@ -1005,7 +1007,7 @@ async def generate_checklist_estimate(
     os.makedirs(UPLOAD_DIR, exist_ok=True)
     safe_lot = "".join(ch for ch in (lot.lot_number or "lot") if ch.isalnum() or ch in "-_")
 
-    xlsx = _build_checklist_workbook(
+    xlsx = await asyncio.to_thread(_build_checklist_workbook, 
         lot_number=lot.lot_number, generated_on=stamp.strftime("%d %b %Y %H:%M"),
         generated_by=current_user.username, grade=grade_label,
         groups=checklist_svc.CHECKLIST_GROUPS, model_keys=model_keys, model_labels=model_labels, cells=cells,
@@ -1314,7 +1316,7 @@ async def generate_open_estimate(
 
     total_qty_int = _t["part_qty"]
 
-    xlsx = _build_open_workbook(
+    xlsx = await asyncio.to_thread(_build_open_workbook, 
         lot_number=lot.lot_number, generated_on=stamp.strftime("%d %b %Y %H:%M"),
         generated_by=current_user.username, grade=grade_label, parts=PART_LABELS,
         models=[m for m in models if m["key"] in filled_models], cells=cells, charges=charges,
@@ -1478,7 +1480,7 @@ async def generate_estimate(
     total_products = (await device_counts_by_lot(db)).get(lid, 0)
     stamp = app_now()
 
-    xlsx = _build_workbook(
+    xlsx = await asyncio.to_thread(_build_workbook, 
         lot_number=lot.lot_number, generated_on=stamp.strftime("%d %b %Y %H:%M"),
         generated_by=current_user.username, lines=lines, total_qty=total_qty,
         parts_total=parts_total, labour_cost=labour,

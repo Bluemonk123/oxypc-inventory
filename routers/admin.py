@@ -1,3 +1,4 @@
+import asyncio
 from templates_config import templates
 import math
 import re
@@ -902,7 +903,10 @@ async def backup_now(
     # --no-prune (2026-10-19): the script's default also deletes every backup
     # older than 30 days; a button press must only ADD a backup — same policy
     # as the nightly job (deploy/oxypc-backup.sh), which never prunes.
-    result = subprocess.run(
+    # In a thread (2026-12-14): a blocking run froze the whole app (one worker)
+    # for the length of the backup, so every user saw OFFLINE.
+    result = await asyncio.to_thread(
+        subprocess.run,
         [python, str(_BACKUP_SCRIPT), "--no-prune"],
         capture_output=True,
         text=True,

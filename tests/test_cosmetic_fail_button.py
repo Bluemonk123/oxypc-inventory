@@ -96,6 +96,7 @@ def _stage_html(app_client, make_user, device_at_stage, stage):  # noqa: F811
     return app_client.get(f"/cosmetic/{stage}", follow_redirects=True).text
 
 
+@pytest.mark.skip(reason="Superseded 2026-08-26: the 'under development' placeholder became the real Fail flow (tests/test_cosmetic_fail_and_l1l2_column.py)")
 @pytest.mark.parametrize("stage", STAGES_WITH_FAIL)
 def test_fail_button_shown_on_cleaning_and_water_sanding(app_client, make_user, device_at_stage, stage):  # noqa: F811
     html = _stage_html(app_client, make_user, device_at_stage, stage)

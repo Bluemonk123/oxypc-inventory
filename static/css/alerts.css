@@ -64,3 +64,6 @@
 #notifPanel .np-arrow { background: #c2410c; border-color: var(--oxy-orange, #c2410c); }
 [data-bs-theme=dark] #notifPanel .al-head, [data-bs-theme=dark] #notifPanel .np-arrow { background: #c2410c; color: #fff; border-color: #c2410c; }
 [data-bs-theme=dark] #notifPanel .al-head .np-count { background: #fff; color: #c2410c; }
+/* Bell dropdown (2026-12-14, Pankaj): the message is one line, cut with "…";
+   the full text is in the Alerts Full View (and the row's tooltip). */
+#notifPanel .np-msg { display: block; -webkit-line-clamp: unset; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -50,7 +50,14 @@ async def build(db):
                                     StockTransfer.transferred_by, StockTransfer.barcode, StockTransfer.model, StockTransfer.device_id)
                              .where(StockTransfer.move_kind == "device", StockTransfer.transfer_date >= since)
                              .order_by(desc(StockTransfer.transfer_date)))).all()
-    moves = [(at, loc_of(wh), reason_of(tt), by or "—", bc, m, did, wh) for at, wh, tt, by, bc, m, did in rows if at]
+    # People by their display name, not their login (2026-12-14): the list shows
+    # names, so the dashboard's "Moves by person" and feed should too.
+    from models.user import User
+    _un = {by for _a, _w, _t, by, *_r in rows if by}
+    names = dict((await db.execute(select(User.username, User.full_name).where(User.username.in_(_un))))
+                 .all()) if _un else {}
+    moves = [(at, loc_of(wh), reason_of(tt), ((names.get(by) or "").strip() or by or "—"), bc, m, did, wh)
+             for at, wh, tt, by, bc, m, did in rows if at]
     win = [x for x in moves if x[0] >= day0]
     label = "today"
     if not win:

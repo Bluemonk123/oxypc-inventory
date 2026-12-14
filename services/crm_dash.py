@@ -232,7 +232,9 @@ async def build_sales(db, user, can_price):
                          cols=2, sub="Won this month vs target")
     else:
         rings = dw.insight("Monthly target", 3, [("i", "No monthly targets set yet." if can_price else "Targets need the Pricing tick.", "slate")])
-    rings = dw.withbtn(rings, "Set targets", modal="#salesTargetsModal") if can_price else rings
+    # Saving targets is a price write: Pricing Add, not just Pricing View (2026-12-14).
+    from templates_config import _can
+    rings = dw.withbtn(rings, "Set targets", modal="#salesTargetsModal") if can_price and _can(user, "crm_sales_opp", "pricing_add") else rings
     owners = sorted({d["owner"] for d in c["deals"] if d["owner"] != "—" and d["at"] and d["at"] >= d90} | set(targets))
     top_w = dw.layout([(330, [c["board"]])])
     bottom = dw.layout([(370, [funnel, trend]), (360, [hot_t, leader, rings])])

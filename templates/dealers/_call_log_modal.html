@@ -20,6 +20,9 @@
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var CALL_RE = /^\/dealers\/[0-9a-f-]{36}\/call$/i;
+  // Edit a logged call in the same pop-up (2026-12-14) — only where a link asks
+  // for it with data-call-modal (Telecalling Recent Calls); elsewhere Edit opens the page.
+  var EDIT_RE = /^\/dealers\/[0-9a-f-]{36}\/calls\/[0-9a-f-]{36}\/edit$/i;
   function csrf() { return (document.cookie.split('; ').find(function (c) { return c.indexOf('csrf_token=') === 0; }) || '').split('=')[1] || ''; }
   function body() { return document.getElementById('callLogBody'); }
   function modal() { return bootstrap.Modal.getOrCreateInstance(document.getElementById('callLogModal')); }
@@ -30,7 +33,9 @@
     else { setTimeout(function () { location.reload(); }, 600); }
   }
 
-  function open(url) {
+  function open(url, title) {
+    var t = document.querySelector('#callLogModal .modal-title');
+    if (t) t.innerHTML = '<i class="bi bi-' + (title ? 'pencil-square text-warning' : 'telephone-plus text-success') + ' me-2"></i>' + (title || 'Log New Call');
     body().innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
     modal().show();
     fetch(url + '?modal=1', { credentials: 'same-origin' })
@@ -44,9 +49,8 @@
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
     var path;
     try { path = new URL(a.getAttribute('href'), location.href).pathname; } catch (x) { return; }
-    if (!CALL_RE.test(path)) return;
-    e.preventDefault();
-    open(path);
+    if (CALL_RE.test(path)) { e.preventDefault(); open(path); return; }
+    if (EDIT_RE.test(path) && a.hasAttribute('data-call-modal')) { e.preventDefault(); open(path, 'Edit Call Log'); }
   });
 
   document.addEventListener('submit', function (e) {
@@ -62,7 +66,7 @@
         var err = u.searchParams.get('error');
         if (!r.ok || err) throw new Error(err || ('Could not save the call (' + r.status + ')'));
         modal().hide();
-        toast('success', u.searchParams.get('success') || 'Call logged');
+        toast('success', u.searchParams.get('success') || 'Call saved');
         afterSave();
       })
       .catch(function (x) { toast('danger', x.message); })

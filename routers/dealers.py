@@ -165,12 +165,22 @@ def _upsell_suggestions(dealer: Dealer, outstanding_live: float = 0.0) -> list:
     return suggestions
 
 
-async def _recent_quotations(db: AsyncSession) -> list:
+# Shared quotations still waiting for the dealer's payment (2026-12-14): the
+# Dealers page's Awaiting Payment tile and its Quotation Shared filter.
+AWAITING_PAYMENT_WHERE = (
+    DealerQuotation.status.in_(("added", "negotiation", "approved")),
+    or_(DealerQuotation.payment_status.is_(None), DealerQuotation.payment_status != "done"),
+)
+
+
+async def _recent_quotations(db: AsyncSession, awaiting_only: bool = False) -> list:
     """All Dealer Quotations across all dealers, for the "Quotation Shared"
-    table on the Dealer Management page (client-side DataTables pagination)."""
-    result = await db.execute(
-        select(DealerQuotation).order_by(DealerQuotation.created_at.desc())
-    )
+    table on the Dealer Management page (client-side DataTables pagination).
+    awaiting_only: just the ones whose payment isn't verified yet."""
+    q = select(DealerQuotation)
+    if awaiting_only:
+        q = q.where(*AWAITING_PAYMENT_WHERE)
+    result = await db.execute(q.order_by(DealerQuotation.created_at.desc()))
     return result.scalars().all()
 
 
@@ -702,15 +712,16 @@ async def list_dealers(
             .order_by(User.full_name)
         )).scalars().all()
 
-    # Outstanding total — scoped to filtered dealers
-    out_total_result = await db.execute(
-        select(func.coalesce(func.sum(DealerOrder.due_amount), 0))
-        .where(
-            DealerOrder.dealer_id.in_(filtered_ids_subq),
-            DealerOrder.status.in_(OUTSTANDING_STATUSES),
-        )
-    )
-    outstanding = round(float(out_total_result.scalar() or 0))
+    # Awaiting Payment (2026-12-14, Pankaj) — replaces "Outstanding", which summed
+    # the old Dealer Orders (hidden since 2026-11-10, so always 0). Dealers buy
+    # through quotations, paid first: this is every shared quotation (Added /
+    # Negotiation / Approved) whose payment isn't verified yet, for the
+    # filtered dealers — the money dealers are still expected to pay.
+    _await_q = (select(func.coalesce(func.sum(DealerQuotation.total_price), 0), func.count(DealerQuotation.id))
+                .where(DealerQuotation.dealer_id.in_(filtered_ids_subq), *AWAITING_PAYMENT_WHERE))
+    _aw_sum, _aw_n = (await db.execute(_await_q)).one()
+    outstanding = round(float(_aw_sum or 0))
+    awaiting_count = int(_aw_n or 0)
     tc_options = await _tc_field_options(db)
 
     return templates.TemplateResponse("dealers/list.html", {
@@ -748,7 +759,7 @@ async def list_dealers(
         "active_count": active_count,
         "followup_count": followup_count,
         "today_followup_count": today_followup_count,
-        "outstanding": f"{outstanding:,}",
+        "outstanding": outstanding,
         "outcome_stats": card_stats,
         "outcome_labels": OUTCOME_LABELS,
         "can_manage_dealers": can_manage_dealers,
@@ -758,7 +769,9 @@ async def list_dealers(
         "deals_in_options": tc_options["deals_in"],
         "call_mode_options": await master_values(db, "call_mode"),
         "call_type_options": await master_values(db, "call_type"),
-        "quotations": await _recent_quotations(db),
+        "quotations": await _recent_quotations(db, awaiting_only=request.query_params.get("qpay") == "unpaid"),
+        "qpay_unpaid": request.query_params.get("qpay") == "unpaid",
+        "awaiting_count": awaiting_count,
         "company_settings": await get_company_settings(db),
     })
 
@@ -3285,8 +3298,11 @@ async def edit_call_form(
             User.status == True,
         ).order_by(User.full_name)
     )
-    return templates.TemplateResponse("dealers/call_form.html", {
-        "request": request, "current_user": current_user,
+    # ?modal=1 (2026-12-14): just the form, for the call pop-up (Edit from the
+    # Telecalling Recent Calls table), same as Log Call.
+    _modal = request.query_params.get("modal") == "1"
+    return templates.TemplateResponse("dealers/_call_form_body.html" if _modal else "dealers/call_form.html", {
+        "request": request, "current_user": current_user, "modal": _modal,
         "dealer": dealer, "edit_call": call,
         "sales_users": su_result.scalars().all(),
         "tc_options": await _tc_field_options(db),

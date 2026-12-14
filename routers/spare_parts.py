@@ -1,6 +1,7 @@
 """
 Spare Parts Router — double-entry ledger + negative stock guard + audit
 """
+import asyncio
 import csv
 import io
 import secrets
@@ -786,7 +787,7 @@ async def build_repair_summary_xlsx(db, device_ids, parts_by_device, ready_pass=
         width = max((len(str(c.value)) for c in col if c.value is not None), default=8)
         ws.column_dimensions[get_column_letter(i)].width = min(max(width + 2, 10), 40)
     buf = io.BytesIO()
-    wb.save(buf)
+    await asyncio.to_thread(wb.save, buf)   # off the event loop (2026-12-14)
     return buf.getvalue()
 
 
@@ -881,7 +882,7 @@ async def parts_consumption_summary_export(request: Request, db: AsyncSession = 
           [[name, p["qty"], len(p["tags"])] + ([round(p["unit"], 2), round(p["total"], 2)] if pricing else [])
            for name, p in sorted(by_part.items(), key=lambda kv: (-kv[1]["qty"], kv[0]))])
     buf = io.BytesIO()
-    wb.save(buf)
+    await asyncio.to_thread(wb.save, buf)   # off the event loop (2026-12-14)
     await audit(db, user=current_user, action="EXPORT_CONSUMPTION_SUMMARY", table_name="part_requests",
                 record_id=f"{len(rows)} rows", new_value={"rows": len(rows)}, request=request)
     await db.commit()

@@ -200,7 +200,7 @@ MASTER_SEED = {
         "RAM", "Hard Drive", "Bezel", "Panel", "Screen", "Hinge", "Bottom Base",
         "Keyboard", "Internal Battery", "External Battery", "Camera", "DC Jack",
         "LAN Port", "USB Port", "HDMI Port", "Audio Jack", "Speaker",
-        "Fan Working", "Motherboard", "Touchpad", "Logic Card", "Wi-Fi Card",
+        "Fan not working", "Motherboard", "Touchpad", "Logic Card", "Wi-Fi Card",
         "DVD Drive",
         # ADDITIONAL PARTS
         "RAM Cover", "DVD Drive Cover", "Hinge Cover", "Hard Drive Cover",

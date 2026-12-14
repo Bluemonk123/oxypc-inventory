@@ -21,17 +21,28 @@
     if (c) c.textContent = n ? String(n) : '';
     body.textContent = '';
     if (!data.items.length) { body.appendChild(el('div', 'np-empty', 'Nothing overdue or pending.')); return; }
+    // Each card is a stack of its own records (2026-12-14, Pankaj): the card
+    // shows the kind + count with up to two cards peeking behind it; a tap
+    // opens the records under it (GET /reminders/items), gliding out of the
+    // stack. A second tap folds them back.
     data.items.forEach(function (it) {
-      var a = el('a', 'rem-item'); a.href = it.url;
-      var ic = el('span', 'rem-ic t-' + it.tone); ic.appendChild(el('i', 'bi ' + it.icon)); a.appendChild(ic);
-      var tx = el('span', 'rem-txt'); tx.appendChild(el('span', 'rem-label', it.label));
-      if (it.hint) tx.appendChild(el('span', 'rem-hint', it.hint));
-      a.appendChild(tx);
-      a.appendChild(el('span', 'rem-n t-' + it.tone, String(it.count)));
-      a.appendChild(el('i', 'bi bi-chevron-right'));
-      body.appendChild(a);
+      body.appendChild(window.oxyGroupCard({
+        key: it.key, label: it.label, hint: it.hint, count: it.count, tone: it.tone, icon: it.icon,
+        state: openKeys, allHref: it.url,
+        load: function (done) {
+          fetch('/reminders/items?key=' + encodeURIComponent(it.key), { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+              if (!d) return done(null);
+              done({ rows: (d.rows || []).map(function (r) { return { title: r.title, sub: r.sub, href: r.url || it.url }; }),
+                     more: d.more, allHref: it.url });
+            })
+            .catch(function () { done(null); });
+        }
+      }));
     });
   }
+  var openKeys = {};     // the card opened while the panel is open (kept across refreshes)
   function load(fresh) {
     return fetch('/reminders/summary' + (fresh ? '?fresh=1' : ''), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -52,7 +63,7 @@
     place(); panel.classList.add('np-open'); panel.removeAttribute('aria-hidden'); back.classList.remove('d-none');
     load(true);
   }
-  function close() { panel.classList.remove('np-open'); panel.setAttribute('aria-hidden', 'true'); back.classList.add('d-none'); }
+  function close() { openKeys = {}; panel.classList.remove('np-open'); panel.setAttribute('aria-hidden', 'true'); back.classList.add('d-none'); }
   btn.addEventListener('click', function () { panel.classList.contains('np-open') ? close() : open(); });
   back.addEventListener('click', close);
   document.getElementById('remClose').addEventListener('click', close);

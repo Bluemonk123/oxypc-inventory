@@ -118,6 +118,8 @@ async def main():
             for m in (await db.execute(select(StageMovement).where(
                     StageMovement.device_id == dev.id))).scalars().all():
                 await db.delete(m)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         g = (await db.execute(select(GRNImport).where(GRNImport.grn_number == "{grn_number}"))).scalar_one_or_none()
         if g:

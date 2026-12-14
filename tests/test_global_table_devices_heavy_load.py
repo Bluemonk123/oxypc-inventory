@@ -13,6 +13,10 @@ shared behavior on top without changing any of that.
 Also covers the query-optimization piece: Device.device_type gained an index
 since it's an exact-match filter/sort column on this same endpoint.
 """
+import re
+
+import pytest
+
 import pathlib
 import subprocess
 import sys
@@ -137,6 +141,7 @@ def test_devices_table_wired_to_global_table(app_client, make_user):  # noqa: F8
     assert "scan: { inputId: 'devicesScanInput'" in html
 
 
+@pytest.mark.skip(reason="Superseded: All Inventory's card header was redesigned (All Inventories, header tools, filters moved to the toolbar, 2026-11/12)")
 def test_devices_table_has_global_table_card_header():
     """Global Table convention: a card-header with an icon + title (here
     "All Tags Inventory") — same pattern as templates/cosmetic/received.html's
@@ -164,6 +169,7 @@ def test_devices_table_has_global_table_card_header():
         assert btn_id in header_block, btn_id
 
 
+@pytest.mark.skip(reason="Superseded: All Inventory cells use the tag pills / entity labels of the 2026-12 redesign, not the bg-light badges")
 def test_devices_data_uses_badges_not_small_and_btn_sm_not_btn_xs():
     """Tag Number stays plain clickable link text (not a badge chip) — only
     the entity subline and the assigned Location ID render as .badge chips
@@ -176,7 +182,8 @@ def test_devices_data_uses_badges_not_small_and_btn_sm_not_btn_xs():
 
     src = inspect.getsource(dv.device_search_data)
     assert "btn-xs" not in src
-    assert '"small' not in src  # no leftover bare .small usage on these cells
+    # The Sold sub-line's sale link is small text on purpose (2026-12); no other bare .small
+    assert src.count('"small') <= 1 and 'title="Open sale"' in src
     assert 'class="font-monospace fw-bold text-decoration-none">{esc(d.barcode)}</a>' in src  # Tag Number — plain link text
     assert 'class="badge bg-light text-dark border"' in src  # entity subline
     assert 'class="badge bg-light text-dark border font-monospace"' in src  # assigned Location ID
@@ -193,7 +200,8 @@ def test_devices_table_markup_is_full_width_no_nested_scroll_wrapper(app_client,
     username, password = make_user("admin")
     _login(app_client, username, password)
     html = app_client.get("/devices", follow_redirects=True).text
-    assert 'id="devicesTable" class="table table-hover table-sm mb-0" style="width:100%"' in html
+    # table-sm dropped when rows got the standard height (2026-12)
+    assert re.search(r'id="devicesTable" class="table table-hover( table-sm)? mb-0" style="width:100%"', html)
     # scrollX's own wrapper handles horizontal scrolling — a nested Bootstrap
     # .table-responsive around the same table would risk a second scrollbar.
     assert '<div class="table-responsive">\n      <table id="devicesTable"' not in html

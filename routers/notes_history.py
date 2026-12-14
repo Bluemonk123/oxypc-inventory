@@ -5,6 +5,7 @@
   GET /notes-history/export   the same rows as Excel
 Rows come from notes_history (services/notes_history.py writes them on every save).
 """
+import asyncio
 import io
 from datetime import datetime, timedelta
 
@@ -127,7 +128,7 @@ async def notes_history_export(record_type: str = "", note_type: str = "", date_
     for col, w in zip("ABCDEFGHIJ", (17, 18, 16, 30, 60, 14, 18, 20, 36, 10)):
         ws.column_dimensions[col].width = w
     buf = io.BytesIO()
-    wb.save(buf)
+    await asyncio.to_thread(wb.save, buf)   # off the event loop (2026-12-14)
     buf.seek(0)
     return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              headers={"Content-Disposition": 'attachment; filename="notes_history.xlsx"'})

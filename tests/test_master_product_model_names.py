@@ -49,7 +49,9 @@ asyncio.run(main())
         for _ in range(2):                       # a second Reload adds nothing
             r = app_client.post("/admin/master/product-model-names/reload", data={"csrf_token": csrf},
                                 headers={"X-CSRF-Token": csrf}, follow_redirects=False)
-            assert r.status_code == 302 and "reloaded" in r.headers["location"]
+            # the second Reload says "nothing new" (2026-12)
+            assert r.status_code == 302 and ("reloaded" in r.headers["location"] or "nothing%20new" in r.headers["location"]
+                                             or "nothing+new" in r.headers["location"]), r.headers["location"]
         got = _run(f"""
 import asyncio, sys
 sys.path.insert(0, r"{ROOT}")
@@ -65,7 +67,9 @@ asyncio.run(main())
         # one entry per Make + model (model in its canonical spelling, Make in the
         # tags' most-used spelling); the Tab model was already in the list in
         # another spelling (and disabled) so it isn't added again
-        assert got == f"-/PQM-TAB {sfx}|-/Pqm Note {sfx} G2|Zqbrand{sfx}/Pqm Note {sfx} G2", got
+        # Since 2026-12-10 a model already in the list under any Make isn't added
+        # again, so the Make-less copy of "Pqm Note G2" stays out.
+        assert got == f"-/PQM-TAB {sfx}|Zqbrand{sfx}/Pqm Note {sfx} G2", got
         # linked lookup: only that Make's models (any capitals)
         r = app_client.get(f"/admin/master/api/product_model_name", params={"parent": f"ZQBRAND{sfx}"})
         assert r.json()["values"] == [f"Pqm Note {sfx} G2"], r.text

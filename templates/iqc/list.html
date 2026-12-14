@@ -468,7 +468,7 @@ function exportSelectedIqc(){
   // GET with the list in the query string; long selections would blow the URL
   // limit, so anything sizeable goes as a POSTed form instead.
   if (barcodes.length <= 200) {
-    window.location = '/iqc/export-csv?barcodes=' + encodeURIComponent(barcodes.join(','));
+    (window.oxyDownload ? window.oxyDownload('/iqc/export-csv?barcodes=' + encodeURIComponent(barcodes.join(','))) : (window.location.href = '/iqc/export-csv?barcodes=' + encodeURIComponent(barcodes.join(','))));
     return;
   }
   var f = $('<form>').attr({ method: 'get', action: '/iqc/export-csv' }).hide();

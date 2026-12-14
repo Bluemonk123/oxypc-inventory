@@ -28,6 +28,10 @@ FILES = [
 ]
 
 
+# Badge restyled as a tag pill (2026-12): same text, softer colours.
+BADGE = '<span class="badge rounded-pill tag-pill bg-danger-subtle text-danger-emphasis">Failed from Final QC</span>'
+
+
 def _read(folder, name):
     return (pathlib.Path(ROOT) / "templates" / folder / name).read_text(encoding="utf-8")
 
@@ -35,7 +39,7 @@ def _read(folder, name):
 def test_every_page_has_the_fail_note_info_icon_next_to_the_badge():
     for folder, name in FILES:
         src = _read(folder, name)
-        block = src[src.index('<span class="badge bg-danger">Failed from Final QC</span>'):][:300]
+        block = src[src.index(BADGE):][:500]
         assert 'data-bs-toggle="tooltip"' in block, (folder, name)
         assert "bi-info-circle" in block, (folder, name)
         assert "device.fqc_final_notes or 'No fail note recorded'" in block, (folder, name)
@@ -44,7 +48,7 @@ def test_every_page_has_the_fail_note_info_icon_next_to_the_badge():
 def test_badge_and_icon_share_a_text_nowrap_wrapper_so_they_never_split_lines():
     for folder, name in FILES:
         src = _read(folder, name)
-        i = src.index('<span class="badge bg-danger">Failed from Final QC</span>')
+        i = src.index(BADGE)
         preceding = src[:i][-40:]
         following = src[i:][:400]
         assert '<span class="text-nowrap">' in preceding, (folder, name)

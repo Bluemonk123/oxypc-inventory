@@ -1389,7 +1389,8 @@ async def stock_in_list(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("stock dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets = [], []
     return templates.TemplateResponse("lots/stock_in.html", {
         "request": request, "current_user": current_user,
@@ -2476,7 +2477,8 @@ async def trc_production_list(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("production dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets, prod_targets, prod_stages = [], [], {}, []
     # Supplier Deal card (2026-11-15, Pankaj): deals linked to Production's sourcing requests
     from services.supplier_deals import supplier_deal_context

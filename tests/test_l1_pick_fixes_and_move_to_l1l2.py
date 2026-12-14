@@ -199,7 +199,10 @@ asyncio.run(main())
 """)
         app_client.post("/repair/l1/pick", data={"csrf_token": csrf, "device_id": newer_id})
 
-        html = app_client.get("/workid-status", follow_redirects=True).text
+        # The page opens on today's work (2026-12); widen it to cover the older one.
+        from datetime import date, timedelta
+        _f, _t = (date.today() - timedelta(days=7)).isoformat(), date.today().isoformat()
+        html = app_client.get(f"/workid-status?work_from={_f}&work_to={_t}&exclude_admin=", follow_redirects=True).text   # picked by an admin
         pos_new = html.find(newer_bc)
         pos_old = html.find(older_bc)
         assert pos_new != -1 and pos_old != -1

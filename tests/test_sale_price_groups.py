@@ -56,7 +56,9 @@ def test_new_sale_page_defaults_state_to_haryana_and_has_group_ui(monkeypatch):
     assert 'addGroupBtn' not in html
     assert 'New Tag Sale' in html and 'name="sale_page" value="tag"' in html
     assert 'max="500"' not in html            # the 500-unit Quantity cap is gone
-    assert '<th>Model</th>' not in html and 'Unit Price (&#8377;)</th>' in html   # renamed 2026-11-02
+    # Tag table only — the shared Change Stage pop-up (every page) has its own Model column.
+    _tt = html.split('id="tagTableBox"', 1)[1].split('id="ttModelPane"', 1)[0]
+    assert '<th>Model</th>' not in _tt and 'Unit Price (&#8377;)</th>' in html   # renamed 2026-11-02
     # Model Based tab (2026-11-02): Category, Model Name, Quantity, Unit Price
     assert 'id="ttModelPane"' in html and 'id="tmBody"' in html and '<th>Model Name</th>' in html
     # Reset is an icon button (no "Clear tag prices" text); Upload Tags ticks rows from a file
@@ -101,7 +103,7 @@ def test_original_new_sale_page_is_untouched():
     src = open(templates.env.get_template("sales/new.html").filename, encoding="utf-8").read()
     assert "tagTableBox" not in src and "price_groups" not in src
     # Customer State defaults to Haryana on both sale forms (2026-11-18, shared include).
-    assert 'max="500"' not in src and "Delhi (default)" not in src and "_customer_state_select.html" in src
+    assert 'max="500"' not in src and "Delhi (default)" not in src and ("_customer_state_select.html" in src or "_customer_fields.html" in src)   # via the shared customer fields (2026-12)
 
 
 def test_ready_to_sale_has_new_buttons_and_old_ones_remain():

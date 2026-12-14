@@ -79,6 +79,8 @@ async def main():
         if dev:
             for m in (await db.execute(select(StageMovement).where(StageMovement.device_id == dev.id))).scalars().all():
                 await db.delete(m)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 
@@ -93,7 +95,9 @@ def test_entity_less_device_still_shows_in_default_views(app_client, make_user):
     _login(app_client, username, password)
     _seed_bare_device(barcode)
     try:
-        assert barcode in app_client.get("/devices", follow_redirects=True).text
+        # /devices fills its table from /devices/data (server-side Global Table)
+        r = app_client.get(f"/devices/data?search[value]={barcode}&start=0&length=50", follow_redirects=True)
+        assert barcode in r.text
     finally:
         _cleanup_bare_device(barcode)
 
@@ -149,9 +153,13 @@ async def main():
         if dev:
             for m in (await db.execute(select(StageMovement).where(StageMovement.device_id == dev.id))).scalars().all():
                 await db.delete(m)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         lot = (await db.execute(select(Lot).where(Lot.lot_number == "{lot_number}"))).scalar_one_or_none()
         if lot:
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "lots", [lot.id])
             await db.delete(lot)
         if "{grn_number}":
             g = (await db.execute(select(GRNImport).where(GRNImport.grn_number == "{grn_number}"))).scalar_one_or_none()
@@ -230,7 +238,8 @@ asyncio.run(main())
         }, follow_redirects=False)
         assert r2.status_code == 200, r2.text[:300]
         assert r2.json().get("ok") is True, r2.text[:300]
-        assert _lot_field(lot_number, "is_restricted") == "True"
+        # Test lots are open to every partner since 2026-11-16 (Pankaj) — not restricted.
+        assert _lot_field(lot_number, "is_restricted") == "False"
 
         # 5. Excluded from the live Lot Overview default view...
         default_lots_html = app_client.get("/lots", follow_redirects=True).text
@@ -256,13 +265,17 @@ asyncio.run(main())
         lot_id = _lot_field(lot_number, "id")
         _seed_test_device(barcode, lot_id)
 
-        ml_html2 = app_client.get("/trade-partner/manage-lots").text
-        assert barcode in ml_html2
-
-        default_html = app_client.get("/devices", follow_redirects=True).text
+        # Manage Lots lists uploaded test tags only (2026-11-23), so a seeded tag
+        # isn't expected there. All Inventory reads /devices/data (server-side).
+        default_html = app_client.get(f"/devices/data?search[value]={barcode}&start=0&length=50",
+                                      follow_redirects=True).text
         assert barcode not in default_html
+        # Since 2026-11-27 External Partner Test tags are hidden from every page
+        # and export, even when that entity is picked (utils/hidden_tags.py);
+        # only the External Partner section shows them.
         filtered_html = app_client.get(
-            "/devices?entity=External+Partner+Test", follow_redirects=True).text
-        assert barcode in filtered_html
+            f"/devices/data?entity=External+Partner+Test&search[value]={barcode}&start=0&length=50&exclude_sold=&fs=1",
+            follow_redirects=True).text
+        assert barcode not in filtered_html
     finally:
         _cleanup(barcode, lot_number, grn_number)

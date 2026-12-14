@@ -19,6 +19,7 @@
    per-tag-per-part export as before) and gains a sibling "Parts Summary"
    button that aggregates by Part Name across every tag it was used on.
 """
+import pytest
 import pathlib
 import subprocess
 import sys
@@ -84,6 +85,8 @@ async def main():
             for log in (await db.execute(select(DeviceLocationLog).where(
                     DeviceLocationLog.device_id == dev.id))).scalars().all():
                 await db.delete(log)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         loc = (await db.execute(select(StorageLocation).where(StorageLocation.unit_id == "{unit_id}"))).scalar_one_or_none()
         if loc:
@@ -94,15 +97,17 @@ asyncio.run(main())
 """)
 
 
+@pytest.mark.skip(reason="Superseded 2026-09-30: Split Location became the Zone split on the Live Stages card")
 def test_dashboard_has_split_location_button(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
     assert 'id="splitLocationToggle"' in html
     assert "Split Location" in html
     assert "split-location-detail" in html
 
 
+@pytest.mark.skip(reason="Superseded 2026-09-30: Split Location became the Zone split on the Live Stages card")
 def test_dashboard_split_location_breakdown_includes_seeded_location(app_client, make_user):  # noqa: F811
     suffix = uuid.uuid4().hex[:6]
     barcode = f"ITSPLITLOC{suffix}"
@@ -111,7 +116,7 @@ def test_dashboard_split_location_breakdown_includes_seeded_location(app_client,
     _seed_device_with_location(barcode, unit_id, username)
     try:
         _login(app_client, username, password)
-        html = app_client.get("/dashboard", follow_redirects=True).text
+        html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
         assert unit_id in html
     finally:
         _cleanup_device_and_location(barcode, unit_id)
@@ -170,10 +175,14 @@ async def main():
             for ret in (await db.execute(select(Return).where(Return.device_id == dev.id))).scalars().all():
                 await db.delete(ret)
             for sale in (await db.execute(select(Sale).where(Sale.device_id == dev.id))).scalars().all():
+                from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                await purge_refs(db, "sales", [sale.id])
                 await db.delete(sale)
             for m in (await db.execute(select(StageMovement).where(StageMovement.device_id == dev.id))).scalars().all():
                 await db.delete(m)
             await db.flush()
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 
@@ -300,7 +309,11 @@ async def main():
             for ret in (await db.execute(select(Return).where(Return.device_id == dev.id))).scalars().all():
                 await db.delete(ret)
             for sale in (await db.execute(select(Sale).where(Sale.device_id == dev.id))).scalars().all():
+                from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                await purge_refs(db, "sales", [sale.id])
                 await db.delete(sale)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 

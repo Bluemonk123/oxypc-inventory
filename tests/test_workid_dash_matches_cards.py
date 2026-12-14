@@ -9,7 +9,8 @@ SRC = Path("services/workid_dash.py").read_text(encoding="utf-8")
 
 
 def test_uses_cards_and_live_tags():
-    assert "_build_dash(db, stage_tiles)" in Path("routers/workid_status.py").read_text(encoding="utf-8")
+    # The page's Dashboard view was removed 2026-12-08 (Data view only); the
+    # service itself is kept and still has to follow the cards.
     assert "Pending by stage" in SRC and "Open WorkIDs by stage" not in SRC
     assert SRC.count("live_tag_filters()") >= 2            # tags in work + WorkID counts
     assert "func.count(func.distinct(WorkOrder.device_id))" in SRC   # Completed today = tags

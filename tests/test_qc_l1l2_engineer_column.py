@@ -78,7 +78,8 @@ def test_l1l2_engineer_column_shows_most_recent_assignment(app_client, make_user
         html = app_client.get("/qc", follow_redirects=True).text
 
         assert "<th>L1/L2 Engineer</th>" in html
-        assert html.index("<th>Lot</th>") < html.index("<th>L1/L2 Engineer</th>") < html.index("<th>Brand</th>")
+        # Lot is a hidden column now (searchable, 2026-12): <th class="d-none">Lot</th>
+        assert html.index('<th class="d-none">Lot</th>') < html.index("<th>L1/L2 Engineer</th>") < html.index("<th>Brand</th>")
 
         row = html.split(barcode, 1)[1].split("</tr>", 1)[0]
         assert "Newer Engineer" in row

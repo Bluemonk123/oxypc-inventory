@@ -1,4 +1,5 @@
 """Ticket raising system — users log feedback, can see own tickets."""
+import asyncio
 import re
 import shutil
 import time
@@ -302,7 +303,7 @@ async def convert_to_task(
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = f"A1:N{len(rows) + 1}"
     buf = io.BytesIO()
-    wb.save(buf)
+    await asyncio.to_thread(wb.save, buf)   # off the event loop (2026-12-14)
     stamp = app_now().strftime("%Y%m%d")
     return Response(buf.getvalue(),
                     media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

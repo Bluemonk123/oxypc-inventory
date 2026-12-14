@@ -72,5 +72,6 @@ def test_pass_and_fail_are_mutually_exclusive_per_item(app_client, make_user):  
     html = app_client.get("/qc", follow_redirects=True).text
 
     fn = html.split("function onCheckChanged(slug, which) {", 1)[1].split("\n}", 1)[0]
-    assert "if (which === 'pass' && pass.checked) fail.checked = false;" in fn
-    assert "if (which === 'fail' && fail.checked) pass.checked = false;" in fn
+    # N/A joined Pass / Fail on optional items (2026-12): each clears the other two.
+    assert "if (which === 'pass' && pass.checked) { fail.checked = false;" in fn
+    assert "if (which === 'fail' && fail.checked) { pass.checked = false;" in fn

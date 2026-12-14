@@ -819,7 +819,8 @@ async def iqc_list(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("IQC dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets = [], []
     return templates.TemplateResponse("iqc/list.html", {
         "request": request, "lots": lots, "current_user": current_user,

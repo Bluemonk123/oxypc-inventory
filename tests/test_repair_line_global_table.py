@@ -61,10 +61,9 @@ def test_l3l4_card_header_has_no_count_and_pna_filter_moved_to_toolbar():
     src = _read("l3l4.html")
     assert "L3/L4 Work Orders (" not in src
     assert ">L3/L4 Work Orders</span>" in src
-    # "Only show PNA" now injects into .dataTables_filter via initComplete,
-    # same convention as L1/L2's PNA/Failed-from-Final-QC filters.
-    assert ".dataTables_filter" in src
-    assert 'id="onlyPnaL34"' in src
+    # The PNA filter is a PNA: All / Yes / No select in the card header
+    # (2026-12), same as L1/L2's header filters.
+    assert 'id="l34PnaFilter"' in src
 
 
 def test_l3l4_repair_notes_no_longer_manually_pre_truncated():

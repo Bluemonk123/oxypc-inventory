@@ -243,7 +243,8 @@ async def _render_partners(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Partners dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
 
     return templates.TemplateResponse("trade_partner/partners.html", {
         "request": request, "current_user": current_user,

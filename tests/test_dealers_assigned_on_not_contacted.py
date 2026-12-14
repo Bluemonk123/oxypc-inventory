@@ -46,7 +46,9 @@ asyncio.run(main())
         u, p = make_user("admin")
         _login(app_client, u, p)
         html = app_client.get("/dealers").text
-        assert "<th>Assigned On</th>" in html and 'name="assign_from"' in html and "dlNotContacted" in html
+        # The Assigned On range left the filter bar (kept as a hidden input when a
+        # link carries it, like Calling Date); Not Contacted is a header tick box.
+        assert "<th>Assigned On</th>" in html and "dlNotContacted" in html
         # 2026-11-10: the Calling Date range is hidden from the filter bar (kept
         # only as a hidden input when a link already carries it)
         assert 'name="calling_date_from"' not in html

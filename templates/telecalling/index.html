@@ -175,7 +175,7 @@
     <span class="d-flex align-items-center gap-2 flex-wrap">
       <span class="fw-semibold"><i class="bi bi-clock-history me-2"></i>Recent Calls
       <small class="text-muted fw-normal ms-2">(sourced from Dealer Management call logs)</small></span>
-      <span class="gt-hdr-tools d-flex align-items-center flex-nowrap gap-2"><input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="tcRecentTbl" placeholder="Scan/Type here" autocomplete="off" title="Search the table"></span>
+      <span class="gt-hdr-tools d-flex align-items-center flex-nowrap gap-2"><input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="tcRecentTbl" placeholder="Scan/Type here" autocomplete="off" title="Search the table"><span class="badge text-bg-warning gt2-count" data-for="tcRecentTbl" title="Calls">{{ recent_calls|length }}</span></span>
     </span>
     <div class="d-flex gap-2 align-items-center">
     {% if can(current_user, 'telecalling', 'add') %}
@@ -196,117 +196,64 @@
     </a>{% endif %}
     </div>
   </div>
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      {% set oc = {
-        'interested':'success',
-        'order_placed':'primary',
-        'callback':'warning',
-        'not_interested':'danger',
-        'no_answer':'secondary',
-        'do_not_call':'dark',
-        'followup':'info'
-      } %}
-      <table class="table table-hover mb-0 small" id="tcRecentTbl">
-        <thead class="table-light">
-          <tr>
-            <th>Time</th>
-            <th>Dealer</th>
-            <th>Location</th>
-            <th>Address</th>
-            <th>Phone</th>
-            <th>Source</th>
-            <th>Concern Person</th>
-            <th>Agent</th>
-            <th>Mode</th>
-            <th>Outcome</th>
-            <th>Category</th>
-            <th>Model</th>
-            <th>Configuration</th>
-            <th>QTY</th>
-            {% if can(current_user, 'telecalling', 'pricing') %}
-            <th>Asking Price</th>
-            {% endif %}
-            <th>Status</th>
-            <th>Requirements / Sample Config</th>
-            <th>Whom To Sale</th>
-            <th>Sale Qty</th>
-            <th>Deals In</th>
-            <th>Ready/Lot</th>
-            <th>Assigned To</th>
-            <th>Follow-up</th>
-            <th>Calling Remark</th>
-            <th>Remarks</th>
-          </tr>
-        </thead>
+  <div class="card-body">
+    {#- Recent Calls (2026-12-14, Pankaj): the same fields as the dealer Call History /
+        Log Call pop-up (Products Discussed, Required / Monthly Qty, Ready / Lot,
+        Deals In, Quote Given, Custom Requirements, Remarks), as a Global Table,
+        with Edit opening the same call pop-up. Legacy telecalling columns
+        (Category, Model, Configuration, Asking Price …) stay in Export CSV. -#}
+    {% set oc = {'interested':'success','order_placed':'primary','callback':'warning','not_interested':'danger',
+                 'no_answer':'secondary','do_not_call':'dark','followup':'info'} %}
+    {% set _can_edit = can(current_user, 'dealers', 'edit') %}
+    {% set _can_price = can(current_user, 'telecalling', 'pricing') %}
+    {% if recent_calls %}
+    <div class="gtable2-wrap">
+      <table class="gtable2" id="tcRecentTbl">
+        <thead><tr>
+          <th>Date &amp; Time</th><th>Dealer</th><th>Location</th><th>Called By</th><th>Mode</th><th>Type</th>
+          <th>Outcome</th><th>Products Discussed</th><th class="text-end">Required Qty</th><th class="text-end">Monthly Qty</th>
+          <th>Ready / Lot</th><th>Deals In</th>{% if _can_price %}<th class="text-end">Quote Given</th>{% endif %}
+          <th>Next Follow-up</th><th>Assigned To</th><th>Custom Requirements</th><th>Remarks</th><th>WhatsApp</th>
+          {% if _can_edit %}<th data-nosort>Action</th>{% endif %}
+        </tr></thead>
         <tbody>
-          {% for rec in recent_calls %}
+          {% for rec in recent_calls %}{% set d = rec.dealer %}
           <tr>
-            <td class="text-muted">{{ rec.call_date.strftime('%H:%M') }}</td>
-            <td>
-              {# 2026-10-27 (Pankaj): company phone under the name; both bold, dark. #}
-              {% if rec.dealer_id and rec.dealer %}
-              <a href="/dealers/{{ rec.dealer_id }}" class="fw-bold text-dark text-decoration-none">
-                {{ rec.dealer.business_name }}
-              </a>
-              {% if rec.dealer.phone %}<div class="fw-bold text-dark">{{ rec.dealer.phone }}</div>{% endif %}
-              {% else %}
-              <span class="text-muted">—</span>
-              {% endif %}
-            </td>
-            <td>{{ rec.dealer.city if rec.dealer and rec.dealer.city else '—' }}{% if rec.dealer and rec.dealer.state %}, {{ rec.dealer.state }}{% endif %}</td>
-            <td class="text-truncate" style="max-width:160px" title="{{ rec.dealer.address if rec.dealer else '' }}">{{ (rec.dealer.address or '—')[:40] if rec.dealer else '—' }}</td>
-            <td>
-              {% if rec.dealer and rec.dealer.phone %}
-              <a href="tel:{{ rec.dealer.phone }}">{{ rec.dealer.phone }}</a>
-              {% else %}—{% endif %}
-            </td>
-            <td>{{ rec.dealer.source or '—' if rec.dealer else '—' }}</td>
-            <td>{{ rec.dealer.contact_person or '—' if rec.dealer else '—' }}</td>
-            <td>{{ rec.called_by }}</td>
-            <td>
-              <span class="badge bg-light text-dark border">
-                {{ rec.call_mode | replace('_',' ') | title if rec.call_mode else '—' }}
-              </span>
-            </td>
-            <td>
-              <span class="badge bg-{{ oc.get(rec.call_outcome,'secondary') }}">
-                {{ rec.call_outcome | replace('_',' ') | title if rec.call_outcome else '—' }}
-              </span>
-            </td>
-            <td>{{ rec.category or '—' }}</td>
-            <td>{{ rec.product_model or '—' }}</td>
-            <td>{{ rec.configuration or '—' }}</td>
-            <td>{{ rec.qty if rec.qty is not none else '—' }}</td>
-            {% if can(current_user, 'telecalling', 'pricing') %}
-            <td>{{ '₹%.0f'|format(rec.asking_price) if rec.asking_price is not none else '—' }}</td>
-            {% endif %}
-            <td>{{ (rec.deal_status or '—') | replace('_',' ') | title }}</td>
-            <td class="text-truncate" style="max-width:160px" title="{{ rec.requirements_preferred_config or '' }}">{{ (rec.requirements_preferred_config or '—')[:40] }}</td>
-            <td>{{ (rec.whom_to_sell or '—') | replace('_',' ') | title }}</td>
-            <td>{{ rec.sale_quantity if rec.sale_quantity is not none else '—' }}</td>
-            <td>{{ (rec.deals_in or '—') | title }}</td>
+            <td data-order="{{ rec.call_date.strftime('%Y-%m-%d %H:%M') if rec.call_date else '' }}">{{ rec.call_date.strftime('%d-%m-%Y %H:%M') if rec.call_date else '—' }}</td>
+            <td class="tc-dealer">{% if rec.dealer_id and d %}<a href="/dealers/{{ rec.dealer_id }}" class="fw-semibold text-decoration-none" title="{{ d.business_name }}">{{ d.business_name }}</a>{% if d.phone %}<div class="small"><a href="tel:{{ d.phone }}" class="text-muted text-decoration-none">{{ d.phone }}</a></div>{% endif %}{% else %}—{% endif %}</td>
+            <td>{{ d.city if d and d.city else '—' }}{% if d and d.state %}, {{ d.state }}{% endif %}</td>
+            <td>{{ rec.called_by or '—' }}</td>
+            <td><span class="badge bg-secondary">{{ (rec.call_mode or '—') | replace('_',' ') | title }}</span></td>
+            <td>{{ (rec.call_type or '—') | title }}</td>
+            <td><span class="badge bg-{{ oc.get(rec.call_outcome,'secondary') }}">{{ rec.call_outcome | replace('_',' ') | title if rec.call_outcome else '—' }}</span></td>
+            <td class="tc-clip" title="{{ rec.items_discussed or '' }}">{{ rec.items_discussed or '—' }}</td>
+            <td class="text-end">{{ rec.qty if rec.qty is not none else '—' }}</td>
+            <td class="text-end">{{ rec.monthly_quantity if rec.monthly_quantity is not none else '—' }}</td>
             <td>{{ (rec.stock_type or '—') | title }}</td>
+            <td>{{ (rec.deals_in or '—') | title }}</td>
+            {% if _can_price %}<td class="text-end" data-order="{{ rec.quote_given or 0 }}">{{ ('₹' ~ (rec.quote_given | amt)) if rec.quote_given else '—' }}</td>{% endif %}
+            <td data-order="{{ rec.next_followup_date.strftime('%Y-%m-%d %H:%M') if rec.next_followup_date else '' }}">{% if rec.next_followup_date %}<span class="badge {% if rec.next_followup_date.date() <= today %}bg-danger{% else %}bg-info text-dark{% endif %}">{{ rec.next_followup_date.strftime('%d-%m-%Y') }}<i class="bi bi-clock ms-1"></i>{{ rec.next_followup_date.strftime('%H:%M') }}</span>{% else %}—{% endif %}</td>
             <td>{{ rec.assigned_to or '—' }}</td>
-            <td>
-              {% if rec.next_followup_date %}
-              {{ rec.next_followup_date.strftime('%d-%m-%Y') }}
-              {% else %}—{% endif %}
-            </td>
-            <td class="text-truncate" style="max-width:140px" title="{{ rec.calling_remark or '' }}">{{ (rec.calling_remark or '—')[:40] }}</td>
-            <td class="text-truncate" style="max-width:140px" title="{{ rec.notes or '' }}">{{ (rec.notes or '—')[:40] }}</td>
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="24" class="text-center text-muted py-4">
-              No calls logged for this period.
-              <a href="/dealers">Log a call via Dealer Management</a>
-            </td>
+            <td class="tc-clip" title="{{ rec.calling_remark or '' }}">{{ rec.calling_remark or '—' }}</td>
+            <td class="tc-clip" title="{{ rec.notes or '' }}">{{ rec.notes or '—' }}</td>
+            <td>{% if rec.whatsapp_sent %}<i class="bi bi-whatsapp text-success" title="WhatsApp sent"></i> Yes{% else %}—{% endif %}</td>
+            {% if _can_edit %}<td>{% if rec.dealer_id %}<a href="/dealers/{{ rec.dealer_id }}/calls/{{ rec.id }}/edit" data-call-modal class="btn btn-sm btn-outline-warning py-0 px-1" title="Edit this call log"><i class="bi bi-pencil"></i></a>{% endif %}</td>{% endif %}
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    {% else %}
+    <div class="text-center text-muted small py-4">No calls logged for this period. <a href="/dealers">Log a call via Dealer Management</a></div>
+    {% endif %}
   </div>
 </div>
+{# Header text like Quotation Shared (2026-12-14, Pankaj): larger, darker, one line. #}
+<style>
+#tcRecentTbl > thead th { font-size:.78rem; font-weight:700; color:var(--bs-emphasis-color); letter-spacing:.02em; white-space:nowrap; padding-top:.6rem; padding-bottom:.6rem; }
+#tcRecentTbl > tbody td { white-space:nowrap; vertical-align:middle; }
+#tcRecentTbl td.tc-dealer { white-space:normal; min-width:180px; max-width:240px; }
+#tcRecentTbl td.tc-clip { max-width:180px; overflow:hidden; text-overflow:ellipsis; }
+</style>
+{% include "dealers/_call_log_modal.html" %}
 {% endblock %}

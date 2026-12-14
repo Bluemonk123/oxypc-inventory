@@ -423,7 +423,8 @@ async def scrap_sale_report(request: Request, db: AsyncSession = Depends(get_db)
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Scrap Sale Report dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     return templates.TemplateResponse("scrap/sale_report.html", {
         "request": request, "current_user": current_user, "rows": rows,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,

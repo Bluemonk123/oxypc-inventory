@@ -40,12 +40,13 @@ async def save_sales_targets(request: Request, db: AsyncSession = Depends(get_db
                              current_user: User = Depends(get_current_user)):
     """CRM Sales -> Monthly target -> Set targets (2026-11-14, Pankaj): won value
     each owner should reach in a month, kept in app_settings ("crm_sales_targets",
-    JSON {username: amount}). Needs the Customer Deals Pricing tick."""
+    JSON {username: amount}). Needs Customer Deals Pricing Add (2026-12-14; was
+    Pricing View, which let a view-only user change targets)."""
     import json
     from models.settings import AppSetting
     from services.crm_dash import SALES_TARGET_KEY
     from templates_config import _can
-    if not _can(current_user, "crm_sales_opp", "pricing"):
+    if not _can(current_user, "crm_sales_opp", "pricing_add"):
         return RedirectResponse("/crm/sales?error=Not+allowed", status_code=303)
     form = await request.form()
     data = {}
@@ -153,7 +154,8 @@ async def list_opportunities(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("CRM Sales dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     return templates.TemplateResponse("crm/sales/list.html", {
         "request": request, "current_user": current_user, "downloads": downloads,
         "dash_kpis": dash_kpis, "dash_top": dash_top, "dash_bottom": dash_bottom,

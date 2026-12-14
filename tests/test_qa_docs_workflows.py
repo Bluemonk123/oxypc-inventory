@@ -65,7 +65,7 @@ def test_workflow_and_stage_workflows(app_client, make_user):  # noqa: F811
     r = app_client.get("/qa/stage-workflows", follow_redirects=False)
     assert r.status_code == 302 and r.headers["location"] == "/qa/workflow?tab=stage"
     sw = app_client.get("/qa/workflow?tab=stage").text
-    for t in ("Re-GRN (Item ReGRN)", "Final QC → Ready to Sale", "Customer Return → Return Stock"):
+    for t in ("Re-GRN (Item ReGRN)", "Final QC → Ready to Sale", "Customer Return → RMA Devices"):   # renamed 2026-12-13: returns go to RMA
         assert t in sw
     assert 'href="/qa/stage-workflows"' not in sw            # tab removed from the QA menu
     assert app_client.get("/qa/stage-workflows/regrn/download").status_code == 200

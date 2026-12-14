@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="/static/css/feature_intro.css?v={{ ASSET_VERSION }}">{# Feature Intro Modal (2026-12-08) #}
   <link rel="stylesheet" href="/static/css/alerts.css?v={{ ASSET_VERSION }}">
   <link rel="stylesheet" href="/static/css/reminders.css?v={{ ASSET_VERSION }}">{# Alerts dropdown + full view (2026-12-08) #}
+  <link rel="stylesheet" href="/static/css/stack-list.css?v={{ ASSET_VERSION }}">{# Alerts / Overdue rows as a stack until clicked (2026-12-14) #}
   {# A2 design (2026-12-02, Pankaj): the app-wide visual standard, loaded last. #}
   <link rel="stylesheet" href="/static/css/theme-a2.css?v={{ ASSET_VERSION }}">
   {# Option C dashboards (2026-11-14): open in the view this page was last left
@@ -1444,6 +1445,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 });
 </script>
 <script src="/static/js/toast.js?v={{ ASSET_VERSION }}"></script>
+<script src="/static/js/download-progress.js?v={{ ASSET_VERSION }}"></script>{# export / download progress toast (2026-12-14) #}
 <script src="/static/js/date-reminders.js?v={{ ASSET_VERSION }}"></script>{# Expected Close / Delivery Date reminders + Extend pop-up (2026-12-08) #}
 <script src="/static/js/app.js?v={{ ASSET_VERSION }}"></script>
 <!-- Global Filter fields: one-box date range + search in multi-selects. -->
@@ -1470,6 +1472,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 <script src="/static/js/topbar-search.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/ms-card.js?v={{ ASSET_VERSION }}"></script>{# Model Summary card: grade tabs + header search (2026-11-17) #}
 <script src="/static/js/feature_intro.js?v={{ ASSET_VERSION }}"></script>{# Feature Intro Modal (2026-12-08) #}
+<script src="/static/js/stack-list.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/alerts.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/reminders.js?v={{ ASSET_VERSION }}"></script>
 <script src="/static/js/pwa.js?v={{ ASSET_VERSION }}"></script>{# installable app (2026-12-09) #}
@@ -1999,17 +2002,21 @@ $.extend(true, $.fn.dataTable.defaults, {
     }
   }
 
+  // OFFLINE only after 2 failed checks in a row (2026-12-14): one slow answer
+  // (a big export or backup in progress) is not an outage.
+  var fails = 0;
+  function failed() { fails += 1; if (fails >= 2) setState('down'); }
   function checkHealth() {
     var ctrl = new AbortController();
     var timeout = setTimeout(function () { ctrl.abort(); }, 3000);
     fetch('/health', { cache: 'no-store', signal: ctrl.signal })
       .then(function (r) {
         clearTimeout(timeout);
-        setState(r.ok ? 'up' : 'down');
+        if (r.ok) { fails = 0; setState('up'); } else { failed(); }
       })
       .catch(function () {
         clearTimeout(timeout);
-        setState('down');
+        failed();
       });
   }
 
@@ -2086,7 +2093,7 @@ window.showFlash = function (type, message) {
     var a = e.target && e.target.closest && e.target.closest('a[href]');
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var href = a.getAttribute('href') || '';
-    if (!href || href.charAt(0) === '#' || /^javascript:/i.test(href) || a.hasAttribute('download')
+    if (!href || href.charAt(0) === '#' || /^(java|vb)script:/i.test(href) || a.hasAttribute('download')
         || (a.target && a.target !== '_self') || a.hasAttribute('data-bs-toggle') || DOWNLOAD_RE.test(href)) return;
     try {
       var u = new URL(a.href, location.href);
@@ -2096,7 +2103,7 @@ window.showFlash = function (type, message) {
     // Let the page's own handlers decide first (they may preventDefault).
     setTimeout(function () { if (!e.defaultPrevented) showNav(); }, 0);
   });
-  window.addEventListener('beforeunload', function () { showNav(); });
+  window.addEventListener('beforeunload', function () { if (!window.__oxyBusyToast) showNav(); });
   window.addEventListener('pageshow', function (e) {
     if (e.persisted) { navOn = false; clearTimeout(navTimer); active = 0; bar.classList.remove('active'); }
   });
@@ -2130,6 +2137,7 @@ window.showFlash = function (type, message) {
     // download, which clears after 30s — see showNav).
     setTimeout(function () {
       if (e.defaultPrevented || (f.target && f.target !== '_self')) return;
+      if (f.hasAttribute('data-busy-toast')) return;   // shows its own blue box (download-progress.js)
       showNav();
     }, 0);
   }, true);
@@ -2159,12 +2167,16 @@ window.showFlash = function (type, message) {
   }
   window.oxToLoginIfBounced = toLoginIfBounced;
   var origFetch = window.fetch;
-  window.fetch = function (input) {
+  window.fetch = function (input, init) {
     var p = origFetch.apply(this, arguments).then(function (r) {
       if (r && r.redirected) toLoginIfBounced(r.url);
       return r;
     });
-    if (isExcluded(input)) return p;
+    // oxyNoBar: a download shows its own progress toast (download-progress.js,
+    // 2026-12-14), so this bar would only overlap it.
+    if (isExcluded(input) || (init && init.oxyNoBar)) return p;
+    // A page's own export fetch: the download toast instead of this bar (2026-12-14).
+    if (window.oxyWatchDownload && window.oxyIsDownloadUrl && window.oxyIsDownloadUrl(input)) return window.oxyWatchDownload(p);
     show();
     return p.finally(hide);
   };

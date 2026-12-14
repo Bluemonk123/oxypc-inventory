@@ -69,7 +69,13 @@ asyncio.run(main())
         csrf = app_client.cookies.get("csrf_token") or "x"
         h = {"X-CSRF-Token": csrf}
         html = app_client.get("/activity-board").text
-        assert "SD-IT" + sfx in html and "OPP-IT" + sfx in html and "SD-IU" + sfx not in html
+        assert "SD-IT" + sfx in html and "OPP-IT" + sfx in html
+        # Only when the matrix doesn't tick Activity Board -> Edit for Sales (a fresh
+        # database gets every module ticked by the 2026-11 pricing lockdown backfill).
+        from models.role_permissions import has_explicit_perm, has_perm
+        sales_sees_all = has_explicit_perm("sales", "activity_board") and has_perm("sales", "activity_board", "edit")
+        if not sales_sees_all:
+            assert "SD-IU" + sfx not in html
         assert "Inspection Pending" in html and "Screening Pending" in html
         did = _q(f"select id from crm_sourcing_deals where deal_number='SD-IT{sfx}'")[0]
         oid = _q(f"select id from crm_sales_opportunities where opp_number='OPP-IT{sfx}'")[0]
@@ -104,9 +110,10 @@ asyncio.run(main())
 
         # not assigned -> refused
         did2 = _q(f"select id from crm_sourcing_deals where deal_number='SD-IU{sfx}'")[0]
-        r = app_client.post(f"/activity-board/supplier/{did2}/start", data={"csrf_token": csrf}, headers=h,
-                            follow_redirects=False)
-        assert "error" in r.headers["location"]
+        if not sales_sees_all:   # Activity Board -> Edit may start anyone's deal
+            r = app_client.post(f"/activity-board/supplier/{did2}/start", data={"csrf_token": csrf}, headers=h,
+                                follow_redirects=False)
+            assert "error" in r.headers["location"]
 
         # Verify Credit by the account's mapped AM/DM/GM: new limit + reason, old limit kept
         assert "Verify Credit" in app_client.get("/activity-board?tab=accounts").text

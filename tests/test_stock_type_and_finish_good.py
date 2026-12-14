@@ -1,5 +1,7 @@
 """Stock Type columns (Sales, All Inventory), Entity filter on Ready to Sale, and the
 "Ready for Sale" -> "Finish Good" rename in New Transfer / Change Floor (2026-10-07)."""
+import re
+
 import json
 import pathlib
 import subprocess
@@ -168,14 +170,19 @@ def test_data_feeds_show_stock_type_and_entity_filter(app_client, make_user):  #
         by_code = {}
         for cells in d["data"]:
             assert len(cells) == 15
-            by_code[cells[1].split(">")[1].split("<")[0]] = cells
+            by_code[re.search(r'href="/devices/([^"]+)"', cells[1]).group(1)] = cells   # Tag cell wraps the link (2026-12)
         assert "As-Is" in by_code[tag + "S"][11] and "Finish Good" in by_code[tag + "P"][11]
         assert all("₹" not in c for cells in by_code.values() for c in cells)
 
         # Sales: Stock Type at index 7
         s = app_client.get("/sales/data", params={"q": tag, "length": 50}).json()
-        sales = {c[3].split("<code>")[1].split("</code>")[0]: c for c in s["data"]}
-        assert "As-Is Lot" in sales[tag + "X"][7] and "Finish Good" in sales[tag + "Y"][7]
+        # Sales rows: find the tag cell and the Stock Type cell by content (columns moved, 2026-12)
+        sales = {}
+        for c in s["data"]:
+            m = next((re.search(r'(%s[A-Z])\b' % re.escape(tag), x) for x in c if re.search(r'%s[A-Z]\b' % re.escape(tag), str(x))), None)
+            if m:
+                sales[m.group(1)] = " ".join(str(x) for x in c)
+        assert "As-Is Lot" in sales[tag + "X"] and "Finish Good" in sales[tag + "Y"]
 
         # Ready to Sale tags table: Entity filter narrows rows, totals and Select All
         allr = app_client.get("/sales/ready/data", params={"search[value]": tag, "length": 50}).json()

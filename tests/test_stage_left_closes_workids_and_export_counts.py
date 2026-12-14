@@ -122,7 +122,9 @@ asyncio.run(main())
         stage = [list(x) for x in wb["Stage Summary"].iter_rows(min_row=2, values_only=True) if x[0] == "L1/L2"]
         assert sum(x[3] for x in stage) == 1, stage
         staff = [list(x) for x in wb["Staff Summary"].iter_rows(min_row=2, values_only=True) if x[1] == "L1/L2"]
-        assert sum(x[3] for x in staff) == 2 and len({x[0] for x in staff}) == 2, staff
+        # 2026-12-11 (Pankaj): the Staff Summary credits only the engineer who gave
+        # the tag its final result, so it adds up to the Stage Summary.
+        assert sum(x[3] for x in staff) == 1 and len(staff) == 1, staff
         assert [c.value for c in wb["Staff Summary"][1]][-1] == "Total Quantity"
         assert all(x[5] == x[3] + x[4] for x in staff)
         ts = wb["Tag Summary"]
@@ -140,6 +142,69 @@ async def main():
         await db.execute(text("delete from work_orders where barcode = '{bc}'"))
         await db.execute(text("delete from stage_movements where device_id in (select id from devices where barcode = '{bc}')"))
         await db.execute(text("delete from devices where barcode = '{bc}'"))
+        await db.commit()
+asyncio.run(main())
+""")
+
+
+def test_staff_summary_keeps_two_staff_with_the_same_full_name_apart(app_client, make_user):  # noqa: F811
+    """2026-12-14 (Pankaj): two logins with the same full name were added
+    together as one engineer — the Staff Summary is now keyed by username and
+    adds the username to tell them apart."""
+    sfx = uuid.uuid4().hex[:5].upper()
+    bcs = [f"TPSN{n}{sfx}" for n in (1, 2)]
+    out = _run(f"""
+import asyncio, sys, uuid
+from datetime import datetime
+sys.path.insert(0, r"{ROOT}")
+from sqlalchemy import select, text
+from database import AsyncSessionLocal
+from models.user import User
+from models.device import Device, DeviceStage as S, StageMovement
+from models.work_order import WorkOrder
+async def main():
+    async with AsyncSessionLocal() as db:
+        us = (await db.execute(select(User).where(User.role != "admin").order_by(User.username).limit(2))).scalars().all()
+        for u in us:
+            u.full_name = "Same Name {sfx}"
+        lot = (await db.execute(text("select id from lots where is_trashed is not true limit 1"))).scalar()
+        for n, (bc, u) in enumerate(zip({bcs!r}, us)):
+            d = Device(id=uuid.uuid4(), barcode=bc, lot_id=lot, current_stage=S.qc_check)
+            db.add(d); await db.flush()
+            db.add(WorkOrder(work_id=f"TPSN{{n}}{sfx}", device_id=d.id, barcode=bc, stage="l1",
+                             status="completed", created_at=datetime(2026, 7, 21, 10, 0),
+                             assigned_at=datetime(2026, 7, 21, 10, 0), completed_at=datetime(2026, 7, 21, 10, 30),
+                             assigned_user_id=u.id, assigned_username=u.username, assigned_name=u.full_name))
+            db.add(StageMovement(device_id=d.id, from_stage=S.l1, to_stage=S.qc_check,
+                                 moved_at=datetime(2026, 7, 21, 10, 30), moved_by=u.username))
+        await db.commit()
+        print(",".join(u.username for u in us))
+asyncio.run(main())
+""")
+    users = out.strip().splitlines()[-1].split(",")
+    try:
+        a, p = make_user("admin")
+        _login(app_client, a, p)
+        r = app_client.get(f"/workid-status/export?tag=TPSN&work_from=2026-07-21&work_to=2026-07-21&exclude_admin=")
+        assert r.status_code == 200
+        wb = load_workbook(io.BytesIO(r.content))
+        staff = [list(x) for x in wb["Staff Summary"].iter_rows(min_row=2, values_only=True)
+                 if x[1] == "L1/L2" and str(x[0] or "").startswith(f"Same Name {sfx}")]
+        assert sorted(x[0] for x in staff) == sorted(f"Same Name {sfx} ({u})" for u in users), staff
+        assert all(x[3] == 1 for x in staff), staff
+    finally:
+        _run(f"""
+import asyncio, sys
+sys.path.insert(0, r"{ROOT}")
+from sqlalchemy import text
+from database import AsyncSessionLocal
+async def main():
+    async with AsyncSessionLocal() as db:
+        for bc in {bcs!r}:
+            await db.execute(text("delete from work_orders where barcode = :b"), {{"b": bc}})
+            await db.execute(text("delete from stage_movements where device_id in (select id from devices where barcode = :b)"), {{"b": bc}})
+            await db.execute(text("delete from devices where barcode = :b"), {{"b": bc}})
+        await db.execute(text("update users set full_name = 'IQC Test User' where full_name = 'Same Name {sfx}'"))
         await db.commit()
 asyncio.run(main())
 """)

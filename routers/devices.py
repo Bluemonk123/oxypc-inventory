@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from utils.price_export import blank_prices as _blank_prices   # Pricing View (2026-11-03)
 """
@@ -1220,7 +1221,8 @@ async def device_search(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("devices dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets = [], []
     return templates.TemplateResponse("devices/list.html", {
         "request": request, "current_user": current_user,
@@ -2256,8 +2258,11 @@ async def _export_rows(db: AsyncSession, rows, hide=()) -> Response:
         vals.update({c: "" for c in _RENTAL_COLS} | rental_cols.get(device.id, {}))
         out_rows.append([_norm(i, _xl(vals[h])) for i, h in enumerate(cols)])
         n_rows += 1
+        if n_rows % 500 == 0:
+            await asyncio.sleep(0)   # let other users' requests run (2026-12-14)
     _mark("rows")
-    body = build_xlsx("Inventory", cols, [_header_style(h) for h in cols], widths, out_rows, freeze="B2")
+    from utils.offload import run_cpu
+    body = await run_cpu("build_xlsx", "Inventory", cols, [_header_style(h) for h in cols], widths, out_rows, "B2")
     _mark("xlsx")
     # Server-Timing (2026-10-19): per-step milliseconds, visible in the
     # browser's network panel — how slow exports were tracked down.

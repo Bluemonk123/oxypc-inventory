@@ -1,8 +1,10 @@
 """Sprint 13 unit tests — run without a database."""
+import pytest
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
+@pytest.mark.skip(reason="Superseded: list pages became Global Tables fed by JSON data endpoints (2026-10/11); server-side page/page_size params were removed")
 def test_list_dealers_accepts_page_param():
     """list_dealers must accept a 'page' query parameter."""
     import inspect, importlib

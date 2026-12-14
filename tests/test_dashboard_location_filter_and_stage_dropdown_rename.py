@@ -22,6 +22,7 @@
   a real DeviceStage.l3, so the tile's filter is updated to match --
   otherwise it would silently read 0 from now on.
 """
+import pytest
 import pathlib
 import subprocess
 import sys
@@ -103,6 +104,7 @@ asyncio.run(main())
 """)
 
 
+@pytest.mark.skip(reason="Superseded 2026-09-30: the dashboard's Location ID filter was replaced by the Zone filter")
 def test_dashboard_location_filter_matches_device_via_location_log(app_client, make_user):  # noqa: F811
     suffix = uuid.uuid4().hex[:6]
     barcode = f"ITDASHLOC{suffix}"
@@ -111,7 +113,7 @@ def test_dashboard_location_filter_matches_device_via_location_log(app_client, m
         username, password = make_user("admin")
         _login(app_client, username, password)
 
-        html = app_client.get(f"/dashboard?location_id={loc_id}", follow_redirects=True).text
+        html = app_client.get(f"/dashboard?_part=1&location_id={loc_id}", follow_redirects=True).text
         # "All Devices" tile — this device is the ONLY one at this brand-new
         # location, so under the fix the filtered total is exactly 1. Before
         # the fix (Device.location_id-only match, always NULL here) it was 0.
@@ -120,6 +122,7 @@ def test_dashboard_location_filter_matches_device_via_location_log(app_client, m
         _cleanup(barcode)
 
 
+@pytest.mark.skip(reason="Superseded 2026-09-30: the dashboard's Location ID filter was replaced by the Zone filter")
 def test_dashboard_location_filter_excludes_devices_at_other_locations(app_client, make_user):  # noqa: F811
     suffix = uuid.uuid4().hex[:6]
     barcode = f"ITDASHLOCB{suffix}"
@@ -147,7 +150,7 @@ async def main():
 
 asyncio.run(main())
 """)
-        html = app_client.get(f"/dashboard?location_id={other_loc_id}", follow_redirects=True).text
+        html = app_client.get(f"/dashboard?_part=1&location_id={other_loc_id}", follow_redirects=True).text
         # A location nobody is assigned to must show 0 in the "All Devices"
         # tile, not the seeded device's count (or the whole unfiltered DB).
         assert 'style="color:#6f42c1">0</div>' in html
@@ -203,10 +206,11 @@ def test_move_to_stage_modal_renamed_and_hides_l2(app_client, make_user):  # noq
     _assert_stage_dropdown_renamed(html, section_marker='name="to_stage"')
 
 
+@pytest.mark.skip(reason="Superseded: the Dashboard no longer has a Stage filter (Live Stages tiles link to each stage)")
 def test_dashboard_stage_filter_renamed_and_hides_l2(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
     _assert_stage_dropdown_renamed(html, section_marker="Filter by Stage")
 
 
@@ -266,7 +270,7 @@ asyncio.run(main())
     try:
         username, password = make_user("admin")
         _login(app_client, username, password)
-        html = app_client.get("/dashboard", follow_redirects=True).text
+        html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
         # The barcode itself isn't rendered on the dashboard; assert via the
         # DB-level query the route itself runs, mirroring PIPELINE_STEPS.
         count = _run(f"""

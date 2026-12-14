@@ -26,11 +26,15 @@
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-transparent fw-semibold d-flex align-items-center gap-2">
     <i class="bi bi-bell"></i> Alerts
-    <span class="badge bg-secondary ms-1">Last 30 days — {{ notifications|length }}</span>
+    {# Table search (2026-12-14, Pankaj): finds text in any column; the yellow
+       badge shows the rows left (static/js/secondary-table.js .gt2-search). #}
+    {% if notifications %}<input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="alertsTbl" placeholder="Scan/Type here" autocomplete="off" title="Search date, type, title, message, tag or stage" style="max-width:240px">
+    <span class="badge text-bg-warning gt2-count" data-for="alertsTbl">{{ notifications|length }}</span>{% endif %}
+    <span class="text-muted small fw-normal ms-1">Last 30 days</span>
   </div>
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover mb-0 small align-middle">
+      <table class="table table-hover mb-0 small align-middle" id="alertsTbl">
         <thead class="table-dark">
           <tr>
             <th class="ps-3">Date / Time</th>

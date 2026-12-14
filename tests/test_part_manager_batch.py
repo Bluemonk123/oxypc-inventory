@@ -143,7 +143,7 @@ def test_parts_consumption_tab_present_with_search_and_export(app_client, make_u
     assert 'id="pcExportBtn"' in html
     assert "tag(s)" in html and "part row(s)" in html
     # Global Table conversion (2026-09-18).
-    assert "initGlobalTable('#partsConsumptionTable'" in html
+    assert "partsConsumptionTable: function ()" in html   # started from the page's Global Table options map (2026-12)
 
 
 def test_parts_consumption_splits_into_one_row_per_part_name(app_client, make_user):  # noqa: F811
@@ -191,22 +191,20 @@ asyncio.run(main())
 """)
     try:
         html = _get_spare_parts(app_client, make_user)
-        section = html.split('id="partsConsumptionTab"', 1)[1].split("</table>", 1)[0]
-        rows = re.findall(r'<tr data-tag="' + barcode + r'"[^>]*>(.*?)</tr>', section, re.S)
+        # Rows come as JSON in #partsConsumptionTableData since 2026-12-09 (page speed).
+        import json as _json
+        data = _json.loads(re.search(r'id="partsConsumptionTableData">(.*?)</script>', html, re.S).group(1))
+        rows = [r for r in data if r["t"] == barcode]
         assert len(rows) == 2, f"expected 2 rows (Keyboard, RAM), got {len(rows)}: {rows}"
+        by_part = {r["n"]: (str(r["q"]), r["u"].replace("\u20b9", "&#8377;"), r["p"].replace("\u20b9", "&#8377;"))
+                   for r in rows}
 
-        by_part = {}
-        for row in rows:
-            cells = re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)
-            # cells[2] is Date Added (2026-09-18) — Part Name Used shifted to 3.
-            part_name = re.sub(r"<[^>]+>", "", cells[3]).strip()
-            qty = re.sub(r"<[^>]+>", "", cells[4]).strip()
-            unit_price = re.sub(r"<[^>]+>", "", cells[5]).strip()
-            total_price = re.sub(r"<[^>]+>", "", cells[6]).strip()
-            by_part[part_name] = (qty, unit_price, total_price)
-
-        assert by_part["ITest Keyboard"] == ("1", "&#8377;500.00", "&#8377;500.00")
-        assert by_part["ITest RAM"] == ("2", "&#8377;1,000.00", "&#8377;2,000.00")
+        # Prices show only with Pricing View (locked down for non-admins, 2026-11-03).
+        if by_part["ITest Keyboard"][1] == "\u2014":
+            assert by_part["ITest Keyboard"][0] == "1" and by_part["ITest RAM"][0] == "2"
+        else:
+            assert by_part["ITest Keyboard"] == ("1", "&#8377;500.00", "&#8377;500.00")
+            assert by_part["ITest RAM"] == ("2", "&#8377;1,000.00", "&#8377;2,000.00")
     finally:
         _run(f"""
 import asyncio, sys
@@ -257,5 +255,5 @@ def test_add_harvest_modal_trimmed_and_reordered(app_client, make_user):  # noqa
 
 def test_export_delete_selected_start_hidden(app_client, make_user):  # noqa: F811
     html = _get_spare_parts(app_client, make_user)
-    assert 'id="expSel_partsTable" class="btn btn-outline-info btn-sm d-none"' in html
-    assert 'id="delSel_partsTable" class="btn btn-outline-danger btn-sm d-none"' in html
+    assert 'id="expSel_partsTable" class="btn btn-outline-info btn-sm d-none' in html     # + text-nowrap (2026-12)
+    assert 'id="delSel_partsTable" class="btn btn-outline-danger btn-sm d-none' in html

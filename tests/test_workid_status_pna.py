@@ -57,6 +57,10 @@ def _export_rows(items, monkeypatch):
     async def fake_page(**kwargs):
         return types.SimpleNamespace(context={"items": items})
     monkeypatch.setattr(ws, "_workid_status_page", fake_page)
+    # The Stage Summary reads staff attendance per day (2026-12) — none here.
+    async def no_members(*a, **k):
+        return {}
+    monkeypatch.setattr(ws, "_stage_members", no_members)
     resp = asyncio.run(ws.workid_status_export(
         request=None, db=None, current_user=None, workid="", tag="", engineer="",
         completed_from="", completed_to="", cosmetic_stage="", exclude_admin="",

@@ -915,7 +915,7 @@ $(function () {
   setInterval(fmCheckVersion, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) fmCheckVersion(); });
   document.getElementById('fmExport').addEventListener('click', function () {
-    window.location.href = '/audits/matrix/export?report_date=' + encodeURIComponent(fmDate());
+    (window.oxyDownload ? window.oxyDownload('/audits/matrix/export?report_date=' + encodeURIComponent(fmDate())) : (window.location.href = '/audits/matrix/export?report_date=' + encodeURIComponent(fmDate())));
   });
   document.getElementById('fmScanDone').addEventListener('click', function () {
     var b = this, fd = new FormData();
@@ -971,7 +971,7 @@ $(function () {
 
   document.getElementById('auditExportBtn').addEventListener('click', function () {
     var d = document.getElementById('auditRecordsDateFilter').value;
-    window.location = '/audits/export/workbook' + (d ? ('?report_date=' + encodeURIComponent(d)) : '');
+    (window.oxyDownload ? window.oxyDownload('/audits/export/workbook' + (d ? ('?report_date=' + encodeURIComponent(d)) : '')) : (window.location.href = '/audits/export/workbook' + (d ? ('?report_date=' + encodeURIComponent(d)) : '')));
   });
 });
 </script>

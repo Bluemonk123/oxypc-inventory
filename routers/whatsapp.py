@@ -18,6 +18,7 @@ Endpoints:
   GET  /whatsapp/groups/export-xlsx        — Excel export (optional ?ids=id1,id2)
   GET  /whatsapp/groups/messages           — JSON search of group messages
 """
+import asyncio
 import csv as csv_module
 import io as io_module
 from templates_config import templates
@@ -918,7 +919,7 @@ async def export_group_messages_xlsx(
         ws.column_dimensions[col].width = width
 
     output = io_module.BytesIO()
-    wb.save(output)
+    await asyncio.to_thread(wb.save, output)   # off the event loop (2026-12-14)
     output.seek(0)
     return StreamingResponse(
         iter([output.getvalue()]),

@@ -43,6 +43,9 @@ Lot Management cleanup: cascade delete just shipped. Next: verify in app, then m
 - All outputs to `C:\Users\Pankaj.sehgal\Claude\output\`
 - Audit log before `db.delete()` — record is gone after commit
 
+## Local Setup Package
+New computer? `local_setup/README.md` - one launcher per OS (`local_setup/windows/OxyPC_Staging.bat`, `local_setup/mac/OxyPC_Staging.command`) does install, start, data copy, backups and auto-start.
+
 ## Project Skills (`.claude/skills/`)
 Invoke these for this project's recurring workflows — they encode patterns
 already proven to catch real bugs in this codebase:
@@ -55,3 +58,4 @@ already proven to catch real bugs in this codebase:
 | `custom-role-permissions` | Any button/section gated on `current_user.role` — use `role_allowed()` global, never hardcode a role list (custom roles like `trc_manager` will silently fail) |
 | `ajax-partial-refresh` | User asks that a page "not fully reload" after a form submit — AJAX + DOMParser swap pattern, with rebind-handlers discipline |
 | `server-side-financial-snapshot` | Any priced-document feature (quotations, invoices) — server-side Decimal totals, snapshot referenced records as columns, reuse `AppSetting` for settings |
+| `local-setup` | Setting up OxyPC on a new Windows PC or Mac, or changing the one-file launchers in `local_setup/` (rebuild with `python local_setup/build_launchers.py`) |

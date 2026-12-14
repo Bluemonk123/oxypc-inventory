@@ -88,6 +88,17 @@ _VERSIONED_ASSETS = [
     os.path.join(BASE_DIR, "static", "js", "pill-counts.js"),
     os.path.join(BASE_DIR, "static", "js", "secondary-table.js"),
 ]
+# 2026-12-14: the list above kept falling behind (21 more stamped files were
+# missing — motion.js, pwa.js, assistant.js, dark.css, theme-a2.css …), so a
+# change to one of them alone left phones on the old copy. Every CSS / JS file
+# under static/ now feeds the version, so a new file can never be left out.
+for _sub in ("css", "js"):
+    for _root, _dirs, _files in os.walk(os.path.join(BASE_DIR, "static", _sub)):
+        for _f in _files:
+            if _f.endswith((".css", ".js")):
+                _p = os.path.join(_root, _f)
+                if _p not in _VERSIONED_ASSETS:
+                    _VERSIONED_ASSETS.append(_p)
 try:
     ASSET_VERSION = str(int(max(
         os.path.getmtime(p) for p in _VERSIONED_ASSETS if os.path.exists(p)

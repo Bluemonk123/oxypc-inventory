@@ -80,7 +80,8 @@ def test_telecalling_level1_by_report_to_chain(app_client, make_user):  # noqa: 
          "portal_password_version) values (:i, :c, 'IT Dealer', false, 'new_dealer', false, 1)",
          {"i": did, "c": f"ITD{tag}"})
     _sql("insert into dealer_quotations (id, quote_number, dealer_id, customer_name, total_quantity, total_price, "
-         "status, created_by, created_at) values (:i, :n, :d, 'IT Dealer', 1, 100, 'added', :c, now())",
+         "status, created_by, created_at, payment_status, payment_date) "      # payment first (2026-12-11)
+         "values (:i, :n, :d, 'IT Dealer', 1, 100, 'added', :c, now(), 'done', now())",
          {"i": qid, "n": num, "d": did, "c": creator})
     try:
         # outsider (not in the chain) is refused
@@ -105,5 +106,6 @@ def test_telecalling_level1_by_report_to_chain(app_client, make_user):  # noqa: 
     finally:
         _sql("delete from dealer_quotation_items where quotation_id = :i", {"i": qid})
         _sql("delete from dealer_quotations where id = :i", {"i": qid})
+        _sql("delete from dealer_leads where dealer_id = :i", {"i": did})   # a lead is made with the quote (2026-12-09)
         _sql("delete from dealers where id = :i", {"i": did})
         _sql("update users set reports_to = null where username in (:a, :b)", {"a": creator, "b": manager})

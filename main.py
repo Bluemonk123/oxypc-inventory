@@ -207,11 +207,15 @@ async def _export_format(request: Request, call_next):
     body = b"".join([chunk async for chunk in resp.body_iterator])
     headers = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-encoding")}
     try:
+        # In a thread (2026-12-14): re-reading a big Excel file here used to
+        # block the single worker, so the whole app looked OFFLINE meanwhile.
+        # Done in a separate process (utils/offload.py) so other users are not kept waiting.
+        from utils.offload import run_cpu
         raw = body
         if resp.headers.get("content-encoding", "").lower() == "gzip":
             import gzip
-            raw = gzip.decompress(body)
-        new = normalize_export(kind, raw) if len(raw) <= _EXPORT_MAX_BYTES else raw
+            raw = await asyncio.to_thread(gzip.decompress, body)
+        new = await run_cpu("normalize_export", kind, raw) if len(raw) <= _EXPORT_MAX_BYTES else raw
     except Exception as exc:                       # never break a download over formatting
         logging.getLogger("oxypc.errors").error("export format skipped for %s: %s", request.url.path, exc)
         return Response(body, status_code=resp.status_code, headers=dict(resp.headers))
@@ -814,6 +818,7 @@ async def startup_event():
             await _order_ids_v2_once(_sess)
             await _backfill_from_entity_once(_sess)
             await _dashboard_view_off_once(_sess)
+            await _telecaller_lead_delete_admin_only_once(_sess)
             await load_all_permissions_to_cache(_sess)
         print("  [Perms] Role permission cache loaded")
     except Exception as _pe:
@@ -1385,6 +1390,25 @@ async def _pricing_add_finance_once(sess) -> None:
         {"v": str(res.rowcount)})
     await sess.commit()
     print(f"  [Perms] Pricing Add on for finance_manager — {res.rowcount} matrix row(s)")
+
+
+async def _telecaller_lead_delete_admin_only_once(sess) -> None:
+    """One-time (2026-12-14, Pankaj): Telecaller Lead -> Delete (permanently
+    delete leads) is admin only for now. Unticks Delete on that module for
+    every role; an admin can tick it per role in the Permission Matrix later."""
+    from sqlalchemy import text as _t
+    done = (await sess.execute(_t("SELECT 1 FROM app_settings WHERE key = 'telecaller_lead_delete_admin_v1'"))).first()
+    if done:
+        return
+    res = await sess.execute(_t("UPDATE role_module_permissions SET can_delete = FALSE, updated_at = now(), "
+                                "updated_by = 'system' WHERE module = 'telecaller_leads' "
+                                "AND role_name <> 'admin' AND can_delete IS DISTINCT FROM FALSE"))
+    await sess.execute(_t(
+        "INSERT INTO app_settings (key, value, description, updated_by, updated_at) "
+        "VALUES ('telecaller_lead_delete_admin_v1', :v, 'Telecaller Lead Delete admin only', 'system', now())"),
+        {"v": str(res.rowcount)})
+    await sess.commit()
+    print(f"  [Perms] Telecaller Lead Delete admin only — {res.rowcount} matrix row(s)")
 
 
 async def _dashboard_view_off_once(sess) -> None:

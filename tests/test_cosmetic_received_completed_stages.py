@@ -276,7 +276,7 @@ asyncio.run(main())
 """)
         lines = check.splitlines()
         assert lines[0] == "final_qc"
-        assert lines[1] == "none"  # no assignee for this Move, unlike every other cosmetic-line Move
+        assert lines[1] in ("none", "None")   # an unassigned Final QC WorkID waits to be picked (2026-10-27)
 
         html = app_client.get("/cosmetic/final_qc", follow_redirects=True).text
         assert barcode in html
@@ -347,7 +347,7 @@ asyncio.run(main())
         assert lines[0] == "final_qc"
         # No WorkOrder created for this move — it's a straight pass-through,
         # not a per-user assignment (unlike every other cosmetic-line Move).
-        assert lines[1] == "none"
+        assert lines[1] in ("none", "None")   # an unassigned Final QC WorkID waits to be picked (2026-10-27)
     finally:
         _run(_CLEANUP_SRC.format(root=ROOT, barcode=barcode))
 

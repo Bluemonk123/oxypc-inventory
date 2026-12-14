@@ -48,6 +48,7 @@ was narrowed to exactly Tag Number / Lot Number / Make / Model / Engineer
 Name / Stage / Assigned Date / Completed Date; Lot Number is looked up once
 across every device appearing in `items`.
 """
+import asyncio
 from bisect import bisect_left
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, Form, Request, Query
@@ -2167,6 +2168,10 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         if (tag or "").strip():       # Tag search narrows it to that tag
             _tag_ids = (await db.execute(select(Device.id).where(
                 Device.barcode.ilike(f"%{tag.strip()}%")))).scalars().all()
+        if (workid or "").strip():    # 2026-12-14: so does a WorkID search (Pass ignored it)
+            _wid_ids = set((await db.execute(select(WorkOrder.device_id).where(
+                WorkOrder.work_id.ilike(f"%{workid.strip()}%")))).scalars().all())
+            _tag_ids = list(_wid_ids if _tag_ids is None else set(_tag_ids) & _wid_ids)
         _st_at = await _stages_at(db, _day_range(_w_range)[1], _tag_ids)
         _cv = list(_st_at.values())
         # Pending = the stage page's own count (2026-11-26) — see _page_pending.
@@ -2501,6 +2506,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     ws_tags = wb.create_sheet("Tag Summary")
     tag_rows = []
     _cnt_at: dict = {}          # id(row) -> the day it counts on (Cosmetic: the move)
+    _row_user: dict = {}        # id(row) -> engineer username (Staff Summary key, 2026-12-14)
     for _ix, it in enumerate(items):
         tag_rows.append([
             it.get("barcode") or "",
@@ -2532,6 +2538,8 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             it.get("pna_history_text") or "",
             _card_verdict(it, _ix),
         ])
+        if it.get("engineer_username"):
+            _row_user[id(tag_rows[-1])] = it["engineer_username"]
         if _ix in _cos_row and _cos_row[_ix][1]:
             _cnt_at[id(tag_rows[-1])] = _cos_row[_ix][1]
     # Cosmetic verdicts not on a row above (2026-12-11): the WorkID closed
@@ -2569,6 +2577,8 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             ])
             if at:
                 _cnt_at[id(tag_rows[-1])] = at
+            if who and who != "—":
+                _row_user[id(tag_rows[-1])] = who
     _sheet(ws, ["Tag Number", "Lot Number", "Make", "Model", "Engineer Name", "Stage",
                 "Movement Date", "Start Date", "Completed Date", "Status", "Scrap", "Stress Result", "Final QC Result", "Cosmetic Result", "PNA",
                 "PNA History", "Counted in Card"], tag_rows)
@@ -2692,8 +2702,17 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         g, day, ok = res
         b = by_stage.setdefault((g, day), [0, 0])
         b[0 if ok else 1] += 1
-        e = by_staff.setdefault((r[4] or "—", g, day), [0, 0])
+        # Keyed by username (2026-12-14): two staff with the same full name
+        # were added together as one person.
+        e = by_staff.setdefault((_row_user.get(id(r)) or r[4] or "—", g, day), [0, 0, r[4] or "—"])
         e[0 if ok else 1] += 1
+    _names_by: dict = {}
+    for (k, _g, _d), v in by_staff.items():
+        _names_by.setdefault(v[2], set()).add(k)
+
+    def _staff_label(k, name):
+        # Same full name on two logins: add the username so the rows can be told apart.
+        return f"{name} ({k})" if len(_names_by.get(name, ())) > 1 and k != name else name
 
     # Staff present per stage per day (one day at a time, at most a year).
     # Days: the Work Date range (today when none), plus any day with results.
@@ -2723,9 +2742,9 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
            stage_rows, ["Total", _ta, "", _tp, _tf, _per(_tp, _ta)])
 
     # Total Quantity = Passed + Failed (2026-12-04, Pankaj)
-    staff_rows = [[eng, _glabel.get(g, g), d, v[0], v[1], v[0] + v[1]]
+    staff_rows = [[_staff_label(eng, v[2]), _glabel.get(g, g), d, v[0], v[1], v[0] + v[1]]
                   for (eng, g, d), v in sorted(by_staff.items(), key=lambda kv: (
-                      kv[0][0].lower(), _gorder.index(kv[0][1]) if kv[0][1] in _gorder else 99,
+                      _staff_label(kv[0][0], kv[1][2]).lower(), _gorder.index(kv[0][1]) if kv[0][1] in _gorder else 99,
                       kv[0][2] or _date.min))]
     _sheet(wb.create_sheet("Staff Summary"),
            ["Engineer", "Stage", "Date Completed", "Passed Quantity", "Failed Quantity", "Total Quantity"],
@@ -2737,7 +2756,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
                 c.number_format = "yyyy-mm-dd"   # real date cells: Excel filter groups Year > Month > Day
 
     out = _io.BytesIO()
-    wb.save(out)
+    await asyncio.to_thread(wb.save, out)   # off the event loop (2026-12-14)
     fname = f"team_productivity_{_date.today().isoformat()}.xlsx"
     return Response(
         content=out.getvalue(),

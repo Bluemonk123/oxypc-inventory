@@ -106,17 +106,22 @@
 {# Follow-ups Due pulse + active-filter look: .oxt-pulse / .oxt-on in app.css (2026-12-11) #}
 <!-- Summary tiles — top 4: dark single-count tiles (2026-11-06, _tiles.html) -->
 
+{# Awaiting Payment (2026-12-14, Pankaj): replaces Outstanding (old Dealer Orders) —
+   shared quotations whose payment isn't verified yet; opens them in Quotation Shared. #}
 <div class="oxt-row mb-1">
   {% for val, label, color, icon, tip in [
        (total_count, 'Total Dealers', '#0d6efd', 'bi-building', ''),
        (active_count, 'Active', '#0F7A37', 'bi-check-circle', ''),
        (followup_count, 'Follow-ups Due', '#fd7e14', 'bi-alarm', 'Dealers whose latest call status is Follow-up and follow-up date is today or past'),
-       (('₹' ~ outstanding) if can(current_user, 'dealers', 'pricing') else '—', 'Outstanding', '#dc3545', 'bi-currency-rupee', '')] %}
+       (('₹' ~ (outstanding | amt)) if can(current_user, 'dealers', 'pricing') else awaiting_count, 'Awaiting Payment', '#dc3545', 'bi-hourglass-split',
+        awaiting_count ~ ' shared quotation' ~ ('' if awaiting_count == 1 else 's') ~ ' whose payment is not verified yet')] %}
   {% set _lbl = (label ~ ' <i class="bi bi-info-circle ms-1" style="font-size:0.7rem"></i>') | safe if tip else label %}
   {% set _fu = label == 'Follow-ups Due' %}
+  {% set _aw = label == 'Awaiting Payment' %}
   {{ tl.single(val, _lbl, color, icon, variant='dark',
-               title_attr=((tip ~ (' — click to show all dealers' if fu_due_on else ' — click to show them in the table')) if _fu else tip),
-               href=(fu_due_href if _fu else None),
+               title_attr=((tip ~ (' — click to show all dealers' if fu_due_on else ' — click to show them in the table')) if _fu
+                           else ((tip ~ ' — click to see them') if _aw else tip)),
+               href=(fu_due_href if _fu else ('/dealers?qpay=unpaid#quotes' if _aw else None)),
                cls=(('oxt-pulse' if (val or 0) > 0 else '') ~ (' oxt-on' if fu_due_on else '') if _fu else '')) }}
   {% endfor %}
 </div>

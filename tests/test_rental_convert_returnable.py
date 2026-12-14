@@ -114,4 +114,6 @@ def test_summary_pdf_has_annexure_and_invoice_design():
     import pathlib
     t = (pathlib.Path(ROOT) / "templates/rentals/print.html").read_text(encoding="utf-8")
     # Document name sits beside the barcode since 2026-12-02 (the black "band" box was removed)
-    assert "Added Item Tags - Annexure A" in t and 'doc_head(ent, brand, r.rental_number, doc_title)' in t and "Payment Terms" in t
+    # Terms come from the document's policy page since the 2026-12-10 documents redesign.
+    assert "Added Item Tags - Annexure A" in t and 'doc_head(ent, brand, r.rental_number, doc_title)' in t
+    assert "policy_page(" in t

@@ -15,6 +15,7 @@ import sys
 import uuid
 
 from tests.test_iqc_new_user import _login, make_user  # noqa: F401  (fixture)
+from tests.entity_helpers import set_user_entity
 
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
 
@@ -41,7 +42,7 @@ async def main():
     async with AsyncSessionLocal() as db:
         lot = (await db.execute(select(Lot).limit(1))).scalars().first()
         db.add(Device(barcode="{barcode}", lot_id=lot.id, brand="ITestBrand", model="ITestModel",
-                     current_stage=DeviceStage.ready_to_sale, device_price=15000))
+                     current_stage=DeviceStage.ready_to_sale, device_price=15000, entity="ITestPayEnt"))
         await db.commit()
 
 asyncio.run(main())
@@ -63,6 +64,8 @@ async def main():
         dev = (await db.execute(select(Device).where(Device.barcode == "{barcode}"))).scalar_one_or_none()
         if dev:
             for s in (await db.execute(select(Sale).where(Sale.device_id == dev.id))).scalars().all():
+                from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                await purge_refs(db, "sales", [s.id])
                 await db.delete(s)
             for m in (await db.execute(select(StageMovement).where(
                     StageMovement.device_id == dev.id))).scalars().all():
@@ -70,6 +73,8 @@ async def main():
             for c in (await db.execute(select(DeviceCosting).where(
                     DeviceCosting.device_id == dev.id))).scalars().all():
                 await db.delete(c)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 
@@ -83,6 +88,7 @@ def test_new_tag_sale_accepts_a_long_master_data_payment_mode(app_client, make_u
     _seed_device_ready_to_sale(barcode)
     try:
         username, password = make_user("admin")
+        set_user_entity(username, "ITestPayEnt")   # seller must share the tag's entity
         _login(app_client, username, password)
         csrf = app_client.cookies.get("csrf_token") or "dummy"
 

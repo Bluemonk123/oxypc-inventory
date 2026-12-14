@@ -117,6 +117,8 @@ async def main():
         for ln in {numbers_repr}:
             lot = (await db.execute(select(Lot).where(Lot.lot_number == ln))).scalar_one_or_none()
             if lot:
+                from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                await purge_refs(db, "lots", [lot.id])
                 await db.delete(lot)
         g = (await db.execute(select(GRNImport).where(GRNImport.grn_number == "{grn_number}"))).scalar_one_or_none()
         if g:
@@ -237,6 +239,7 @@ def test_post_iqc_page_shows_lot_count_and_addedit_lot_modal(app_client, make_us
         # not a plain link to /lots/{id}/edit.
         assert "Edit Lot" in html
         assert f'data-grn-id="{grn_id}"' in html
-        assert f"data-lot-numbers=\"{lot_a},{lot_b}\"" in html
+        # The row's Edit Lot button (with data-lot-numbers) is switched off since
+        # 2026-10-21 (Pankaj) — lots are edited from the Lot count pop-up instead.
     finally:
         _cleanup(grn_number, [lot_a, lot_b])

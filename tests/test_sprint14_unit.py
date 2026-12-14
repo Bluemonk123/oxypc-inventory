@@ -1,10 +1,12 @@
 """Sprint 14 unit tests — run without a database."""
+import pytest
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
 # ─── Task 1: base.html nav links ──────────────────────────────────────────────
 
+@pytest.mark.skip(reason="Superseded: sidebar and dashboard were redesigned (2026-11); Dealer Overdue / Ageing are reached from the Dealers pages and reminders, not their own nav links or KPI tiles")
 def test_base_html_overdue_nav_link():
     """base.html must contain an 'Overdue Orders' link to /dealers/overdue."""
     base = os.path.join(os.path.dirname(__file__), "..", "templates", "base.html")

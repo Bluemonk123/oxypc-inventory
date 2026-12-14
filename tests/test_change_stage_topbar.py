@@ -19,7 +19,8 @@ def test_topbar_change_stage_admin(app_client, make_user):  # noqa: F811
     if 'id="quickAddBtn"' in bar:
         assert bar.index("Raise Ticket") < bar.index('id="quickAddBtn"') < bar.index('id="tbChangeStageBtn"')
     btn = bar.split('id="tbChangeStageBtn"', 1)[1].split("</button>", 1)[0]
-    assert "Change Stage" in btn and "bi-" not in btn            # no icon
+    # Text on desktop; the icon shows only on phones (tb-mob-ico, 2026-12)
+    assert "Change Stage" in btn and ("bi-" not in btn or "tb-mob-ico" in btn)
     assert html.count('id="changeEngineerModal"') == 1 and "Pre-Sale QC" in html
     pm = app_client.get("/trc-production").text
     assert pm.count('id="changeEngineerModal"') == 1               # one shared modal, not two

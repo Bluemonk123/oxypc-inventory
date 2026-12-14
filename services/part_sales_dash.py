@@ -106,7 +106,9 @@ async def build(db, d_from=None, d_to=None, can_price=True):
     best = sorted(best.items(), key=lambda kv: -kv[1])[:6]
     best_w = (dw.hbars("Best-selling parts", 6, best, color="orange", lw="140px", sub="Units, %s" % plabel)
               if best else dw.insight("Best-selling parts", 6, [("i", "No part sales in %s." % plabel, "slate")]))
-    latest = sorted([r for r in rows if r[0]], key=lambda r: r[0], reverse=True)[:7]
+    # 2026-12-14: with a date range set, Recent sales lists sales inside that range
+    # (it showed the newest sales overall, so a June filter still listed December).
+    latest = sorted([r for r in (per if (d_from or d_to) else rows) if r[0]], key=lambda r: r[0], reverse=True)[:7]
     recent = dw.table("Recent sales", 6, [("Sale", 0.9), ("Customer", 1.4), ("Part", 1.3), ("Qty", 0.4), ("Value", 0.7)],
                       [[(r[7] or "").strip() or r[6], (r[5] or "—")[:20], (r[4] or "—")[:22], dw.num(r[1] or 0), money(float(r[2] or 0))]
                        for r in latest] or [["No part sales", "", "", "", ""]], sub="Newest first")

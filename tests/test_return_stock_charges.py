@@ -79,11 +79,13 @@ from sqlalchemy import text
 from database import AsyncSessionLocal
 async def main():
     async with AsyncSessionLocal() as db:
+        from tests.cleanup_helpers import purge_refs      # every table pointing at the tags (2026-12-14)
         for bc in {list(bcs)!r}:
-            ids = f"(select id from devices where barcode = '{{bc}}')"
-            for t in ("returns", "part_requests", "stage_movements", "sales", "device_location_logs"):
-                await db.execute(text(f"delete from {{t}} where device_id in {{ids}}"))
+            ids = (await db.execute(text("select id from devices where barcode = :b"), {{"b": bc}})).scalars().all()
+            await purge_refs(db, "devices", ids)
             await db.execute(text(f"delete from devices where barcode = '{{bc}}'"))
+            sp = (await db.execute(text(f"select id from spare_parts where name = 'ITRSC Keyboard {{bc}}'"))).scalars().all()
+            await purge_refs(db, "spare_parts", sp)
             await db.execute(text(f"delete from spare_parts where name = 'ITRSC Keyboard {{bc}}'"))
         await db.commit()
 asyncio.run(main())
@@ -115,7 +117,8 @@ def test_return_stock_charges_and_verify_then_dispatch(app_client, make_user):  
         # Current Stage: outline stage badge + filled status (2026-10-30)
         assert "border-secondary text-secondary" in ra and ">Payment Pending<" in ra
         assert 'data-rs-tab="received"' in ra
-        assert "rs-stockin-btn" not in ra and "rs-row-check" not in ra   # repair done: no Only Stock In / Move
+        # repair done: no Only Stock In; its tick box is shown but can't be ticked (2026-12)
+        assert "rs-stockin-btn" not in ra and ("rs-row-check" not in ra or f'value="{a}" disabled' in ra)
 
         # Ready to Dispatch refused before Verify Payment; receipt number required
         r = app_client.post(f"/stock/return-stock/{a}/complete", data={"csrf_token": csrf})
@@ -141,7 +144,7 @@ def test_return_stock_charges_and_verify_then_dispatch(app_client, make_user):  
             return h[h.rindex("<tr", 0, i):h.index("</tr>", i)]
         t = tr(a)                                                   # still listed until Gate Pass exit
         assert 'data-rs-tab="received"' in t and ">Ready at Gate Pass<" in t and "Waiting at Gate Pass" in t
-        assert "rs-row-check" not in t
+        assert "rs-row-check" not in t or ' disabled title="Can\'t be selected' in t   # shown, not tickable (2026-12)
         _run(f"""
 import asyncio, sys
 sys.path.insert(0, r"{ROOT}")

@@ -15,6 +15,7 @@ fields repeated on every sibling row. Releasing a tag cancels the hold and
 removes its row from the table (it stays in the DB, status=released, for the
 CSV export history — never hard-deleted).
 """
+import asyncio
 import io
 import re
 import uuid as _uuid
@@ -931,7 +932,7 @@ async def export_selected(item_ids: str = Form(""), db: AsyncSession = Depends(g
                 details, date_cols=(3,), num_cols=(11, 12))
 
     out = io.BytesIO()
-    wb.save(out)
+    await asyncio.to_thread(wb.save, out)   # off the event loop (2026-12-14)
     out.seek(0)
     from utils.timezone import app_now
     stamp = app_now().strftime("%Y%m%d_%H%M")   # IST, matches the rest of the app

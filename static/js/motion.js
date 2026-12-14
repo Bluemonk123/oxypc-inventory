@@ -40,14 +40,23 @@
   window.addEventListener('pageshow', function () { navStop(); unbusy(); });
   function isDownload(a) {
     var h = (a.getAttribute('href') || '');
-    return a.hasAttribute('download') || /\/(export|download)|[?&](export|format)=|\.(csv|xlsx|pdf|zip)(\?|$)/i.test(h);
+    return a.hasAttribute('download') || /[\/_-](export|download)|[?&](export|format)=|\.(csv|xlsx|pdf|zip|gz|enc)(\?|$)/i.test(h);
   }
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var href = a.getAttribute('href') || '';
-    if (isDownload(a)) { exporting(a); return; }                               /* 18 */
+    if (isDownload(a)) {                                                       /* 18 */
+      // Same-tab downloads get the progress toast (download-progress.js, 2026-12-14);
+      // links opening a new tab, other sites or the page's own handlers keep their way.
+      var nt = a.target && a.target !== '_self';
+      var same = true; try { var du = new URL(a.href, location.href); same = du.origin === location.origin && /^https?:$/.test(du.protocol); } catch (x) { same = false; }
+      if (window.oxyDownload && !nt && same && !a.hasAttribute('data-no-progress')) {
+        e.preventDefault(); window.oxyDownload(a.href); return;
+      }
+      exporting(a); return;
+    }
     if (a.target && a.target !== '_self') return;
     if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href) || a.hasAttribute('data-bs-toggle')) return;
     try { var u = new URL(a.href, location.href); if (u.origin !== location.origin) return;
@@ -62,6 +71,24 @@
     el.classList.add('oxy-exporting');
     setTimeout(function () { el.classList.remove('oxy-exporting'); }, 2800);
   }
+  /* Export forms (POST, or GET to an export / download address) also get the toast.
+     Runs on bubble, after the form's own handlers, and only if none cancelled it. */
+  document.addEventListener('submit', function (e) {
+    var form = e.target, btn = e.submitter;
+    if (e.defaultPrevented || !window.oxyDownload || form.hasAttribute('data-no-progress')) return;
+    if (form.target && form.target !== '_self') return;
+    var act = form.getAttribute('action') || '';
+    if (!/[\/_-](export|download)|[?&](export|format)=/i.test(act)) return;
+    var fd; try { fd = new FormData(form, btn || undefined); } catch (x) { fd = new FormData(form); if (btn && btn.name) fd.append(btn.name, btn.value); }
+    e.preventDefault(); e.stopImmediatePropagation();
+    var url = form.action;
+    if ((form.getAttribute('method') || 'get').toLowerCase() === 'get') {
+      var u = new URL(url, location.href); fd.forEach(function (v, k) { if (typeof v === 'string') u.searchParams.append(k, v); });
+      window.oxyDownload(u.toString());
+    } else {
+      window.oxyDownload(url, { method: 'POST', body: fd });
+    }
+  });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button');
     if (b && /\b(export|download)\b/i.test(b.textContent || '') && !b.hasAttribute('data-bs-toggle') && !b.closest('.modal-header') && b.type !== 'submit') exporting(b);

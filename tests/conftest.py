@@ -9,6 +9,20 @@ import pytest
 import pytest_asyncio
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _baseline_seed():
+    """Rows some tests expect (engineers, storage locations, parts, accounts) —
+    added only where the database lacks them; see tests/seed_test_baseline.py.
+    Out of process, so no event loop is shared. OXYPC_TEST_SEED=0 skips it."""
+    if os.environ.get("OXYPC_TEST_SEED", "1") == "0":
+        return
+    import subprocess
+    import sys
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    subprocess.run([sys.executable, "-m", "tests.seed_test_baseline"], cwd=root,
+                   capture_output=True, text=True, timeout=120)   # never fails the run
+
+
 @pytest.fixture()
 def app_client():
     """TestClient bound to the real app, with the lifespan actually run.
@@ -19,6 +33,18 @@ def app_client():
     """
     from fastapi.testclient import TestClient
     import main
+
+    # The Dashboard keeps counts in memory for 30 s (stale-while-revalidate,
+    # routers/dashboard.py) — right in production, but a test that seeds rows
+    # and then opens the Dashboard would read the previous test's numbers.
+    # Every test starts with empty caches (2026-12-14).
+    try:
+        from routers import dashboard as _dash
+        _dash._CACHES.clear()
+        _dash._AGG_CACHE.clear(); _dash._AGG_CACHE.update(_dash._new_cache())
+        _dash._FIN_CACHE.clear()
+    except Exception:
+        pass
 
     with TestClient(main.app) as client:
         yield client

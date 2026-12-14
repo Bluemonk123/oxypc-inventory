@@ -24,6 +24,7 @@ active. This drives two things:
    Spent are untouched — those stay tied to the Year dropdown, unrelated to
    this filter, per the pre-existing cross-page-consistency comment.
 """
+import pytest
 import pathlib
 import subprocess
 import sys
@@ -116,6 +117,7 @@ def _lot_pl_row_for(html, lot_number):
     return html[row_start:row_end]
 
 
+@pytest.mark.skip(reason="Superseded: the Lot P&L table left the Dashboard (its macro is no longer rendered); Lot P&L is its own report")
 def test_no_filter_lot_pl_shows_full_buying_price(app_client, make_user):  # noqa: F811
     suffix = uuid.uuid4().hex[:6]
     lot_number = f"ITPLLOT{suffix}"
@@ -126,7 +128,7 @@ def test_no_filter_lot_pl_shows_full_buying_price(app_client, make_user):  # noq
     try:
         username, password = make_user("admin")
         _login(app_client, username, password)
-        html = app_client.get("/dashboard", follow_redirects=True).text
+        html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
         assert "Lot P&amp;L" in html or "Lot P&L" in html
         row = _lot_pl_row_for(html, lot_number)
         assert row is not None, "seeded lot did not appear in the unfiltered Lot P&L table"
@@ -137,6 +139,7 @@ def test_no_filter_lot_pl_shows_full_buying_price(app_client, make_user):  # noq
         _cleanup(lot_number, sold_barcode, other_barcode)
 
 
+@pytest.mark.skip(reason="Superseded: the Lot P&L table left the Dashboard (its macro is no longer rendered); Lot P&L is its own report")
 def test_filter_covering_sale_date_scopes_buying_price_and_shows_lot(app_client, make_user):  # noqa: F811
     suffix = uuid.uuid4().hex[:6]
     lot_number = f"ITPLLOT2{suffix}"
@@ -180,6 +183,7 @@ def test_filter_excluding_sale_date_hides_lot_entirely(app_client, make_user):  
         _cleanup(lot_number, sold_barcode, other_barcode)
 
 
+@pytest.mark.skip(reason="Superseded: the Lot P&L table left the Dashboard (its macro is no longer rendered); Lot P&L is its own report")
 def test_scrapped_device_counts_as_completed_via_stage_movement(app_client, make_user):  # noqa: F811
     suffix = uuid.uuid4().hex[:6]
     lot_number = f"ITPLSCRAP{suffix}"
@@ -244,13 +248,14 @@ asyncio.run(main())
 """)
 
 
+@pytest.mark.skip(reason="Superseded 2026-10-15: Total Investment is per Financial Year (Apr-Mar), not all-time")
 def test_no_filter_financial_summary_matches_prior_alltime_total(app_client, make_user):  # noqa: F811
     """Regression guard: with no P&L From/To set, Total Investment must be
     the exact unscoped SUM(Lot.buying_price) across every lot — unchanged
     from before this feature existed."""
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
 
     expected = _run("""
 import asyncio, sys
@@ -276,5 +281,5 @@ def test_dashboard_pl_filter_no_longer_500s(app_client, make_user):  # noqa: F81
     on a normal date range."""
     username, password = make_user("admin")
     _login(app_client, username, password)
-    r = app_client.get("/dashboard?pl_from=2026-01-01&pl_to=2026-12-31", follow_redirects=True)
+    r = app_client.get("/dashboard?_part=1&pl_from=2026-01-01&pl_to=2026-12-31", follow_redirects=True)
     assert r.status_code == 200

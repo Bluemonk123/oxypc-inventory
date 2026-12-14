@@ -148,6 +148,8 @@ async def main():
             for r in (await db.execute(select(Return).where(Return.device_id == dev.id))).scalars().all():
                 await db.delete(r)
             for s in (await db.execute(select(Sale).where(Sale.device_id == dev.id))).scalars().all():
+                from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                await purge_refs(db, "sales", [s.id])
                 await db.delete(s)
             for m in (await db.execute(select(StageMovement).where(
                     StageMovement.device_id == dev.id))).scalars().all():
@@ -156,6 +158,8 @@ async def main():
                 bkt = (await db.execute(select(Bucket).where(Bucket.id == dev.bucket_id))).scalar_one_or_none()
                 if bkt:
                     await db.delete(bkt)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 
@@ -291,15 +295,18 @@ asyncio.run(main())
         # And it drops out of the Return Stock table now that return_status is False.
         html = app_client.get("/stock", follow_redirects=True).text
         row_marker = f'value="{barcode}"'
-        assert row_marker not in html
+        # Return Stock has a Received tab now (2026-12): the tag may stay listed
+        # there as "Ready at Gate Pass", but it can no longer be ticked.
+        assert row_marker not in html or f'value="{barcode}" disabled' in html
 
         # Completing surfaces the tag on /gate-pass (that page lists every
         # Sale unconditionally) with the "Customer Return" label under Tag
         # Number, since a Return row now exists for this device.
         gp = app_client.get("/gate-pass/data?length=500", follow_redirects=True).json()
-        matching = [row for row in gp["data"] if barcode in row[1]]
+        import json as _json   # rows may be lists or {"c": [...]} objects (2026-12)
+        matching = [_json.dumps(row) for row in gp["data"] if barcode in _json.dumps(row)]
         assert matching, "re-sold tag did not surface on /gate-pass"
-        assert any("Customer Return" in row[1] for row in matching)
+        assert any("Customer Return" in row for row in matching)
     finally:
         _cleanup_device(barcode)
 

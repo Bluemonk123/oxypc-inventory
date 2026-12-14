@@ -7,12 +7,19 @@
 {% set _lst = {'open': ('primary', 'Open'), 'won': ('success', 'Won'), 'lost': ('danger', 'Lost')} %}
 {% set _qst = {'added':'secondary','negotiation':'warning','approved':'success','rejected':'danger','expired':'dark'} %}
 {% set _can_price = can(current_user, 'dealers', 'pricing') %}
+{#- Delete (2026-12-14, Pankaj): admin only unless ticked in the Permission Matrix -#}
+{% set _can_del = can(current_user, 'telecaller_leads', 'delete') %}
 <div class="card border-0 shadow-sm tint-leads tint-flush">
   <div class="card-header bg-white border-0 d-flex flex-wrap align-items-center gap-2">
     <span class="fw-semibold"><i class="bi bi-graph-up me-1"></i>Telecaller Lead</span>
     {#- Table search beside the title, like Dealers (2026-12-11, Pankaj) -#}
     <span class="gt-hdr-tools d-flex align-items-center flex-nowrap gap-2"><input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="tlLeadTbl" placeholder="Scan/Type here" autocomplete="off" title="Search the table"><span class="badge text-bg-warning" title="Leads">{{ lead_total }}</span></span>
-    <form method="get" action="/telecaller-leads" class="d-flex gap-2 m-0 ms-auto" id="tlFilters">
+    {% if _can_del and rows %}
+    <button type="button" id="tlDelBtn" class="btn btn-sm btn-outline-danger ms-auto" disabled title="Permanently delete the ticked leads and their quotations">
+      <i class="bi bi-trash3 me-1"></i>Delete (<span id="tlDelCount">0</span>)
+    </button>
+    {% endif %}
+    <form method="get" action="/telecaller-leads" class="d-flex gap-2 m-0{% if not (_can_del and rows) %} ms-auto{% endif %}" id="tlFilters">
       <select name="status" class="form-select form-select-sm" style="width:auto" aria-label="Lead status" title="Lead status">
         <option value="">All Leads ({{ lead_total }})</option>
         {% for k, v in _lst.items() %}<option value="{{ k }}"{% if status == k %} selected{% endif %}>{{ v[1] }} ({{ counts[k] }})</option>{% endfor %}
@@ -29,11 +36,12 @@
     {% if rows %}
     <div class="gtable2-wrap">
       <table class="gtable2" id="tlLeadTbl">
-        <thead><tr><th>Lead ID</th><th>Dealer Name</th><th class="text-end">Amount</th><th>Call Status</th><th>Quotation Status</th><th>Payment Status</th><th>Lead Owner</th><th>Expected Closure</th></tr></thead>
+        <thead><tr>{% if _can_del %}<th style="width:32px" data-nosort><input type="checkbox" class="form-check-input" id="tlSelAll" title="Tick all leads" aria-label="Tick all leads"></th>{% endif %}<th>Lead ID</th><th>Dealer Name</th><th class="text-end">Amount</th><th>Call Status</th><th>Quotation Status</th><th>Payment Status</th><th>Lead Owner</th><th>Expected Closure</th></tr></thead>
         <tbody>
           {% for r in rows %}
           {% set q = r.q %}{% set st = _lst.get(r.state) %}
           <tr{% if r.first and not loop.first %} class="dl-lead-start"{% endif %}>
+            {% if _can_del %}<td>{% if r.first %}<input type="checkbox" class="form-check-input tl-sel" value="{{ r.lead.id }}" data-num="{{ r.lead.lead_number }}" aria-label="Tick {{ r.lead.lead_number }}">{% endif %}</td>{% endif %}
             <td class="small" data-order="{{ r.lead.lead_number }}"><div><a href="/telecaller-leads/{{ r.lead.id }}" class="text-decoration-none fw-semibold font-monospace" title="Open lead">{{ r.lead.lead_number }}</a></div>{% if r.first %}<span class="badge bg-{{ st[0] }}-subtle text-{{ st[0] }}-emphasis">{{ st[1] }}</span>{% if r.n > 1 %} <span class="small text-muted">{{ r.n }} quotations</span>{% endif %}{% endif %}</td>
             <td class="small"><a href="/dealers/{{ r.dealer.id }}" class="text-decoration-none fw-semibold">{{ r.dealer.business_name }}</a></td>
             <td class="small text-end">{% if q %}{{ ('₹' ~ ((q.total_price or 0) | amt)) if _can_price else '—' }}{% else %}—{% endif %}</td>
@@ -50,10 +58,55 @@
     {% else %}<div class="text-muted small">No leads{% if status or owner %} for this filter{% endif %} yet. A lead is created with a dealer's quotation.</div>{% endif %}
   </div>
 </div>
+{% if _can_del and rows %}
+<div class="modal fade" id="tlDelModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="/telecaller-leads/delete" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+      <input type="hidden" name="lead_ids" id="tlDelIds">
+      <div class="modal-header"><h6 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Delete leads permanently</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body small">
+        <p class="mb-2">These leads and <b>all their quotations</b> will be deleted for good. This can't be undone.</p>
+        <div id="tlDelList" class="font-monospace text-muted"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash3 me-1"></i>Delete permanently</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 <style>#tlLeadTbl tr.dl-lead-start > td { border-top: 2px solid var(--bs-border-color); }</style>
 <script nonce="{{ csp_nonce() }}">
 document.querySelectorAll('#tlFilters select').forEach(function (s) {
   s.addEventListener('change', function () { s.form.submit(); });
 });
+(function () {
+  var btn = document.getElementById('tlDelBtn');
+  if (!btn) return;
+  function ticked() { return Array.prototype.slice.call(document.querySelectorAll('.tl-sel:checked')); }
+  function sync() {
+    var n = ticked().length;
+    document.getElementById('tlDelCount').textContent = n;
+    btn.disabled = n === 0;
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'tlSelAll') {
+      document.querySelectorAll('.tl-sel').forEach(function (c) {
+        if (c.closest('tr') && c.closest('tr').offsetParent !== null) c.checked = e.target.checked;   // visible rows only
+      });
+    }
+    if (e.target.id === 'tlSelAll' || e.target.classList.contains('tl-sel')) sync();
+  });
+  btn.addEventListener('click', function () {
+    var t = ticked();
+    if (!t.length) return;
+    document.getElementById('tlDelIds').value = t.map(function (c) { return c.value; }).join(',');
+    document.getElementById('tlDelList').textContent = t.map(function (c) { return c.dataset.num; }).join(', ');
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('tlDelModal')).show();
+  });
+})();
 </script>
 {% endblock %}

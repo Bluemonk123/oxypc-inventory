@@ -1,5 +1,6 @@
 # tests/test_sprint19_unit.py
 """Sprint 19 unit tests — CostConfig model, backup script, P&L calculation."""
+import pytest
 from pathlib import Path
 _ROOT = Path(__file__).parent.parent
 
@@ -47,6 +48,7 @@ def test_admin_has_cost_config_routes():
     assert hasattr(mod, "cost_config_save"), "cost_config_save handler not found in admin.py"
 
 
+@pytest.mark.skip(reason="Superseded: Cost Config moved to Labor Rates per device category (2026-10-29)")
 def test_cost_config_template_exists():
     """templates/admin/cost_config.html must exist with required form fields."""
     from pathlib import Path

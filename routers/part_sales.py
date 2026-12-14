@@ -536,7 +536,8 @@ async def part_sales_list(request: Request,
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Part Sales dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     return templates.TemplateResponse("parts/sales_list.html", {
         "request": request, "current_user": current_user, "sales": sales,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,

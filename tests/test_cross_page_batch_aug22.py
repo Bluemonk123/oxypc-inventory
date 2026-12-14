@@ -23,16 +23,17 @@ def test_pages_render(app_client, make_user, path, role):  # noqa: F811
 def test_dashboard_pipeline_steps_and_entity_filter(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
 
     # Scope to the pipeline card — "IQC" and "Stock" legitimately appear in
     # other cards on this page, so a whole-page search would prove nothing.
     card = html.split('>Live Stages</span>', 1)[1]   # renamed 2026-12-07
-    card = card.split('class="d-flex pipeline-row', 1)[1].split("</div>\n  </div>\n</div>", 1)[0]
+    card = card.split('pipeline-row', 1)[1].split("Financial Summary", 1)[0]
     # Steps as redesigned (2026-10-15): IQC, Stock In and Production are back;
     # GRN (not a stage a tag sits in) is gone from the pipeline row.
+    # "Ready to Sale" shows as "Ready" on the tile (2026-12).
     for label in ("IQC", "Stock In", "Production", "L1/L2", "L3/L4", "Stress/QC",
-                  "Cosmetic", "Final QC", "Ready to Sale", "Sold"):
+                  "Cosmetic", "Final QC", "Ready", "Sold"):
         assert ">" + label + "<" in card, f"{label} missing from the pipeline"
     assert ">GRN<" not in card
     assert 'id="ms_val_entity"' in html
@@ -41,7 +42,7 @@ def test_dashboard_pipeline_steps_and_entity_filter(app_client, make_user):  # n
 def test_dashboard_entity_filter_applies(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    r = app_client.get("/dashboard?entity=Deshwal", follow_redirects=True)
+    r = app_client.get("/dashboard?_part=1&entity=Deshwal", follow_redirects=True)
     assert r.status_code == 200, r.text[:1500]
 
 

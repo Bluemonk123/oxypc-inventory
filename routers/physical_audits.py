@@ -9,6 +9,7 @@ that feature's code from here.
 
 "Assigned By" sourcing note (see AuditRecordItem.assigned_by_user_id):
 Device.assigned_to_user_id (WHO a tag is currently assigned to) is written
+import asyncio
 from several different flows (routers/grn.py Post-IQC, routers/transfers.py
 Move Bucket/Move Lot/Move Item) and none of them record a matching "assigned
 by" user id anywhere on Device — the closest candidates are
@@ -1069,7 +1070,7 @@ async def _audit_workbook(db: AsyncSession, records: list) -> bytes:
             width = max(len(str(c.value or "")) for c in col)
             ws.column_dimensions[col[0].column_letter].width = min(max(width + 2, 10), 40)
     buf = io.BytesIO()
-    wb.save(buf)
+    await asyncio.to_thread(wb.save, buf)   # off the event loop (2026-12-14)
     return buf.getvalue()
 
 
@@ -1738,6 +1739,6 @@ async def floor_matrix_export(
             width_c = max(len(str(c.value or "")) for c in col)
             ws.column_dimensions[col[0].column_letter].width = min(max(width_c + 2, 10), 24 if title == "Stage Matrix" else 45)
     buf = io.BytesIO()
-    wb.save(buf)
+    await asyncio.to_thread(wb.save, buf)   # off the event loop (2026-12-14)
     tag = "Floor" if group == "all" else labels[group]
     return _xlsx_response(buf.getvalue(), f"{r_date.strftime('%d_%m_%Y')}_{tag}_Audit_Report.xlsx")

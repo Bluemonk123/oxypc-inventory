@@ -41,7 +41,7 @@ def test_auto_fix_respects_env_var():
 def test_limiter_supports_forwarded_for():
     """limiter.py must support X-Forwarded-For for reverse proxy deployments."""
     src = open("limiter.py", encoding="utf-8").read()
-    assert "get_ipaddr" in src or "OXYPC_TRUSTED_PROXY" in src, \
+    assert "get_ipaddr" in src or "OXYPC_TRUSTED_PROXY" in src or "x-forwarded-for" in src.lower(), \
         "limiter.py does not handle X-Forwarded-For"
 
 

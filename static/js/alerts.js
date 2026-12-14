@@ -83,16 +83,7 @@
     p.style.top = (r.bottom / z + 10) + 'px'; p.style.left = left + 'px';
     arrow.style.display = ''; arrow.style.left = Math.max(12, Math.min(w - 24, cx - left - 6)) + 'px';
   }
-  function item(n) {
-    var t = typ(n.notification_type), b = el('button', 'np-item'); b.type = 'button';
-    b.setAttribute('data-alert', JSON.stringify(n)); b.title = 'Open full message';
-    var ic = el('span', 'np-ic ' + t[0]); ic.appendChild(el('i', 'bi ' + t[1])); b.appendChild(ic);
-    var tx = el('span', 'np-txt'); tx.appendChild(el('span', 'np-title', n.title || ''));
-    tx.appendChild(el('span', 'np-msg', n.message || ''));
-    if (n.barcode) tx.appendChild(el('span', 'np-tag', n.barcode));
-    b.appendChild(tx); b.appendChild(el('span', 'np-time', ago(n.ts)));
-    return b;
-  }
+  var openAlertKeys = {};   // the card opened while the panel is open
   window.openNotifPanel = function () {
     var p = document.getElementById('notifPanel'), body = document.getElementById('notifPanelBody'), cnt = document.getElementById('notifPanelCount');
     if (!p) return;
@@ -107,17 +98,42 @@
         if (cnt) cnt.textContent = list.length ? String(list.length) : '';
         body.textContent = '';
         if (!list.length) { body.appendChild(el('div', 'np-empty', 'No alerts in the last 30 days.')); return; }
-        list.forEach(function (n) { body.appendChild(item(n)); });
+        // One card per subject (2026-12-14, Pankaj) - "Tag picked by another engineer - Vishal",
+        // "Large export by surya", "New Ticket 10000054" -> one card each for all of their kind,
+        // the same card as the Overdue panel (stack-list.js oxyGroupCard); a tap opens the alerts.
+        var order = [], groups = {};
+        list.forEach(function (n) {
+          var subj = (n.title || '').split(/\s+[\u2014\u2013-]\s+/)[0]
+            .replace(/\s+by\s+\S+$/i, '').replace(/[\s:#-]+\S*\d\S*$/, '').trim() || 'Other';
+          var k = subj.toLowerCase();
+          if (!groups[k]) { groups[k] = { label: subj, items: [] }; order.push(k); }
+          groups[k].items.push(n);
+        });
+        var TONE = { alert: 'danger', warning: 'warning', success: 'success', info: 'info' };
+        order.forEach(function (k) {
+          var g = groups[k], first = g.items[0], t = typ(first.notification_type);
+          var rest = (first.title || '').slice(g.label.length).replace(/^[\s\u2014\u2013:-]+/, '').replace(/^by\s+/i, '').trim();
+          body.appendChild(window.oxyGroupCard({
+            key: k, label: g.label, count: g.items.length, tone: TONE[first.notification_type] || 'info', icon: t[1],
+            hint: (g.items.length > 1 ? 'Latest: ' : '') + (rest || first.message || '') + ' \u00b7 ' + ago(first.ts),
+            state: openAlertKeys,
+            rows: g.items.map(function (n) {
+              return { title: n.title || '', sub: (n.barcode ? n.barcode + ' \u00b7 ' : '') + (n.message || ''), right: ago(n.ts),
+                       attrs: { 'data-alert': JSON.stringify(n), title: 'Open full message' } };
+            })
+          }));
+        });
       })
       .catch(function () { body.textContent = ''; body.appendChild(el('div', 'np-empty text-danger', 'Could not load alerts.')); });
   };
   window.closeNotifPanel = function () {
     var p = document.getElementById('notifPanel'); if (!p) return;
     p.classList.remove('np-open'); p.setAttribute('aria-hidden', 'true');
+    openAlertKeys = {};
     document.getElementById('notifPanelBackdrop').classList.add('d-none');
   };
   document.addEventListener('click', function (e) {   // opening the full view closes the dropdown
-    if (e.target.closest('#notifPanel .np-item')) window.closeNotifPanel();
+    if (e.target.closest('#notifPanel .np-item, #notifPanel .rgrp-row')) window.closeNotifPanel();
   });
   document.addEventListener('keydown', function (e) {
     var p = document.getElementById('notifPanel');

@@ -1008,7 +1008,8 @@ async def sales_report(request: Request, db: AsyncSession = Depends(get_db), cur
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Sales Report dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     return templates.TemplateResponse("reports/sales_report.html", {
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets, "dash_fy": dash_fy,
         "request": request, "sales": rows, "sales_data": sales_data, "total": total, "current_user": current_user,
@@ -1446,7 +1447,8 @@ async def business_pl(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Business P&L dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     return templates.TemplateResponse("reports/business_pl.html", {
         "request": request, "current_user": current_user, "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,
         "fy": fy, "fy_text": fy_label(fy), "fy_choices": fy_choices,

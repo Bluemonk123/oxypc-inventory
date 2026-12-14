@@ -27,7 +27,9 @@ def test_grn_pending_datatable_init_is_valid_js(app_client, make_user):  # noqa:
     assert not re.search(r"window\.dtPend\s*=\s*\n\s*var\s+dtPend", html), (
         "the invalid split assignment is back — DataTable init would be dead code again")
     # The fix: a single valid chained assignment feeding both names.
-    assert "var dtPend = window.dtPend = $('#pendingTable').DataTable(" in html
+    # Started through the Global Table helper since (initGlobalTable).
+    assert ("var dtPend = window.dtPend = $('#pendingTable').DataTable(" in html
+            or "var dtPend = window.dtPend = initGlobalTable('#pendingTable'" in html)
     # And the later reload call this was broken for still has its target.
     assert "window.dtPend.ajax.reload(" in html
 

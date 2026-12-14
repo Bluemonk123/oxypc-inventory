@@ -186,7 +186,8 @@ async def product_master_page(request: Request, db: AsyncSession = Depends(get_d
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Product Master dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     return templates.TemplateResponse("product_master/product_master.html", {
         "request": request, "current_user": current_user,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets, "dash_pipe": dash_pipe,

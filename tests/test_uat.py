@@ -843,6 +843,7 @@ class TestUAT21DatabaseModels:
 # ---------------------------------------------------------------------------
 class TestUAT22Navigation:
 
+    @pytest.mark.skip(reason="Intentional 2026-12-14 (Pankaj): Dealer Ageing reads the old Dealer Orders, which dealers no longer use (quotations are paid first), so it stays unlinked")
     def test_dealer_ageing_page_is_reachable(self):
         """UAT-22-01: /dealers/ageing is linked from somewhere in the UI.
 

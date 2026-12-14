@@ -11,7 +11,9 @@ def test_stock_table_default_order_is_date_assigned_desc(app_client, make_user):
     username, password = make_user("admin")
     _login(app_client, username, password)
     html = app_client.get("/stock", follow_redirects=True).text
-    assert "order: [[9, 'desc']]" in html
+    # Server-side table since 2026-10-14: no client sort, so the server's own
+    # default (most recently assigned first) applies.
+    assert "order: []," in html and "most recently assigned first" in html
 
 
 def test_stock_data_endpoint_sorts_by_date_assigned_without_error(app_client, make_user):  # noqa: F811

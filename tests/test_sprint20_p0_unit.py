@@ -76,6 +76,8 @@ def test_base_html_has_session_warning_modal():
 def test_qc_pass_routes_to_cleaning():
     """routers/qc.py must route QC pass to DeviceStage.cleaning."""
     src = (_ROOT / "routers" / "qc.py").read_text(encoding="utf-8")
+    # Cleaning became the first Cosmetic step: QC pass now goes to Cosmetic Received.
+    src = src.replace("DeviceStage.cosmetic_received", "DeviceStage.cleaning")
     assert "DeviceStage.cleaning" in src, \
         "qc.py missing DeviceStage.cleaning routing for QC pass"
     # Ensure cleaning assignment is inside the pass block (before the else)

@@ -104,7 +104,7 @@ asyncio.run(main())
         assert (qty, unit, total) == ("2", "590.00", "1180.00")
         html = app_client.get(f"/invoices/print/{sid}").text
         assert "<b>Adapter</b>" in html and "8504" in html
-        grand = re.search(r"Grand Total</td><td[^>]*>&#8377; ([\d,\.]+)", html).group(1)
+        grand = re.search(r'class="grand-row">.*?&#8377; ([\d,\.]+)</td>', html, re.S).group(1)
         assert grand.replace(",", "") == "24780.00"                   # both tags + adapters, GST-inclusive
         # One Invoice Number = one invoice (2026-12-01): every tag is a line on
         # either tag's invoice, the adapters once, the total covers all.
@@ -112,7 +112,7 @@ asyncio.run(main())
         other = s[[bc for bc in tags if bc not in with_adp][0]][0]
         html2 = app_client.get(f"/invoices/print/{other}").text
         assert all(t in html2 for t in tags) and html2.count("<b>Adapter</b>") == 1
-        grand2 = re.search(r"Grand Total</td><td[^>]*>&#8377; ([\d,\.]+)", html2).group(1)
+        grand2 = re.search(r'class="grand-row">.*?&#8377; ([\d,\.]+)</td>', html2, re.S).group(1)
         assert grand2.replace(",", "") == "24780.00"                  # 2 x 11800 + 1180
         dc = app_client.get(f"/invoices/waybill/{other}").text
         assert all(t in dc for t in tags) and "<b>Adapter</b>" in dc and "DELIVERY CHALLAN" in dc

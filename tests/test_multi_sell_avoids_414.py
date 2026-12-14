@@ -114,7 +114,8 @@ def test_ready_list_multi_sell_posts_a_form_not_a_query_string(app_client, make_
     html = app_client.get("/sales/ready", follow_redirects=True).text
     assert 'id="multiSellForm"' in html
     assert 'action="/sales/new/prefill"' in html
-    assert "document.getElementById('multiSellForm').submit();" in html
+    assert ("document.getElementById('multiSellForm').submit();" in html
+            or "_submitShowingBar(document.getElementById('multiSellForm'))" in html)   # with the progress bar (2026-12)
     # The old GET-navigation-with-query-string approach is gone.
     assert "window.location = '/sales/new?barcodes='" not in html
 

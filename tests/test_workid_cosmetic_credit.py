@@ -73,8 +73,8 @@ asyncio.run(main())
         rows = export_sheet(x.content)
         h = rows[0]
         mine = [r for r in rows[1:] if r[0] == tag]
-        assert len(mine) == 1 and mine[0][h.index("Cosmetic Pass")] == "Pass", mine
-        assert mine[0][h.index("Cosmetic Pass")] == "Pass" and not mine[0][h.index("Cosmetic Fail")]         # Tag Summary per-card column
+        # One column per card holding Pass / Fail (2026-12-04; was Cosmetic Pass / Cosmetic Fail)
+        assert len(mine) == 1 and mine[0][h.index("Cosmetic")] == "Pass", mine
         staff = export_sheet(x.content, "Staff Summary")
         sh = staff[0]
         eng = [r for r in staff if r[0] == "ccr_eng" and r[sh.index("Stage")] == "Cosmetic"]

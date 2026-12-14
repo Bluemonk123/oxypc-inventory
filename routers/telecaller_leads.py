@@ -6,14 +6,20 @@ Who sees what: Admin and Manager roles (any role whose name contains
 of dealers assigned to them (dealers.assigned_to).
 
 Module key "telecaller_leads" — OFF by default for every role
-(models/role_permissions.py DEFAULT_DISABLED_MODULES). Read-only page.
+(models/role_permissions.py DEFAULT_DISABLED_MODULES).
+
+Delete (2026-12-14, Pankaj): permanently deletes the ticked leads with their
+quotations. Admin only for now (main.py _telecaller_lead_delete_admin_only_once
+unticks it for every role); tick Telecaller Lead -> Delete in the Permission
+Matrix to give it to a role later.
 """
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth.dependencies import require_module_perm
+from auth.dependencies import require_module_perm, verify_csrf
+from services.audit_engine import audit
 from routers.dealers import require_sales   # Lead Detail: same access as the Dealer page
 from fastapi.responses import RedirectResponse
 from database import get_db
@@ -27,6 +33,7 @@ from utils.timezone import app_now
 router = APIRouter()
 MODULE = "telecaller_leads"
 view_perm = require_module_perm(MODULE, "enable")
+delete_perm = require_module_perm(MODULE, "delete")
 
 
 def sees_all(user) -> bool:
@@ -106,3 +113,49 @@ async def lead_detail(request: Request, lead_id: str, db: AsyncSession = Depends
     if not sees_all(current_user) and dealer.assigned_to != current_user.username:
         return RedirectResponse(url="/dealers?error=This+lead+belongs+to+another+user", status_code=302)
     return await dealer_page_response(request, db, current_user, dealer, lead=lead)
+
+
+@router.post("/telecaller-leads/delete", dependencies=[Depends(verify_csrf)])
+async def delete_leads(request: Request, lead_ids: str = Form(default=""),
+                       db: AsyncSession = Depends(get_db), current_user: User = Depends(delete_perm)):
+    """Permanently delete the ticked leads and every quotation (with its lines)
+    made under them (2026-12-14, Pankaj). An audit entry per lead is written
+    first, with its quotations listed, since the rows are gone after commit.
+    Only leads the user can see on the page (sees_all / own dealers)."""
+    import uuid as _uuid
+    ids = []
+    for x in (lead_ids or "").split(","):
+        try:
+            ids.append(_uuid.UUID(x.strip()))
+        except ValueError:
+            continue
+    if not ids:
+        return RedirectResponse(url="/telecaller-leads?error=Tick+the+leads+to+delete", status_code=302)
+    q = select(DealerLead, Dealer).join(Dealer, Dealer.id == DealerLead.dealer_id).where(DealerLead.id.in_(ids))
+    if not sees_all(current_user):
+        q = q.where(Dealer.assigned_to == current_user.username)
+    pairs = (await db.execute(q)).all()
+    if not pairs:
+        return RedirectResponse(url="/telecaller-leads?error=Those+leads+no+longer+exist", status_code=302)
+    quotes = (await db.execute(select(DealerQuotation).where(
+        DealerQuotation.lead_id.in_([l.id for l, _ in pairs])))).scalars().all()
+    by_lead = {}
+    for qt in quotes:
+        by_lead.setdefault(qt.lead_id, []).append(qt)
+    for lead, dealer in pairs:
+        qs = by_lead.get(lead.id, [])
+        await audit(db, user=current_user, action="TELECALLER_LEAD_DELETED", table_name="dealer_leads",
+                    record_id=str(lead.id), request=request,
+                    old_value={"lead_number": lead.lead_number, "dealer": dealer.business_name,
+                               "dealer_id": str(dealer.id), "created_by": lead.created_by,
+                               "quotations": [{"quote_number": qt.quote_number, "status": qt.status,
+                                               "total_price": str(qt.total_price or 0),
+                                               "payment_status": qt.payment_status} for qt in qs]})
+        for qt in qs:
+            await db.delete(qt)            # its lines go with it (cascade)
+        await db.flush()
+        await db.delete(lead)
+    await db.commit()
+    n = len(pairs)
+    return RedirectResponse(url=f"/telecaller-leads?success={n}+lead{'s' if n != 1 else ''}+deleted+permanently",
+                            status_code=302)

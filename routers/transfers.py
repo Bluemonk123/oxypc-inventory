@@ -333,7 +333,8 @@ async def list_transfers(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("floor movement dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets = [], []
     return templates.TemplateResponse("transfers/list.html", {
         "request": request, "transfers": transfers, "q": q,

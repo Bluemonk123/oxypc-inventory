@@ -388,7 +388,8 @@ async def grn_post_iqc(request: Request, db: AsyncSession = Depends(get_db),
     except Exception:
         import logging
         logging.getLogger(__name__).exception("GRN dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
         dash_kpis, dash_widgets = [], []
     return templates.TemplateResponse("grn/post_iqc.html", {
         "request": request, "current_user": current_user, "error": error, "success": success,

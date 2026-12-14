@@ -132,8 +132,8 @@
 </div>
 {% if dash_bottom %}<div class="mt-3">{{ dash.grid(dash_bottom) }}</div>{% endif %}
 </div>
-{# Monthly target -> Set targets (2026-11-14, Pankaj): POST /crm/sales/targets, needs Pricing. #}
-{% if dash_kpis and can(current_user, 'crm_sales_opp', 'pricing') %}
+{# Monthly target -> Set targets (2026-11-14, Pankaj): POST /crm/sales/targets, needs Pricing Add (2026-12-14). #}
+{% if dash_kpis and can(current_user, 'crm_sales_opp', 'pricing_add') %}
 <div class="modal fade" id="salesTargetsModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
     <form method="post" action="/crm/sales/targets" class="modal-content">

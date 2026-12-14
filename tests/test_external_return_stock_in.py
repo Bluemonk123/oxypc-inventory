@@ -74,11 +74,10 @@ from sqlalchemy import text
 from database import AsyncSessionLocal
 async def main():
     async with AsyncSessionLocal() as db:
-        for bc in ("{old}", "{new}"):
-            ids = f"(select id from devices where barcode = '{{bc}}')"
-            for t in ("returns", "stage_movements", "device_location_logs", "sales", "iqc_inspections"):
-                await db.execute(text(f"delete from {{t}} where device_id in {{ids}}"))
-            await db.execute(text(f"delete from devices where barcode = '{{bc}}'"))
+        from tests.cleanup_helpers import purge_refs      # every table pointing at the tags (2026-12-14)
+        ids = (await db.execute(text("select id from devices where barcode in ('{old}', '{new}')"))).scalars().all()
+        await purge_refs(db, "devices", ids)
+        await db.execute(text("delete from devices where barcode in ('{old}', '{new}')"))
         await db.commit()
 asyncio.run(main())
 """)

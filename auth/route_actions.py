@@ -567,7 +567,7 @@ ROUTE_ACTIONS = {
     ('POST', '/crm/sourcing/{deal_id}/generate-po'): ('crm_sourcing', 'add'),  # generate_po_from_deal: creates CRMPurchaseOrder
     # ===== routers/crm_sales.py =====
     ('POST', '/crm/sales/new'): ('crm_sales_opp', 'add'),  # create_opp
-    ('POST', '/crm/sales/targets'): ('crm_sales_opp', 'pricing'),  # save_sales_targets: CRM Sales Monthly target (2026-11-14)
+    ('POST', '/crm/sales/targets'): ('crm_sales_opp', 'pricing_add'),  # save_sales_targets: CRM Sales Monthly target (2026-11-14; was 'pricing' = Pricing View — a write needs Pricing Add, 2026-12-14)
     ('POST', '/crm/sales/{opp_id}/stage'): ('crm_sales_opp', 'edit'),  # move_stage
     ('POST', '/crm/sales/{opp_id}/next-stage'): ('crm_sales_opp', 'edit'),  # next_stage: Buyer Deal Next Stage (2026-10-27)
     ('POST', '/crm/sales/{opp_id}/steps/{step_key}/assign'): ('crm_sales_opp', 'edit'),  # assign_step: Buyer Deal Stage Progress user icon
@@ -690,7 +690,8 @@ ROUTE_ACTIONS = {
     ('POST', '/line-item-master/save'): ('line_item_master', ('add', 'edit')),  # save_line_item: add a Service/Solution Name, or edit any row (checked inside)
     ('POST', '/line-item-master/add-product'): ('line_item_master', ('add', 'edit')),  # add_product: add a Product Name, or edit one (item_id; Edit checked inside); updates Product Master too
     ('POST', '/telecaller-end-users/save'): ('telecaller_end_users', ('add', 'edit')),  # save_end_user: add (no item_id) or edit (checked inside)
-    ('POST', '/telecaller-end-users/{item_id}/delete'): ('telecaller_end_users', 'delete'),  # delete_end_user: hides the row after an audit entry
+    ('POST', '/telecaller-end-users/{item_id}/delete'): ('telecaller_end_users', 'delete'),
+    ('POST', '/telecaller-leads/delete'): ('telecaller_leads', 'delete'),  # delete_leads: permanently deletes ticked leads + their quotations (admin only by default, 2026-12-14)  # delete_end_user: hides the row after an audit entry
     ('POST', '/line-item-master/reload-products'): ('line_item_master', 'add'),  # reload_products: add the models on the tags that Product Names does not have yet
     ('POST', '/line-item-master/{item_id}/toggle'): ('line_item_master', 'edit'),  # toggle_line_item: Active / Inactive = edit
     ('POST', '/line-item-master/{item_id}/delete'): ('line_item_master', 'delete'),  # delete_line_item

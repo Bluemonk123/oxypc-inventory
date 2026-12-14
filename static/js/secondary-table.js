@@ -120,8 +120,71 @@
     rows(t).forEach(function (r) { r.hidden = !!q && r.textContent.toLowerCase().indexOf(q) === -1; });
     count(id);
   });
+  // Plain tables become Global Tables (2026-12-14, Pankaj): a Bootstrap
+  // <table class="table"> inside a card that no script turns into a DataTable
+  // gets the gtable2 look and behaviour — one-line headers with sort arrows,
+  // sticky header + frozen first column, sideways scroll. Left alone: tables
+  // with form fields in the body (line-item editors), merged body cells
+  // (rowspan / colspan diagrams), tables in modals or printable documents,
+  // tables a page script refers to by id (it may start DataTables on it
+  // later), and any table with data-no-gt. Long text cells are cut to one
+  // line with the full text on hover, so rows stay one line high.
+  var STRIP = ['table', 'table-hover', 'table-sm', 'table-striped', 'table-bordered', 'table-borderless', 'mb-0', 'small', 'align-middle'];
+  function scriptText() {
+    var t = '';
+    document.querySelectorAll('script:not([src])').forEach(function (s) { t += s.textContent; });
+    return t;
+  }
+  function upgradable(t, src) {
+    if (t.matches('.gtable2, .gtable, .dataTable, [data-no-gt]')) return false;
+    if (!t.closest('.card') || t.closest('.modal, .dataTables_wrapper, .doc, .print-area, .invoice, [data-no-gt]')) return false;
+    var head = t.tHead;
+    if (!head || head.rows.length !== 1 || head.rows[0].cells.length < 2 || !t.tBodies.length) return false;
+    if (t.querySelector('tbody input:not([type=checkbox]):not([type=hidden]):not([type=radio]), tbody select, tbody textarea')) return false;
+    if (t.querySelector('tbody td[rowspan]:not([rowspan="1"]), tbody td[colspan]:not([colspan="1"]):not(:only-child)')) return false;
+    if (t.querySelector('thead th[rowspan]:not([rowspan="1"]), thead th[colspan]:not([colspan="1"])')) return false;
+    // The table (or its body / a row in it) is named in the page's scripts —
+    // they fill or start it themselves (row editors, DataTables): leave it.
+    var ids = [t.id].concat(Array.prototype.map.call(t.querySelectorAll('[id]'), function (e) { return e.id; }));
+    for (var k = 0; k < ids.length; k++) {
+      if (!ids[k]) continue;
+      var esc = ids[k].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp("#" + esc + "(?![\\w-])|['\"]" + esc + "['\"]").test(src)) return false;
+    }
+    return true;
+  }
+  function upgrade(root) {
+    var src = scriptText();
+    (root || document).querySelectorAll('table.table').forEach(function (t) {
+      if (!upgradable(t, src)) return;
+      STRIP.forEach(function (c) { t.classList.remove(c); });
+      t.classList.add('gtable2', 'gt2-auto-up');
+      if (t.tHead) t.tHead.classList.remove('table-light', 'table-dark', 'table-primary');
+      t.tHead.rows[0].querySelectorAll('th').forEach(function (th) {
+        if (!th.textContent.trim() || th.querySelector('input')) th.setAttribute('data-nosort', '');
+      });
+      var p = t.parentElement;
+      if (p && p.classList.contains('table-responsive') && p.children.length === 1) {
+        p.classList.remove('table-responsive'); p.classList.add('gtable2-wrap');
+      } else if (!(p && p.classList.contains('gtable2-wrap'))) {
+        var w = document.createElement('div'); w.className = 'gtable2-wrap';
+        p.insertBefore(w, t); w.appendChild(t);
+      }
+      rows(t).forEach(function (r) {
+        Array.prototype.forEach.call(r.cells, function (td) {
+          if (td.children.length === 0 && td.textContent.trim().length > 60) {
+            td.classList.add('gt2-clip'); if (!td.title) td.title = td.textContent.trim();
+          }
+        });
+      });
+      total(t);
+    });
+  }
+  window.gt2Upgrade = upgrade;
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('table.gtable2').forEach(total);
     document.querySelectorAll('.gt2-count[data-for]').forEach(function (b) { count(b.getAttribute('data-for')); });
   });
+  // After the page's own scripts (DataTables starts on DOMContentLoaded / ready).
+  window.addEventListener('load', function () { setTimeout(function () { upgrade(document); }, 0); });
 })();

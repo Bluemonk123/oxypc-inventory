@@ -20,6 +20,9 @@
   <div class="card-header bg-transparent py-2 d-flex align-items-center gap-2">
     <i class="bi bi-file-earmark-text text-info"></i>
     <span class="fw-semibold small">Quotation Shared</span>
+    {% if qpay_unpaid is defined and qpay_unpaid %}{#- from the Awaiting Payment tile (2026-12-14) -#}
+    <a href="/dealers#quotes" class="badge rounded-pill bg-danger-subtle text-danger-emphasis text-decoration-none" title="Showing only quotations whose payment isn't verified yet — click to show all">Awaiting payment only <i class="bi bi-x-lg ms-1"></i></a>
+    {% endif %}
     {% if quotations and not qs_global_table %}<span class="gt-hdr-tools d-flex align-items-center flex-nowrap gap-2"><input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="qsSharedTbl" placeholder="Scan/Type here" autocomplete="off" title="Search the table"><span class="badge text-bg-warning gt2-count" data-for="qsSharedTbl">{{ quotations|length }}</span></span>{% else %}<span class="badge bg-secondary ms-1">{{ quotations|length }}</span>{% endif %}{#- table search + count (2026-12-11) -#}
   {% endif %}
     {# Add Quote (2026-10-27): only where the page passes the dealer list

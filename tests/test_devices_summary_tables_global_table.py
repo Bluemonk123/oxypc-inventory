@@ -39,7 +39,8 @@ def test_model_summary_search_covers_make_model_cpu_ram_storage():
     block = src[src.index("initGlobalTable('#modelSummaryTable'"):][:700]
     assert "_all" not in block
     assert "MODEL_NOT_SEARCHABLE_COLS" in block
-    assert "[2, 6, 7, 8, 9, 10, 11] : [2, 6, 7, 8, 9, 10]" in src
+    # Model column searchable too and more count columns since (2026-12).
+    assert "MODEL_NOT_SEARCHABLE_COLS = MS_PRICE ?" in src
     assert "Search Make, Model, CPU, RAM, Storage…" in src
 
 
@@ -47,8 +48,9 @@ def test_model_summary_has_total_row_and_own_filters():
     src = _read()
     assert 'id="msTotalRow"' in src
     assert "rows({ search: 'applied' })" in src      # total follows the search
-    for f in ("s_entity", "s_make", "s_device_type", "s_touch", "s_stock", "s_grade"):
+    for f in ("s_entity", "s_make", "s_device_type", "s_touch", "s_stock"):
         assert f"multiselect_inline('{f}'" in src
+    assert 'id="ms_val_s_grade"' in src      # Grade became tabs over the table (2026-11-17)
     assert "/devices/model-summary/data" in src
     assert "<th>Repaired</th>" not in src
 

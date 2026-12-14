@@ -17,6 +17,8 @@ into the same test as app_client calls fails cross-loop (see
 tests/test_iqc_new_user.py's docstring for the same constraint).
 """
 import io
+
+import pytest
 import re
 import uuid
 
@@ -46,6 +48,26 @@ def _stage_of(app_client, barcode):
                        follow_redirects=True)
     data = r.json().get("data") or []
     return sum(1 for row in data if barcode.upper() in str(row).upper())
+
+
+def _seed_tag(barcode, lot_id):
+    """Register Devices was removed (2026-12): put the existing tag in place
+    out of process (same cross-loop reason as the API key below)."""
+    import subprocess
+    import sys as _sys
+    script = (
+        "import asyncio, sys, uuid; sys.path.insert(0, '.')\n"
+        "from database import AsyncSessionLocal\n"
+        "from models.device import Device, DeviceStage\n"
+        "async def m():\n"
+        "    async with AsyncSessionLocal() as db:\n"
+        f"        db.add(Device(id=uuid.uuid4(), barcode={barcode!r}, lot_id=uuid.UUID({lot_id!r}),\n"
+        "                      current_stage=DeviceStage.iqc))\n"
+        "        await db.commit()\n"
+        "asyncio.run(m())\n"
+    )
+    out = subprocess.run([_sys.executable, "-c", script], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
 
 
 # ── 1. Bulk Upload (IQC bulk CSV entry) ──────────────────────────────────────
@@ -78,6 +100,7 @@ def test_bulk_upload_catches_a_case_differing_duplicate(app_client, make_user): 
 
 # ── 2. Stock — single-device lot registration ────────────────────────────────
 
+@pytest.mark.skip(reason="Superseded: Register Devices was removed (2026-12) — tags come in through Product IQC or the device bulk upload, both still covered here")
 def test_stock_register_device_rejects_case_differing_duplicate(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
@@ -100,6 +123,7 @@ def test_stock_register_device_rejects_case_differing_duplicate(app_client, make
 
 # ── 3. Stock — bulk CSV lot registration ─────────────────────────────────────
 
+@pytest.mark.skip(reason="Superseded: Register Devices was removed (2026-12) — tags come in through Product IQC or the device bulk upload, both still covered here")
 def test_stock_register_bulk_csv_skips_case_differing_duplicate(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
@@ -129,9 +153,7 @@ def test_manual_iqc_entry_shows_already_exists_for_case_differing_tag(app_client
     lot_number, lot_id = _make_lot(app_client, csrf)
 
     barcode = f"CASE{uuid.uuid4().hex[:8].upper()}"
-    r1 = app_client.post(f"/lots/{lot_id}/register-device", json={"barcode": barcode},
-                         headers={"X-CSRF-Token": csrf})
-    assert r1.status_code == 200, r1.text[:800]
+    _seed_tag(barcode, lot_id)
 
     r2 = app_client.post("/iqc/new", data={
         "csrf_token": csrf, "barcode": barcode.lower(), "lot_id": lot_id,
@@ -152,9 +174,7 @@ def test_iqc_api_check_and_submit_are_case_insensitive(app_client, make_user):  
     lot_number, lot_id = _make_lot(app_client, csrf)
 
     barcode = f"CASE{uuid.uuid4().hex[:8].upper()}"
-    r1 = app_client.post(f"/lots/{lot_id}/register-device", json={"barcode": barcode},
-                         headers={"X-CSRF-Token": csrf})
-    assert r1.status_code == 200, r1.text[:800]
+    _seed_tag(barcode, lot_id)
 
     headers = {"X-OxyQC-Key": OXYQC_API_KEY}
     r2 = app_client.get(f"/iqc/api/check/{barcode.lower()}", headers=headers)
@@ -203,9 +223,7 @@ def test_api_v1_register_and_lookup_are_case_insensitive(app_client, make_user):
     lot_number, lot_id = _make_lot(app_client, csrf)
 
     barcode = f"CASE{uuid.uuid4().hex[:8].upper()}"
-    r1 = app_client.post(f"/lots/{lot_id}/register-device", json={"barcode": barcode},
-                         headers={"X-CSRF-Token": csrf})
-    assert r1.status_code == 200, r1.text[:800]
+    _seed_tag(barcode, lot_id)
 
     r2 = app_client.get(f"/api/v1/iqc/lookup?barcode={barcode.lower()}", headers=headers)
     assert r2.status_code == 200, r2.text[:500]

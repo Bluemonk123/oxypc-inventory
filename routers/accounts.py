@@ -197,7 +197,8 @@ async def accounts_index(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Accounts dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     from services.kyc_items import status_map as _kyc_status_map
     _kyc_st = await _kyc_status_map(db, [c.id for c in pend_kyc])
     # Account KYC card (2026-12-08, Pankaj): Dealer Category (Supplier / Buyer /

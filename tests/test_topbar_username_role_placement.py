@@ -13,30 +13,22 @@
 from tests.test_iqc_new_user import _login, make_user  # noqa: F401  (fixture)
 
 
-def test_username_role_block_comes_after_the_logout_form(app_client, make_user):  # noqa: F811
+def test_profile_and_logout_sit_in_the_user_menu(app_client, make_user):  # noqa: F811
+    """Since 2026-10-19 the name opens a menu with My Profile and Logout (Logout
+    moved there from its own header button); Password joined it 2026-11-08."""
     username, password = make_user("admin")
     _login(app_client, username, password)
     html = app_client.get("/dashboard", follow_redirects=True).text
+    menu = html.split('aria-labelledby="userMenuToggle"', 1)[1].split("</ul>", 1)[0]
+    assert 'href="/auth/profile"' in menu and 'action="/auth/logout"' in menu
+    assert menu.index('href="/auth/profile"') < menu.index('action="/auth/logout"')
 
-    logout_pos = html.index('action="/auth/logout"')
-    profile_pos = html.index('href="/auth/profile"')
-    assert logout_pos < profile_pos
 
-
-def test_username_is_stacked_above_role_badge_and_uppercased(app_client, make_user):  # noqa: F811
+def test_username_is_stacked_above_role_and_uppercased(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
     html = app_client.get("/dashboard", follow_redirects=True).text
-
-    block_start = html.index('<!-- Username + role, stacked')
-    block_end = html.index('</div>', html.index('badge bg-primary mt-1', block_start)) + len('</div>')
-    block = html[block_start:block_end]
-
-    assert "text-uppercase" in block
-    assert 'href="/auth/profile"' in block
-    name_pos = block.index('href="/auth/profile"')
-    badge_pos = block.index('badge bg-primary mt-1')
-    assert name_pos < badge_pos  # name markup precedes the role badge markup
-    assert "d-flex flex-column" in block
-    assert "px-3" in block  # 1rem left/right padding on the whole block
-    assert 'style="font-size:1rem"' in block  # username font-size
+    toggle = html.split('id="userMenuToggle"', 1)[1].split("</a>", 1)[0]
+    assert "d-flex flex-column" in toggle and "text-uppercase" in toggle
+    # name first, role (plain coloured text since 2026-10-27) below it
+    assert toggle.index("text-uppercase") < toggle.index("text-primary fw-semibold")

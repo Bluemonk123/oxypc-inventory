@@ -71,7 +71,7 @@ asyncio.run(main())
 """).splitlines()
         assert out[:3] == ["Mini PC", "Printer", "Mobile"], out
         assert out[3] in ("True False", "True None"), out
-        html = app_client.get("/dashboard?entity=").text
+        html = app_client.get("/dashboard?_part=1&entity=").text
         for name in ("Router", "Printer", "Switch", "Projector", "All-in-One", "Mobile"):
             assert f'<div class="oxt-title">{name}</div>' in html, name  # shared tile macro title (2026-11-06)
     finally:

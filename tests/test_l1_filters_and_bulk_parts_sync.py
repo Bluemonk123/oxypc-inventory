@@ -82,11 +82,10 @@ def test_filter_bar_and_count_badge_present(app_client, make_user):  # noqa: F81
 
     html = app_client.get("/repair/l1", follow_redirects=True).text
     assert 'id="l1SearchBox"' in html
-    assert 'id="l1CpuFilter"' in html
-    assert 'id="l1RamFilter"' in html
-    assert 'id="l1HddFilter"' in html
-    assert 'id="l1LotFilter"' in html
-    assert 'id="onlyPnaL1"' in html
+    # Header filters since 2026-12: Lot, PNA, Failed from Final QC, As-Is and
+    # Customer Return selects (CPU / RAM / HDD left with the spec columns' search).
+    for fid in ("l1LotFilter", "l1PnaFilter", "l1FailedFilter"):
+        assert f'id="{fid}"' in html, fid
     assert 'placeholder="Search Tag / GRN / Model"' in html
 
     # Count moved out of the card header onto the Global Table module's own
@@ -106,8 +105,7 @@ def test_filters_are_server_rendered_in_the_card_header_not_js_injected(app_clie
     header_start = html.index('class="card-header bg-transparent d-flex')
     header_end = html.index('<div class="card-body p-0">')
     header_block = html[header_start:header_end]
-    for filter_id in ("l1SearchBox", "l1CpuFilter", "l1RamFilter", "l1HddFilter",
-                       "l1LotFilter", "onlyPnaL1", "onlyFqcFailL1"):
+    for filter_id in ("l1SearchBox", "l1LotFilter", "l1PnaFilter", "l1FailedFilter"):
         assert f'id="{filter_id}"' in header_block, filter_id
 
     # The old JS-string-construction pattern (prepended into DataTables' own

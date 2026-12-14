@@ -47,13 +47,13 @@ def test_in_stock_deducts_both_consumed_and_sold():
     html = _io.open("templates/spare_parts/list.html", encoding="utf-8").read()
     # 2026-10-31: In Stock = services/parts_stock.live_map (qty - consumed - sold
     # in legacy mode; crate row count - sold after the Parts Data Fix).
-    assert "{% set live_stock = live_by_part.get(part.id|string, 0) %}" in html
+    assert "set live_stock = live_by_part.get(" in html   # keyed by the row's part id (_pid) since 2026-12
     import inspect
     from services import parts_stock as ps
     src = inspect.getsource(ps.live_map)
     assert "cons.get" in src and "sold.get" in src
     # Sold must read the new map, not the stale column.
-    assert "sold_by_part.get(part.id|string, 0)" in html
+    assert "sold_by_part.get(_pid, 0)" in html or "sold_by_part.get(part.id|string, 0)" in html
     assert "part.sold_qty" not in html
 
 

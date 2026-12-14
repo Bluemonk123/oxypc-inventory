@@ -51,11 +51,11 @@ def test_repair_queues_have_pna_column(app_client, make_user):  # noqa: F811
 
     l1 = app_client.get("/repair/l1", follow_redirects=True).text
     assert "PNA Parts" in l1
-    assert 'id="onlyPnaL1"' in l1
+    assert 'id="l1PnaFilter"' in l1      # PNA: All / Yes / No in the header (2026-12)
 
     l34 = app_client.get("/repair/l3l4", follow_redirects=True).text
     assert "PNA Parts" in l34
-    assert 'id="onlyPnaL34"' in l34
+    assert 'id="l34PnaFilter"' in l34
     # L3/L4's own inline "Mark PNA" button (rp_mark_pna) is gone as of
     # 2026-09-09 — Request Part there is now a plain link to the device page,
     # matching L1/L2, which never had an inline PNA marker of its own either.

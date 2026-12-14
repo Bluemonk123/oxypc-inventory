@@ -52,10 +52,11 @@ def test_add_grn_modal_orders_vendor_then_invoice_after_eway(app_client, make_us
     html = app_client.get("/grn/post-iqc", follow_redirects=True).text
 
     modal = html.split('id="addGrnModal"', 1)[1].split("</form>", 1)[0]
-    assert modal.index('name="e_way_bill"') < modal.index('name="sender_name"')
-    assert modal.index('name="sender_name"') < modal.index('name="invoice"')
+    # GRN Add/Edit layout (2026-10-31): invoice upload, then E-Way Bill, then the vendor.
+    assert modal.index('name="invoice"') < modal.index('name="e_way_bill"') < modal.index('name="sender_name"')
     # A file input is inert without the multipart encoding.
     assert 'enctype="multipart/form-data"' in modal
-    # Still no GRN Number / Lot Number — the number is generated, the lot mapped.
+    # No GRN Number — it is generated. Lot Number(s) are typed in Add GRN since
+    # the 2026-10-31 layout (mapped to lots on save).
     assert "GRN Number" not in modal
-    assert "Lot Number" not in modal
+    assert 'name="lot_numbers"' in modal

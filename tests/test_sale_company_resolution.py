@@ -20,6 +20,7 @@ import sys
 import uuid
 
 from tests.test_iqc_new_user import _login, make_user  # noqa: F401  (fixture)
+from tests.entity_helpers import set_user_entity
 
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
 
@@ -131,6 +132,8 @@ async def main():
         dev = (await db.execute(select(Device).where(Device.barcode == "{barcode}"))).scalar_one_or_none()
         if dev:
             for s in (await db.execute(select(Sale).where(Sale.device_id == dev.id))).scalars().all():
+                from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                await purge_refs(db, "sales", [s.id])
                 await db.delete(s)
             for m in (await db.execute(select(StageMovement).where(
                     StageMovement.device_id == dev.id))).scalars().all():
@@ -138,6 +141,8 @@ async def main():
             for c in (await db.execute(select(DeviceCosting).where(
                     DeviceCosting.device_id == dev.id))).scalars().all():
                 await db.delete(c)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 
@@ -176,6 +181,7 @@ def test_sale_locks_in_company_matching_device_entity(app_client, make_user):  #
     _seed_device(barcode, entity_b)
     try:
         username, password = make_user("admin")
+        set_user_entity(username, entity_b)   # seller must share the tag's entity
         _login(app_client, username, password)
         csrf = app_client.cookies.get("csrf_token") or "dummy"
 
@@ -202,6 +208,7 @@ def test_sale_falls_back_to_oldest_active_company_when_entity_unmatched(app_clie
     _seed_device(barcode, unmatched_entity)
     try:
         username, password = make_user("admin")
+        set_user_entity(username, unmatched_entity)   # seller must share the tag's entity
         _login(app_client, username, password)
         csrf = app_client.cookies.get("csrf_token") or "dummy"
         r = app_client.post("/sales/new", data={
@@ -229,6 +236,7 @@ def test_invoice_print_shows_locked_in_company_after_it_is_later_changed(app_cli
     _seed_device(barcode, entity)
     try:
         username, password = make_user("admin")
+        set_user_entity(username, entity)   # seller must share the tag's entity
         _login(app_client, username, password)
         csrf = app_client.cookies.get("csrf_token") or "dummy"
         app_client.post("/sales/new", data={
@@ -256,13 +264,15 @@ asyncio.run(main())
         # Mutate the company AFTER the sale — rename it and deactivate it.
         _deactivate_company(company)
 
+        # Company Setting is LIVE on every document since 2026-10-22 (Pankaj's
+        # request): the sale's own company row is read at print time, so an
+        # edit shows on past invoices too. The saved copy is used only when the
+        # company row no longer exists.
         html = app_client.get(f"/invoices/print/{sale_id}", follow_redirects=True).text
-        assert original_name in html, "invoice must show the company as it was on the sale date"
-        assert "MUTATED AFTER SALE" not in html
+        assert "MUTATED AFTER SALE" in html
 
         html2 = app_client.get(f"/invoices/waybill/{sale_id}", follow_redirects=True).text
-        assert original_name in html2
-        assert "MUTATED AFTER SALE" not in html2
+        assert "MUTATED AFTER SALE" in html2
     finally:
         _cleanup_device_and_sale(barcode)
         _cleanup_company(company)

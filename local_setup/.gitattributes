@@ -1,0 +1,5 @@
+# Line endings for the setup package: Windows files need CRLF, Mac/Linux files need LF.
+*.bat      text eol=crlf
+*.ps1      text eol=crlf
+*.command  text eol=lf
+*.sh       text eol=lf

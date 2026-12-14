@@ -24,13 +24,15 @@ def test_received_html_default_sort_points_at_tag_number_not_workid():
     # Tag Number is column 1 with the admin-only checkbox column present, 0
     # without it — WorkID (the old position this used to point at) is one
     # column further right in both cases.
-    assert "var orderCol = ADMIN ? 1 : 0;" in src
+    # The checkbox column now follows Bulk Assign access, not admin (2026-11).
+    assert "var orderCol = CAN_BULK_ASSIGN ? 1 : 0;" in src or "var orderCol = ADMIN ? 1 : 0;" in src
 
 
 def test_completed_html_default_sort_points_at_tag_number_not_workid():
     src = _read("completed.html")
-    # No checkbox column on this page — Tag Number is column 0.
-    assert "order: [[0, 'asc']]" in src
+    # A checkbox column shows for users who can act (2026-11): Tag Number is
+    # column 1 then, else 0.
+    assert "order: [[CAN_ACT ? 1 : 0, 'asc']]" in src or "order: [[0, 'asc']]" in src
 
 
 def test_stage_html_default_sort_still_points_at_since_unaffected_by_the_swap():
@@ -41,9 +43,5 @@ def test_stage_html_default_sort_still_points_at_since_unaffected_by_the_swap():
 def test_workid_status_table_has_tag_number_before_workid():
     src = open(pathlib.Path(ROOT) / "templates" / "workid_status" / "list.html", encoding="utf-8").read()
     assert "<th>Tag Number</th><th>WorkID</th>" in src
-    # The <tr> tag itself references it.work_id earlier (in its
-    # class="...highlight..." attribute), so anchor on the WorkID <td>'s own
-    # opening tag rather than the bare "it.work_id" substring.
-    tag_td_idx = src.index('href="/devices/{{ it.barcode }}"')
-    workid_td_idx = src.index('<td class="font-monospace fw-bold">')
-    assert tag_td_idx < workid_td_idx
+    # Rows are drawn by the Global Table from the data endpoint (2026-11), so
+    # the cell order follows the header — no server-rendered <td>s to compare.

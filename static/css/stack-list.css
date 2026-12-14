@@ -1,0 +1,54 @@
+/* Stacked list (2026-12-14, Pankaj) - static/js/stack-list.js.
+   Collapsed: the front row is a card, up to two cards peek out below it
+   (narrower, lighter). Open: the normal panel list. */
+.stk { position: relative; }
+.stk.stk-collapsed { padding: 10px 10px 42px; cursor: pointer; }
+.stk.stk-collapsed:focus-visible { outline: 2px solid var(--oxy-orange, #c2410c); outline-offset: -2px; border-radius: 12px; }
+.stk.stk-collapsed > .stk-card {
+  position: relative; z-index: 3; border: 1px solid var(--oxy-border, #e3e8ef) !important; border-radius: 12px;
+  background: var(--oxy-surface, #fff); box-shadow: 0 6px 18px rgba(15, 23, 42, .12);
+  transition: transform .18s ease, box-shadow .18s ease; pointer-events: none;
+}
+.stk.stk-collapsed:hover > .stk-card:first-child { transform: translateY(-1px); box-shadow: 0 9px 22px rgba(15, 23, 42, .16); }
+/* the cards behind: same size as the front card, pushed down and narrowed */
+.stk.stk-collapsed > .stk-card.stk-back {
+  position: absolute; left: 10px; right: 10px; width: auto; top: 10px; bottom: 42px; z-index: calc(3 - var(--stk-i));
+  transform: translateY(calc(var(--stk-i) * 10px)) scale(calc(1 - var(--stk-i) * .05), 1);
+  background: #dfe5ee; border-color: #b9c3d1 !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, .16); overflow: hidden;
+}
+.stk.stk-collapsed > .stk-card.stk-back > * { visibility: hidden; }
+.stk.stk-collapsed > .stk-card.stk-back:nth-child(3) { background: #cbd3df; border-color: #aab5c4 !important; }
+.stk.stk-collapsed > .stk-card.stk-hidden { display: none; }
+.stk.stk-collapsed:hover > .stk-card.stk-back { transform: translateY(calc(var(--stk-i) * 12px)) scale(calc(1 - var(--stk-i) * .05), 1); }
+.stk > .stk-more { display: none; }
+.stk.stk-collapsed > .stk-more {
+  display: block; position: absolute; left: 0; right: 0; bottom: 6px; text-align: center;
+  font-size: .7rem; font-weight: 600; color: var(--bs-secondary-color); letter-spacing: .02em;
+}
+.stk.stk-open > .stk-card { will-change: transform; }
+[data-bs-theme=dark] .stk.stk-collapsed > .stk-card { background: var(--oxy-surface, #1c232c); border-color: var(--oxy-border, #3a4553) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+[data-bs-theme=dark] .stk.stk-collapsed > .stk-card.stk-back { background: color-mix(in srgb, #fff 6%, var(--oxy-surface, #1c232c)); }
+@media (prefers-reduced-motion: reduce) { .stk.stk-collapsed > .stk-card { transition: none; } }
+
+/* Groups (2026-12-14, Pankaj): a heading + count above each group, so it is
+   clear which stack holds what. One-row groups are a plain card. Peek cards
+   darker in light theme (were too faint). */
+.stk-grouped { padding-bottom: 4px; }
+.stk-ghead { display: flex; align-items: center; gap: 6px; padding: 10px 14px 0; font-size: .68rem; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--bs-secondary-color); }
+.stk-ghead + .stk.stk-open { margin-top: 6px; border-top: 1px solid var(--oxy-border, #eef0f3); }
+.stk-gcount { min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--bs-tertiary-bg, #eef1f5); color: var(--bs-body-color);
+  font-size: .65rem; line-height: 16px; text-align: center; letter-spacing: 0; }
+.stk-grouped .stk.stk-collapsed { padding-top: 6px; }
+.stk.stk-single { padding: 6px 10px 8px; }
+.stk.stk-single > .stk-card { border: 1px solid var(--oxy-border, #e3e8ef) !important; border-radius: 12px; background: var(--oxy-surface, #fff);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .08); }
+.stk.stk-single > .stk-card:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, .12); }
+[data-bs-theme=dark] .stk.stk-single > .stk-card { background: var(--oxy-surface, #1c232c); border-color: var(--oxy-border, #3a4553) !important; }
+[data-bs-theme=dark] .stk-gcount { background: #2b3440; color: #dbe2ea; }
+[data-bs-theme=dark] .stk.stk-collapsed > .stk-card.stk-back { border-color: #4a5666 !important; }
+[data-bs-theme=dark] .stk.stk-collapsed > .stk-card.stk-back:nth-child(3) { background: color-mix(in srgb, #fff 3%, var(--oxy-surface, #1c232c)); }
+
+/* (2026-12-14) the peek cards are wider than the panel's scroll area while scaled: no sideways scrollbar */
+#notifPanelBody, #remPanelBody { overflow-x: hidden; }

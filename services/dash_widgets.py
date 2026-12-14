@@ -143,15 +143,22 @@ def _xl(labels, maxn=8):
 
 
 def area(title, span, labels, series, kind='n', stacked=False, dashed=False, legv='last', **kw):
+    # A line needs two points: no months yet (a Financial Year ahead) or only
+    # the first one (every April) made the chart — and the whole dashboard —
+    # fail (2026-12-14). Show a short note instead.
+    if len(labels or []) < 2:
+        return insight(title, span, [("i", "Not enough months yet to draw this chart.", "slate")],
+                       **{k: v for k, v in kw.items() if k == "sub"})
     d = base('Area', title, span, **kw)
     vals = [s[1] for s in series]
     if stacked:
         cum = []; run = [0] * len(labels)
         for v in vals:
             run = [a + b for a, b in zip(run, v)]; cum.append(run)
-        draw = cum; mx = nice(max(cum[-1]))
+        draw = cum; mx = nice(max(cum[-1] or [0]))
     else:
-        draw = vals; mx = nice(max(max(v) for v in vals))
+        # A period with no months yet (a Financial Year still ahead) has empty series (2026-12-14).
+        draw = vals; mx = nice(max([max(v) for v in vals if v] or [0]))
     d['yt'] = [{'x': fmt(mx * (4 - i) / 4, kind)} for i in range(5)]
     d['xl'] = _xl(labels)
     for i, (s, v) in enumerate(zip(series, draw)):

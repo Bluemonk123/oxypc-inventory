@@ -612,7 +612,7 @@ function submitEstimate() {
         $('#est_submit').prop('disabled', false);
         return;
       }
-      window.location.href = d.download_url;
+      (window.oxyDownload ? window.oxyDownload(d.download_url) : (window.location.href = d.download_url));
       setTimeout(function () {
         window.location.href = '/part-estimation?success=Estimate+generated+and+sent+to+Sourcing';
       }, 1200);
@@ -1143,7 +1143,7 @@ function submitChecklistEstimate() {
         $('#ce_submit').prop('disabled', false);
         return;
       }
-      window.location.href = d.download_url;
+      (window.oxyDownload ? window.oxyDownload(d.download_url) : (window.location.href = d.download_url));
       setTimeout(function () {
         window.location.href = '/part-estimation?success=Estimate+generated+and+sent+to+Part+Manager';
       }, 1200);

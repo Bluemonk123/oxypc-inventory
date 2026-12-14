@@ -91,11 +91,15 @@ async def main():
                     await db.delete(ret)
                 for sale in (await db.execute(select(Sale).where(
                         Sale.device_id == dev.id))).scalars().all():
+                    from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                    await purge_refs(db, "sales", [sale.id])
                     await db.delete(sale)
                 for m in (await db.execute(select(StageMovement).where(
                         StageMovement.device_id == dev.id))).scalars().all():
                     await db.delete(m)
                 await db.flush()
+                from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+                await purge_refs(db, "devices", [dev.id])
                 await db.delete(dev)
         await db.commit()
 
@@ -218,6 +222,8 @@ async def main():
     async with AsyncSessionLocal() as db:
         dev = (await db.execute(select(Device).where(Device.barcode == "{barcode}"))).scalar_one_or_none()
         if dev:
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 
@@ -240,17 +246,22 @@ def test_return_form_shows_current_stage_in_both_searchboxes(app_client, make_us
 def test_dashboard_has_stock_in_tile_after_iqc(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
-    labels_in_order = ["GRN", "IQC", "Stock In", "L1/L2", "L3/L4", "Production",
-                        "Stress/QC", "Cosmetic", "Final QC", "Ready to Sale", "Sold"]
-    positions = [html.index(f">{label}<") for label in labels_in_order]
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
+    # Live Stages tiles (2026-12): IQC, Stock In, Production, L1/L2, L3/L4, Stress/QC,
+    # Cosmetic, Final QC, Ready, Sold — Stock In still right after IQC.
+    import re
+    card = html.split(">Live Stages</span>", 1)[1]
+    labels = re.findall(r'pipeline-label[^>]*>([^<]+)<', card)
+    labels_in_order = ["IQC", "Stock In", "Production", "L1/L2", "L3/L4",
+                       "Stress/QC", "Cosmetic", "Final QC", "Ready", "Sold"]
+    positions = [labels.index(label) for label in labels_in_order]
     assert positions == sorted(positions), "Stock In tile is not positioned right after IQC"
 
 
 def test_dashboard_stale_l3l4_subset_line_removed(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
     assert "subset of L1 awaiting L3/L4" not in html
     # The Returned/Scrapped/Scrap for Sale callout must still be present.
     assert "Scrap for Sale" in html
@@ -303,6 +314,8 @@ async def main():
             for pr in (await db.execute(select(PartRequest).where(
                     PartRequest.device_id == dev.id))).scalars().all():
                 await db.delete(pr)
+            from tests.cleanup_helpers import purge_refs   # newer tables pointing at it (2026-12-14)
+            await purge_refs(db, "devices", [dev.id])
             await db.delete(dev)
         await db.commit()
 

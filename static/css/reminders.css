@@ -66,3 +66,54 @@
   .topbar > .tb-right > .position-relative > #remBtn .bi-alarm { font-size: 22px !important; line-height: 1; }
   .topbar #remBadge, .topbar button[data-on-click="openNotifPanel"] .badge { top: -6px !important; left: 13px !important; }
 }
+/* Each card is a stack of its own records (2026-12-14, Pankaj): up to two
+   cards peek out under a card with 2+ records; a tap opens the records below
+   it (static/js/reminders.js). Peek cards are darker in light theme. */
+#remPanelBody { padding: 4px 0 6px; }
+.rgrp { position: relative; padding: 6px 10px calc(6px + var(--rg-peeks, 0) * 7px); }
+.rgrp > .rem-card { position: relative; z-index: 3; width: 100%; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--oxy-border, #e3e8ef) !important; border-radius: 12px; background: var(--oxy-surface, #fff);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, .10); transition: box-shadow .18s, transform .18s; }
+.rgrp > .rem-card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(15, 23, 42, .14); background: var(--oxy-surface, #fff); }
+.rgrp-peek { position: absolute; left: 10px; right: 10px; top: 6px; bottom: calc(6px + var(--rg-peeks, 0) * 7px); z-index: calc(3 - var(--rg-i));
+  border-radius: 12px; border: 1px solid #b9c3d1; background: #dfe5ee; box-shadow: 0 3px 8px rgba(15, 23, 42, .14);
+  transform: translateY(calc(var(--rg-i) * 7px)) scaleX(calc(1 - var(--rg-i) * .05));
+  transition: transform .3s cubic-bezier(.2, .9, .25, 1.05), opacity .2s; pointer-events: none; }
+.rgrp-peek + .rgrp-peek { background: #cbd3df; border-color: #aab5c4; }
+.rgrp:hover > .rgrp-peek { transform: translateY(calc(var(--rg-i) * 9px)) scaleX(calc(1 - var(--rg-i) * .05)); }
+.rgrp-chev { color: var(--bs-secondary-color); font-size: .8rem; transition: transform .25s; }
+.rgrp.rgrp-open { padding-bottom: 8px; }
+.rgrp.rgrp-open > .rgrp-peek { transform: translateY(0) scaleX(.96); opacity: 0; }
+.rgrp.rgrp-open .rgrp-chev { transform: rotate(180deg); }
+.rgrp.rgrp-open > .rem-card { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+.rgrp-list { position: relative; z-index: 2; margin: 0 6px; border: 1px solid var(--oxy-border, #e3e8ef); border-top: 0;
+  border-radius: 0 0 12px 12px; background: var(--bs-tertiary-bg, #f6f8fb); overflow: hidden; }
+.rgrp-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--oxy-border, #e9edf2);
+  color: inherit; text-decoration: none; border-left: 3px solid transparent; }
+.rgrp-row:first-child { border-top: 0; }
+.rgrp.t-danger .rgrp-row { border-left-color: #dc3545; } .rgrp.t-warning .rgrp-row { border-left-color: #fd7e14; } .rgrp.t-info .rgrp-row { border-left-color: #0b7fa0; }
+.rgrp-row:hover, .rgrp-row:focus-visible { background: var(--oxy-surface, #fff); color: inherit; outline: none; }
+.rgrp-row .bi-chevron-right { color: var(--bs-secondary-color); font-size: .75rem; }
+.rgrp-txt { flex: 1; min-width: 0; }
+.rgrp-title { display: block; font-size: .8rem; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgrp-sub { display: block; font-size: .72rem; color: var(--bs-secondary-color); }
+.rgrp-all { display: block; padding: 7px 12px; font-size: .75rem; font-weight: 600; text-align: right; border-top: 1px solid var(--oxy-border, #e9edf2); text-decoration: none; }
+.rgrp-loading { padding: 10px 12px; font-size: .75rem; color: var(--bs-secondary-color); }
+[data-bs-theme=dark] .rgrp > .rem-card, [data-bs-theme=dark] .rgrp > .rem-card:hover { background: var(--oxy-surface, #1c232c); border-color: var(--oxy-border, #3a4553) !important; box-shadow: 0 5px 14px rgba(0, 0, 0, .45); }
+[data-bs-theme=dark] .rgrp-peek { background: color-mix(in srgb, #fff 6%, var(--oxy-surface, #1c232c)); border-color: #4a5666; }
+[data-bs-theme=dark] .rgrp-peek + .rgrp-peek { background: color-mix(in srgb, #fff 3%, var(--oxy-surface, #1c232c)); }
+[data-bs-theme=dark] .rgrp-list { background: #161c23; border-color: var(--oxy-border, #3a4553); }
+[data-bs-theme=dark] .rgrp-row { border-top-color: #2b3139; }
+[data-bs-theme=dark] .rgrp-row:hover { background: #1f2731; }
+@media (prefers-reduced-motion: reduce) { .rgrp-peek, .rgrp-chev, .rgrp > .rem-card { transition: none; } }
+/* Shared group card in the Alerts panel too (2026-12-14): rows can be buttons
+   (an alert opens its full view), the time sits on the right, one-line text. */
+.rgrp-row { width: 100%; text-align: left; font: inherit; background: transparent; border: 0; border-top: 1px solid var(--oxy-border, #e9edf2); border-left: 3px solid transparent; }
+.rgrp-row:first-child { border-top: 0; }
+.rgrp-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rgrp-right { flex: none; font-size: .7rem; color: var(--bs-secondary-color); align-self: flex-start; padding-top: 2px; }
+.rgrp.t-success .rgrp-row { border-left-color: #198754; }
+.rem-ic.t-success { background: color-mix(in srgb, #198754 12%, var(--oxy-surface, #fff)); color: #198754; }
+.rem-n.t-success { background: #198754; color: #fff; }
+.rem-card .rem-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#notifPanelBody { padding: 4px 0 6px; overflow-x: hidden; }

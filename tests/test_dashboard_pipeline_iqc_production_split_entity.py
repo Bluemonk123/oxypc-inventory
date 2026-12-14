@@ -73,19 +73,24 @@ asyncio.run(main())
 def test_pipeline_has_ten_tiles_with_iqc_and_production_in_stage_order(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
     # 10 tiles now, in DeviceStage's own declaration order: grn, iqc, l1l2,
     # l3l4, production, qc_check, cosmetic, final_qc, ready_to_sale, sold.
-    labels_in_order = ["GRN", "IQC", "L1/L2", "L3/L4", "Production",
-                        "Stress/QC", "Cosmetic", "Final QC", "Ready to Sale", "Sold"]
-    positions = [html.index(f">{label}<") for label in labels_in_order]
+    # Live Stages now (2026-12): IQC, Stock In, Production, L1/L2, L3/L4,
+    # Stress/QC, Cosmetic, Final QC, Ready, Sold — GRN left the row.
+    import re
+    card = html.split(">Live Stages</span>", 1)[1]
+    labels = re.findall(r'pipeline-label[^>]*>([^<]+)<', card)
+    labels_in_order = ["IQC", "Stock In", "Production", "L1/L2", "L3/L4",
+                       "Stress/QC", "Cosmetic", "Final QC", "Ready", "Sold"]
+    positions = [labels.index(label) for label in labels_in_order]
     assert positions == sorted(positions), "pipeline tiles are not in DeviceStage order"
 
 
 def test_split_entity_toggle_button_present(app_client, make_user):  # noqa: F811
     username, password = make_user("admin")
     _login(app_client, username, password)
-    html = app_client.get("/dashboard", follow_redirects=True).text
+    html = app_client.get("/dashboard?_part=1", follow_redirects=True).text
     assert 'id="splitEntityToggle"' in html
     assert "Split Entity" in html
     assert "split-entity-detail" in html
@@ -102,7 +107,9 @@ def test_split_entity_breakdown_reflects_seeded_entities(app_client, make_user):
     try:
         username, password = make_user("admin")
         _login(app_client, username, password)
-        html = app_client.get("/dashboard", follow_redirects=True).text
+        # No Entity picked = the default entity selection (utils.master_data,
+        # 2026-11), which test entities are not part of — so pick them.
+        html = app_client.get(f"/dashboard?_part=1&entity={ent_a},{ent_b}", follow_redirects=True).text
         assert f"{ent_a}: <strong>1</strong>" in html
         assert f"{ent_b}: <strong>1</strong>" in html
     finally:
@@ -129,7 +136,7 @@ def test_split_entity_breakdown_uses_fixed_display_order(app_client, make_user):
         _login(app_client, username, password)
         # entity= (All): the default view is OxyPC + Renew Circuits only
         # (2026-10-30), which would leave Deshwal out of the breakdown.
-        html = app_client.get("/dashboard?entity=", follow_redirects=True).text
+        html = app_client.get("/dashboard?_part=1&entity=", follow_redirects=True).text
         # Scope to the "Sold" tile's own split-entity-detail block.
         sold_idx = html.index(">Sold<")
         block = html[sold_idx:sold_idx + 2000]
@@ -158,7 +165,7 @@ def test_iqc_and_production_tiles_respect_entity_filter(app_client, make_user): 
     try:
         username, password = make_user("admin")
         _login(app_client, username, password)
-        html = app_client.get(f"/dashboard?entity={ent}", follow_redirects=True).text
+        html = app_client.get(f"/dashboard?_part=1&entity={ent}", follow_redirects=True).text
         # Both new tiles' counts are driven entirely by this one seeded
         # device each under this never-used-elsewhere entity, so the tile
         # value is unambiguous.
@@ -182,7 +189,7 @@ def test_returned_scrapped_scrap_for_sale_excluded_from_total_devices(app_client
     try:
         username, password = make_user("admin")
         _login(app_client, username, password)
-        html = app_client.get(f"/dashboard?entity={ent}", follow_redirects=True).text
+        html = app_client.get(f"/dashboard?_part=1&entity={ent}", follow_redirects=True).text
         # Returned/Scrapped/Scrap for Sale callout line still shows 1 each...
         assert 'Returned: <strong class="text-body">1</strong>' in html
         # Scrapped + Scrap for Sale share one "Scrap" count (2026-12-07)
@@ -192,7 +199,11 @@ def test_returned_scrapped_scrap_for_sale_excluded_from_total_devices(app_client
         # excluded from the total rather than inflating it to 4.
         # Admin "Total Inventory" stat tile (shared tile macro: count div
         # immediately before the label div).
-        assert '<div class="oxt-count" >1</div><div class="oxt-label" >Total Inventory</div>' in html
+        # Total Inventory is a parent card now (2026-10-31, Version B): title, then count —
+        # and it counts Returned / Scrapped / Scrap for Sale too (its tooltip says so), so 4.
+        import re
+        assert re.search(r'oxt-p-title">Total Inventory</div>\s*<div class="oxt-p-count"[^>]*>\s*4\s*<', html), \
+            html[html.find("Total Inventory") - 50: html.find("Total Inventory") + 400]
     finally:
         for b in (barcode_ret, barcode_scr, barcode_sfs, barcode_live):
             _cleanup(b)

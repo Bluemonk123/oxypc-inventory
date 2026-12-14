@@ -45,8 +45,12 @@ def test_real_export_goes_through_it(app_client, make_user):  # noqa: F811
     _login(app_client, u, pw)
     r = app_client.get("/devices/export", headers={"Accept-Encoding": "gzip"})
     assert r.status_code == 200, r.status_code
-    text = r.content.decode("utf-8-sig")
-    rows = list(csv.reader(io.StringIO(text)))
+    if r.content[:2] == b"PK":            # All Inventory exports .xlsx now (2026-11)
+        from openpyxl import load_workbook
+        ws = load_workbook(io.BytesIO(r.content)).active
+        rows = [["" if v is None else str(v) for v in row] for row in ws.iter_rows(values_only=True)]
+    else:
+        rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
     assert len(rows) >= 1
     body = "\n".join(",".join(x) for x in rows[1:200])
     assert not re.search(r"\b\d{2}-\d{2}-\d{4}\b", body), "DD-MM-YYYY left in the export"

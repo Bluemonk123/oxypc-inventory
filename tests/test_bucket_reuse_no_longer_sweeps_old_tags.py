@@ -177,8 +177,13 @@ asyncio.run(main())
     _login(app_client, username, password)
     csrf = app_client.cookies.get("csrf_token") or "dummy"
 
-    r = app_client.post("/cosmetic/advance", data={"csrf_token": csrf, "barcode": barcode}, follow_redirects=False)
-    assert r.status_code == 302, r.text[:500]
+    # Water Sanding -> Cosmetic Completed -> Final QC (Cosmetic Completed added
+    # 2026-11); the page moves tags without a reload now (JSON).
+    for _ in range(2):
+        r = app_client.post("/cosmetic/advance", data={"csrf_token": csrf, "barcode": barcode}, follow_redirects=False)
+        assert r.status_code == 302 or (r.status_code == 200 and r.json().get("ok")), r.text[:500]
+        if r.status_code == 302 or r.json().get("moved_to") == "final_qc":
+            break
 
     out = _run(_ADVANCE_STAGE_CHECK_SRC.format(root=ROOT, barcode=barcode))
     lines = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)

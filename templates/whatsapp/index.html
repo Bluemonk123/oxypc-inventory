@@ -1011,7 +1011,7 @@ function updateGMExportBtn() {
 function exportGroupMsgs() {
   if (!gmSelectedIds.size) return;
   const ids = [...gmSelectedIds].join(',');
-  window.location.href = `/whatsapp/groups/export-xlsx?ids=${encodeURIComponent(ids)}`;
+  (window.oxyDownload ? window.oxyDownload(`/whatsapp/groups/export-xlsx?ids=${encodeURIComponent(ids)}`) : (window.location.href = `/whatsapp/groups/export-xlsx?ids=${encodeURIComponent(ids)}`));
 }
 function gmChangePage(delta) {
   gmPage = Math.max(1, Math.min(gmPages, gmPage + delta));

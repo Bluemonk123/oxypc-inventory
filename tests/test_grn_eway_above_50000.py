@@ -18,7 +18,10 @@ def test_rule():
 
 
 def test_forms_toggle_required():
-    grn = (ROOT / "templates/grn/post_iqc.html").read_text(encoding="utf-8")
+    # The GRN form moved into a shared body include (2026-12): read both.
+    grn = (ROOT / "templates/grn/post_iqc.html").read_text(encoding="utf-8") + \
+        (ROOT / "templates/grn/_post_iqc_body.html").read_text(encoding="utf-8") + \
+        (ROOT / "templates/grn/_post_iqc_scripts.html").read_text(encoding="utf-8")
     parts = (ROOT / "templates/spare_parts/parts_grn_form.html").read_text(encoding="utf-8")
     assert 'name="e_way_bill" id="{{ p }}eway" class="form-control eway-in">' in grn      # no fixed required
     assert "amt > 50000" in grn and "eway-star d-none" in grn

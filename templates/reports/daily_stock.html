@@ -157,15 +157,15 @@ function dsExportUrl(path) {
 }
 document.getElementById('dsExportDailyReport').addEventListener('click', function (e) {
   e.preventDefault();
-  window.location.href = dsExportUrl('/reports/daily-stock/export/daily-report');
+  (window.oxyDownload ? window.oxyDownload(dsExportUrl('/reports/daily-stock/export/daily-report')) : (window.location.href = dsExportUrl('/reports/daily-stock/export/daily-report')));
 });
 document.getElementById('dsExportOverall').addEventListener('click', function (e) {
   e.preventDefault();
-  window.location.href = dsExportUrl('/reports/daily-stock/export/overall');
+  (window.oxyDownload ? window.oxyDownload(dsExportUrl('/reports/daily-stock/export/overall')) : (window.location.href = dsExportUrl('/reports/daily-stock/export/overall')));
 });
 document.getElementById('dsExportTags').addEventListener('click', function (e) {
   e.preventDefault();
-  window.location.href = dsExportUrl('/reports/daily-stock/export/tags');
+  (window.oxyDownload ? window.oxyDownload(dsExportUrl('/reports/daily-stock/export/tags')) : (window.location.href = dsExportUrl('/reports/daily-stock/export/tags')));
 });
 // Daily Report table — global table module, newest date first (skipped on the empty-state row).
 $(function () {
@@ -175,7 +175,7 @@ $(function () {
 });
 document.getElementById('dsExportLocation').addEventListener('click', function (e) {
   e.preventDefault();
-  window.location.href = dsExportUrl('/reports/daily-stock/export/location');
+  (window.oxyDownload ? window.oxyDownload(dsExportUrl('/reports/daily-stock/export/location')) : (window.location.href = dsExportUrl('/reports/daily-stock/export/location')));
 });
 </script>
 {% endblock %}

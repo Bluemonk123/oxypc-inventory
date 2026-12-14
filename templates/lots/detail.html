@@ -747,7 +747,7 @@ function downloadLineItemTemplate() {
 }
 
 function exportLineItemsCSV() {
-  window.location.href = `/lots/${LOT_ID}/line-items/export`;
+  (window.oxyDownload ? window.oxyDownload(`/lots/${LOT_ID}/line-items/export`) : (window.location.href = `/lots/${LOT_ID}/line-items/export`));
 }
 </script>
 {% endblock %}

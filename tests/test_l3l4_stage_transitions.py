@@ -204,13 +204,17 @@ asyncio.run(main())
 
         assert _device_stage(device_id) == "l1"
         html = app_client.get("/repair/l1", follow_redirects=True).text
-        row = html.split(f'data-device-id="{device_id}"')[1].split("</tr>")[0]
+        # L1/L2 rows are sent as JSON since 2026-12-10 (tests/page_rows.py)
+        from tests.page_rows import row_by_attr
+        found = row_by_attr(html, "l1Table", "data-device-id", device_id)
+        assert found, "tag not on the L1/L2 page"
         # Not picked yet: Pick This in place of the action buttons (2026-12-04)
-        last = row.rsplit("<td", 1)[1]
+        last = found[1][-1][1]
         assert "Pick This" in last and "Send to Scrap" not in last
         app_client.post("/repair/l1/pick", data={"csrf_token": csrf, "device_id": device_id}, follow_redirects=False)
         html = app_client.get("/repair/l1", follow_redirects=True).text
-        row = html.split(f'data-device-id="{device_id}"')[1].split("</tr>")[0]
+        found = row_by_attr(html, "l1Table", "data-device-id", device_id)
+        row = "".join(h for _a, h in found[1]) if found else ""
         assert "Send to Scrap" in row   # renamed 2026-12-04
         note = _run(f"""
 import asyncio, sys

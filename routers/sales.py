@@ -3289,7 +3289,8 @@ async def sales_list(
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Sales dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     return templates.TemplateResponse("sales/list.html", {
         "request": request, "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,
         "sales": sales,
@@ -3401,7 +3402,8 @@ async def returns_list(request: Request, db: AsyncSession = Depends(get_db),
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Returns dashboard failed")
-        await db.rollback()
+        from utils.db_safe import rollback_keep_user
+        await rollback_keep_user(db, current_user)
     from utils.master_data import entity_values
     from utils.device_types import DEVICE_TYPES_12
     brand_opts = sorted({(b or "").strip() for (b,) in (await db.execute(

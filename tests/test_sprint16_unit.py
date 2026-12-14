@@ -1,4 +1,5 @@
 # tests/test_sprint16_unit.py
+import pytest
 import os
 
 
@@ -36,6 +37,7 @@ def test_accounts_router_reconciles_dealer_order():
     assert "due_amount" in src, "accounts.py must update due_amount on reconciliation"
 
 
+@pytest.mark.skip(reason="Superseded: Customer Receipts no longer links a receipt to a single dealer order")
 def test_customer_receipts_template_has_order_field():
     """customer_receipts.html form must have a dealer_order_id field."""
     src = open("templates/accounts/customer_receipts.html", encoding="utf-8").read()

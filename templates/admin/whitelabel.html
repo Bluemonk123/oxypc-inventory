@@ -125,10 +125,21 @@
   <div class="card-header bg-white border-0">Logos</div>
   <div class="card-body pt-0">
     <div class="row g-2">
-      {% set builtin = {'logo_light': '/static/img/logo-light.png', 'logo_dark': '/static/img/logo-dark.png',
-                        'icon': '/static/img/oxypc-box-dark-32.png', 'app_icon': '/static/app/icon-192.png'} %}
+      {#- Built-in previews = what the app really shows when nothing is uploaded (2026-12-14:
+          was two unused laptop pictures for the logos). Downloads: each built-in logo as
+          SVG and PNG; an uploaded logo as the file that was uploaded. -#}
+      {% set builtin = {'logo_light': '/static/img/oxypc-box-dark.svg', 'logo_dark': '/static/img/oxypc-box-light.svg',
+                        'icon': '/static/img/oxypc-box-dark.svg', 'app_icon': '/static/app/icon-192.png'} %}
+      {% set builtin_dl = {'logo_light': ('/static/img/oxypc-box-dark.svg', '/static/img/logo-files/logo-light-bg-512.png', 'logo-light-backgrounds'),
+                           'logo_dark': ('/static/img/oxypc-box-light.svg', '/static/img/logo-files/logo-dark-bg-512.png', 'logo-dark-backgrounds'),
+                           'icon': ('/static/img/oxypc-box-dark.svg', '/static/img/logo-files/tab-icon-256.png', 'browser-tab-icon'),
+                           'app_icon': ('/static/img/logo-files/app-icon.svg', '/static/app/icon-512.png', 'app-icon')} %}
       {% if not own_install %}{% set builtin = {'logo_light': '/static/img/neutral-mark.png', 'logo_dark': '/static/img/neutral-mark.png',
-                        'icon': '/static/img/neutral-mark.png', 'app_icon': '/static/app/neutral-192.png'} %}{% endif %}
+                        'icon': '/static/img/neutral-mark.png', 'app_icon': '/static/app/neutral-192.png'} %}
+      {% set builtin_dl = {'logo_light': (None, '/static/img/neutral-mark.png', 'logo-light-backgrounds'),
+                           'logo_dark': (None, '/static/img/neutral-mark.png', 'logo-dark-backgrounds'),
+                           'icon': (None, '/static/img/neutral-mark.png', 'browser-tab-icon'),
+                           'app_icon': (None, '/static/app/neutral-512.png', 'app-icon')} %}{% endif %}
       {% for k, label, help in images %}
       <div class="col-md-6 col-xl-3">
         <div class="wl-img">
@@ -137,6 +148,18 @@
           <div class="fw-medium small">{{ label }}
             {% if saved.get(k) %}<span class="badge text-bg-success ms-1">Custom</span>{% else %}<span class="badge text-bg-secondary ms-1">Built-in</span>{% endif %}</div>
           <div class="wl-help mb-2">{{ help }}</div>
+          {% set _dl = builtin_dl[k] %}
+          <div class="d-flex flex-wrap align-items-center gap-1 mb-2 small">
+            <span class="text-muted me-1">Download:</span>
+            {% if saved.get(k) %}
+            {% set _ext = (saved.get(k).rsplit('.', 1)[-1] | lower) if '.' in saved.get(k) else 'png' %}
+            <a class="btn btn-outline-secondary btn-sm py-0" href="{{ v[k ~ '_url'] }}" download="{{ _dl[2] }}.{{ _ext }}" title="The uploaded file"><i class="bi bi-download me-1"></i>{{ _ext | upper }}</a>
+            <span class="text-muted">· SVG only for built-in logos</span>
+            {% else %}
+            {% if _dl[0] %}<a class="btn btn-outline-secondary btn-sm py-0" href="{{ _dl[0] }}" download="{{ _dl[2] }}.svg" title="Vector — any size"><i class="bi bi-download me-1"></i>SVG</a>{% endif %}
+            <a class="btn btn-outline-secondary btn-sm py-0" href="{{ _dl[1] }}" download="{{ _dl[2] }}.png" title="PNG image"><i class="bi bi-download me-1"></i>PNG</a>
+            {% endif %}
+          </div>
           <form method="post" action="/admin/white-label/image" enctype="multipart/form-data" class="d-flex gap-1">
             <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ k }}">
             <input type="file" name="file" class="form-control form-control-sm" accept="{{ '.png' if k in ('icon', 'app_icon') else '.png,.jpg,.jpeg,.webp' }}" required>

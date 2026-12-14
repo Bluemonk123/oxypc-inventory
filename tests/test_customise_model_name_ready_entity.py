@@ -62,5 +62,7 @@ def test_ready_tag_table_default_entities(app_client, make_user):  # noqa: F811
     u, pw = make_user("admin")
     _login(app_client, u, pw)
     html = app_client.get("/sales/ready").text
-    tag = html.split('id="ms_val_entity"', 1)[0].rsplit("<input", 1)[1] + html.split('id="ms_val_entity"', 1)[1][:80]
+    # The opening Entity moved to the page filter (pf_entity, 2026-12-11); the
+    # table's own Entity filter stays empty and hidden.
+    tag = html.split('id="ms_val_pf_entity"', 1)[0].rsplit("<input", 1)[1] + html.split('id="ms_val_pf_entity"', 1)[1][:80]
     assert "OxyPC Computers" in tag and "Renew Circuits" in tag, tag
