@@ -1,7 +1,9 @@
-4d1a63e3|2026-12-14|Stop big exports and backups freezing the app; download progress box; alerts/overdue cards; setup launchers
+efee223d|2026-12-15|Device page header tidy-up; rename the Fan part row to "Fan"
+f9768bc9|2026-12-14|Stop big exports and backups freezing the app; download progress box; alerts/overdue cards; setup launchers
 3b7b8a40|2026-12-14|ci: rebuild Diagnose_Device_Agent.exe [skip ci]
 4f081240|2026-12-14|Record the full automated test run (14 Dec 2026)
 9f73f7bc|2026-12-14|Product Management brought up to date (13 Dec 2026)
+4d1a63e3|2026-12-14|Stop big exports and backups freezing the app; download progress box; alerts/overdue cards; setup launchers
 7ef6c781|2026-12-14|Record the full automated test run (14 Dec 2026)
 4a389b68|2026-12-14|Product Management brought up to date (13 Dec 2026)
 fcf89d2b|2026-12-13|Models table header like the cards; loading rows, upload progress, stage-change rows

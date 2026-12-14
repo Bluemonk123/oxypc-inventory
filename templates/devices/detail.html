@@ -63,8 +63,16 @@
   .dd-head-lines > * + * { margin-top:.6rem; }
   .dd-status { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .75rem; }
   .dd-sep { color:var(--bs-secondary, #adb5bd); margin:0 .6rem; }
+  /* Phones (2026-12-15, Pankaj): each info item on its own line, and each
+     badge on its own row. Wider screens keep the one-line layout. */
+  @media (max-width: 575.98px) {
+    .dd-info .dd-sep { display:none; }
+    .dd-info .dd-info-i { display:block; }
+    .dd-info .dd-info-i + .dd-info-i { margin-top:.15rem; }
+    .dd-status { flex-direction:column; align-items:flex-start; }
+  }
   /* Header shadow (2026-11-13, Pankaj): soft by default, deeper on hover. */
-  .dd-header { margin:0 -.75rem 1.75rem; padding:.5rem .75rem 0; border-radius:10px 10px 0 0;
+  .dd-header { margin:0 -.75rem 1.75rem; padding:.5rem .75rem 0; border-radius:10px;   /* all corners round (2026-12-15) */
                transition:box-shadow .2s ease; box-shadow: 0 4em 1em -3em rgb(33 37 41 / 30%); }
   .dd-header:hover { box-shadow: 0 1px 8px 4px rgb(0 0 0 / 40%); }   /* button hover shadow (2026-12-05) */
   /* Hovering the header (2026-11-04): category circle goes dark — tint-blue
@@ -111,14 +119,14 @@
       {% endif %}
       {# Info line moved right under the Tag Number (2026-10-29). Location:
          same source as the "Location ID" row in Identity & Location. #}
-      <small class="text-muted d-block" style="font-size:.95rem">
-        Make: {{ device.brand or '' }}<span class="dd-sep">|</span>Model: {{ device.model or '' }}{% if device.serial_no %}<span class="dd-sep">|</span>S/N: {{ device.serial_no }}{% endif %}<span class="dd-sep">|</span>Location:
+      <small class="text-muted d-block dd-info" style="font-size:.95rem">
+        <span class="dd-info-i">Make: {{ device.brand or '' }}</span><span class="dd-sep">|</span><span class="dd-info-i">Model: {{ device.model or '' }}</span>{% if device.serial_no %}<span class="dd-sep">|</span><span class="dd-info-i">S/N: {{ device.serial_no }}</span>{% endif %}<span class="dd-sep">|</span><span class="dd-info-i">Location:
         {% if assigned_location %}
-        <span class="font-monospace">{{ assigned_location.unit_id }}</span><span class="dd-sep">|</span>Bin: {{ device.bin_location or assigned_location.slot or '—' }}
+        <span class="font-monospace">{{ assigned_location.unit_id }}</span></span><span class="dd-sep">|</span><span class="dd-info-i">Bin: {{ device.bin_location or assigned_location.slot or '—' }}</span>
         {% else %}
         <a href="/locations/device/{{ device.id }}" class="btn btn-xs btn-outline-primary py-0 px-2 ms-1"
-           style="font-size:.75rem;" name="assign location">Assign Location</a>
-        {% if device.bin_location %}<span class="dd-sep">|</span>Bin: {{ device.bin_location }}{% endif %}
+           style="font-size:.75rem;" name="assign location">Assign Location</a></span>
+        {% if device.bin_location %}<span class="dd-sep">|</span><span class="dd-info-i">Bin: {{ device.bin_location }}</span>{% endif %}
         {% endif %}
       </small>
       {# Status row (2026-10-29): the former Current Stage card's values —
@@ -151,8 +159,9 @@
     </button>
     {% if not _floor_only %}
     {% if can(current_user, 'devices', 'edit') %}
-    <a href="/devices/{{ device.barcode }}/edit" class="btn btn-sm btn-primary">
-      <i class="bi bi-pencil me-1"></i>Edit
+    {# Icon only (2026-12-15, Pankaj). #}
+    <a href="/devices/{{ device.barcode }}/edit" class="btn btn-sm btn-primary" title="Edit" aria-label="Edit">
+      <i class="bi bi-pencil"></i>
     </a>
     {% endif %}
     {% endif %}
@@ -163,11 +172,7 @@
       <i class="bi bi-arrow-left me-1"></i>Back to {{ _stage | upper }} Repair
     </a>
     {% endif %}
-    {% if not _floor_only %}
-    <a href="/devices" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left me-1"></i>Back to Inventory
-    </a>
-    {% endif %}
+    {# "Back to Inventory" removed on all screen sizes (2026-12-15, Pankaj). #}
   </div>
 </div>
 

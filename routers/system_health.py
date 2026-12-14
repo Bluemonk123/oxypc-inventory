@@ -882,6 +882,66 @@ async def part_name_fix(request: Request, current_user: User = Depends(admin_onl
     return back or JSONResponse({"ok": True, "updated": len(changes)})
 
 
+# ── Fan rename (2026-12-15, Pankaj) ─────────────────────────────────────────
+# The part row is now just "Fan" (was "Fan Working", then "Fan not working").
+# Part Master rows still named / categorised the old way get Part Name and
+# Part Category "Fan", and the Part Category dropdown value is renamed.
+_FAN_OLD = {"fan working", "fan not working"}
+
+
+async def _fan_rename_changes(db):
+    """(parts: [(id, code, name0, name1, cat0, cat1)], dropdown: [(id, value)])."""
+    from sqlalchemy import select
+    from models.spare_parts import SparePart
+    from models.master import MasterData
+    parts = []
+    for sp in (await db.execute(select(SparePart).where(SparePart.is_trashed.isnot(True)))).scalars().all():
+        n0, c0 = sp.name or "", sp.category or ""
+        n1 = "Fan" if n0.strip().lower() in _FAN_OLD else n0
+        c1 = "Fan" if c0.strip().lower() in _FAN_OLD else c0
+        if (n1, c1) != (n0, c0):
+            parts.append((sp.id, sp.part_code, n0, n1, c0, c1))
+    dd = [(m.id, m.value) for m in (await db.execute(
+        select(MasterData).where(MasterData.category == "part_category"))).scalars().all()
+        if (m.value or "").strip().lower() in _FAN_OLD]
+    return parts, dd
+
+
+@router.post("/fan-rename-fix")
+async def fan_rename_fix(request: Request, current_user: User = Depends(admin_only)):
+    from sqlalchemy import select, update
+    from database import AsyncSessionLocal
+    from models.spare_parts import SparePart
+    from models.master import MasterData
+    from services.audit_engine import audit
+    async with AsyncSessionLocal() as db:
+        parts, dd = await _fan_rename_changes(db)
+        for sid, _c, _n0, n1, _c0, c1 in parts:
+            await db.execute(update(SparePart).where(SparePart.id == sid).values(name=n1, category=c1))
+        have_fan = (await db.execute(select(MasterData.id).where(
+            MasterData.category == "part_category", MasterData.value == "Fan"))).first() is not None
+        for mid, _v in dd:
+            if have_fan:      # "Fan" already in the list: switch the old one off
+                await db.execute(update(MasterData).where(MasterData.id == mid).values(is_active=False))
+            else:
+                await db.execute(update(MasterData).where(MasterData.id == mid).values(value="Fan"))
+                have_fan = True
+        await audit(db, user=current_user, action="FAN_RENAME_FIX", table_name="spare_parts",
+                    record_id=f"{len(parts)} parts",
+                    new_value={"parts": {str(sid): {"name": [n0, n1], "category": [c0, c1]}
+                                         for sid, _c, n0, n1, c0, c1 in parts},
+                               "dropdown": [v for _m, v in dd]},
+                    notes="Part Name / Part Category 'Fan Working' / 'Fan not working' set to 'Fan'. "
+                          "Reverse: put each 'before' value back for the listed ids.",
+                    request=request)
+        await db.commit()
+        if dd:
+            from utils.master_data import refresh_master_cache
+            await refresh_master_cache(db)
+    back = _back_to_page(await request.form(), f"Fan rename: {len(parts)} part(s), {len(dd)} dropdown value(s).")
+    return back or JSONResponse({"ok": True, "parts": len(parts), "dropdown": len(dd)})
+
+
 @router.post("/parts-crate-fix")
 async def parts_crate_fix(request: Request, current_user: User = Depends(admin_only)):
     """Parts Data Fix (2026-10-31): see services/parts_stock.crate_fix_plan."""
@@ -2468,6 +2528,7 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         subcat = await _subcat_changes(db)
         dt12_tags, dt12_master = await _dt12_changes(db)
         pname = await _part_name_changes(db)
+        fan_parts, fan_dd = await _fan_rename_changes(db)   # 2026-12-15
         mname = await _model_name_changes(db)
         mgroups = await _model_name_groups(db)
         mkgroups = await _make_name_groups(db)         # Make name card (2026-11-17)
@@ -2571,6 +2632,8 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         # Master Data -> Dropdown Configuration -> Product Model Names (+ Make)
         "pm_names": await _product_model_names(),
         "pname": [{"code": c, "old": o, "new": n, "m0": m0, "m1": m1} for _i, c, o, n, m0, m1 in pname],
+        "fan_parts": [{"code": c, "n0": n0, "n1": n1, "c0": c0, "c1": c1} for _i, c, n0, n1, c0, c1 in fan_parts],
+        "fan_dd": [v for _m, v in fan_dd],
         "pcrate": pcrate, "pclean": pclean, "pmulti": pmulti,
         "hvmatch": hvmatch,
         "dlassign_total": len(dlassign),

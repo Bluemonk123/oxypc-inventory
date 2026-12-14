@@ -52,7 +52,8 @@ SPEC_ROW = {
     "HDMI Port": "HDMI Port Working?",
     "Audio Jack": "Audio Jack Working?",
     "Speaker": "Speaker Status",
-    "Fan not working": "Fan Working",   # label renamed 2026-12-10
+    "Fan": "Fan Working",               # label renamed 2026-12-15
+    "Fan not working": "Fan Working",   # label 2026-12-10 .. 12-15
     "Fan Working": "Fan Working",       # older part requests
     "Motherboard": "Power Status",
     "Touchpad": "Touchpad Working?",

@@ -1,7 +1,7 @@
 """Device Detail: floor roles (L1/L2, L3/L4, Stress = qc_inspector, Cosmetic,
 Final QC = qc_inspector) see only the Parts Consumption section, full width,
-with no Edit / Back to Inventory buttons. Every other role keeps the full
-two-column page unchanged.
+with no Edit button. Every other role keeps the full two-column page
+unchanged. ("Back to Inventory" was removed for everyone on 2026-12-15.)
 """
 import re
 import pytest
@@ -47,7 +47,7 @@ def test_admin_still_sees_the_full_two_column_page(app_client, make_user):  # no
 
     html = app_client.get(f"/devices/{barcode}", follow_redirects=True).text
     assert "Parts Consumption" in html
-    assert "Back to Inventory" in html
+    assert "Back to Inventory" not in html   # removed for everyone (2026-12-15)
     assert f"/devices/{barcode}/edit" in html
     assert "Work ID History" in html
     assert "Asset History" in html

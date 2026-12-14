@@ -1126,6 +1126,33 @@
   </div>
   {% endif %}
 
+  {# ── Fan rename (2026-12-15, Pankaj) ── #}
+  {% if fan_parts or fan_dd %}
+  <div class="col-12" data-df="fan-rename">
+    <div class="card border-0 shadow-sm h-100 df-card border-start border-warning border-3">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-fan me-2"></i>Rename "Fan Working" / "Fan not working" to "Fan"
+          <span class="badge bg-warning text-dark ms-1">{{ fan_parts | length + fan_dd | length }}</span></span>
+        <form method="post" action="/admin/system/fan-rename-fix" class="df-confirm" data-confirm="Click again to rename {{ fan_parts | length }} part(s)">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="back" value="1">
+          <button class="btn btn-sm btn-warning"><i class="bi bi-magic me-1"></i>Rename to Fan</button>
+        </form>
+      </div>
+      <div class="card-body small">
+        <p class="text-muted mb-2">Part Master rows get Part Name and Part Category <strong>Fan</strong>
+          {% if fan_dd %}and the Part Category dropdown value {{ fan_dd | join(', ') }} becomes <strong>Fan</strong>{% endif %}.
+          Old part requests still match.</p>
+        {% if fan_parts %}
+        <table class="table table-sm mb-0 w-auto"><thead><tr><th>Part Code</th><th>Part Name now</th><th>Becomes</th><th>Part Category now</th><th>Becomes</th></tr></thead><tbody>
+          {% for r in fan_parts %}<tr><td class="font-monospace">{{ r.code or '—' }}</td><td>{{ r.n0 }}</td><td>{{ r.n1 }}</td><td>{{ r.c0 }}</td><td>{{ r.c1 }}</td></tr>{% endfor %}
+        </tbody></table>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   {# ── Part Names = Parts Consumption names (2026-10-31) ── #}
   {% if pname %}
   <div class="col-12" data-df="part-names-parts-consumption-names">

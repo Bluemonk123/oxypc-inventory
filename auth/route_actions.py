@@ -385,6 +385,7 @@ ROUTE_ACTIONS = {
     ('POST', '/admin/system/scrap-l12-close'): None,  # scrap_l12_close_apply: system health internals (admin-only)
     ('POST', '/admin/system/rts-asgn-reopen'): None,  # rts_asgn_reopen_apply: system health internals (admin-only), 2026-10-28
     ('POST', '/admin/system/storage-type-fix'): None,  # storage_type_fix_apply: system health data fix (admin-only), 2026-10-29
+    ('POST', '/admin/system/fan-rename-fix'): None,  # fan_rename_fix: system health data fix (admin-only) — Part Master + dropdown 'Fan Working' / 'Fan not working' renamed 'Fan', 2026-12-15
     ('POST', '/admin/system/part-name-fix'): None,  # part_name_fix: system health data fix (admin-only) — Part Name to the Parts Consumption names, 2026-10-31
     ('POST', '/admin/system/pna-stale-clear'): None,  # pna_stale_clear: system health data fix (admin-only) — old PNA marks, 2026-11-22
     ('POST', '/admin/system/iqc-history-rebuild'): None,  # iqc_history_rebuild: system health data fix (admin-only) — old IQC history, 2026-11-22
