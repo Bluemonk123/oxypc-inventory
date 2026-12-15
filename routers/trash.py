@@ -26,6 +26,11 @@ from utils.fk_purge import purge_references
 
 router = APIRouter(prefix="/trash", tags=["trash"], dependencies=[Depends(verify_csrf)])
 allowed = require_roles(UserRole.admin, UserRole.inventory_manager)
+# The Trash page itself — list, restore, permanent delete — is admin only
+# (2026-12-15, Pankaj): it sits under Admin Settings, and a typed URL must not
+# open it for anyone else. Moving a tag / lot INTO Trash from All Inventory,
+# IQC or Lot Overview still uses `allowed` above.
+admin_page = require_roles(UserRole.admin)
 
 _log = logging.getLogger("oxypc.errors")
 
@@ -96,7 +101,7 @@ async def _trashed_by(db, barcodes: set) -> dict:
 async def trash_index(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Show all trashed lots and trashed devices."""
     trashed_lots = (await db.execute(
@@ -142,7 +147,7 @@ async def delete_duplicate_devices(
     request: Request,
     confirm: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Permanently delete every trashed device that is a different-letter-case
     duplicate of a live device (see _has_live_twin), in one go.
@@ -237,7 +242,7 @@ async def restore_lot(
     lot_id: str,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Restore a lot from trash."""
     try:
@@ -264,7 +269,7 @@ async def delete_lot_forever(
     request: Request,
     confirm: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Permanently delete a trashed lot, its devices, and everything that
     references them.
@@ -297,6 +302,18 @@ async def delete_lot_forever(
             url="/trash?tab=lots&error=" + quote(f"Type {lot.lot_number} exactly to confirm deletion"),
             status_code=302)
 
+    ok, msg = await purge_lot(db, lot, user=current_user, request=request, source="trash")
+    return RedirectResponse(
+        url="/trash?tab=lots&" + ("success=" if ok else "error=") + quote(msg), status_code=302)
+
+
+async def purge_lot(db, lot, *, user, request, source):
+    """Delete a lot, its devices and everything referencing them, for good.
+    Shared by the Trash page and IQC Lot Numbers Delete / Bulk Delete
+    (2026-12-15). Audited before the row goes; commits. Returns (ok, message)."""
+    from sqlalchemy import text as _text
+    from sqlalchemy.exc import IntegrityError
+    uid = lot.id
     lot_number = lot.lot_number
     params = {"lot_id": str(uid)}
 
@@ -310,11 +327,11 @@ async def delete_lot_forever(
 
     # Audited before the row goes, so the trail survives the record.
     await audit(
-        db, action="LOT_DELETED", user=current_user,
+        db, action="LOT_DELETED", user=user,
         table_name="lots", record_id=str(uid),
         new_value={"lot_number": lot_number, "supplier": lot.supplier_name,
                    "buying_price": str(lot.buying_price), "qty": lot.qty,
-                   "from": "trash", "deleted_by": current_user.username,
+                   "from": source, "deleted_by": user.username,
                    "cascade": purged},
         request=request,
     )
@@ -328,15 +345,8 @@ async def delete_lot_forever(
         await db.rollback()
         _log.exception("permanent lot delete blocked by a foreign key: %s", lot_number)
         detail = getattr(getattr(e, "orig", None), "constraint_name", None) or "a related record"
-        return RedirectResponse(
-            url="/trash?tab=lots&error=" + quote(
-                f"{lot_number} could not be deleted — still referenced by {detail}"),
-            status_code=302)
-
-    return RedirectResponse(
-        url="/trash?tab=lots&success=" + quote(
-            f"{lot_number} and its {len(device_ids)} device(s) deleted permanently"),
-        status_code=302)
+        return False, f"{lot_number} could not be deleted — still referenced by {detail}"
+    return True, f"{lot_number} and its {len(device_ids)} device(s) deleted permanently"
 
 
 # ── Devices ───────────────────────────────────────────────────────────────────
@@ -460,7 +470,7 @@ async def delete_device_forever(
     request: Request,
     confirm: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Permanently delete one trashed device and everything referencing it.
 
@@ -523,7 +533,7 @@ async def delete_devices_bulk(
     barcodes: list[str] = Form(default=[]),
     confirm: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Trash page Bulk Permanent Delete (2026-12-15, Pankaj): the same delete as
     each row's Delete, for every ticked tag. Typed "DELETE" confirms. Each tag
@@ -577,7 +587,7 @@ async def restore_devices_bulk(
     request: Request,
     barcodes: list[str] = Form(default=[]),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Trash page Bulk Restore (2026-10-27): restores the ticked tags (ticked
     by hand or with Upload Tag). Audit-logged with every restored tag."""
@@ -606,7 +616,7 @@ async def restore_device(
     barcode: str,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(allowed),
+    current_user: User = Depends(admin_page),
 ):
     """Restore a device from trash."""
     device = (await db.execute(

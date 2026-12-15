@@ -1845,3 +1845,75 @@ async def lookup_device(barcode: str, db: AsyncSession = Depends(get_db), curren
         "lot_number": lot_number,
         "lot_id": str(device.lot_id),
     })
+
+
+# ── Lot Numbers tab: permanent Delete / Bulk Delete (2026-12-15, Pankaj) ─────
+# Same delete as Trash's (routers/trash.purge_lot): the lot, its tags and their
+# records go for good, audit-logged first. A lot with a sold tag is refused so
+# sale records are never removed from here.
+_lot_delete_roles = require_roles(UserRole.admin, UserRole.inventory_manager)
+
+
+async def _lot_sold_count(db, lot_id) -> int:
+    return (await db.execute(select(func.count(Device.id)).where(
+        Device.lot_id == lot_id, Device.current_stage == DeviceStage.sold))).scalar() or 0
+
+
+async def _delete_lots(db, lot_ids, request, user):
+    import uuid as _u
+    from routers.trash import purge_lot
+    done, refused = [], []
+    for raw in lot_ids:
+        try:
+            uid = _u.UUID(str(raw))
+        except ValueError:
+            continue
+        lot = (await db.execute(select(Lot).where(Lot.id == uid))).scalar_one_or_none()
+        if not lot:
+            continue
+        if await _lot_sold_count(db, uid):
+            refused.append(f"{lot.lot_number} (has sold tags)")
+            continue
+        ok, msg = await purge_lot(db, lot, user=user, request=request, source="iqc lot numbers")
+        (done if ok else refused).append(lot.lot_number if ok else msg)
+    return done, refused
+
+
+def _lot_delete_redirect(done, refused):
+    from urllib.parse import quote
+    msg = f"{len(done)} lot(s) deleted permanently" + (f": {', '.join(done[:10])}" if done else "")
+    if refused:
+        msg += f". Not deleted: {'; '.join(refused[:10])}"
+        return RedirectResponse(url="/iqc?tab=lots&error=" + quote(msg), status_code=302)
+    return RedirectResponse(url="/iqc?tab=lots&success=" + quote(msg), status_code=302)
+
+
+@router.post("/lots/{lot_id}/delete")
+async def iqc_lot_delete(lot_id: str, request: Request, confirm: str = Form(""),
+                         db: AsyncSession = Depends(get_db),
+                         current_user: User = Depends(_lot_delete_roles)):
+    from urllib.parse import quote
+    import uuid as _u
+    try:
+        lot = (await db.execute(select(Lot).where(Lot.id == _u.UUID(lot_id)))).scalar_one_or_none()
+    except ValueError:
+        lot = None
+    if not lot:
+        raise HTTPException(status_code=404, detail="Lot not found")
+    if (confirm or "").strip().casefold() != (lot.lot_number or "").strip().casefold():
+        return RedirectResponse(url="/iqc?tab=lots&error=" + quote(f"Type {lot.lot_number} exactly to confirm"),
+                                status_code=302)
+    return _lot_delete_redirect(*await _delete_lots(db, [lot_id], request, current_user))
+
+
+@router.post("/lots/bulk-delete")
+async def iqc_lot_bulk_delete(request: Request, lot_ids: list[str] = Form(default=[]), confirm: str = Form(""),
+                              db: AsyncSession = Depends(get_db),
+                              current_user: User = Depends(_lot_delete_roles)):
+    from urllib.parse import quote
+    ids = list(dict.fromkeys(i for i in lot_ids if i))
+    if not ids:
+        return RedirectResponse(url="/iqc?tab=lots&error=" + quote("Select at least one lot"), status_code=302)
+    if (confirm or "").strip().upper() != "DELETE":
+        return RedirectResponse(url="/iqc?tab=lots&error=" + quote("Type DELETE to confirm"), status_code=302)
+    return _lot_delete_redirect(*await _delete_lots(db, ids, request, current_user))

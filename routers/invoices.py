@@ -145,12 +145,30 @@ async def print_invoice(
     if items:
         rest = round(gst["taxable"] - (adapter["taxable"] if adapter else 0) - sum(i["taxable"] for i in items[:-1]), 2)
         items[-1]["taxable"] = rest
-    lines = {"items": items, "adapter": adapter, "device_taxable": items[0]["taxable"] if items else 0}
-    # Per-line GST columns + totals row (2026-12-10, Pankaj).
+    # Main invoice lines (2026-12-15, Pankaj): tags of the same Brand + Model
+    # at the same price are one line with a Qty, so a big invoice stays short.
+    # Each tag's details go in the Annexure after the invoice.
+    groups, _order = {}, []
+    for it in items:
+        d = it["device"]
+        key = ((d.brand or "").strip(), (d.model or "").strip(), float(it["sale"].sale_price or 0))
+        if key not in groups:
+            groups[key] = {"brand": key[0], "model": key[1], "qty": 0, "taxable": 0.0, "gross": 0.0}
+            _order.append(key)
+        g = groups[key]
+        g["qty"] += 1
+        g["taxable"] = round(g["taxable"] + it["taxable"], 2)
+        g["gross"] = round(g["gross"] + float(it["sale"].sale_price or 0), 2)
+    glines = [groups[k] for k in _order]
+    for g in glines:
+        g["rate"] = round(g["taxable"] / g["qty"], 2) if g["qty"] else 0
+    lines = {"items": items, "groups": glines, "adapter": adapter,
+             "device_taxable": items[0]["taxable"] if items else 0}
+    # Per-line GST columns + totals row (2026-12-10, Pankaj), on the grouped lines.
     from utils.tax_lines import split_tax
-    _tx, lines["tax_totals"] = split_tax([i["taxable"] for i in items] + ([adapter["taxable"]] if adapter else []), gst,
-                                         [float(g["sale"].sale_price or 0) for g in group] + ([adp_total] if adapter else []))
-    for _i, _r in zip(items + ([adapter] if adapter else []), _tx):
+    _tx, lines["tax_totals"] = split_tax([g["taxable"] for g in glines] + ([adapter["taxable"]] if adapter else []), gst,
+                                         [g["gross"] for g in glines] + ([adp_total] if adapter else []))
+    for _i, _r in zip(glines + ([adapter] if adapter else []), _tx):
         _i["tax"] = _r
     lines["qty_total"] = len(items) + (adapter["qty"] if adapter else 0)
     invoice_no = getattr(sale, "invoice_no", None) or sale.sale_number

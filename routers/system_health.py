@@ -1058,11 +1058,16 @@ async def storage_type_fix_apply(request: Request, current_user: User = Depends(
 # errors.log next to main.py (main.py generic_exception_handler /
 # _log_unhandled). Admin-only, read-only: the newest entries first.
 @router.get("/error-log", response_class=HTMLResponse)
-async def error_log_page(request: Request, kb: int = 256, q: str = "",
+async def error_log_page(request: Request, kb: int = 256, q: str = "", day: str = "",
                          current_user: User = Depends(admin_only)):
     import os
     from html import escape
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "errors.log")
+    from urllib.parse import quote as _q
+    from utils.error_log import log_files
+    files = log_files()                      # one file per day, kept across deploys (2026-12-15)
+    pick = next((p for lbl, p in files if lbl == day), None) or (files[0][1] if files else "")
+    day = next((lbl for lbl, p in files if p == pick), "Today")
+    path = pick
     kb = max(16, min(kb, 4096))
     text, size = "", 0
     if os.path.exists(path):
@@ -1079,12 +1084,14 @@ async def error_log_page(request: Request, kb: int = 256, q: str = "",
     entries = entries[::-1][:200]
     body = "".join(f'<pre class="border rounded bg-light p-2 small mb-3" style="white-space:pre-wrap">{escape(e)}</pre>'
                    for e in entries) or '<div class="text-muted">No errors logged.</div>'
+    days_opts = "".join(f'<option value="{escape(l)}"{" selected" if l == day else ""}>{escape(l)}</option>'
+                        for l, _p in files) or '<option>Today</option>'
     html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Error Log</title>
 <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css"></head>
-<body class="p-3"><h5>Error Log <small class="text-muted">errors.log, {size/1024:,.0f} KB — newest first, last {kb} KB</small></h5>
-<form class="d-flex gap-2 mb-3" method="get"><input class="form-control form-control-sm" style="max-width:320px" name="q" value="{escape(q)}" placeholder="Filter, e.g. credit-note">
-<input type="hidden" name="kb" value="{kb}"><button class="btn btn-sm btn-primary">Filter</button>
-<a class="btn btn-sm btn-outline-secondary" href="?kb={min(kb * 4, 4096)}">Load more</a></form>{body}</body></html>"""
+<body class="p-3"><h5>Error Log <small class="text-muted">{escape(day)}, {size/1024:,.0f} KB — newest first, last {kb} KB</small></h5>
+<form class="d-flex gap-2 mb-3" method="get"><select name="day" class="form-select form-select-sm" style="max-width:170px">{days_opts}</select><input class="form-control form-control-sm" style="max-width:320px" name="q" value="{escape(q)}" placeholder="Filter, e.g. credit-note">
+<input type="hidden" name="kb" value="{kb}"><button class="btn btn-sm btn-primary">Show</button>
+<a class="btn btn-sm btn-outline-secondary" href="?kb={min(kb * 4, 4096)}&day={_q(day)}">Load more</a></form>{body}</body></html>"""
     return HTMLResponse(html)
 
 

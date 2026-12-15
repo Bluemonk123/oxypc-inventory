@@ -9,8 +9,12 @@
     Setting, only when filled) and the company's contacts; signature. -#}
 <style>{{ system_colors_print_css() | safe }}</style>
 <style>
-  @page { size: A4; margin: 10mm; }
-  @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:auto; min-height:277mm; } }
+  @page { size: A4; margin: 0; }
+  /* A4 sheets (static/js/doc-paginate.js, 2026-12-15): every sheet is exactly one
+     printed page; the Payment Terms box and signature sit at the bottom of the last. */
+  .page.sheet { height:1123px; min-height:0; }
+  .sheet-no { position:absolute; right:48px; bottom:80px; font-size:10px; color:#9aa1ab; z-index:1; }
+  @media print { .no-print { display:none !important; } body { margin:0; background:#fff; } .page { box-shadow:none; margin:0; width:210mm; min-height:295mm; break-after:auto; } .page.sheet { height:295mm; min-height:0; overflow:hidden; } }
   * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   body { font-family: "Segoe UI", Arial, sans-serif; font-size:12.5px; color:var(--oxy-text-main, #2b2f36); background:var(--oxy-light, #e9ebee); margin:0; }
   .page { position:relative; width:794px; min-height:1123px; display:flex; flex-direction:column; margin:24px auto; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.15); overflow:hidden; }
@@ -67,14 +71,36 @@
   .sign .line { border-top:1.5px solid #6b7280; width:200px; margin:0 auto 6px; }
   .sign small { color:var(--bs-secondary, #6b7280); }
   .declare { padding:14px 48px 26px; font-size:10.5px; color:var(--bs-secondary, #6b7280); }
+  .annex { min-height:auto; padding-bottom:90px; }
+
+  .annex-head { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:12px; }
+  .annex-title { font-size:17px; font-weight:800; letter-spacing:.5px; }
+  .annex-sub { color:var(--bs-secondary, #6b7280); font-size:11px; margin-top:3px; }
+  .annex-count { font-weight:700; font-size:12px; background:var(--oxy-light, #eef0f3); border-radius:4px; padding:3px 10px; }
+  table.annex-t th { font-size:10.5px; padding:7px 6px; } table.annex-t td { font-size:10.5px; padding:6px; }
+  table.annex-t .mono { font-family:Consolas, monospace; }
+  .topbar { position:sticky; top:0; z-index:10; background:#2f3138; color:#fff; display:flex; justify-content:center; gap:10px; padding:10px; }
+  .topbar button, .topbar a { background:#fff; color:#2f3138; border:0; border-radius:4px; padding:7px 18px; font-size:13px; font-weight:600; cursor:pointer; text-decoration:none; }
+  /* Print: the screen gap between sheets must go (it comes after the print rule above). */
+  @media print { .page { margin:0 !important; box-shadow:none !important; } .page.sheet { height:296mm !important; } }
+  .topbar .ghost { background:transparent; color:#fff; border:1px solid #9aa1ab; }
   .actions { text-align:center; margin:0 0 30px; }
   .actions button, .actions a { padding:8px 20px; border-radius:4px; font-size:13px; margin:0 4px; text-decoration:none; cursor:pointer; }
   .actions button { background:#2f3138; color:#fff; border:0; } .actions a { border:1px solid #6b7280; color:var(--oxy-text-main, #333); }
 </style>
   <script src="/static/js/csp-actions.js"></script>
+  <script src="/static/vendor/html2pdf/html2pdf.bundle.min.js" defer></script>
+  <script src="/static/js/doc-download.js" defer></script>
+  <script src="/static/js/doc-paginate.js" defer></script>
 </head>
 <body>
-<div class="page">
+{#- Download / Print at the top of the page (2026-12-15, Pankaj). -#}
+<div class="topbar no-print">
+  <button type="button" id="dlPdf"><span>&#11015;</span> Download PDF</button>
+  <button type="button" data-on-click="@print">&#128424; Print</button>
+  <a class="ghost" href="/sales">Back to Sales</a>
+</div>
+<div class="page" data-paginate>
   {% from "_doc_deco.html" import doc_deco %}{{ doc_deco() }}
   <div class="head">
   <div class="left">
@@ -125,25 +151,24 @@
   </div>
   <div class="inner">
     {% from "_tax_lines.html" import tax_heads, tax_cells, tax_total_row %}
-    <table class="items taxed">
+    <table class="items taxed" data-rows>
       <thead>
         <tr><th style="width:34px">SL.</th><th>Product Description</th><th>HSN</th><th class="num">Price (&#8377;)</th><th class="num">Qty</th><th class="num">Taxable (&#8377;)</th>{{ tax_heads(gst) }}<th class="num">Total (&#8377;)</th></tr>
       </thead>
       <tbody>
-        {#- Every tag on this Invoice Number (2026-12-01), then Adapters last. -#}
-        {% set _items = lines['items'] if (lines is defined and lines.get('items')) else [{'device': device, 'taxable': (lines.device_taxable if lines is defined else gst.taxable)}] %}
-        {% for it in _items %}{% set d = it.device %}
+        {#- Grouped lines (2026-12-15): same Brand + Model + price = one line with Qty;
+            each tag is listed in the Annexure. Adapters last. -#}
+        {% set _items = lines['groups'] %}
+        {% for g in _items %}
         <tr>
           <td>{{ '%02d' % loop.index }}.</td>
-          <td class="desc"><b>{{ d.brand }} {{ d.model }}</b>
-            <small>{% if d.cpu %}{{ d.cpu }}{% endif %}{% if d.ram_gb %} · {{ d.ram_gb }} GB RAM{% endif %}{% if d.storage_gb %} · {{ d.storage_gb }} GB {{ d.storage_type or '' }}{% endif %}
-            · Tag {{ d.barcode }}{% if d.serial_no %} · SN {{ d.serial_no }}{% endif %}</small></td>
+          <td class="desc"><b>{{ g.brand }} {{ g.model }}</b><small>Refurbished {{ 'laptops' if g.qty > 1 else 'laptop' }} · tag details in Annexure</small></td>
           <td>8471</td>
-          <td class="num">{{ (it.taxable | inr(2)) }}</td>
-          <td class="num">1</td>
-          <td class="num">{{ (it.taxable | inr(2)) }}</td>
-          {{ tax_cells(it.tax, gst) }}
-          <td class="num">{{ ((it.tax.total if it.tax else it.taxable) | inr(2)) }}</td>
+          <td class="num">{{ (g.rate | inr(2)) }}</td>
+          <td class="num">{{ g.qty }}</td>
+          <td class="num">{{ (g.taxable | inr(2)) }}</td>
+          {{ tax_cells(g.tax, gst) }}
+          <td class="num">{{ ((g.tax.total if g.tax else g.taxable) | inr(2)) }}</td>
         </tr>
         {% endfor %}
         {% if lines is defined and lines.adapter %}
@@ -163,11 +188,12 @@
     </table>
   </div>
 
-  <div class="lower">
+  <div class="lower" data-keep-last>
     {#- Payment Terms box (2026-12-02, Pankaj): the Billing Entity's Payment Terms and
         Bank Details (Company Setting) and the Notes entered at sale submission. -#}
     {%- set _notes = [] -%}
-    {%- for it in lines['items'] %}{% if it.sale.notes and it.sale.notes.strip() and it.sale.notes.strip() not in _notes %}{% set _ = _notes.append(it.sale.notes.strip()) %}{% endif %}{% endfor -%}
+    {#- Import notes ("Backfill from '...xlsx'...") are internal, not printed (2026-12-15). -#}
+    {%- for it in lines['items'] %}{% if it.sale.notes and it.sale.notes.strip() and not it.sale.notes.strip().lower().startswith('backfill from') and it.sale.notes.strip() not in _notes %}{% set _ = _notes.append(it.sale.notes.strip()) %}{% endif %}{% endfor -%}
     {% from "_doc_infobox.html" import info_box %}{{ info_box(brand, period, _notes) }}
     <div class="totals">
       {# Taxable / GST / Grand Total box moved into the table's last row (2026-12-10, Pankaj). #}
@@ -178,7 +204,28 @@
       </div>
     </div>
   </div>
-  <div class="declare">We declare that this invoice shows the actual price of the goods described and all particulars are true and correct.</div>
+  <div class="declare" data-keep-last>We declare that this invoice shows the actual price of the goods described and all particulars are true and correct.</div>
+</div>
+{#- Annexure (2026-12-15, Pankaj): every tag on the invoice with its specification. -#}
+<div class="page annex" data-paginate>
+  {{ doc_deco() }}
+  <div class="inner" style="padding-top:36px">
+    <div class="annex-head"><div><div class="annex-title">ANNEXURE — TAG DETAILS</div>
+      <div class="annex-sub">Forms part of Tax Invoice <b>{{ invoice_no }}</b> dated {{ sale.sold_at.strftime('%d/%m/%Y') }} · {{ sale.customer_name or 'Walk-in Customer' }}</div></div>
+      <div class="annex-count">{{ lines['items'] | length }} tag{{ 's' if lines['items'] | length != 1 }}</div></div>
+    <table class="items annex-t" data-rows>
+      <thead><tr><th>SL.</th><th>Tag</th><th>Serial</th><th>Brand</th><th>Model</th><th>CPU</th><th>CPU Gen</th><th>RAM</th><th>Storage</th><th>Sale Date</th></tr></thead>
+      <tbody>
+        {% for it in lines['items'] %}{% set d = it.device %}
+        <tr><td>{{ loop.index }}</td><td class="mono">{{ d.barcode }}</td><td class="mono">{{ d.serial_no or '—' }}</td>
+          <td>{{ d.brand or '—' }}</td><td>{{ d.model or '—' }}</td><td>{{ d.cpu or '—' }}</td><td>{{ d.generation or '—' }}</td>
+          <td>{% if d.ram_gb %}{{ d.ram_gb }} GB{% else %}—{% endif %}</td>
+          <td>{% if d.storage_gb %}{{ d.storage_gb }} GB {{ d.storage_type or '' }}{% else %}—{% endif %}</td>
+          <td>{{ it.sale.sold_at.strftime('%d/%m/%Y') if it.sale.sold_at else '—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% from "_doc_policy.html" import policy_page %}{{ policy_page(policy | default(none), company, brand, invoice_no, 'TAX INVOICE') }}
 <div class="actions no-print">

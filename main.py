@@ -238,7 +238,11 @@ app.add_middleware(HttpsHardening)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _err_logger = logging.getLogger("oxypc.errors")
 _err_logger.setLevel(logging.ERROR)
-_err_handler = logging.FileHandler(os.path.join(BASE_DIR, "errors.log"), encoding="utf-8")
+# Kept across restarts/deploys, one file per day (utils/error_log.py, 2026-12-15).
+from logging.handlers import TimedRotatingFileHandler
+from utils.error_log import log_dir as _log_dir, KEEP_DAYS as _LOG_DAYS
+_err_handler = TimedRotatingFileHandler(os.path.join(_log_dir(), "errors.log"), when="midnight",
+                                        backupCount=_LOG_DAYS, encoding="utf-8")
 _err_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
 _err_logger.addHandler(_err_handler)
 if not logging.getLogger().handlers:          # also echo to console if no root handler

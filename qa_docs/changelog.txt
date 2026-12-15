@@ -1,5 +1,7 @@
-7614f3d8|2026-12-15|Trash: Bulk Permanent Delete for ticked tags
+7ac5c016|2026-12-15|Invoice: A4 sheets, grouped lines + Annexure, Download PDF; IQC lot delete; daily error log; admin-only Trash
+b5e2ef9e|2026-12-15|Trash: Bulk Permanent Delete for ticked tags
 da765fbb|2026-12-15|Device page header tidy-up; rename the Fan part row to "Fan"
+7614f3d8|2026-12-15|Trash: Bulk Permanent Delete for ticked tags
 efee223d|2026-12-15|Device page header tidy-up; rename the Fan part row to "Fan"
 f9768bc9|2026-12-14|Stop big exports and backups freezing the app; download progress box; alerts/overdue cards; setup launchers
 3b7b8a40|2026-12-14|ci: rebuild Diagnose_Device_Agent.exe [skip ci]

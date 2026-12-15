@@ -80,6 +80,8 @@ ROUTE_ACTIONS = {
     ('POST', '/admin/backup-now'): None,  # backup_now: DB backup, system internal admin-only
     # ===== routers/iqc.py =====
     ('GET', '/iqc/export-csv'): ('iqc', 'export'),  # iqc_export_csv: IQC Line Items Export CSV
+    ('POST', '/iqc/lots/{lot_id}/delete'): ('iqc', 'delete'),  # iqc_lot_delete: Lot Numbers tab permanent delete (2026-12-15)
+    ('POST', '/iqc/lots/bulk-delete'): ('iqc', 'delete'),  # iqc_lot_bulk_delete: Lot Numbers tab Bulk Delete (2026-12-15)
     ('POST', '/iqc/create-lot-from-selection'): ('iqc', 'add'),  # iqc_create_lot_from_selection: creates a new Lot from selected IQC tags
     ('POST', '/iqc/bulk-apply-grade-type'): (('iqc', 'devices', 'stock'), 'edit'),  # iqc_bulk_apply_grade_type: shared Customise modal; module from form field return_to (/iqc|/devices|/stock); also writes Device Price / Min Selling Price -> require 'pricing' too when those fields are non-blank
     ('POST', '/iqc/new'): ('iqc', 'add'),  # iqc_create

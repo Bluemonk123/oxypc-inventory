@@ -193,6 +193,13 @@
         <i class="bi bi-cloud-upload me-1"></i>Upload Lots
       </a>
       {% endif %}
+      {% if can(current_user, 'iqc', 'delete') and current_user.role.value in ('admin', 'inventory_manager') %}
+      {# Bulk Delete (2026-12-15): permanent, like each row's Delete. #}
+      <button type="button" id="lotBulkDeleteBtn" class="btn btn-danger btn-sm text-nowrap" disabled
+              data-bs-toggle="modal" data-bs-target="#lotBulkDeleteModal">
+        <i class="bi bi-trash3 me-1"></i>Bulk Delete (<span id="lotBulkDeleteCount">0</span>)
+      </button>
+      {% endif %}
       {% if can(current_user, 'iqc', 'add') %}
       <a href="/lots/new" class="btn btn-primary btn-sm text-nowrap">
         <i class="bi bi-plus-circle me-1"></i>Add Lot
@@ -201,10 +208,11 @@
     </div>
   </div>
   <div class="card-body p-0">
-    <div class="table-responsive">
-      <table id="iqcProductLotsTable" class="table table-hover table-sm mb-0">
+      {% set _lotdel = can(current_user, 'iqc', 'delete') and current_user.role.value in ('admin', 'inventory_manager') %}
+      <table id="iqcProductLotsTable" class="table table-hover mb-0 small">
         <thead class="table-dark">
           <tr>
+            {% if _lotdel %}<th class="ps-3"><input type="checkbox" id="lotSelectAll" class="form-check-input" title="Select all"></th>{% endif %}
             <th>Lot #</th>
             <th>GRN #</th>
             <th>Supplier</th>
@@ -223,6 +231,7 @@
           {% for stat in lot_stats %}
           {% set lot = stat.lot %}
           <tr>
+            {% if _lotdel %}<td class="ps-3"><input type="checkbox" class="form-check-input lot-row-chk" value="{{ lot.id }}" data-lot="{{ lot.lot_number }}" data-tags="{{ stat.devices }}" data-sold="{{ stat.sold }}"></td>{% endif %}
             <td><a href="/lots/{{ lot.id }}" class="fw-semibold text-decoration-none font-monospace">{{ lot.lot_number }}</a></td>
             <td class="font-monospace text-muted small">
               {% if lot.grn_system_number %}{{ lot.grn_system_number }}
@@ -244,17 +253,48 @@
             {% endif %}
             <td class="text-nowrap">
               {% if can(current_user, 'iqc', 'edit') %}<a href="/lots/{{ lot.id }}/edit" class="btn btn-sm btn-outline-secondary py-0">Edit</a>{% endif %}
+              {% if _lotdel %}<button type="button" class="btn btn-sm btn-outline-danger py-0 ms-1" data-lot-del="{{ lot.id }}"
+                      data-lot="{{ lot.lot_number }}" data-tags="{{ stat.devices }}" data-sold="{{ stat.sold }}"
+                      title="Delete permanently"><i class="bi bi-trash3"></i></button>{% endif %}
             </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
-    </div>
   </div>
 </div>
 
 </div><!-- /iqc-tab-lots -->
 </div><!-- /tab-content -->
+
+{% if can(current_user, 'iqc', 'delete') and current_user.role.value in ('admin', 'inventory_manager') %}
+<!-- Lot Numbers permanent delete (2026-12-15): one lot (type its number) or the ticked lots (type DELETE). -->
+<div class="modal fade" id="lotBulkDeleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" id="lotDeleteForm" action="/iqc/lots/bulk-delete">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+      <div class="modal-content border-danger">
+        <div class="modal-header bg-danger bg-opacity-10">
+          <h5 class="modal-title text-danger"><i class="bi bi-exclamation-octagon me-2"></i><span id="lotDelTitle">Delete lots permanently</span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">Deletes <strong id="lotDelWhat"></strong> and <strong id="lotDelTags">0</strong> registered tag(s) in them,
+            with their inspection, stage history, parts and scan records.</p>
+          <p class="small text-danger mb-2" id="lotDelSold"></p>
+          <p class="small"><strong>There is no undo.</strong></p>
+          <label class="form-label small fw-semibold">Type <span id="lotDelWord" class="font-monospace text-danger">DELETE</span> to confirm</label>
+          <input type="text" name="confirm" id="lotDelInput" class="form-control" autocomplete="off" placeholder="Type it exactly">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="lotDelSubmit" disabled><i class="bi bi-trash3 me-1"></i>Delete permanently</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 
 <!-- Create/Add Lot Modal -->
 <div class="modal fade" id="createLotModal" tabindex="-1">
@@ -430,11 +470,56 @@ $(document).ready(function(){
   });
 
   // Product Lots
+  var lotChk = !!document.getElementById('lotSelectAll');
   var dtLots = initGlobalTable('#iqcProductLotsTable', {
     order: [],
-    columnDefs: [{ orderable: false, targets: -1 }],
+    columnDefs: [{ orderable: false, targets: lotChk ? [0, -1] : [-1] }],
     language: { emptyTable: 'No lots yet.' },
+  }, lotChk ? {
+    selectAll: { headerSelector: '#lotSelectAll', rowSelector: '.lot-row-chk',
+                 onChange: updateLotCount, scope: 'search' },
+  } : {});
+
+  // Lot Numbers Delete / Bulk Delete (2026-12-15).
+  function tickedLots() { return $(dtLots.rows().nodes()).find('.lot-row-chk:checked').get(); }
+  function updateLotCount() {
+    var n = tickedLots().length;
+    $('#lotBulkDeleteCount').text(n); $('#lotBulkDeleteBtn').prop('disabled', n === 0);
+  }
+  $(document).on('change', '.lot-row-chk', updateLotCount);
+  var lotWord = 'DELETE';
+  function openLotDelete(items, single) {
+    var f = document.getElementById('lotDeleteForm');
+    $(f).find('input[name="lot_ids"]').remove();
+    var tags = 0, sold = [];
+    items.forEach(function (el) {
+      tags += +el.getAttribute('data-tags') || 0;
+      if (+el.getAttribute('data-sold')) sold.push(el.getAttribute('data-lot'));
+      $('<input>').attr({ type: 'hidden', name: 'lot_ids', value: el.getAttribute('value') || el.getAttribute('data-lot-del') }).appendTo(f);
+    });
+    var names = items.map(function (el) { return el.getAttribute('data-lot'); });
+    lotWord = single ? names[0] : 'DELETE';
+    f.action = single ? '/iqc/lots/' + (items[0].getAttribute('data-lot-del')) + '/delete' : '/iqc/lots/bulk-delete';
+    $('#lotDelTitle').text(single ? 'Delete lot ' + names[0] + ' permanently' : 'Delete ' + names.length + ' lot(s) permanently');
+    $('#lotDelWhat').text(single ? 'lot ' + names[0] : names.length + ' lot(s): ' + names.slice(0, 15).join(', ') + (names.length > 15 ? '…' : ''));
+    $('#lotDelTags').text(tags);
+    $('#lotDelSold').text(sold.length ? 'Lots with sold tags are kept and not deleted: ' + sold.join(', ') : '');
+    $('#lotDelWord').text(lotWord);
+    $('#lotDelInput').val(''); $('#lotDelSubmit').prop('disabled', true);
+  }
+  $('#lotBulkDeleteModal').on('show.bs.modal', function (e) {
+    if (e.relatedTarget && e.relatedTarget.id === 'lotBulkDeleteBtn') openLotDelete(tickedLots(), false);
   });
+  $(document).on('click', '[data-lot-del]', function () {
+    openLotDelete([this], true);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('lotBulkDeleteModal')).show();
+  });
+  $('#lotDelInput').on('input', function () {
+    $('#lotDelSubmit').prop('disabled', this.value.trim().toUpperCase() !== lotWord.toUpperCase());
+  });
+  if (new URLSearchParams(location.search).get('tab') === 'lots') {
+    var tb = document.getElementById('iqc-tab-lots-btn'); if (tb) bootstrap.Tab.getOrCreateInstance(tb).show();
+  }
 
   // A DataTable laid out while its tab is hidden measures every column as zero
   // wide, so the headers and body come apart the first time the tab is opened.
