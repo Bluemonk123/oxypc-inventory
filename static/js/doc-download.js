@@ -7,8 +7,8 @@
     if (!window.html2pdf) { window.print(); return; }
     var label = btn.innerHTML;
     btn.disabled = true; btn.textContent = 'Preparing PDF…';
-    var wrap = document.createElement('div');
-    document.querySelectorAll('.page').forEach(function (p, i) {
+    var sheets = [];
+    document.querySelectorAll('.page').forEach(function (p) {
       var c = p.cloneNode(true);
       c.style.margin = '0'; c.style.boxShadow = 'none';
       // Exactly one A4 sheet each (doc-paginate.js already cut them to size).
@@ -27,17 +27,25 @@
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x.outerHTML);
         svg.replaceWith(img);
       });
-      if (i) c.style.breakBefore = 'page';
-      wrap.appendChild(c);
+      sheets.push(c);
     });
     var name = (document.title || 'document').replace(/[^\w .-]+/g, '_') + '.pdf';
-    window.html2pdf().set({
+    var opt = {
       margin: 0, filename: name,
-      image: { type: 'jpeg', quality: 0.95 },
+      image: { type: 'jpeg', quality: 0.92 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
       jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait', hotfixes: ['px_scaling'] },
-      pagebreak: { mode: ['css'], avoid: 'tr' },
-    }).from(wrap).save().then(function () {
+    };
+    // One sheet at a time (2026-12-15): drawing a long invoice as one picture
+    // went past the browser's largest canvas and saved blank pages.
+    function step(i) { btn.textContent = 'Preparing PDF… ' + i + '/' + sheets.length; }
+    step(1);
+    var w = window.html2pdf().set(opt).from(sheets[0]).toPdf();
+    sheets.slice(1).forEach(function (sh, k) {
+      w = w.get('pdf').then(function (pdf) { step(k + 2); pdf.addPage([794, 1123], 'portrait'); })
+           .from(sh).toContainer().toCanvas().toPdf();
+    });
+    w.save().then(function () {
       btn.disabled = false; btn.innerHTML = label;
     }, function () { btn.disabled = false; btn.innerHTML = label; window.print(); });
   }

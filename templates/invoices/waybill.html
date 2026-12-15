@@ -108,6 +108,14 @@
         <tr><th style="width:44px">SL.</th><th>Item Description</th><th>Tag Number / S/N</th><th>Grade</th><th class="num">Qty</th></tr>
       </thead>
       <tbody>
+        {% if part_sale is defined and part_sale %}{#- Part sale challan (2026-12-15) -#}
+        <tr>
+          <td>01.</td>
+          <td class="desc"><b>{{ part_sale.part_name or 'Spare part' }}</b><small>{{ part_sale.make or '' }}{% if part_sale.model %} · {{ part_sale.model }}{% endif %}</small></td>
+          <td>{{ part_sale.part_code or '—' }}</td><td>—</td>
+          <td class="num">{{ part_sale.qty }}</td>
+        </tr>
+        {% endif %}
         {% for it in _items %}{% set d = it.device %}
         <tr>
           <td>{{ '%02d' % loop.index }}.</td>
@@ -128,7 +136,7 @@
         {% endif %}
       </tbody>
       <tfoot>
-        <tr><td colspan="4" style="text-align:right">Total Quantity</td><td class="num">{{ (_items | length) + _adp }}</td></tr>
+        <tr><td colspan="4" style="text-align:right">Total Quantity</td><td class="num">{{ part_sale.qty if (part_sale is defined and part_sale) else (_items | length) + _adp }}</td></tr>
       </tfoot>
     </table>
   </div>
@@ -142,8 +150,9 @@
 {% from "_doc_policy.html" import policy_page %}{{ policy_page(policy | default(none), company, brand, invoice_no, 'SALE - DELIVERY CHALLAN') }}
 <div class="actions no-print">
   <button data-on-click="@print">Print Challan</button>
-  <a href="/invoices/print/{{ sale.id }}">Print Invoice</a>
-  <a href="/sales">Back to Sales</a>
+  {% if part_sale is defined and part_sale %}<a href="/part-sales/{{ sale.id }}/invoice">Print Invoice</a>
+  <a href="/part-sales">Back to Part Sales</a>{% else %}<a href="/invoices/print/{{ sale.id }}">Print Invoice</a>
+  <a href="/sales">Back to Sales</a>{% endif %}
 </div>
 </body>
 </html>

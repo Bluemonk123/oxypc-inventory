@@ -8,21 +8,20 @@
 {% endif %}
 
 <div class="row justify-content-center">
-  <div class="col-xl-8">
+  <div class="col-lg-10">
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-        <span class="fw-semibold"><i class="bi bi-cart-plus me-2"></i>Record Spare Part Sale</span>
-        <span class="badge bg-light text-dark font-monospace">{{ next_sale_number }}</span>
+        <span class="fw-semibold"><i class="bi bi-cart-plus me-2"></i>{{ 'Edit Spare Part Sale' if edit else 'Record Spare Part Sale' }}</span>
+        <span class="badge bg-light text-dark font-monospace">{{ edit.sale_number if edit else next_sale_number }}</span>
       </div>
       <div class="card-body">
         {% if not options %}
         <div class="alert alert-warning mb-0">
           <i class="bi bi-info-circle me-2"></i>
-          No parts are available to sell. A part needs an <strong>approved</strong> sale request
-          (raised on <a href="/ready-to-sale-parts">Ready to Sale Parts</a>) and stock on hand.
+          No parts are available to sell. A New part needs stock on hand (see <a href="/ready-to-sale-parts">Ready to Sale Parts</a>).
         </div>
         {% else %}
-        <form action="/part-sales/new" method="post">
+        <form action="{{ '/part-sales/' ~ edit.id ~ '/edit' if edit else '/part-sales/new' }}" method="post" id="partSaleForm">
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
           <input type="hidden" name="part_id" id="partId">
 
@@ -46,79 +45,60 @@
               <select id="availableQty" class="form-select bg-light" disabled><option value="">—</option></select>
             </div>
           </div>
-          <div class="row g-3 mt-0">
+          {#- Same invoice / sales person / pricing / customer / ship / dispatch
+              sections as the device New Sale (2026-12-15, Pankaj); no adapters
+              (the part is itself the item). -#}
+          <div class="border rounded px-3 pt-3 pb-3 billing-box mt-3">
+          <div class="row g-3">
             <div class="col-md-3">
-              <label class="form-label fw-semibold">Sale Date</label>
-              <input type="date" name="sale_date" class="form-control" value="{{ today }}" max="{{ today }}">
+              <label class="form-label fw-semibold">Invoice Date</label>
+              <input type="date" name="sale_date" class="form-control" value="{{ edit.sold_at if edit else today }}" max="{{ today }}">
+              <div class="form-text small text-muted">Defaults to today</div>
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-semibold">Sale Quantity <span class="text-danger">*</span></label>
-              <input type="number" name="qty" id="qtyInput" class="form-control" min="1" value="1" required>
+              <label class="form-label">Invoice Number</label>
+              <input type="text" name="invoice_no" class="form-control" placeholder="Invoice number" value="{{ edit.invoice_no if edit else '' }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Invoice Quantity <span class="text-danger">*</span></label>
+              <input type="number" name="qty" id="qtyInput" class="form-control" min="1" value="{{ edit.qty if edit else 1 }}" required>
               <div class="form-text small text-muted">Cannot exceed Available Quantity</div>
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-semibold">Sale Price (₹) <span class="text-danger">*</span></label>
-              <input type="number" name="sale_price" id="salePrice" class="form-control"
-                     min="0" step="0.01" placeholder="0" required>
+              {% include "sales/_sales_person_field.html" %}
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Unit Price (₹) <span class="text-danger">*</span></label>
+              <div class="input-group"><span class="input-group-text">₹</span>
+              <input type="number" name="sale_price" id="salePrice" class="form-control" min="0" step="0.01" placeholder="0" required value="{{ edit.unit if edit else '' }}"></div>
               <div class="form-text small text-muted">Per-unit price</div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Total Sale Price (₹)</label>
-              <input type="number" id="totalSalePrice" class="form-control" min="0" step="0.01" placeholder="0">
+            <div class="col-md-4">
+              <label class="form-label">Total Invoice Price (₹)</label>
+              <div class="input-group"><span class="input-group-text">₹</span>
+              <input type="number" id="totalSalePrice" class="form-control" min="0" step="0.01" placeholder="0"></div>
               <div class="form-text small text-muted">Either field fills the other</div>
             </div>
-          </div>
-          <div class="row g-3 mt-0">
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Payment Mode</label>
+            <div class="col-md-4">
+              <label class="form-label">Payment Mode</label>
               <select name="payment_mode" class="form-select">
-                {% for p in master_options('payment_mode') %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
-              </select>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Customer Name</label>
-              <input type="text" name="customer_name" class="form-control" placeholder="Customer name">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Customer Phone</label>
-              <input type="tel" name="customer_phone" class="form-control" placeholder="Phone">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Customer State</label>
-              <select name="customer_state" class="form-select">
-                <option value="">—</option>
-                {% for s in master_options('customer_state') %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+                {% for p in master_options('payment_mode') %}<option value="{{ p }}"{{ ' selected' if (edit and edit.payment == p) or (not edit and (p or '')|trim|lower == 'cash') }}>{{ p }}</option>{% endfor %}
               </select>
             </div>
           </div>
-          <div class="row g-3 mt-0">
-            {# Mirrors New Sale so both sale types credit a salesperson the same way. #}
-            <div class="col-md-4">
-              <label class="form-label fw-semibold">Sales Person Name</label>
-              <input type="text" name="sales_person" class="form-control"
-                     list="salesPersonList" placeholder="Who made this sale">
-              <datalist id="salesPersonList">
-                {% for sp in sales_person_options | default([]) %}<option value="{{ sp }}">{% endfor %}
-              </datalist>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold">Invoice No.</label>
-              <input type="text" name="invoice_no" class="form-control" placeholder="Invoice number">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold">Address</label>
-              <input type="text" name="customer_address" class="form-control" placeholder="Customer address">
-            </div>
           </div>
+          {% include "sales/_customer_fields.html" %}
           <div class="row g-3 mt-0">
             <div class="col-12">
-              <label class="form-label fw-semibold">Notes</label>
-              <textarea name="notes" class="form-control" rows="2" placeholder="Optional notes"></textarea>
+              <label class="form-label">Notes</label>
+              <textarea name="notes" class="form-control" rows="2" placeholder="Additional notes">{{ edit.notes if edit else '' }}</textarea>
             </div>
           </div>
 
           <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-lg me-1"></i>Record Sale</button>
+            <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-lg me-1"></i>{{ 'Save Changes' if edit else 'Record Sale' }}</button>
             <a href="/ready-to-sale-parts" class="btn btn-outline-secondary">Cancel</a>
           </div>
         </form>
@@ -225,6 +205,19 @@ if (PREFILL){
   const p = PARTS.find(x => x.id === PREFILL);
   if (p){ elName.value = p.name; refresh(); elMake.value = p.make || ''; elModel.value = p.model || ''; refresh(); }
 } else { refresh(); }
+{% if edit %}
+(function () {
+  var f = {{ edit.fields | tojson }};
+  Object.keys(f).forEach(function (k) {
+    document.querySelectorAll('#partSaleForm [name="' + k + '"]').forEach(function (el) {
+      if (el.type === 'radio' || el.type === 'checkbox') el.checked = (String(el.value) === String(f[k]));
+      else el.value = f[k];
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+  elUnit.value = {{ edit.unit | tojson }}; recalcFromUnit();
+})();
+{% endif %}
 </script>
 {% endif %}
 {% endblock %}

@@ -95,6 +95,27 @@ class PartSale(Base):
     tracking_number = Column(String(100), nullable=True)
     dispatch_date = Column(DateTime, nullable=True)
     delivery_status = Column(String(30), nullable=True)
+    # Same invoice details as a device sale (2026-12-15, Pankaj, approved):
+    # Billing From snapshot, linked Sales Person, Internal Only, Ship To and
+    # Dispatch From. All empty on older part sales.
+    sales_person_username = Column(String(50), nullable=True, index=True)
+    internal_only        = Column(Boolean, nullable=True, default=False)
+    company_id           = Column(UUID(as_uuid=True), ForeignKey("companies.id"), nullable=True)
+    company_name         = Column(String(200), nullable=True)
+    company_address      = Column(String(500), nullable=True)
+    company_gstin        = Column(String(20), nullable=True)
+    company_state        = Column(String(100), nullable=True)
+    company_state_code   = Column(String(5), nullable=True)
+    company_phone        = Column(String(50), nullable=True)
+    company_email        = Column(String(100), nullable=True)
+    ship_to_different    = Column(Boolean, nullable=True, default=False)
+    ship_address         = Column(Text, nullable=True)
+    ship_city            = Column(String(100), nullable=True)
+    ship_state           = Column(String(100), nullable=True)
+    dispatch_location_id = Column(UUID(as_uuid=True), ForeignKey("dispatch_locations.id"), nullable=True)
+    dispatch_name        = Column(String(200), nullable=True)
+    dispatch_address     = Column(Text, nullable=True)
+    dispatch_state       = Column(String(100), nullable=True)
     invoice_file_path = Column(String(500), nullable=True)
 
     sale_channel = Column(String(20), nullable=True)

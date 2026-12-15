@@ -38,6 +38,10 @@
          href="/part-sales/export?date_from={{ date_from | urlencode }}&date_to={{ date_to | urlencode }}">
         <i class="bi bi-download me-1"></i>Export
       </a>{% endif %}
+      {# Bulk actions on the ticked rows (2026-12-15). #}
+      {% if can(current_user, 'part_sales', 'export') %}<button type="button" class="btn btn-sm btn-outline-primary text-nowrap ps-bulk" data-act="export" disabled><i class="bi bi-filetype-csv me-1"></i>Export (<span class="ps-n">0</span>)</button>{% endif %}
+      {% if can(current_user, 'part_sales', 'edit') %}<button type="button" class="btn btn-sm btn-outline-secondary text-nowrap ps-bulk" data-act="link" disabled data-bs-toggle="modal" data-bs-target="#psLinkModal"><i class="bi bi-person-check me-1"></i>Link Sales Person (<span class="ps-n">0</span>)</button>{% endif %}
+      {% if can(current_user, 'part_sales', 'delete') %}<button type="button" class="btn btn-sm btn-danger text-nowrap ps-bulk" data-act="delete" disabled data-bs-toggle="modal" data-bs-target="#psDelModal"><i class="bi bi-trash3 me-1"></i>Delete (<span class="ps-n">0</span>)</button>{% endif %}
       {% if can(current_user, 'part_sales', 'add') %}
       <a href="/part-sales/new" class="btn btn-success btn-sm text-nowrap">
         <i class="bi bi-plus-circle me-1"></i>Add Parts Sale
@@ -49,18 +53,20 @@
       <table id="psTable" class="table table-hover mb-0 small align-middle">
         <thead class="table-dark">
           <tr>
+            <th class="ps-3"><input type="checkbox" id="psAll" class="form-check-input" title="Select all"></th>
             <th>Sale ID</th><th>Invoice</th><th>Date</th><th>Part Name</th>
             <th>Part Make</th><th>Part Model</th><th>Qty</th>
             {% if can(current_user, 'part_sales', 'pricing') %}
             <th>Stock Unit Price</th><th>Sale Unit Price</th><th>Margin</th>
             {% endif %}
-            <th>Payment Mode</th><th>Sales Person</th>
+            <th>Payment Mode</th><th>Sales Person</th><th>Action</th>
           </tr>
         </thead>
         <tbody>
           {% for s in sales %}
           <tr>
-            <td class="font-monospace fw-bold">{{ s.sale_number }}</td>
+            <td class="ps-3"><input type="checkbox" class="form-check-input ps-chk" value="{{ s.id }}"></td>
+            <td class="font-monospace fw-bold"><a href="/part-sales/{{ s.id }}" class="text-decoration-none">{{ s.sale_number }}</a></td>
             <td class="font-monospace">{{ s.invoice_no or '—' }}</td>
             <td>{{ s.sold_at.strftime('%d-%b-%Y %H:%M') if s.sold_at else '—' }}</td>
             <td>{{ s.part_name or '—' }}</td>
@@ -79,13 +85,44 @@
             </td>
             {% endif %}
             <td>{{ (s.payment_mode or '—') | title }}</td>
-            <td>{{ s.sold_by or '—' }}</td>
+            <td>{{ s.sales_person or s.sold_by or '—' }}</td>
+            <td><div class="d-flex gap-1">
+              <a href="/part-sales/{{ s.id }}" class="btn btn-outline-info btn-sm py-0 px-1" title="View Detail"><i class="bi bi-eye"></i></a>
+              {% if can(current_user, 'part_sales', 'export') %}<a href="/part-sales/{{ s.id }}/invoice" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-1" title="Invoice"><i class="bi bi-receipt"></i></a>
+              <a href="/part-sales/{{ s.id }}/challan" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-1" title="Delivery Challan"><i class="bi bi-truck"></i></a>{% endif %}
+              {% if can(current_user, 'part_sales', 'edit') %}<a href="/part-sales/{{ s.id }}/edit" class="btn btn-outline-warning btn-sm py-0 px-1" title="Edit sale"><i class="bi bi-pencil"></i></a>{% endif %}
+            </div></td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
   </div>
 </div>
+<form method="post" action="/part-sales/export-selected" id="psExportForm" class="d-none">
+  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}"></form>
+<div class="modal fade" id="psDelModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog">
+  <form method="post" action="/part-sales/bulk-delete" id="psDelForm" class="modal-content border-danger">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+    <div class="modal-header bg-danger bg-opacity-10"><h5 class="modal-title text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Delete <span class="ps-n">0</span> part sale(s)</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><p class="mb-2">The ticked sales are deleted for good. Each sale's quantity goes back into its part's stock.</p>
+      <p class="small"><strong>There is no undo.</strong></p>
+      <label class="form-label small fw-semibold">Type <span class="font-monospace text-danger">DELETE</span> to confirm</label>
+      <input type="text" name="confirm" id="psDelInput" class="form-control" autocomplete="off"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button type="submit" class="btn btn-danger" id="psDelSubmit" disabled><i class="bi bi-trash3 me-1"></i>Delete permanently</button></div>
+  </form></div></div>
+<div class="modal fade" id="psLinkModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog">
+  <form method="post" action="/part-sales/link-sales-person" id="psLinkForm" class="modal-content">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-person-check me-2"></i>Link Sales Person to <span class="ps-n">0</span> sale(s)</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><label class="form-label small fw-semibold">Sales Person</label>
+      <select name="sales_person_username" class="form-select" required><option value="">Select…</option>
+        {% for u, label in sales_person_users %}<option value="{{ u }}">{{ label }}</option>{% endfor %}</select></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button type="submit" class="btn btn-primary">Link</button></div>
+  </form></div></div>
 </div>{# /dash-data #}
 </div>{# /dash #}
 {% endblock %}
@@ -94,7 +131,23 @@
 $(document).ready(function(){
   // Global Table module (static/js/global-table.js); its built-in empty
   // state replaces the old hand-authored "no rows" placeholder row.
-  initGlobalTable('#psTable', { order: [], language: { emptyTable: 'No spare parts sold yet.' } });
+  var dt = initGlobalTable('#psTable', { order: [], columnDefs: [{ orderable: false, targets: [0, -1] }],
+    language: { emptyTable: 'No spare parts sold yet.' } },
+    { selectAll: { headerSelector: '#psAll', rowSelector: '.ps-chk', onChange: psCount, scope: 'search' } });
+  function ticked() { return $(dt.rows().nodes()).find('.ps-chk:checked').map(function () { return this.value; }).get(); }
+  function psCount() { var n = ticked().length; $('.ps-n').text(n); $('.ps-bulk').prop('disabled', n === 0); }
+  $(document).on('change', '.ps-chk', psCount);
+  function fill(form) {
+    $(form).find('input[name="ids"]').remove();
+    $('<input>').attr({ type: 'hidden', name: 'ids', value: ticked().join(',') }).appendTo(form);
+  }
+  $('.ps-bulk[data-act="export"]').on('click', function () {
+    var f = document.getElementById('psExportForm'); fill(f);
+    if (window.oxyDownload) window.oxyDownload(f.action, { method: 'POST', body: new FormData(f) }); else f.submit();
+  });
+  $('#psDelModal').on('show.bs.modal', function () { fill(document.getElementById('psDelForm')); $('#psDelInput').val(''); $('#psDelSubmit').prop('disabled', true); });
+  $('#psLinkModal').on('show.bs.modal', function () { fill(document.getElementById('psLinkForm')); });
+  $('#psDelInput').on('input', function () { $('#psDelSubmit').prop('disabled', this.value.trim().toUpperCase() !== 'DELETE'); });
 });
 </script>
 {% endblock %}

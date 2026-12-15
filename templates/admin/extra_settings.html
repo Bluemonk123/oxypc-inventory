@@ -17,7 +17,8 @@
     border-radius: 8px; background: var(--bs-body-bg); cursor: grab; user-select: none; font-size: .88rem; }
   .sa-item:active { cursor: grabbing; }
   .sa-item.sa-dragging { opacity: .45; border-style: dashed; }
-  .sa-item .sa-handle { color: var(--bs-secondary-color); }
+  .sa-item .sa-handle { color: var(--bs-secondary-color); touch-action: none; padding: 6px 4px; cursor: grab; }
+  .sa-item.sa-off .sa-text { opacity: .55; }
   .sa-item .sa-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sa-item .sa-old { font-size: .74rem; color: var(--bs-secondary-color); }
   .sa-item .btn-link { padding: 0 2px; line-height: 1; color: var(--bs-secondary-color); }
@@ -215,12 +216,19 @@ document.querySelectorAll('.breadcrumb-toggle').forEach(function (sw) {
     list.addEventListener('dragover', function (e) {
       if (!canDrop(list)) return;
       e.preventDefault(); list.classList.add('sa-over');
+      // Pointer still over the item being dragged: leave it where it is (no flicker).
+      var dr = dragged.getBoundingClientRect();
+      if (dragged.parentNode === list && e.clientY >= dr.top && e.clientY <= dr.bottom) return;
       var after = Array.prototype.find.call(list.querySelectorAll('.sa-item:not(.sa-dragging)'), function (el) {
         var r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2;
       });
       var from = card(dragged);
-      if (after) list.insertBefore(dragged, after); else list.appendChild(dragged);
-      if (from !== card(list)) dirty(from);
+      // Move only when the spot really changes: re-inserting on every dragover
+      // made the list jump back and forth (2026-12-15).
+      if (after ? dragged.nextElementSibling !== after : dragged !== list.lastElementChild) {
+        if (after) list.insertBefore(dragged, after); else list.appendChild(dragged);
+        if (from !== card(list)) dirty(from);
+      }
     });
     list.addEventListener('dragleave', function () { list.classList.remove('sa-over'); });
     list.addEventListener('drop', function (e) { if (canDrop(list)) { e.preventDefault(); list.classList.remove('sa-over'); dirty(card(list)); } });
@@ -283,6 +291,54 @@ document.querySelectorAll('.breadcrumb-toggle').forEach(function (sw) {
       location.href = '/admin/extra-settings?tab=sidebar_config&success=' + encodeURIComponent('Sidebar layout saved');
     }).catch(function (err) { saveAll.disabled = false; toast('Could not save: ' + err.message, true); });
   });
+  // Touch / pen drag (2026-12-15): phones and tablets don't fire HTML drag
+  // events, so the grip also drags with pointer events.
+  (function () {
+    var it = null, ghost = null;
+    function listAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.closest('.sa-list'); }
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') return;
+      var h = e.target.closest && e.target.closest('.sa-item[draggable="true"] .sa-handle');
+      if (!h) return;
+      e.preventDefault();
+      it = h.closest('.sa-item'); dragged = it; it.classList.add('sa-dragging');
+      h.setPointerCapture && h.setPointerCapture(e.pointerId);
+    }, { passive: false });
+    document.addEventListener('pointermove', function (e) {
+      if (!it) return;
+      e.preventDefault();
+      var list = listAt(e.clientX, e.clientY);
+      if (!list || !canDrop(list)) return;
+      var ir = it.getBoundingClientRect();
+      if (it.parentNode === list && e.clientY >= ir.top && e.clientY <= ir.bottom) return;
+      var after = Array.prototype.find.call(list.querySelectorAll('.sa-item:not(.sa-dragging)'), function (el) {
+        var r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2;
+      });
+      var from = card(it);
+      if (after ? it.nextElementSibling !== after : it !== list.lastElementChild) {
+        if (after) list.insertBefore(it, after); else list.appendChild(it);
+        if (from !== card(list)) dirty(from);
+      }
+      // keep scrolling while dragging near the screen edge
+      if (e.clientY < 70) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
+    }, { passive: false });
+    function end() { if (!it) return; it.classList.remove('sa-dragging'); dirty(card(it)); it = null; dragged = null; }
+    document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  })();
+
+  // Items the sidebar is not showing right now (module switched off, or no
+  // permission for this login) are marked, so the page matches the sidebar.
+  (function () {
+    var shown = {};
+    document.querySelectorAll('#sidebarMenu [data-sb]').forEach(function (e) { shown[e.dataset.sb] = 1; });
+    document.querySelectorAll('.sa-item').forEach(function (e) {
+      if (shown[e.dataset.id]) return;
+      e.classList.add('sa-off');
+      var o = e.querySelector('.sa-old');
+      if (o) o.insertAdjacentHTML('afterbegin', '<span class="badge text-bg-light border me-1">Not in your sidebar</span>');
+    });
+  })();
+
   var resetAll = document.getElementById('saResetAll');
   if (resetAll) resetAll.addEventListener('click', function () {
     if (!confirm('Put every section back to the default order and place?')) return;

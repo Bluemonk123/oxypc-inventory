@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Part Sale {{ s.sale_number }} — OxyPC{% endblock %}
+{% block page_title %}Part Sale {{ s.sale_number }}{% endblock %}
+{#- Part sale detail (2026-12-15, Pankaj): same layout as the tag Sale Detail. -#}
+{% block content %}
+{% set _px = can(current_user, 'part_sales', 'pricing') %}
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-cart-check me-2 text-success"></i>Sale {{ s.sale_number }}</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-6"><div class="text-muted small">Part</div>
+            <div class="fw-semibold">{{ s.part_name or '—' }}</div>
+            <div class="small text-muted"><span class="font-monospace">{{ s.part_code or '—' }}</span> · {{ s.make or '—' }} / {{ s.model or '—' }}</div></div>
+          <div class="col-6"><div class="text-muted small">Date</div><div>{{ s.sold_at.strftime('%d %b %Y, %I:%M %p') if s.sold_at else '—' }}</div></div>
+          <div class="col-6"><div class="text-muted small">Customer</div>
+            <div>{{ s.customer_name or 'Walk-in Customer' }}</div>
+            <div class="small text-muted">{% if s.customer_phone %}{{ s.customer_phone }}{% endif %}{% if s.customer_state %} · {{ s.customer_state }}{% endif %}</div>
+            {% if s.customer_address %}<div class="small text-muted">{{ s.customer_address }}</div>{% endif %}</div>
+          <div class="col-6"><div class="text-muted small">Invoice No.</div><div class="font-monospace">{{ s.invoice_no or '—' }}</div>
+            {% if s.company_name %}<div class="small text-muted">Billing From: {{ s.company_name }}</div>{% endif %}</div>
+          {% if s.ship_to_different %}<div class="col-6"><div class="text-muted small">Ship To</div><div>{{ s.ship_address }}{% if s.ship_city %}, {{ s.ship_city }}{% endif %}{% if s.ship_state %}, {{ s.ship_state }}{% endif %}</div></div>{% endif %}
+          {% if s.dispatch_name %}<div class="col-6"><div class="text-muted small">Dispatch From</div><div>{{ s.dispatch_name }}</div></div>{% endif %}
+          <div class="col-6"><div class="text-muted small">Payment</div><div>{{ (s.payment_mode or '—') | title }}{% if s.payment_reference %} <span class="small text-muted">· {{ s.payment_reference }}</span>{% endif %}</div></div>
+          <div class="col-6"><div class="text-muted small">Sales Person</div><div>{{ s.sales_person or '—' }}{% if s.internal_only %} <span class="badge bg-secondary">Internal</span>{% endif %}</div>
+            <div class="small text-muted">Recorded by {{ s.sold_by or '—' }}</div></div>
+          {% if s.notes %}<div class="col-12"><div class="text-muted small">Notes</div><div style="white-space:pre-wrap">{{ s.notes }}</div></div>{% endif %}
+          {% if s.transport_mode or s.transport_via or s.tracking_number %}
+          <div class="col-12"><div class="text-muted small">Dispatch</div>
+            <div>{{ (s.transport_mode or '') | replace('_', ' ') | title }}{% if s.transport_via %} · {{ s.transport_via }}{% endif %}{% if s.tracking_number %} · {{ s.tracking_number }}{% endif %}{% if s.delivery_status %} · {{ s.delivery_status | title }}{% endif %}</div></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-receipt me-2"></i>Amount</div>
+      <div class="card-body">
+        <table class="table table-sm mb-0 small">
+          <tr><td class="text-muted">Qty</td><td class="text-end fw-semibold">{{ s.qty }}</td></tr>
+          {% if _px %}
+          <tr><td class="text-muted">Sale Unit Price</td><td class="text-end">₹{{ ((s.sale_unit_price or 0) | amt(2)) }}</td></tr>
+          <tr><td class="text-muted">Total</td><td class="text-end fw-bold">₹{{ ((s.total_sale_price or 0) | amt(2)) }}</td></tr>
+          <tr><td class="text-muted">Stock Unit Price</td><td class="text-end">{% if s.stock_unit_price is not none %}₹{{ ((s.stock_unit_price) | amt(2)) }}{% else %}—{% endif %}</td></tr>
+          <tr><td class="text-muted">Margin</td><td class="text-end fw-semibold {{ 'text-success' if (s.margin or 0) >= 0 else 'text-danger' }}">{% if s.margin is not none %}₹{{ ((s.margin) | amt(2)) }}{% else %}—{% endif %}</td></tr>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+    {% if part or req %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-box-seam me-2"></i>Part &amp; approval</div>
+      <div class="card-body small">
+        {% if part %}<div>Part Master: <span class="font-monospace">{{ part.part_code }}</span> — {{ part.name }}</div>{% endif %}
+        {% if req %}<div class="mt-1">Sale request by {{ req.requested_by or '—' }}, {{ req.status }}{% if req.actioned_by %} by {{ req.actioned_by }}{% endif %}</div>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<div class="mt-3 d-flex gap-2">
+  {% if can(current_user, 'part_sales', 'export') %}<a href="/part-sales/{{ s.id }}/invoice" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-receipt me-1"></i>Invoice</a>
+  <a href="/part-sales/{{ s.id }}/challan" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-truck me-1"></i>Delivery Challan</a>{% endif %}
+  {% if can(current_user, 'part_sales', 'edit') %}<a href="/part-sales/{{ s.id }}/edit" class="btn btn-sm btn-outline-warning"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+  <a href="/part-sales" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Part Sales</a></div>
+{% endblock %}

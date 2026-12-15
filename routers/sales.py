@@ -2835,6 +2835,9 @@ async def sales_list_data(
 
     role = getattr(current_user.role, "value", current_user.role)
     show_pricing = _hp(role, "sales_list", "pricing")   # Permission Matrix -> Sales List -> Pricing
+    # Edit pencil (2026-12-15): Sales List Edit + Pricing Add, same as the routes.
+    from utils.price_export import price_add_block as _pab
+    _can_edit_sale = _hp(role, "sales_list", "edit") and _pab(current_user, "sales", "/sales") is None
 
     base_join = (
         select(Sale, Device.barcode, Device.brand, Device.model, Device.grade,
@@ -3013,6 +3016,8 @@ async def sales_list_data(
              f'<a href="/sales/{s.id}" class="btn btn-outline-info btn-sm py-0 px-1" title="View Detail"><i class="bi bi-eye"></i></a>'
              f'<a href="/invoices/print/{s.id}" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-1" title="Invoice"><i class="bi bi-receipt"></i></a>'
              f'<a href="/invoices/waybill/{s.id}" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-1" title="Waybill"><i class="bi bi-truck"></i></a>'
+             + (f'<a href="/sales/{s.id}/edit-invoice" class="btn btn-outline-warning btn-sm py-0 px-1" title="Edit sale (all tags on this invoice)"><i class="bi bi-pencil"></i></a>'
+                if _can_edit_sale else '') +
              f'</div>'),
         ]
         data.append(cells)
@@ -4884,3 +4889,139 @@ async def sales_person_links_save(request: Request, db: AsyncSession = Depends(g
                         request=request)
     await db.commit()
     return JSONResponse({"ok": True, "names": linked_names, "sales": changed})
+
+
+# ── Edit a sold invoice in the Tag Sale form (2026-12-15, Pankaj) ────────────
+# The Sales list's pencil opens the Tag Sale form with every tag on the sale's
+# Invoice Number and their current prices, customer, sales person, payment,
+# notes and adapters. Prices change per model or per tag just like a new sale;
+# Save updates those sale records. The tags, Invoice Number, date, warranty
+# and billing / dispatch stay as sold (those have their own tools).
+async def _edit_group(db, sale_id):
+    from routers.invoices import _invoice_group
+    return await _invoice_group(db, sale_id)
+
+
+@router.get("/sales/{sale_id}/edit-invoice", response_class=HTMLResponse)
+async def sale_edit_invoice_form(request: Request, sale_id: str, db: AsyncSession = Depends(get_db),
+                                 current_user: User = Depends(allowed),
+                                 _perm: User = Depends(require_module_perm("sales_list", "edit"))):
+    import json as _json
+    from utils.price_export import price_add_block
+    _blk = price_add_block(current_user, "sales", "/sales")
+    if _blk is not None:
+        return _blk
+    group = await _edit_group(db, sale_id)
+    if not group:
+        return RedirectResponse(url="/sales?error=Sale+not+found", status_code=302)
+    s0 = group[0]["sale"]
+    tags = [g["device"].barcode for g in group]
+    prices = {g["device"].barcode: float(g["sale"].sale_price or 0) for g in group}
+    adp_qty = sum(int(g["sale"].adapter_qty or 0) for g in group)
+    adp_total = sum(float(g["sale"].adapter_total or 0) for g in group)
+    edit = {
+        "sale_id": str(s0.id), "invoice_no": s0.invoice_no or "", "sale_numbers": [g["sale"].sale_number for g in group],
+        "sold_at": s0.sold_at.strftime("%Y-%m-%d") if s0.sold_at else "",
+        "fields": {"customer_name": s0.customer_name or "", "customer_phone": s0.customer_phone or "",
+                   "customer_state": s0.customer_state or "", "customer_address": s0.customer_address or "",
+                   "payment_mode": s0.payment_mode or "", "notes": s0.notes or "",
+                   "sales_person": s0.sales_person or "", "sales_person_username": s0.sales_person_username or "",
+                   "adapter_included": "yes" if adp_qty else "no", "adapter_qty": str(adp_qty or ""),
+                   "adapter_total": (f"{adp_total:.2f}" if adp_qty else ""),
+                   "adapter_unit_price": (f"{adp_total / adp_qty:.2f}" if adp_qty else "")},
+        "prices": prices, "warranty": s0.warranty_type or "none",
+    }
+    resp = await _sale_new_response(request, None, ",".join(tags), len(tags), 0, db, current_user,
+                                    template="sales/new_tag_sale.html", back="/sales")
+    if hasattr(resp, "context"):
+        resp.context["edit"] = edit
+        resp.context["edit_json"] = _json.dumps(edit).replace("</", "<\\/")
+        resp.context["error"] = None
+        resp.body = resp.template.render(resp.context).encode()
+        resp.headers["content-length"] = str(len(resp.body))
+    return resp
+
+
+@router.post("/sales/{sale_id}/edit-invoice")
+async def sale_edit_invoice_save(request: Request, sale_id: str,
+                                 sale_price: str = Form(""), price_groups: str = Form(""),
+                                 customer_name: str = Form(""), customer_phone: str = Form(""),
+                                 customer_state: str = Form(""), customer_address: str = Form(""),
+                                 payment_mode: str = Form(""), notes: str = Form(""),
+                                 sales_person: str = Form(""), sales_person_username: str = Form(""),
+                                 adapter_included: str = Form("no"), adapter_qty: str = Form(""),
+                                 adapter_unit_price: str = Form(""), adapter_total: str = Form(""),
+                                 db: AsyncSession = Depends(get_db),
+                                 current_user: User = Depends(allowed),
+                                 _perm: User = Depends(require_module_perm("sales_list", "edit"))):
+    import json as _json
+    from decimal import Decimal, InvalidOperation
+    from urllib.parse import quote
+    from utils.price_export import price_add_block
+    from utils.sales_person import resolve_sales_person
+    _blk = price_add_block(current_user, "sales", "/sales")
+    if _blk is not None:
+        return _blk
+    back = f"/sales/{sale_id}/edit-invoice"
+    group = await _edit_group(db, sale_id)
+    if not group:
+        return RedirectResponse(url="/sales?error=Sale+not+found", status_code=302)
+
+    def _dec(v):
+        try:
+            d = Decimal(str(v).replace(",", "").strip())
+        except (InvalidOperation, ValueError):
+            return None
+        return d if d >= 0 else None
+
+    # Prices worked out here from the form, never trusted as totals.
+    by_tag = {}
+    default = _dec(sale_price) if (sale_price or "").strip() else None
+    if (price_groups or "").strip():
+        try:
+            for pg in _json.loads(price_groups):
+                p = _dec(pg.get("price"))
+                if p is None:
+                    return RedirectResponse(url=back + "?error=" + quote("A price is not a number"), status_code=302)
+                for b in str(pg.get("barcodes") or "").split(","):
+                    if b.strip():
+                        by_tag[b.strip()] = p
+        except (ValueError, TypeError, AttributeError):
+            return RedirectResponse(url=back + "?error=" + quote("Could not read the prices"), status_code=302)
+    adp_qty, adp_unit, adp_total = await _adapter_values(adapter_included, adapter_qty, adapter_unit_price, adapter_total)
+    if isinstance(adp_qty, str):
+        return RedirectResponse(url=back + "?error=" + quote(adp_qty), status_code=302)
+    sp_name, sp_username = await resolve_sales_person(db, sales_person_username, sales_person)
+
+    changes = {}
+    for i, g in enumerate(group):
+        s, d = g["sale"], g["device"]
+        new_price = by_tag.get(d.barcode, default)
+        if new_price is None:
+            return RedirectResponse(url=back + "?error=" + quote(f"Tag {d.barcode} has no price"), status_code=302)
+        before = {"price": str(s.sale_price), "customer": s.customer_name, "sales_person": s.sales_person,
+                  "payment": s.payment_mode, "adapter_qty": s.adapter_qty, "adapter_total": str(s.adapter_total or "")}
+        s.sale_price = new_price
+        s.customer_name = customer_name.strip() or None
+        s.customer_phone = customer_phone.strip() or None
+        s.customer_state = customer_state.strip() or None
+        s.customer_address = customer_address.strip() or None
+        s.payment_mode = payment_mode or s.payment_mode
+        s.notes = notes.strip() or None
+        s.sales_person, s.sales_person_username = sp_name, sp_username
+        if i == 0:        # adapters live on the invoice's first tag
+            s.adapter_qty, s.adapter_unit_price, s.adapter_total = (adp_qty, adp_unit, adp_total) if adp_qty else (0, None, None)
+        else:
+            s.adapter_qty, s.adapter_unit_price, s.adapter_total = 0, None, None
+        after = {"price": str(s.sale_price), "customer": s.customer_name, "sales_person": s.sales_person,
+                 "payment": s.payment_mode, "adapter_qty": s.adapter_qty, "adapter_total": str(s.adapter_total or "")}
+        if before != after:
+            changes[s.sale_number] = {"tag": d.barcode, "before": before, "after": after}
+    s0 = group[0]["sale"]
+    await audit(db, action="SALE_INVOICE_EDITED", user=current_user, table_name="sales",
+                record_id=(s0.invoice_no or s0.sale_number)[:50],
+                new_value={"invoice_no": s0.invoice_no, "tags": len(group), "changed": changes},
+                notes="Edited in the Tag Sale form from the Sales list.", request=request)
+    await db.commit()
+    msg = f"Invoice {s0.invoice_no or s0.sale_number} updated: {len(changes)} of {len(group)} sale(s) changed"
+    return RedirectResponse(url="/sales?success=" + quote(msg), status_code=302)

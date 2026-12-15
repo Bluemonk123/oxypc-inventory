@@ -52,12 +52,14 @@
     </div>
 
     <div class="card border-0 shadow-sm">
-      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-cart-plus me-2"></i>Record Sale
-        <div class="small text-muted fw-normal mt-1"><i class="bi bi-info-circle me-1"></i>You can do sell upto 10000 tags at a time.</div>
+      <div class="card-header bg-transparent fw-semibold">{% if edit %}<i class="bi bi-pencil-square me-2"></i>Edit Sale &mdash; Invoice {{ edit.invoice_no or edit.sale_numbers[0] }}
+        <div class="small text-muted fw-normal mt-1"><i class="bi bi-info-circle me-1"></i>{{ edit.sale_numbers | length }} tag(s) sold {{ edit.sold_at }}. Change prices per model or per tag, customer, sales person, payment, adapters or notes. Tags, Invoice Number, date and warranty stay as sold.</div>
+        {% else %}<i class="bi bi-cart-plus me-2"></i>Record Sale
+        <div class="small text-muted fw-normal mt-1"><i class="bi bi-info-circle me-1"></i>You can do sell upto 10000 tags at a time.</div>{% endif %}
       </div>
       <div class="card-body">
         {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-        <form action="/sales/new" method="post" id="saleForm">
+        <form action="{{ '/sales/' ~ edit.sale_id ~ '/edit-invoice' if edit else '/sales/new' }}" method="post" id="saleForm">
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
           <input type="hidden" name="sale_page" value="tag">
           {% if back_url is defined and back_url %}<input type="hidden" name="back" value="{{ back_url }}">{% endif %}
@@ -80,7 +82,7 @@
             <div class="mb-3">
               <label class="form-label fw-semibold">Device Tag Number <span class="text-danger">*</span>{% if multi_count is defined and multi_count and multi_count > 1 %} <span class="badge bg-primary">{{ multi_count }} tags selected</span>{% endif %}</label>
               <input type="text" name="barcode" id="barcode" class="form-control barcode-field font-monospace"
-                value="{{ prefill_barcode if prefill_barcode is defined and prefill_barcode else (device.barcode if device else '') }}" placeholder="Scan tag number" required>{# autofocus removed (2026-11-04) #}
+                value="{{ prefill_barcode if prefill_barcode is defined and prefill_barcode else (device.barcode if device else '') }}" placeholder="Scan tag number" required{% if edit %} readonly{% endif %}>{# autofocus removed (2026-11-04) #}
               <div class="form-text small text-muted">For multi-sale, enter comma-separated tag numbers.</div>
               {# Tag details, right under the Tag Number (2026-11-18, Pankaj). #}
               {% if device %}
@@ -172,12 +174,12 @@
           <div class="row g-3">
             <div class="col-md-3">
               <label class="form-label fw-semibold">Invoice Date</label>
-              <input type="date" name="sale_date" class="form-control" value="{{ today }}" max="{{ today }}">
+              <input type="date" name="sale_date" class="form-control" value="{{ edit.sold_at if edit else today }}" max="{{ today }}"{% if edit %} disabled{% endif %}>
               <div class="form-text small text-muted">Defaults to today</div>
             </div>
             <div class="col-md-3">
               <label class="form-label">Invoice Number</label>
-              <input type="text" name="invoice_no" class="form-control" placeholder="Invoice number">
+              <input type="text" name="invoice_no" class="form-control" placeholder="Invoice number"{% if edit %} value="{{ edit.invoice_no }}" disabled{% endif %}>
             </div>
             <div class="col-md-3">
               <label class="form-label">Invoice Quantity</label>
@@ -223,9 +225,9 @@
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold">Warranty</label>
-              <select name="warranty_type" class="form-select">
+              <select name="warranty_type" class="form-select"{% if edit %} disabled{% endif %}>
                 {% for w in master_options('sale_warranty_type') %}
-                <option value="{{ w }}" {% if w == 'none' %}selected{% endif %}>{{ 'No Warranty' if w == 'none' else w | replace('_',' ') | title }}</option>
+                <option value="{{ w }}" {% if w == (edit.warranty if edit else 'none') %}selected{% endif %}>{{ 'No Warranty' if w == 'none' else w | replace('_',' ') | title }}</option>
                 {% endfor %}
               </select>
             </div>
@@ -242,7 +244,7 @@
           </div>
           <input type="hidden" name="invoice_file_path" id="invoiceFilePath" value="">
           <div class="mt-4 d-flex gap-2">
-            <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-circle me-2"></i>Submit Sale</button>
+            <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-circle me-2"></i>{{ 'Save Changes' if edit else 'Submit Sale' }}</button>
             {# Cancel returns to the page the sale was started from (2026-10-27): Ready for Sale - Tags or - Lots. #}
             <a href="{{ back_url if back_url is defined and back_url else '/sales/ready' }}" class="btn btn-outline-secondary">Cancel</a>
           </div>
@@ -590,6 +592,23 @@ document.getElementById('saleForm').addEventListener('submit', function(e){
   }
   hidden.value = JSON.stringify(groups.map(function(g){ return {barcodes: g.barcodes.join(','), price: g.price}; }));
 });
+{% if edit %}
+// Edit Sale (2026-12-15): this invoice's own prices and details.
+(function () {
+  var ED = {{ edit_json | safe }};
+  Object.keys(ED.prices || {}).forEach(function (t) { TT.price[t] = String(ED.prices[t]); });
+  var f = ED.fields || {};
+  Object.keys(f).forEach(function (k) {
+    document.querySelectorAll('#saleForm [name="' + k + '"]').forEach(function (el) {
+      if (el.type === 'radio' || el.type === 'checkbox') { el.checked = (el.value === f[k]); }
+      else { el.value = f[k]; }
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+  var tags = Object.keys(ED.prices || {});
+  if (tags.length === 1) document.getElementById('salePrice').value = ED.prices[tags[0]];
+})();
+{% endif %}
 // initial state (tags prefilled from Ready to Sale)
 renderTable(); fetchTagInfo();
 </script>

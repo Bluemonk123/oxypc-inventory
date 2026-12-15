@@ -184,34 +184,16 @@ async def ready_to_sale_parts_data(request: Request,
         return f'<span class="badge bg-success">{row["stock"]}</span>'
 
     def action_cell(row):
+        # Sell straight away (2026-12-15, Pankaj): no sale request / approval
+        # step any more — Sell is open whenever the part is in stock.
         p = row["part"]
-        req_disabled = row["stock"] <= 0 or row["pending"]
-        req_title = ("Out of stock" if row["stock"] <= 0
-                     else "A request is already pending" if row["pending"]
-                     else "Raise a sale request")
-        sell_disabled = not row["can_sell"]
-        sell_title = ("Out of stock" if row["stock"] <= 0
-                      else "Needs an approved sale request" if not row["can_sell"]
-                      else "Sell this part")
-        status_badge = ""
-        if row["status"] == "pending":
-            status_badge = '<span class="badge bg-warning text-dark ms-1">Pending</span>'
-        elif row["status"] == "approved" and row["can_sell"]:
-            status_badge = '<span class="badge bg-success ms-1">Approved</span>'
-        elif row["status"] == "rejected":
-            status_badge = '<span class="badge bg-danger ms-1">Rejected</span>'
-        sell_disabled_attrs = 'tabindex="-1" aria-disabled="true"' if sell_disabled else ""
+        out = row["stock"] <= 0
+        dis = ' disabled" tabindex="-1" aria-disabled="true' if out else ""
         return (
             f'<div class="text-nowrap">'
-            f'<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 req-btn" '
-            f'data-part-id="{p.id}" data-part-name="{esc(p.name or "")}" '
-            f'data-part-code="{esc(p.part_code or "")}" data-stock="{row["stock"]}" '
-            f'{"disabled" if req_disabled else ""} title="{esc(req_title)}">'
-            f'<i class="bi bi-send me-1"></i>Request</button> '
-            f'<a href="/part-sales/new?part_id={p.id}" '
-            f'class="btn btn-sm btn-success py-0 px-2{" disabled" if sell_disabled else ""}" '
-            f'{sell_disabled_attrs} title="{esc(sell_title)}">'
-            f'<i class="bi bi-cart-check me-1"></i>Sell</a>{status_badge}</div>'
+            f'<a href="/part-sales/new?part_id={p.id}" class="btn btn-sm btn-success py-0 px-2{dis}" '
+            f'title="{"Out of stock" if out else "Sell this part"}">'
+            f'<i class="bi bi-cart-check me-1"></i>Sell</a></div>'
         )
 
     data = []
@@ -223,8 +205,6 @@ async def ready_to_sale_parts_data(request: Request,
             esc(p.make or "—"),
             esc(p.model or "—"),
             stock_badge(row),
-            (f'<span class="badge bg-primary">{row["requested_qty"]}</span>'
-             if row["requested_qty"] else '<span class="text-muted">—</span>'),
             action_cell(row),
         ])
 
@@ -329,6 +309,52 @@ async def reject_sale_request(req_id: str, request: Request, reason: str = Form(
     return RedirectResponse(url="/parts-sale-request?success=Request+rejected", status_code=302)
 
 
+async def _sale_form_ctx(db, user):
+    """The New Sale form's shared pieces for the part sale form (2026-12-15):
+    Sales Person users, Internal Only buyers, Billing From, Dispatch From."""
+    from routers.sales import _billing_companies
+    from utils.sales_person import sales_person_user_options, internal_buyer_options, sales_person_options
+    from services.dispatch import active_locations
+    bc, bd = await _billing_companies(db, user)
+    return {"sales_person_users": await sales_person_user_options(db),
+            "internal_buyers": await internal_buyer_options(db),
+            "sales_person_options": await sales_person_options(db),
+            "billing_companies": bc, "billing_default": bd,
+            "dispatch_locations": await active_locations(db)}
+
+
+async def _invoice_fields(db, user, billing_company_id, sales_person_username, sales_person,
+                          ship_to_different, ship_address, ship_city, ship_state, dispatch_location_id):
+    """Billing From snapshot, linked Sales Person / Internal Only, Ship To and
+    Dispatch From for a part sale — worked out the same way as a device sale."""
+    from models.company import Company
+    from utils.sales_person import resolve_sales_person
+    from services.dispatch import dispatch_snapshot
+    from services.ship_to import ship_fields
+    from routers.sales import _billing_companies
+    out = {}
+    comp = None
+    if (billing_company_id or "").strip():
+        comp = (await db.execute(select(Company).where(Company.id == _as_uuid(billing_company_id)))).scalar_one_or_none()
+    if comp is None:
+        _bc, bd = await _billing_companies(db, user)
+        if bd:
+            comp = (await db.execute(select(Company).where(Company.id == _as_uuid(bd)))).scalar_one_or_none()
+    out.update({"company_id": comp.id if comp else None, "company_name": comp.company_name if comp else None,
+                "company_address": comp.company_address if comp else None,
+                "company_gstin": comp.company_gstin if comp else None,
+                "company_state": comp.company_state if comp else None,
+                "company_state_code": comp.company_state_code if comp else None,
+                "company_phone": comp.company_phone if comp else None,
+                "company_email": comp.company_email if comp else None})
+    name, uname = await resolve_sales_person(db, sales_person_username, sales_person)
+    out.update({"sales_person": name or None, "sales_person_username": uname or None,
+                "internal_only": (name or "").strip() == "Internal Only"})
+    out.update(ship_fields(ship_to_different, ship_address, ship_city, ship_state))
+    out.update(await dispatch_snapshot(db, dispatch_location_id))
+    return out
+
+
 # ── New Parts Sale ────────────────────────────────────────────────────────────
 async def _next_part_sale_number(db: AsyncSession) -> str:
     """Next PS-#### number, creating the sequence if the environment lacks it.
@@ -372,21 +398,16 @@ async def part_sale_new_form(request: Request, db: AsyncSession = Depends(get_db
         .order_by(SparePart.name)
     )).scalars().all()
     consumed = await _consumed_map(db)
-    # Only parts with an approved, unconsumed request may be sold.
-    approved = {str(r.part_id) for r in (await db.execute(
-        select(PartSaleRequest).where(PartSaleRequest.status == "approved",
-                                      PartSaleRequest.is_consumed.is_(False))
-    )).scalars().all()}
+    # Any New part in stock can be sold (2026-12-15: no approval step).
     options = [{
         "id": str(p.id), "name": p.name, "make": p.make or "", "model": p.model or "",
         "available": _stock_of(p, consumed), "unit_price": float(p.unit_price or 0),
-    } for p in parts if str(p.id) in approved and _stock_of(p, consumed) > 0]
+    } for p in parts if _stock_of(p, consumed) > 0]
     from utils.price_export import blank_prices as _bp   # Pricing View (2026-11-03)
     _bp(current_user, "part_sales", options, ["unit_price"])
-    from utils.sales_person import sales_person_options
     return templates.TemplateResponse("parts/sale_new.html", {
         "request": request, "current_user": current_user,
-        "sales_person_options": await sales_person_options(db),
+        **(await _sale_form_ctx(db, current_user)),
         "options": options, "prefill_part_id": part_id,
         "next_sale_number": await _next_part_sale_number(db),
         "today": app_today().isoformat(),
@@ -407,6 +428,13 @@ async def create_part_sale(request: Request,
                            payment_mode: str = Form("cash"),
                            notes: str = Form(""),
                            sale_date: str = Form(""),
+                           sales_person_username: str = Form(""),
+                           billing_company_id: str = Form(""),
+                           dispatch_location_id: str = Form(""),
+                           ship_to_different: str = Form(""),
+                           ship_address: str = Form(""),
+                           ship_city: str = Form(""),
+                           ship_state: str = Form(""),
                            db: AsyncSession = Depends(get_db),
                            current_user: User = Depends(allowed)):
     part = (await db.execute(
@@ -437,10 +465,7 @@ async def create_part_sale(request: Request,
                PartSaleRequest.is_consumed.is_(False))
         .order_by(PartSaleRequest.created_at)
     )).scalars().first()
-    if not approval:
-        return RedirectResponse(
-            url="/part-sales/new?error=This+part+has+no+approved+sale+request",
-            status_code=302)
+    # An old approved request is used up if there is one; none is needed (2026-12-15).
 
     try:
         unit = Decimal(str(sale_price or "0"))
@@ -463,7 +488,7 @@ async def create_part_sale(request: Request,
 
     sale = PartSale(
         sale_number=await _next_part_sale_number(db),
-        part_id=part.id, request_id=approval.id,
+        part_id=part.id, request_id=(approval.id if approval else None),
         part_code=part.part_code, part_name=part.name, make=part.make, model=part.model,
         qty=q, stock_unit_price=stock_unit, sale_unit_price=unit,
         total_sale_price=total, margin=(unit - stock_unit) * q,
@@ -471,12 +496,15 @@ async def create_part_sale(request: Request,
         customer_state=customer_state or None, customer_address=customer_address or None,
         invoice_no=invoice_no or None,
         payment_mode=payment_mode or None, notes=notes or None,
-        sold_by=current_user.username, sales_person=sales_person.strip() or None,
+        sold_by=current_user.username,
         sold_at=resolved_sold_at,
+        **(await _invoice_fields(db, current_user, billing_company_id, sales_person_username, sales_person,
+                                 ship_to_different, ship_address, ship_city, ship_state, dispatch_location_id)),
     )
     db.add(sale)
     part.sold_qty = int(part.sold_qty or 0) + q      # feeds Part Master's Sold column
-    approval.is_consumed = True                       # one approval, one sale
+    if approval:
+        approval.is_consumed = True                   # an old approval is used up
     await audit(db, user=current_user, action="PART_SALE_CREATED",
                 table_name="part_sales", record_id=str(part.id),
                 new_value={"sale_number": sale.sale_number, "qty": q,
@@ -542,6 +570,7 @@ async def part_sales_list(request: Request,
         "request": request, "current_user": current_user, "sales": sales,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,
         "date_from": date_from, "date_to": date_to,
+        "sales_person_users": await __import__("utils.sales_person", fromlist=["x"]).sales_person_user_options(db),
     })
 
 
@@ -579,6 +608,113 @@ async def export_part_sales_filtered(
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=part_sales_filtered.csv"},
     ), current_user, "part_sales", ["Stock Unit Price", "Sale Unit Price", "Margin"])
+
+
+# ── Part sale detail + bulk actions (2026-12-15, Pankaj) ─────────────────────
+def _ps_ids(ids):
+    import uuid as _u
+    out = []
+    for v in ids or []:
+        for x in str(v).split(","):
+            try:
+                out.append(_u.UUID(x.strip()))
+            except ValueError:
+                pass
+    return out
+
+
+def _ps_csv(sales):
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Sale ID", "Invoice", "Date", "Part Code", "Part Name", "Part Make", "Part Model", "Qty",
+                     "Stock Unit Price", "Sale Unit Price", "Total", "Margin", "Customer", "Phone",
+                     "Payment Mode", "Sales Person", "Sold By", "Notes"])
+    for s in sales:
+        writer.writerow([
+            s.sale_number, s.invoice_no or "", s.sold_at.strftime("%d-%b-%Y %H:%M") if s.sold_at else "",
+            s.part_code or "", s.part_name or "", s.make or "", s.model or "", s.qty,
+            float(s.stock_unit_price) if s.stock_unit_price is not None else "",
+            float(s.sale_unit_price or 0), float(s.total_sale_price or 0),
+            float(s.margin) if s.margin is not None else "",
+            s.customer_name or "", s.customer_phone or "", s.payment_mode or "",
+            s.sales_person or "", s.sold_by or "", s.notes or "",
+        ])
+    return output.getvalue().encode()
+
+
+@router.post("/part-sales/export-selected")
+async def part_sales_export_selected(ids: list[str] = Form(default=[]), db: AsyncSession = Depends(get_db),
+                                     current_user: User = Depends(allowed)):
+    uids = _ps_ids(ids)
+    sales = (await db.execute(select(PartSale).where(PartSale.id.in_(uids))
+                              .order_by(PartSale.sold_at.desc()))).scalars().all() if uids else []
+    return await _strip_prices(Response(content=_ps_csv(sales), media_type="text/csv",
+                                        headers={"Content-Disposition": "attachment; filename=part_sales_selected.csv"}),
+                               current_user, "part_sales", ["Stock Unit Price", "Sale Unit Price", "Total", "Margin"])
+
+
+@router.post("/part-sales/bulk-delete")
+async def part_sales_bulk_delete(request: Request, ids: list[str] = Form(default=[]), confirm: str = Form(""),
+                                 db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
+    """Permanent delete of the ticked part sales. Each sale's qty goes back to
+    its part's stock (Part Master Sold column goes down), audit-logged first."""
+    from urllib.parse import quote
+    if (confirm or "").strip().upper() != "DELETE":
+        return RedirectResponse(url="/part-sales?error=" + quote("Type DELETE to confirm"), status_code=302)
+    uids = _ps_ids(ids)
+    sales = (await db.execute(select(PartSale).where(PartSale.id.in_(uids)))).scalars().all() if uids else []
+    if not sales:
+        return RedirectResponse(url="/part-sales?error=" + quote("Select at least one sale"), status_code=302)
+    for s in sales:
+        part = (await db.execute(select(SparePart).where(SparePart.id == s.part_id))).scalar_one_or_none() if s.part_id else None
+        if part:
+            part.sold_qty = max(0, int(part.sold_qty or 0) - int(s.qty or 0))
+        await audit(db, user=current_user, action="PART_SALE_DELETED", table_name="part_sales",
+                    record_id=str(s.id),
+                    new_value={"sale": s.sale_number, "invoice": s.invoice_no, "part": s.part_code,
+                               "name": s.part_name, "qty": s.qty, "unit": str(s.sale_unit_price),
+                               "total": str(s.total_sale_price), "customer": s.customer_name,
+                               "stock_returned": bool(part)},
+                    request=request)
+        await db.delete(s)
+    await db.commit()
+    return RedirectResponse(url="/part-sales?success=" + quote(f"{len(sales)} part sale(s) deleted; their qty is back in stock"),
+                            status_code=302)
+
+
+@router.post("/part-sales/link-sales-person")
+async def part_sales_link_person(request: Request, ids: list[str] = Form(default=[]),
+                                 sales_person_username: str = Form(""),
+                                 db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
+    from urllib.parse import quote
+    from utils.sales_person import resolve_sales_person
+    name, uname = await resolve_sales_person(db, sales_person_username, "")
+    if not name:
+        return RedirectResponse(url="/part-sales?error=" + quote("Pick a sales person"), status_code=302)
+    uids = _ps_ids(ids)
+    sales = (await db.execute(select(PartSale).where(PartSale.id.in_(uids)))).scalars().all() if uids else []
+    before = {s.sale_number: s.sales_person for s in sales}
+    for s in sales:
+        s.sales_person = name
+    await audit(db, user=current_user, action="PART_SALES_PERSON_LINKED", table_name="part_sales",
+                record_id=f"bulk:{len(sales)}", new_value={"sales_person": name, "username": uname, "before": before},
+                request=request)
+    await db.commit()
+    return RedirectResponse(url="/part-sales?success=" + quote(f"{len(sales)} part sale(s) linked to {name}"),
+                            status_code=302)
+
+
+@router.get("/part-sales/{sale_id}", response_class=HTMLResponse)
+async def part_sale_detail(request: Request, sale_id: str, db: AsyncSession = Depends(get_db),
+                           current_user: User = Depends(allowed)):
+    s = (await db.execute(select(PartSale).where(PartSale.id == _as_uuid(sale_id)))).scalar_one_or_none()
+    if not s:
+        return RedirectResponse(url="/part-sales?error=Sale+not+found", status_code=302)
+    part = (await db.execute(select(SparePart).where(SparePart.id == s.part_id))).scalar_one_or_none() if s.part_id else None
+    req = (await db.execute(select(PartSaleRequest).where(PartSaleRequest.id == s.request_id))).scalar_one_or_none() if s.request_id else None
+    return templates.TemplateResponse("parts/sale_detail.html", {
+        "request": request, "current_user": current_user, "s": s, "part": part, "req": req,
+    })
 
 
 # ── Parts Dashboard ───────────────────────────────────────────────────────────
@@ -753,3 +889,158 @@ async def parts_dashboard(request: Request, db: AsyncSession = Depends(get_db),
             "marked_sold": _bucket_counts(sold_dates, bounds),
         },
     })
+
+
+# ── Part sale Invoice, Delivery Challan and Edit (2026-12-15, Pankaj) ────────
+# Same documents and form as a device sale. The Tax Invoice has one line (the
+# part, its qty and price) and no Annexure; the challan lists the part.
+async def _part_sale_or_404(db, sale_id):
+    s = (await db.execute(select(PartSale).where(PartSale.id == _as_uuid(sale_id)))).scalar_one_or_none()
+    if not s:
+        raise HTTPException(404, "Part sale not found")
+    return s
+
+
+@router.get("/part-sales/{sale_id}/invoice", response_class=HTMLResponse)
+async def part_sale_invoice(request: Request, sale_id: str, db: AsyncSession = Depends(get_db),
+                            current_user: User = Depends(allowed)):
+    from utils.price_export import price_view_block as _pvb
+    _blk = _pvb(current_user, "part_sales", "/part-sales")
+    if _blk is not None:
+        return _blk
+    from routers.invoices import _sale_company, _compute_gst, _fetch_gst_rates, _brand
+    from utils.tax_lines import split_tax
+    s = await _part_sale_or_404(db, sale_id)
+    company = await _sale_company(db, s)
+    intra_pct, inter_pct = await _fetch_gst_rates(db)
+    gross = float(s.total_sale_price or 0)
+    gst = _compute_gst(gross, company["state"], s.customer_state or "Delhi",
+                       intra_rate=intra_pct, inter_rate=inter_pct)
+    q = int(s.qty or 1)
+    line = {"brand": s.part_name or "Spare part", "model": "", "qty": q,
+            "taxable": gst["taxable"], "gross": gross, "rate": round(gst["taxable"] / q, 2) if q else 0,
+            "desc": " · ".join(x for x in [s.make, s.model, s.part_code] if x) or "Spare part",
+            "hsn": "8473"}
+    tx, totals = split_tax([line["taxable"]], gst, [gross])
+    if tx:
+        line["tax"] = tx[0]
+    lines = {"items": [], "groups": [line], "adapter": None, "tax_totals": totals, "qty_total": q}
+    invoice_no = s.invoice_no or s.sale_number
+    return templates.TemplateResponse("invoices/print.html", {
+        "request": request, "current_user": current_user,
+        "sale": s, "device": None, "lot": None, "company": company, "invoice_no": invoice_no,
+        "gst": gst, "lines": lines, "extra_notes": [s.notes.strip()] if (s.notes or "").strip() else [],
+        "policy": await __import__("routers.terms_conditions", fromlist=["x"]).doc_policy(db, "tax_invoice"),
+        "period": None,
+        "brand": await _brand(db, company.get("id") or s.company_id),
+        "back_href": "/part-sales", "back_label": "Back to Part Sales",
+    })
+
+
+@router.get("/part-sales/{sale_id}/challan", response_class=HTMLResponse)
+async def part_sale_challan(request: Request, sale_id: str, db: AsyncSession = Depends(get_db),
+                            current_user: User = Depends(allowed)):
+    from routers.invoices import _sale_company, _brand
+    s = await _part_sale_or_404(db, sale_id)
+    company = await _sale_company(db, s)
+    return templates.TemplateResponse("invoices/waybill.html", {
+        "request": request, "current_user": current_user,
+        "sale": s, "device": None, "lot": None, "items": [], "adapter_qty": 0, "part_sale": s,
+        "company": company, "invoice_no": s.invoice_no or s.sale_number,
+        "brand": await _brand(db, company.get("id") or s.company_id),
+        "policy": await __import__("routers.terms_conditions", fromlist=["x"]).doc_policy(db, "sale_challan"),
+    })
+
+
+@router.get("/part-sales/{sale_id}/edit", response_class=HTMLResponse)
+async def part_sale_edit_form(request: Request, sale_id: str, db: AsyncSession = Depends(get_db),
+                              current_user: User = Depends(allowed)):
+    from utils.price_export import price_add_block
+    _blk = price_add_block(current_user, "part_sales", "/part-sales")
+    if _blk is not None:
+        return _blk
+    s = await _part_sale_or_404(db, sale_id)
+    part = (await db.execute(select(SparePart).where(SparePart.id == s.part_id))).scalar_one_or_none() if s.part_id else None
+    consumed = await _consumed_map(db)
+    avail = (_stock_of(part, consumed) if part else 0) + int(s.qty or 0)   # this sale's own qty is free to keep
+    options = [{"id": str(part.id) if part else "", "name": s.part_name or "", "make": s.make or "", "model": s.model or "",
+                "available": avail, "unit_price": float(s.sale_unit_price or 0)}]
+    edit = {"id": str(s.id), "sale_number": s.sale_number, "invoice_no": s.invoice_no or "", "qty": s.qty,
+            "unit": float(s.sale_unit_price or 0), "payment": s.payment_mode or "", "notes": s.notes or "",
+            "sold_at": s.sold_at.strftime("%Y-%m-%d") if s.sold_at else "",
+            "fields": {"customer_name": s.customer_name or "", "customer_phone": s.customer_phone or "",
+                       "customer_state": s.customer_state or "", "customer_address": s.customer_address or "",
+                       "sales_person_username": s.sales_person_username or "",
+                       "billing_company_id": str(s.company_id) if s.company_id else "",
+                       "dispatch_location_id": str(s.dispatch_location_id) if s.dispatch_location_id else "",
+                       "ship_to_different": "1" if s.ship_to_different else "0",
+                       "ship_address": s.ship_address or "", "ship_city": s.ship_city or "",
+                       "ship_state": s.ship_state or ""}}
+    if s.internal_only:
+        edit["fields"]["sales_person"] = "Internal Only"
+    return templates.TemplateResponse("parts/sale_new.html", {
+        "request": request, "current_user": current_user, **(await _sale_form_ctx(db, current_user)),
+        "options": options, "prefill_part_id": options[0]["id"], "edit": edit,
+        "next_sale_number": s.sale_number, "today": app_today().isoformat(),
+    })
+
+
+@router.post("/part-sales/{sale_id}/edit")
+async def part_sale_edit_save(request: Request, sale_id: str,
+                              qty: str = Form("1"), sale_price: str = Form(...),
+                              customer_name: str = Form(""), sales_person: str = Form(""),
+                              customer_phone: str = Form(""), customer_state: str = Form(default=None),
+                              customer_address: str = Form(""), invoice_no: str = Form(""),
+                              payment_mode: str = Form(""), notes: str = Form(""), sale_date: str = Form(""),
+                              sales_person_username: str = Form(""), billing_company_id: str = Form(""),
+                              dispatch_location_id: str = Form(""), ship_to_different: str = Form(""),
+                              ship_address: str = Form(""), ship_city: str = Form(""), ship_state: str = Form(""),
+                              db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
+    from urllib.parse import quote
+    from utils.price_export import price_add_block
+    _blk = price_add_block(current_user, "part_sales", "/part-sales")
+    if _blk is not None:
+        return _blk
+    s = await _part_sale_or_404(db, sale_id)
+    back = f"/part-sales/{sale_id}/edit"
+    part = (await db.execute(select(SparePart).where(SparePart.id == s.part_id))).scalar_one_or_none() if s.part_id else None
+    try:
+        q = max(1, int(qty))
+        unit = Decimal(str(sale_price or "0"))
+    except (ValueError, TypeError, InvalidOperation):
+        return RedirectResponse(url=back + "?error=" + quote("Check the quantity and price"), status_code=302)
+    if unit < 0:
+        return RedirectResponse(url=back + "?error=" + quote("Price cannot be negative"), status_code=302)
+    consumed = await _consumed_map(db)
+    avail = (_stock_of(part, consumed) if part else 0) + int(s.qty or 0)
+    if q > avail:
+        return RedirectResponse(url=back + "?error=" + quote(f"Quantity ({q}) exceeds Available Quantity ({avail})"), status_code=302)
+    before = {"qty": s.qty, "unit": str(s.sale_unit_price), "customer": s.customer_name, "invoice": s.invoice_no,
+              "sales_person": s.sales_person, "payment": s.payment_mode}
+    if part:
+        part.sold_qty = max(0, int(part.sold_qty or 0) - int(s.qty or 0) + q)
+    stock_unit = Decimal(str(s.stock_unit_price or 0))
+    s.qty, s.sale_unit_price = q, unit
+    s.total_sale_price = (unit * q).quantize(Decimal("0.01"))
+    s.margin = (unit - stock_unit) * q
+    s.customer_name = customer_name.strip() or None
+    s.customer_phone = customer_phone.strip() or None
+    s.customer_state = (customer_state or "").strip() or None
+    s.customer_address = customer_address.strip() or None
+    s.invoice_no = invoice_no.strip() or None
+    s.payment_mode = payment_mode or s.payment_mode
+    s.notes = notes.strip() or None
+    d = _parse_simple_date(sale_date)
+    if d and s.sold_at and d.date() != s.sold_at.date():
+        s.sold_at = d.replace(hour=s.sold_at.hour, minute=s.sold_at.minute)
+    for k, v in (await _invoice_fields(db, current_user, billing_company_id, sales_person_username, sales_person,
+                                       ship_to_different, ship_address, ship_city, ship_state,
+                                       dispatch_location_id)).items():
+        setattr(s, k, v)
+    await audit(db, user=current_user, action="PART_SALE_EDITED", table_name="part_sales", record_id=str(s.id),
+                new_value={"sale": s.sale_number, "before": before,
+                           "after": {"qty": s.qty, "unit": str(s.sale_unit_price), "customer": s.customer_name,
+                                     "invoice": s.invoice_no, "sales_person": s.sales_person, "payment": s.payment_mode}},
+                request=request)
+    await db.commit()
+    return RedirectResponse(url="/part-sales?success=" + quote(f"Sale {s.sale_number} updated"), status_code=302)

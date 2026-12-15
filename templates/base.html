@@ -910,7 +910,7 @@
             <li data-sb="/admin/system/error-log" style="order: {{ sb_order('/admin/system/error-log') }}"><a href="/admin/system/error-log" class="nav-link py-1 small {% if '/admin/system/error-log' in request.url.path %}active{% endif %}">
               <i class="bi bi-bug me-2"></i> {{ sidebar_label('error_log', 'Error Log') }}
             </a></li>
-            <li data-sb="/trash#admin" style="order: {{ sb_order('/trash#admin') }}"><a href="/trash" class="nav-link py-1 small {% if request.url.path.startswith('/trash') %}active{% endif %}">
+            <li data-sb="/trash?in=admin" style="order: {{ sb_order('/trash?in=admin') }}"><a href="/trash?in=admin" class="nav-link py-1 small {% if request.url.path.startswith('/trash') %}active{% endif %}">
               <i class="bi bi-trash3 me-2 text-danger"></i> {{ sidebar_label('admin_trash', 'Trash') }}
             </a></li>
             <li data-sb="/notes-history" style="order: {{ sb_order('/notes-history') }}"><a href="/notes-history" class="nav-link py-1 small {% if request.url.path.startswith('/notes-history') %}active{% endif %}">

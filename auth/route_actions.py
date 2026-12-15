@@ -159,6 +159,8 @@ ROUTE_ACTIONS = {
     ('POST', '/sales/new'): ('sales', ('add', 'pricing_add')),  # create_sale: create sale; existing code gates require_module_perm('sales','add') (path prefix would say sales_list)
     ('POST', '/sales/change-date'): ('sales_list', 'edit'),  # change_sale_date
     ('POST', '/sales/sales-person-links'): ('sales_list', 'edit'),  # sales_person_links_save (2026-11-12)
+    ('GET', '/sales/{sale_id}/edit-invoice'): ('sales_list', 'edit'),  # sale_edit_invoice_form: opens the edit form (2026-12-15)
+    ('POST', '/sales/{sale_id}/edit-invoice'): ('sales_list', 'edit'),  # sale_edit_invoice_save: Sales list pencil, edit a sold invoice in the Tag Sale form (2026-12-15)
     ('POST', '/sales/bulk-delete'): ('sales_list', 'delete'),  # bulk_delete_sales
     ('POST', '/sales/export-selected'): ('sales_list', 'export'),  # export_selected_sales: export
     ('POST', '/sales/parse-invoice-pdf'): None,  # parse_invoice_pdf: parse/preview helper for the New Sale form
@@ -607,7 +609,13 @@ ROUTE_ACTIONS = {
     ('POST', '/ready-to-sale-parts/{part_id}/request'): ('ready_to_sale_parts', 'add'),  # raise_sale_request
     ('POST', '/parts-sale-request/{req_id}/approve'): ('parts_sale_request', 'edit'),  # approve_sale_request
     ('POST', '/parts-sale-request/{req_id}/reject'): ('parts_sale_request', 'edit'),  # reject_sale_request
-    ('POST', '/part-sales/new'): ('part_sales', ('add', 'pricing_add')),  # create_part_sale
+    ('POST', '/part-sales/new'): ('part_sales', ('add', 'pricing_add')),
+    ('POST', '/part-sales/{sale_id}/edit'): ('part_sales', 'edit'),  # part_sale_edit_save: Edit a part sale in the sale form (2026-12-15)
+    ('GET', '/part-sales/{sale_id}/edit'): ('part_sales', 'edit'),  # part_sale_edit_form (2026-12-15)
+    ('GET', '/part-sales/{sale_id}/invoice'): ('part_sales', 'export'),  # part_sale_invoice: Tax Invoice (2026-12-15)
+    ('POST', '/part-sales/export-selected'): ('part_sales', 'export'),  # part_sales_export_selected: bulk Export (2026-12-15)
+    ('POST', '/part-sales/bulk-delete'): ('part_sales', 'delete'),  # part_sales_bulk_delete: permanent, qty back to stock (2026-12-15)
+    ('POST', '/part-sales/link-sales-person'): ('part_sales', 'edit'),  # part_sales_link_person: bulk Link Sales Person (2026-12-15)  # create_part_sale
     # ===== routers/partner_payments.py =====
     ('POST', '/partner-payments/{bid_id}/verify'): ('partner_payments', 'edit'),  # verify_payment
     # ===== routers/crm_purchase_orders.py =====

@@ -98,7 +98,7 @@
 <div class="topbar no-print">
   <button type="button" id="dlPdf"><span>&#11015;</span> Download PDF</button>
   <button type="button" data-on-click="@print">&#128424; Print</button>
-  <a class="ghost" href="/sales">Back to Sales</a>
+  <a class="ghost" href="{{ back_href | default('/sales') }}">{{ back_label | default('Back to Sales') }}</a>
 </div>
 <div class="page" data-paginate>
   {% from "_doc_deco.html" import doc_deco %}{{ doc_deco() }}
@@ -162,8 +162,8 @@
         {% for g in _items %}
         <tr>
           <td>{{ '%02d' % loop.index }}.</td>
-          <td class="desc"><b>{{ g.brand }} {{ g.model }}</b><small>Refurbished {{ 'laptops' if g.qty > 1 else 'laptop' }} · tag details in Annexure</small></td>
-          <td>8471</td>
+          <td class="desc"><b>{{ g.brand }} {{ g.model }}</b><small>{{ g.desc if g.desc is defined else ('Refurbished ' ~ ('laptops' if g.qty > 1 else 'laptop') ~ ' · tag details in Annexure') }}</small></td>
+          <td>{{ g.hsn if g.hsn is defined else '8471' }}</td>
           <td class="num">{{ (g.rate | inr(2)) }}</td>
           <td class="num">{{ g.qty }}</td>
           <td class="num">{{ (g.taxable | inr(2)) }}</td>
@@ -194,6 +194,7 @@
     {%- set _notes = [] -%}
     {#- Import notes ("Backfill from '...xlsx'...") are internal, not printed (2026-12-15). -#}
     {%- for it in lines['items'] %}{% if it.sale.notes and it.sale.notes.strip() and not it.sale.notes.strip().lower().startswith('backfill from') and it.sale.notes.strip() not in _notes %}{% set _ = _notes.append(it.sale.notes.strip()) %}{% endif %}{% endfor -%}
+    {%- for n in extra_notes | default([]) %}{% if n and n not in _notes %}{% set _ = _notes.append(n) %}{% endif %}{% endfor -%}
     {% from "_doc_infobox.html" import info_box %}{{ info_box(brand, period, _notes) }}
     <div class="totals">
       {# Taxable / GST / Grand Total box moved into the table's last row (2026-12-10, Pankaj). #}
@@ -207,6 +208,7 @@
   <div class="declare" data-keep-last>We declare that this invoice shows the actual price of the goods described and all particulars are true and correct.</div>
 </div>
 {#- Annexure (2026-12-15, Pankaj): every tag on the invoice with its specification. -#}
+{% if lines['items'] %}
 <div class="page annex" data-paginate>
   {{ doc_deco() }}
   <div class="inner" style="padding-top:36px">
@@ -227,6 +229,7 @@
     </table>
   </div>
 </div>
+{% endif %}
 {% from "_doc_policy.html" import policy_page %}{{ policy_page(policy | default(none), company, brand, invoice_no, 'TAX INVOICE') }}
 <div class="actions no-print">
   <button data-on-click="@print">Print Invoice</button>
