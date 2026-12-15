@@ -517,6 +517,61 @@ async def delete_device_forever(
         url="/trash?success=" + quote(f"{tag} deleted permanently"), status_code=302)
 
 
+@router.post("/bulk/devices/delete", response_class=HTMLResponse)
+async def delete_devices_bulk(
+    request: Request,
+    barcodes: list[str] = Form(default=[]),
+    confirm: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(allowed),
+):
+    """Trash page Bulk Permanent Delete (2026-12-15, Pankaj): the same delete as
+    each row's Delete, for every ticked tag. Typed "DELETE" confirms. Each tag
+    is audit-logged before it goes and committed on its own, so one tag that
+    can't be deleted (still referenced) doesn't stop the rest."""
+    from urllib.parse import quote
+    from sqlalchemy.exc import IntegrityError
+    barcodes = list(dict.fromkeys(b.strip() for b in (barcodes or []) if b and b.strip()))
+    if not barcodes:
+        return RedirectResponse(url="/trash?tab=tags&error=" + quote("Select at least one tag"), status_code=302)
+    if not _confirmed(confirm, "DELETE"):
+        return RedirectResponse(url="/trash?tab=tags&error=" + quote("Type DELETE to confirm"), status_code=302)
+    ids = (await db.execute(
+        select(Device.id).where(Device.barcode.in_(barcodes), Device.is_trashed == True)  # noqa: E712
+    )).scalars().all()
+    done, failed = [], []
+    for did in ids:
+        device = (await db.execute(select(Device).where(Device.id == did))).scalar_one_or_none()
+        if not device or not device.is_trashed:
+            continue
+        tag = device.barcode
+        try:
+            purged = await purge_references(db, "devices", [device.id])
+            await audit(
+                db, action="DEVICE_DELETED", user=current_user,
+                table_name="devices", record_id=str(device.id),
+                new_value={"barcode": tag, "brand": device.brand, "model": device.model,
+                           "grade": device.grade.value if device.grade else None,
+                           "stage": device.current_stage.value if device.current_stage else None,
+                           "lot_id": str(device.lot_id) if device.lot_id else None,
+                           "from": "trash bulk", "deleted_by": current_user.username,
+                           "cascade": purged},
+                request=request,
+            )
+            await db.delete(device)
+            await db.commit()
+            done.append(tag)
+        except IntegrityError:
+            await db.rollback()
+            _log.exception("bulk permanent device delete blocked by a foreign key: %s", tag)
+            failed.append(tag)
+    msg = f"{len(done)} tag(s) deleted permanently"
+    if failed:
+        msg += f"; {len(failed)} could not be deleted (still referenced): " + ", ".join(failed[:10])
+        return RedirectResponse(url="/trash?tab=tags&error=" + quote(msg), status_code=302)
+    return RedirectResponse(url="/trash?tab=tags&success=" + quote(msg), status_code=302)
+
+
 @router.post("/bulk/devices/restore", response_class=HTMLResponse)
 async def restore_devices_bulk(
     request: Request,

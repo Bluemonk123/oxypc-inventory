@@ -66,6 +66,11 @@
           </form>
           {% endif %}
           {% if can(current_user, 'location_trash', 'delete') %}
+          {# Bulk Permanent Delete (2026-12-15): same as each row's Delete, for every ticked tag. #}
+          <button type="button" id="bulkDeleteBtn" class="btn btn-sm btn-danger text-nowrap" disabled
+                  data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
+            <i class="bi bi-trash3 me-1"></i>Bulk Delete (<span id="bulkDeleteCount">0</span>)
+          </button>
           <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" {{ 'disabled' if not dup_deletable }}
                   data-bs-toggle="modal" data-bs-target="#dupModal"
                   title="Permanently delete trashed tags that are only a different-letter copy of a live tag">
@@ -213,6 +218,36 @@
   </div>
 </div>
 
+{% if can(current_user, 'location_trash', 'delete') %}
+<div class="modal fade" id="bulkDeleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="/trash/bulk/devices/delete" id="bulkDeleteForm">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
+      <div class="modal-content border-danger">
+        <div class="modal-header bg-danger bg-opacity-10">
+          <h5 class="modal-title text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Delete <span class="bdN">0</span> tag(s) permanently</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">The <strong class="bdN">0</strong> ticked Tag Number(s) are deleted the same way as each row's Delete:
+            their inspection, stage history, parts and scan records go with them.</p>
+          <p class="small text-muted mb-2" id="bulkDeleteList"></p>
+          <p class="small"><strong>There is no undo.</strong></p>
+          <label class="form-label small fw-semibold">Type <span class="font-monospace text-danger">DELETE</span> to confirm</label>
+          <input type="text" name="confirm" id="bulkDeleteInput" class="form-control" autocomplete="off" placeholder="Type it exactly">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="bulkDeleteSubmit" disabled>
+            <i class="bi bi-trash3 me-1"></i>Delete <span class="bdN">0</span> permanently
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <div class="modal fade" id="dupModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
     <form method="post" action="/trash/duplicates/delete">
@@ -308,7 +343,25 @@ $(document).ready(function () {
     var n = tickedTags().length;
     $('#bulkRestoreCount').text(n);
     $('#bulkRestoreBtn').prop('disabled', n === 0);
+    $('#bulkDeleteCount').text(n);
+    $('#bulkDeleteBtn').prop('disabled', n === 0);
   }
+  // Bulk Delete (2026-12-15): fills the confirm box with the ticked tags.
+  $('#bulkDeleteModal').on('show.bs.modal', function () {
+    var tags = tickedTags(), f = document.getElementById('bulkDeleteForm');
+    $('.bdN').text(tags.length);
+    $('#bulkDeleteList').text(tags.slice(0, 20).join(', ') + (tags.length > 20 ? ' and ' + (tags.length - 20) + ' more' : ''));
+    f.querySelectorAll('input[name="barcodes"]').forEach(function (i) { i.remove(); });
+    tags.forEach(function (t) {
+      var inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = 'barcodes'; inp.value = t;
+      f.appendChild(inp);
+    });
+    $('#bulkDeleteInput').val(''); $('#bulkDeleteSubmit').prop('disabled', true);
+  });
+  $('#bulkDeleteInput').on('input', function () {
+    $('#bulkDeleteSubmit').prop('disabled', this.value.trim().toUpperCase() !== 'DELETE' || !tickedTags().length);
+  });
   $('#bulkRestoreBtn').on('click', function () {
     var tags = tickedTags();
     if (!tags.length) return;

@@ -1,3 +1,5 @@
+7614f3d8|2026-12-15|Trash: Bulk Permanent Delete for ticked tags
+da765fbb|2026-12-15|Device page header tidy-up; rename the Fan part row to "Fan"
 efee223d|2026-12-15|Device page header tidy-up; rename the Fan part row to "Fan"
 f9768bc9|2026-12-14|Stop big exports and backups freezing the app; download progress box; alerts/overdue cards; setup launchers
 3b7b8a40|2026-12-14|ci: rebuild Diagnose_Device_Agent.exe [skip ci]

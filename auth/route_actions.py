@@ -668,6 +668,7 @@ ROUTE_ACTIONS = {
     ('POST', '/trash/bulk/devices/check'): ('devices', 'delete'),  # trash_devices_bulk_check: read-only preview for the bulk trash confirm box (2026-11-04)
     ('POST', '/trash/devices/{barcode}/delete'): ('location_trash', 'delete'),  # delete_device_forever: permanent
     ('POST', '/trash/devices/{barcode}/restore'): ('location_trash', 'edit'),  # restore_device: restore
+    ('POST', '/trash/bulk/devices/delete'): ('location_trash', 'delete'),  # delete_devices_bulk: Trash page Bulk Permanent Delete (2026-12-15)
     ('POST', '/trash/bulk/devices/restore'): ('location_trash', 'edit'),  # restore_devices_bulk: Trash page Bulk Restore (2026-10-27)
     # ===== routers/notifications.py =====
     ('POST', '/notifications/{notif_id}/read'): None,  # mark_read: mark read
