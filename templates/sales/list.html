@@ -43,7 +43,7 @@
           <span class="text-truncate ms-label" data-ph="All Sales Persons">{% if _sp %}{{ _sp | length }} selected{% else %}All Sales Persons{% endif %}</span>
           <i class="bi bi-chevron-down small"></i>
         </button>
-        <div class="dropdown-menu p-2" style="max-height:320px;overflow-y:auto;min-width:100%">
+        <div class="dropdown-menu p-2" id="spMenu" style="max-height:320px;overflow-y:auto;min-width:100%">
           <div class="d-flex justify-content-between mb-1 border-bottom pb-1">
             <button type="button" class="btn btn-link btn-sm p-0 ms-all">All</button>
             <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-none">Clear</button>
@@ -428,16 +428,49 @@ function exportSmart(e) {
   e.preventDefault();
   exportSelected();
 }
-// Report-To tree: ticking a manager ticks / clears everyone under them.
+// Report-To tree (2026-12-16): ticking a manager ticks / clears everyone under
+// them; a manager with only some of their team ticked shows the half-ticked
+// (indeterminate) state and is NOT in the filter itself — only the ticked
+// people are, so the list shows exactly what the boxes show.
+function spRefresh() {
+  var nodes = Array.prototype.slice.call(document.querySelectorAll('#spMenu .sp-node'));
+  var byVal = {}; nodes.forEach(function (x) { byVal[x.value] = x; });
+  nodes.slice().reverse().forEach(function (x) {      // deepest first
+    var kids = (x.getAttribute('data-kids') || '').split(',').filter(Boolean);
+    if (!kids.length) { x.indeterminate = false; return; }
+    var on = 0, part = false;
+    kids.forEach(function (k) { var c = byVal[k]; if (!c) return; if (c.checked) on++; if (c.indeterminate) part = true; });
+    var present = kids.filter(function (k) { return byVal[k]; }).length;
+    if (on === present && present) { x.checked = true; x.indeterminate = false; }
+    else if (on || part) { x.checked = false; x.indeterminate = true; }
+    else { x.indeterminate = false; if (x.checked) { x.checked = false; } }
+  });
+}
+function spSync() {   // write the hidden value + label after a tree change
+  var picked = [];
+  document.querySelectorAll('#spMenu .sp-node').forEach(function (x) { if (x.checked) picked.push(x.value); });
+  var h = document.getElementById('ms_val_sold_by_filter');
+  if (h) { h.value = picked.join(','); h.dispatchEvent(new CustomEvent('ms:change', {bubbles: true, detail: {name: 'sold_by_filter', value: h.value}})); }
+  var l = document.querySelector('#spTree .ms-label');
+  if (l) l.textContent = picked.length ? picked.length + ' selected' : (l.getAttribute('data-ph') || 'All Sales Persons');
+}
 document.addEventListener('change', function (e) {
   var b = e.target;
   if (!b.classList || !b.classList.contains('sp-node')) return;
   var kids = (b.getAttribute('data-kids') || '').split(',').filter(Boolean);
-  if (!kids.length) return;
-  document.querySelectorAll('#spTree .sp-node').forEach(function (x) {
-    if (kids.indexOf(x.value) !== -1) x.checked = b.checked;
-  });
-}, true);
+  if (kids.length) {
+    document.querySelectorAll('#spMenu .sp-node').forEach(function (x) {
+      if (kids.indexOf(x.value) !== -1) { x.checked = b.checked; x.indeterminate = false; }
+    });
+  }
+  b.indeterminate = false;
+  spRefresh();
+  setTimeout(spSync, 0);    // after the shared multi-select handler, so ours wins
+});
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('#spMenu .ms-all, #spMenu .ms-none')) setTimeout(function () { spRefresh(); spSync(); }, 0);
+});
+spRefresh();
 function exportSelected() {
   const ids = Array.from(selectedSaleIds);
   if (!ids.length) return;

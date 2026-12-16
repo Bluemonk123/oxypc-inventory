@@ -1,3 +1,5 @@
+339b6bf8|2026-12-16|Sales Person tree half-tick state; TeleSales Dashboard filter-bar Export, Daily revenue Export on the right
+5679e307|2026-12-16|Sales List: one search, multi-select filters, Report-To Sales Person tree, no Select All cap, single Export; TeleSales Dashboard card exports
 eac55c93|2026-12-16|Sales List: one search, multi-select filters, Report-To Sales Person tree, no Select All cap, single Export; TeleSales Dashboard card exports
 27ecfa41|2026-12-15|Part sales like device sales; edit a sold invoice; PDF and sidebar drag fixes
 f416e3e6|2026-12-15|html2pdf 0.14.0: drop the bundled DOMPurify 2.3.0 that the security audit flags
