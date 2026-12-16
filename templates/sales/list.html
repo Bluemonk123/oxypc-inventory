@@ -6,6 +6,7 @@
 {# Option C dashboard (2026-11-14, Pankaj): header with the filters, KPIs and charts;
    "View Data" swaps them for the tables below. services/sales_dash.py #}
 {% import "_dash.html" as dash %}
+{% import "_multiselect_filter.html" as ms %}
 <div class="dash">
 {% call dash.hero('Sales', '', 'What we sold, to whom, at what price and margin', view_data=True) %}
 {# ── Global filter bar (app.css .filter-bar) — one row, labels as title=
@@ -13,29 +14,14 @@
 <form method="get" action="/sales" id="filterForm" class="filter-bar">
   <div class="filter-bar-row">
     <div class="filter-bar-search">
-      <input type="text" name="q" value="{{ q }}" title="Tag Number / Brand / Model" placeholder="Tag Number / Brand / Model…"
+      {#- One search box (2026-12-16): Tag Number, Brand, Model, Customer, Invoice, Sale#. -#}
+      <input type="text" name="q" value="{{ q or customer }}" title="Search: Tag Number, Brand, Model, Customer, Invoice" placeholder="Tag, brand, model, customer, invoice…"
              class="form-control form-control-sm">
     </div>
     {# Sale# filter removed (2026-10-22); Stock Type + Sale Type added. #}
-    <div>
-      <select name="stock_type" class="form-select form-select-sm" title="Stock Type">
-        <option value="">All Stock Types</option>
-        <option value="finish_good" {% if stock_type == 'finish_good' %}selected{% endif %}>Finish Good</option>
-        <option value="as_is" {% if stock_type == 'as_is' %}selected{% endif %}>As-Is</option>
-      </select>
-    </div>
-    <div>
-      <select name="sale_type" class="form-select form-select-sm" title="Sale Type">
-        <option value="">All Sale Types</option>
-        <option value="normal" {% if sale_type == 'normal' %}selected{% endif %}>Normal</option>
-        <option value="replaced" {% if sale_type == 'replaced' %}selected{% endif %}>Replaced</option>
-        <option value="credit_note" {% if sale_type == 'credit_note' %}selected{% endif %}>Credit Note</option>
-      </select>
-    </div>
-    <div>
-      <input type="text" name="customer" value="{{ customer }}" title="Customer" placeholder="Customer name"
-             class="form-control form-control-sm">
-    </div>
+    {#- Multi-select (2026-12-16): each posts "a,b" under its name. -#}
+    {{ ms.multiselect_inline('stock_type', 'Stock Types', [('finish_good', 'Finish Good'), ('as_is', 'As-Is')], stock_type) }}
+    {{ ms.multiselect_inline('sale_type', 'Sale Types', [('normal', 'Normal'), ('replaced', 'Replaced'), ('credit_note', 'Credit Note')], sale_type) }}
     {# One invoice (2026-11-12): set by links from the TeleSales Dashboard. #}
     {% if invoice %}
     <div class="d-flex align-items-center">
@@ -47,31 +33,34 @@
       </span>
     </div>
     {% endif %}
+    {#- Sales Person as a Report-To tree (2026-12-16): ticking a manager ticks their team. -#}
+    {% set _sp = (sold_by_filter or '').split(',') | map('trim') | select | list %}
     <div>
-      {# Linked Sales Persons (2026-11-12): value = username, shown by full name. #}
-      <select name="sold_by_filter" class="form-select form-select-sm" title="Sales Person (linked user)">
-        <option value="">All Sales Persons</option>
-        {% for u, name in sellers %}
-        <option value="{{ u }}" {% if sold_by_filter == u %}selected{% endif %}>{{ name }}</option>
-        {% endfor %}
-      </select>
+      <input type="hidden" name="sold_by_filter" id="ms_val_sold_by_filter" value="{{ sold_by_filter or '' }}">
+      <div class="dropdown ms-filter" data-ms="sold_by_filter" data-label="Sales Persons" id="spTree">
+        <button class="btn btn-sm btn-outline-secondary d-flex justify-content-between align-items-center gap-2"
+                style="min-width:150px" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" title="Sales Person (Report-To tree)">
+          <span class="text-truncate ms-label" data-ph="All Sales Persons">{% if _sp %}{{ _sp | length }} selected{% else %}All Sales Persons{% endif %}</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="dropdown-menu p-2" style="max-height:320px;overflow-y:auto;min-width:100%">
+          <div class="d-flex justify-content-between mb-1 border-bottom pb-1">
+            <button type="button" class="btn btn-link btn-sm p-0 ms-all">All</button>
+            <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-none">Clear</button>
+          </div>
+          {% for u, name, depth, under in seller_rows %}
+          <div class="form-check" style="padding-left:{{ 1.5 + depth * 1.1 }}rem">
+            <input class="form-check-input ms-opt sp-node" type="checkbox" value="{{ u }}" id="ms_sp_{{ loop.index }}"
+                   data-kids="{{ under | join(',') }}" {% if u in _sp %}checked{% endif %}>
+            <label class="form-check-label small text-truncate{{ ' fw-semibold' if under else '' }}" for="ms_sp_{{ loop.index }}">{% if depth %}<span class="text-muted">·</span> {% endif %}{{ name }}{% if under %} <span class="text-muted fw-normal">({{ under | length }})</span>{% endif %}</label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
     </div>
-    <div>
-      <select name="grade" class="form-select form-select-sm" title="Grade">
-        <option value="">All Grades</option>
-        {% for g in ['A','B','C','D','scrap'] %}
-        <option value="{{ g }}" {% if grade == g %}selected{% endif %}>Grade {{ g }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <select name="lot_id" class="form-select form-select-sm" title="Lot">
-        <option value="">All Lots</option>
-        {% for lot in lots %}
-        <option value="{{ lot.id }}" {% if selected_lot == lot.id|string %}selected{% endif %}>{{ lot.lot_number }}</option>
-        {% endfor %}
-      </select>
-    </div>
+    {{ ms.multiselect_inline('grade', 'Grades', [('A','Grade A'), ('B','Grade B'), ('C','Grade C'), ('D','Grade D'), ('scrap','Grade scrap')], grade) }}
+    {% set lot_pairs = [] %}{% for lot in lots %}{% set _ = lot_pairs.append((lot.id|string, lot.lot_number)) %}{% endfor %}
+    {{ ms.multiselect_inline('lot_id', 'Lots', lot_pairs, selected_lot) }}
     <div>
       <input type="date" name="date_from" value="{{ date_from }}" title="Date From" class="form-control form-control-sm">
     </div>
@@ -250,9 +239,6 @@
   <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-receipt me-2"></i>Sold Tags</span>
     <div class="d-flex justify-content-end align-items-center flex-wrap gap-2">
-      <button {% if not can(current_user, 'sales_list', 'export') %}hidden {% endif %}type="button" id="exportSelectedBtn" class="btn btn-sm btn-outline-warning text-nowrap" data-on-click="exportSelected" disabled>
-        <i class="bi bi-download me-1"></i>Export Selected
-      </button>
       {% if can(current_user, 'sales_list', 'edit') %}
       <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#spLinkModal">
         <i class="bi bi-person-check me-1"></i>Link Sales Person
@@ -268,13 +254,12 @@
         <i class="bi bi-trash me-1"></i>Delete Selected
       </button>
       {% endif %}
-      <a {% if not can(current_user, 'sales_list', 'export') %}hidden {% endif %}id="exportFilteredBtn" class="btn btn-sm btn-outline-success text-nowrap"
+      {#- One Export (2026-12-16): the ticked sales when any are ticked, otherwise
+          everything the filters show. "Export All CSV" removed. -#}
+      <a {% if not can(current_user, 'sales_list', 'export') %}hidden {% endif %}id="exportFilteredBtn" data-on-click="exportSmart" data-args-click='[{"$": "event"}]' class="btn btn-sm btn-outline-success text-nowrap"
          href="/sales/export?q={{ q | urlencode }}&stock_type={{ stock_type | urlencode }}&sale_type={{ sale_type | urlencode }}&sold_by_filter={{ sold_by_filter | urlencode }}&customer={{ customer | urlencode }}&invoice={{ invoice | urlencode }}&grade={{ grade | urlencode }}&lot_id={{ selected_lot | urlencode }}&date_from={{ date_from | urlencode }}&date_to={{ date_to | urlencode }}">
         <i class="bi bi-download me-1"></i>Export
       </a>
-      {% if can(current_user, 'sales_list', 'export') %}<a href="/reports/export/sales" class="btn btn-sm btn-outline-secondary text-nowrap">
-        <i class="bi bi-download me-1"></i>Export All CSV
-      </a>{% endif %}
     </div>
   </div>
   <div>
@@ -336,6 +321,7 @@
 </div>{# /dash #}
 {% endblock %}
 {% block scripts %}
+<script src="/static/js/multiselect-filter.js?v={{ ASSET_VERSION }}"></script>{# Sales filters multi-select (2026-12-16) #}
 <script nonce="{{ csp_nonce() }}">
 function salesClearInvoice(ev, a) {
   ev.preventDefault();
@@ -385,7 +371,7 @@ document.addEventListener('DOMContentLoaded', function () {
 // against it, same fix already in place on the Ready to Sale table.
 const selectedSaleIds = new Set();
 const selectAll = document.getElementById('selectAll');
-const exportBtn = document.getElementById('exportSelectedBtn');
+const exportBtn = document.getElementById('exportFilteredBtn');
 
 document.addEventListener('change', function(e) {
   if (e.target.classList.contains('row-check')) {
@@ -407,9 +393,6 @@ selectAll.addEventListener('change', async function() {
     const r = await fetch('/sales/ids?' + params.toString());
     const d = await r.json();
     (d.ids || []).forEach(function (id) { selectedSaleIds.add(id); });
-    if (d.truncated) {
-      alert('Selected the first ' + d.ids.length + ' matching sales (the list is capped at that size).');
-    }
   } else {
     selectedSaleIds.clear();
   }
@@ -419,12 +402,8 @@ selectAll.addEventListener('change', async function() {
 
 function updateExportBtn() {
   const checked = selectedSaleIds.size;
-  exportBtn.disabled = checked === 0;
-  if (checked > 0) {
-    exportBtn.innerHTML = `<i class="bi bi-download me-1"></i>Export Selected (${checked})`;
-  } else {
-    exportBtn.innerHTML = '<i class="bi bi-download me-1"></i>Export Selected';
-  }
+  exportBtn.innerHTML = '<i class="bi bi-download me-1"></i>Export' + (checked > 0 ? ` (${checked})` : '');
+  exportBtn.title = checked > 0 ? 'Export the ' + checked + ' ticked sale(s)' : 'Export every sale the filters show';
   const delBtn = document.getElementById('deleteSelectedBtn');
   if (delBtn) {
     delBtn.disabled = checked === 0;
@@ -443,6 +422,22 @@ function deleteSelected() {
   document.getElementById('deleteForm').submit();
 }
 
+// One Export (2026-12-16): ticked rows if any, else the filtered list (its href).
+function exportSmart(e) {
+  if (!selectedSaleIds.size) return;   // let the link download the filtered list
+  e.preventDefault();
+  exportSelected();
+}
+// Report-To tree: ticking a manager ticks / clears everyone under them.
+document.addEventListener('change', function (e) {
+  var b = e.target;
+  if (!b.classList || !b.classList.contains('sp-node')) return;
+  var kids = (b.getAttribute('data-kids') || '').split(',').filter(Boolean);
+  if (!kids.length) return;
+  document.querySelectorAll('#spTree .sp-node').forEach(function (x) {
+    if (kids.indexOf(x.value) !== -1) x.checked = b.checked;
+  });
+}, true);
 function exportSelected() {
   const ids = Array.from(selectedSaleIds);
   if (!ids.length) return;

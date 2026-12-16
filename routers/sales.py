@@ -2723,28 +2723,43 @@ def _sales_filters(q, sale_no, sold_by_filter, customer, grade, lot_id, date_fro
     """Filter clauses shared by the Sales list page, its data endpoint, and
     its CSV export, so none of the three can ever disagree about what the
     filters mean."""
-    from sqlalchemy import or_ as _or
+    from sqlalchemy import or_ as _or, and_ as _and, not_ as _not
+    import uuid as _uuid
+
+    def _many(v):    # multi-select filters post "a,b,c" (2026-12-16)
+        return [x.strip() for x in str(v or "").split(",") if x.strip()]
     w = []
     if q:
-        like = f"%{q}%"
+        # One search box (2026-12-16, Pankaj): Tag Number, Brand, Model,
+        # Customer, Invoice Number and Sale#.
+        like = f"%{q.strip()}%"
         w.append(_or(Device.barcode.ilike(like), Device.brand.ilike(like),
-                     Device.model.ilike(like)))
+                     Device.model.ilike(like), Sale.customer_name.ilike(like),
+                     Sale.invoice_no.ilike(like), Sale.sale_number.ilike(like)))
     if sale_no:
         w.append(Sale.sale_number.ilike(f"%{sale_no}%"))
-    if sold_by_filter:
-        # The users dropdown lists linked Sales Persons (2026-11-12, Pankaj):
-        # the sales credited to that user.
-        w.append(Sale.sales_person_username == sold_by_filter)
+    sp = _many(sold_by_filter)
+    if sp:
+        # Linked Sales Persons (several may be ticked; picking a manager in the
+        # tree ticks the people who report to them too).
+        w.append(Sale.sales_person_username.in_(sp))
     if customer:
         w.append(Sale.customer_name.ilike(f"%{customer}%"))
     if invoice:
         # One invoice exactly (2026-11-12: links from the TeleSales Dashboard);
         # sales without an invoice number go by their Sale#.
         w.append(func.coalesce(func.nullif(func.trim(Sale.invoice_no), ""), Sale.sale_number) == invoice.strip())
-    if grade:
-        w.append(Device.grade == grade)
-    if lot_id:
-        w.append(Device.lot_id == lot_id)
+    gr = _many(grade)
+    if gr:
+        w.append(Device.grade.in_(gr))
+    lots = []
+    for x in _many(lot_id):
+        try:
+            lots.append(_uuid.UUID(x))
+        except ValueError:
+            pass
+    if lots:
+        w.append(Device.lot_id.in_(lots))
     d_from = _parse_simple_date(date_from)
     if d_from:
         w.append(Sale.sold_at >= d_from)
@@ -2756,20 +2771,17 @@ def _sales_filters(q, sale_no, sold_by_filter, customer, grade, lot_id, date_fro
     # Replaced = a ₹0 sale on a tag marked "Replaced with …"; Credit Note =
     # Payment Mode "Credit Note"; Normal = everything else.
     sub_lot = func.coalesce(func.trim(Device.sub_lot_number), "")
-    if stock_type == "as_is":
-        w.append(sub_lot != "")
-    elif stock_type == "finish_good":
-        w.append(sub_lot == "")
-    from sqlalchemy import and_ as _and, not_ as _not
+    st = set(_many(stock_type))
+    if st and not st >= {"as_is", "finish_good"}:
+        w.append(sub_lot != "" if "as_is" in st else sub_lot == "")
     is_replaced = _and(func.coalesce(func.trim(Device.replaced), "").ilike("Replaced with %"),
                        func.coalesce(Sale.sale_price, 0) == 0)
     is_cn = func.coalesce(Sale.payment_mode, "") == "Credit Note"
-    if sale_type == "replaced":
-        w.append(is_replaced)
-    elif sale_type == "credit_note":
-        w.append(is_cn)
-    elif sale_type == "normal":
-        w.append(_and(_not(is_replaced), _not(is_cn)))
+    kinds = {"replaced": is_replaced, "credit_note": is_cn,
+             "normal": _and(_not(is_replaced), _not(is_cn))}
+    stp = [kinds[k] for k in _many(sale_type) if k in kinds]
+    if stp and len(stp) < 3:
+        w.append(_or(*stp))
     return w
 
 
@@ -3123,8 +3135,7 @@ async def sales_list_ids(
     querySelectorAll-based Select All only ever reached the page in view.
     Capped the same as the filtered CSV export so an unfiltered Select All on
     a huge table can't pull in an unbounded result set."""
-    MAX_SELECT_ALL = 5000
-    ids = (await db.execute(
+    ids = (await db.execute(   # no cap (2026-12-16, Pankaj): Select All takes every match
         select(Sale.id)
         .join(Device, Sale.device_id == Device.id)
         .join(Lot, Device.lot_id == Lot.id)
@@ -3134,9 +3145,8 @@ async def sales_list_ids(
             *_sales_search_filter(search.strip()),
         )
         .order_by(Sale.sold_at.desc())
-        .limit(MAX_SELECT_ALL)
     )).scalars().all()
-    return JSONResponse({"ids": [str(i) for i in ids], "truncated": len(ids) == MAX_SELECT_ALL})
+    return JSONResponse({"ids": [str(i) for i in ids], "truncated": False})
 
 
 @router.get("/sales/{sale_id}", response_class=HTMLResponse)
@@ -3277,6 +3287,10 @@ async def sales_list(
     sellers = sorted(((u, _names.get(u, u)) for u in (await db.execute(
         select(Sale.sales_person_username).distinct().where(Sale.sales_person_username.isnot(None))
     )).scalars().all()), key=lambda x: x[1].lower())
+    # Report-To tree (2026-12-16, Pankaj): managers with their team under them,
+    # like the India Zone dropdown on Dealer Management.
+    from services.sales_person_tree import seller_tree
+    seller_rows = await seller_tree(db, sellers)
 
     # ── Lot dropdown ─────────────────────────────────────────────────────────
     lots_result = await db.execute(select(Lot).order_by(Lot.lot_number))
@@ -3300,7 +3314,7 @@ async def sales_list(
         "request": request, "dash_kpis": dash_kpis, "dash_widgets": dash_widgets,
         "sales": sales,
         "lots": lots,
-        "sellers": sellers,
+        "sellers": sellers, "seller_rows": seller_rows,
         "selected_lot": lot_id,
         "current_user": current_user,
         "total": total,

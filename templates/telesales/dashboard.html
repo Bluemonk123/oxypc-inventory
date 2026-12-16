@@ -125,7 +125,7 @@
 <div class="card shadow-sm mb-3">
   <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <span class="fw-semibold" id="tsdDailyTitle">Daily revenue</span>
-    <div class="tsd-legend"><span><i style="background:#0d6efd"></i>Ready material</span><span><i style="background:#fd7e14"></i>As-is lot</span><span><i style="background:#adb5bd"></i>Monitors &amp; accessories</span></div>
+    {% if can(current_user, 'sales_list', 'export') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-2 ms-2" data-on-click="tsdExport" data-args-click='["mat"]' title="Export the sales behind this card, by Ready / As-Is"><i class="bi bi-download me-1"></i>Export</button>{% endif %}<div class="tsd-legend"><span><i style="background:#0d6efd"></i>Ready material</span><span><i style="background:#fd7e14"></i>As-is lot</span><span><i style="background:#adb5bd"></i>Monitors &amp; accessories</span></div>
   </div>
   <div class="card-body">
     <div id="tsdDaily"></div>
@@ -143,13 +143,13 @@
 <div class="row g-3 mb-3">
   <div class="col-12 col-lg-6">
     <div class="card shadow-sm tsd-card">
-      <div class="card-header d-flex justify-content-between align-items-center"><span class="fw-semibold">Salesperson performance</span><span class="tsd-sub" id="tsdRepSub"></span></div>
+      <div class="card-header d-flex justify-content-between align-items-center"><span class="fw-semibold">Salesperson performance</span><span class="d-flex align-items-center"><span class="tsd-sub" id="tsdRepSub"></span>{% if can(current_user, 'sales_list', 'export') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-2 ms-2" data-on-click="tsdExport" data-args-click='["rep"]' title="Export the sales behind this card, by Manager / Sales Person"><i class="bi bi-download me-1"></i>Export</button>{% endif %}</span></div>
       <div class="card-body"><table class="table table-hover mb-0 small" id="tRep"></table></div>
     </div>
   </div>
   <div class="col-12 col-lg-6">
     <div class="card shadow-sm tsd-card">
-      <div class="card-header d-flex justify-content-between align-items-center"><span class="fw-semibold">Top customers</span><span class="tsd-sub" id="tsdCustNote"></span></div>
+      <div class="card-header d-flex justify-content-between align-items-center"><span class="fw-semibold">Top customers</span><span class="d-flex align-items-center"><span class="tsd-sub" id="tsdCustNote"></span>{% if can(current_user, 'sales_list', 'export') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-2 ms-2" data-on-click="tsdExport" data-args-click='["cust"]' title="Export the sales behind this card, by Customer"><i class="bi bi-download me-1"></i>Export</button>{% endif %}</span></div>
       <div class="card-body"><table class="table table-hover mb-0 small" id="tCust"></table></div>
     </div>
   </div>
@@ -233,6 +233,39 @@
   var val = function (r) { return P ? r[C.price] : 1; };
   var fmtV = function (v) { return P ? short(v) : num(v) + ' units'; };
 
+  // Card exports (2026-12-16, Pankaj): every sale the cards show now (month +
+  // Salesperson / Stock / Brand / Entity / SAM filters), one row per tag,
+  // sorted by the card's grouping. Built here from the page's own rows.
+  window.tsdExport = function (kind) {
+    var rows = (current || D.rows).slice();
+    var mgr = function (r) { return ((D.rep_info || [])[r[C.rep]] || [''])[0] || ''; };
+    var key = { rep: function (r) { return [mgr(r), dict('rep', r[C.rep])]; },
+                cust: function (r) { return [dict('party', r[C.party])]; },
+                mat: function (r) { return [MAT_LABEL[dict('mat', r[C.mat])] || dict('mat', r[C.mat])]; } }[kind];
+    rows.sort(function (a, b) {
+      var x = key(a).concat([a[C.day]]), y = key(b).concat([b[C.day]]);
+      for (var i = 0; i < x.length; i++) { if (x[i] < y[i]) return -1; if (x[i] > y[i]) return 1; }
+      return 0; });
+    var head = ['Manager', 'Sales Person', 'Customer Name', 'Stock Type', 'Invoice Number', 'Sale Date',
+                'Brand', 'Model', 'Category', 'Processor', 'RAM', 'Storage', 'Entity'];
+    if (P) head.push('Sale Price');
+    var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var lines = [head.map(q).join(',')];
+    rows.forEach(function (r) {
+      var c = [mgr(r), dict('rep', r[C.rep]), dict('party', r[C.party]), MAT_LABEL[dict('mat', r[C.mat])] || dict('mat', r[C.mat]),
+               dict('inv', r[C.inv]), D.year + '-' + pad2(D.month) + '-' + pad2(r[C.day]), dict('make', r[C.make]), dict('model', r[C.model]),
+               dict('cat', r[C.cat]), dict('cpu', r[C.cpu]), dict('ram', r[C.ram]), dict('ssd', r[C.ssd]), dict('ent', r[C.ent])];
+      if (P) c.push(r[C.price]);
+      lines.push(c.map(q).join(','));
+    });
+    var name = { rep: 'by_sales_person', cust: 'by_customer', mat: 'by_stock_type' }[kind];
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'telesales_' + name + '_' + D.year + '-' + pad2(D.month) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  };
   var MAT_LABEL = { 'Ready': 'Ready material', 'As-is lot': 'As-is lot', 'Other': 'Monitors & accessories' };
   var MAT_COLOR = { 'Ready': '#0d6efd', 'As-is lot': '#fd7e14', 'Other': '#adb5bd' };
   var MON = new Date(D.year, D.month - 1, 1).toLocaleString('en-IN', { month: 'short' });
