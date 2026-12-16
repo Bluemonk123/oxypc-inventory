@@ -2521,8 +2521,8 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     # once per stage visit), Pending on Stage (the tags behind each card's
     # Pending), Tag Summary (each tag once), Stage Summary, Staff Summary.
     ws = wb.active
-    ws.title = "All Tags with Repeats"
-    ws_tags = wb.create_sheet("Tag Summary")
+    ws.title = "All Tags"                       # was "All Tags with Repeats" (2026-12-16, Pankaj)
+    ws_tags = wb.create_sheet("Tags of Stages")  # was "Tag Summary" (2026-12-16, Pankaj)
     tag_rows = []
     _cnt_at: dict = {}          # id(row) -> the day it counts on (Cosmetic: the move)
     _row_user: dict = {}        # id(row) -> engineer username (Staff Summary key, 2026-12-14)
@@ -2775,6 +2775,21 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
                 c.number_format = "yyyy-mm-dd"   # real date cells: Excel filter groups Year > Month > Day
 
     out = _io.BytesIO()
+    # Sheet order (2026-12-16, Pankaj): All Tags, Staff Summary, Tags of
+    # Stages, Stage Summary, then anything else.
+    _order = ["All Tags", "Staff Summary", "Tags of Stages", "Stage Summary"]
+    wb._sheets.sort(key=lambda w: _order.index(w.title) if w.title in _order else len(_order))
+    wb.active = 0
+    # Date columns fit their dates (2026-12-16, Pankaj): yyyy-mm-dd = 10 chars.
+    for _w in wb.worksheets:
+        for _c in _w[1]:
+            if _c.value in ("Movement Date", "Start Date", "Completed Date", "Date Completed"):
+                _w.column_dimensions[get_column_letter(_c.column)].width = 13
+                for _row in _w.iter_rows(min_row=2, min_col=_c.column, max_col=_c.column):
+                    for _x in _row:
+                        if isinstance(_x.value, datetime):
+                            _x.value = _x.value.date()       # date only, no time (2026-12-16, Pankaj)
+                            _x.number_format = "yyyy-mm-dd"
     await asyncio.to_thread(wb.save, out)   # off the event loop (2026-12-14)
     fname = f"team_productivity_{_date.today().isoformat()}.xlsx"
     return Response(
