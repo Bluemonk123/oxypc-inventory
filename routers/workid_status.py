@@ -2497,6 +2497,25 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             return _cos_result(it, idx)
         return {"pass": "Pass", "fail": "Fail"}.get(card_counted.get((g, it.get("work_id"))) or "", "")
 
+    def _counted_text(it, idx=None):
+        """Counted in Card (2026-12-16, Pankaj): only Pass / Fail / No.
+        Status says why a row is No."""
+        return _card_verdict(it, idx) or "No"
+
+    def _status_text(it, idx=None):
+        """One word, and it agrees with Counted in Card (2026-12-16): a
+        Completed row the card did not count is a Repeat (same tag already
+        counted once on that card)."""
+        if it.get("waiting"):
+            return "Not picked"
+        if it.get("reassigned_at"):
+            return "Reassigned"
+        if it.get("scrap"):
+            return "Scrap"
+        if _count_status(it) != "completed":
+            return "Open"
+        return _card_verdict(it, idx) or "Repeat"     # Pass / Fail = counted on the card
+
     wb = Workbook()
     # Sheets (2026-12-01, Pankaj): All Tags with Repeats (every WorkID, a tag
     # once per stage visit), Pending on Stage (the tags behind each card's
@@ -2519,13 +2538,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             it.get("assigned_date"),
             # A reassigned WorkID has no Completed Date: "Reassigned" (2026-11-22).
             "Reassigned" if it.get("reassigned_at") else it.get("completed_at"),
-            "Waiting (not picked)" if it.get("waiting") else
-            (("Reassigned " + it["reassigned_at"].strftime("%Y-%m-%d %H:%M")
-              + (f" ({it['reassigned_to']})" if it.get("reassigned_to") else ""))
-             if it.get("reassigned_at") else ("Scrap" if it.get("scrap")
-                                              else "Completed" if _count_status(it) == "completed"
-                                              else "Open (completed outside date range)" if it.get("count_status") == "in_progress" and it.get("wo_status") == "completed"
-                                              else "Open")),
+            _status_text(it, _ix),   # Status = one word (2026-12-16, Pankaj)
             it.get("scrap") or it.get("scrap_later") or "",   # a later scrap decision still shows (2026-12-07)
             # Stress Result / Final QC Result (2026-10-28): each filled only on
             # its own stage's completed rows.
@@ -2536,7 +2549,9 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             _cos_result(it, _ix),
             "Yes" if it.get("pna") else "No",
             it.get("pna_history_text") or "",
-            _card_verdict(it, _ix),
+            _counted_text(it, _ix),
+            (((it.get("reassigned_to") or "") + " on " + it["reassigned_at"].strftime("%d-%m-%Y %H:%M")).strip()
+             if it.get("reassigned_at") else ""),
         ])
         if it.get("engineer_username"):
             _row_user[id(tag_rows[-1])] = it["engineer_username"]
@@ -2572,16 +2587,20 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
                 (STAGE_LABELS.get(st, getattr(st, "value", wo.stage or "")) if st else (wo.stage or ""))
                 if wo else "Cosmetic (no WorkID)",
                 at, (wo.assigned_at or wo.created_at) if wo else None, wo.completed_at if wo else None,
-                "Sent back to repair" if v == "fail" else "Passed Cosmetic",
-                "", "", "", V, "No", "", V,
+                V,   # Status = Pass / Fail like every counted row (2026-12-16)
+                "", "", "", V, "No", "", V, "",
             ])
             if at:
                 _cnt_at[id(tag_rows[-1])] = at
             if who and who != "—":
                 _row_user[id(tag_rows[-1])] = who
-    _sheet(ws, ["Tag Number", "Lot Number", "Make", "Model", "Engineer Name", "Stage",
+    _all_hdr = ["Tag Number", "Lot Number", "Make", "Model", "Engineer Name", "Stage",
                 "Movement Date", "Start Date", "Completed Date", "Status", "Scrap", "Stress Result", "Final QC Result", "Cosmetic Result", "PNA",
-                "PNA History", "Counted in Card"], tag_rows)
+                "PNA History", "Counted in Card", "Reassigned To"]
+    # One Status column (2026-12-16, Pankaj): Pass / Fail (counted on the card),
+    # Repeat, Open, Reassigned, Not picked, Scrap. "Counted in Card" (index 16)
+    # stays inside for the summaries but is not written to the sheet.
+    _sheet(ws, _all_hdr[:16] + _all_hdr[17:], [r[:16] + r[17:] for r in tag_rows])
     for row in ws.iter_rows(min_row=2, min_col=7, max_col=9):
         for c in row:
             c.number_format = "yyyy-mm-dd hh:mm"
@@ -2632,8 +2651,8 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     # columns replace them (All Tags with Repeats keeps them).
     # Stage (column F, the tag's current stage) left out too (2026-12-05, Pankaj):
     # it was filtered instead of the per-card columns and gave other counts.
-    _keep = [0, 1, 2, 3, 4] + list(range(6, 11)) + [14, 15]
-    _hdr = [c.value for c in ws[1]]
+    _keep = [0, 1, 2, 3, 4] + list(range(6, 10)) + [17, 10] + [14, 15]   # Reassigned To after Status (2026-12-16)
+    _hdr = _all_hdr
     _sheet(ws_tags, [_hdr[i] for i in _keep] + [lbl for _k, _o, lbl in _cols],
            [[v[1][i] for i in _keep] + _card_cols(v[1][0]) for v in
             sorted(_one.values(), key=lambda v: v[0][1], reverse=True)])

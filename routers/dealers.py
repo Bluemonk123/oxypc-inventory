@@ -3195,6 +3195,20 @@ async def call_form(
     })
 
 
+def _num(v, as_int=False):
+    """Tolerant number from a form box (2026-12-16): '5,000', '₹ 500', '10 min',
+    '1.5' no longer crash the save with a 500 — junk becomes empty."""
+    import re as _re
+    t = _re.sub(r"[^0-9.\-]", "", str(v or ""))
+    try:
+        n = float(t) if t not in ("", ".", "-") else None
+    except ValueError:
+        return None
+    if n is None:
+        return None
+    return int(round(n)) if as_int else n
+
+
 @router.post("/{dealer_id}/call")
 async def log_call(
     request: Request,
@@ -3227,13 +3241,13 @@ async def log_call(
 ):
     next_dt = _combine_date_time(next_followup_date, next_followup_time)
 
-    _duration = int(duration_mins) if duration_mins and duration_mins.strip() else None
+    _duration = _num(duration_mins, as_int=True)
     if not _px_add(current_user, 'dealers'):   # Pricing Add (2026-11-03)
         quote_given = asking_price = None
-    _quote = float(quote_given) if quote_given and quote_given.strip() else None
+    _quote = _num(quote_given)
     _qty = int(qty) if qty and qty.strip().isdigit() else None
     _monthly_qty = int(monthly_quantity) if monthly_quantity and monthly_quantity.strip().isdigit() else None
-    _asking_price = float(asking_price) if asking_price and asking_price.strip() else None
+    _asking_price = _num(asking_price)
 
     call = DealerCall(
         dealer_id=dealer_id,
@@ -3363,12 +3377,12 @@ async def update_call(
     call.call_mode = call_mode
     call.call_type = call_type
     call.call_date = call_dt
-    call.duration_mins = int(duration_mins) if duration_mins and duration_mins.strip().isdigit() else None
+    call.duration_mins = _num(duration_mins, as_int=True)
     call.call_outcome = call_outcome or None
     call.next_followup_date = next_dt
     call.items_discussed = (items_discussed or "").strip() or None
     if not _px_keep(current_user, 'dealers', quote_given):   # Pricing Add (2026-11-03)
-        call.quote_given = float(quote_given) if quote_given and quote_given.strip() else None
+        call.quote_given = _num(quote_given)
     call.whatsapp_sent = bool(whatsapp_sent)
     call.notes = (notes or "").strip() or None
     call.calling_remark = (calling_remark or "").strip() or None
@@ -3382,7 +3396,7 @@ async def update_call(
     # Dealer Management quick-edit modal) are not silently wiped on save.
     call.monthly_quantity = int(monthly_quantity) if monthly_quantity and monthly_quantity.strip().isdigit() else None
     if not _px_keep(current_user, 'dealers', asking_price):   # Pricing Add (2026-11-03)
-        call.asking_price = float(asking_price) if asking_price and asking_price.strip() else None
+        call.asking_price = _num(asking_price)
     call.deal_status = (deal_status or "").strip() or None
     call.requirements_preferred_config = (requirements_preferred_config or "").strip() or None
     call.whom_to_sell = (whom_to_sell or "").strip() or None
