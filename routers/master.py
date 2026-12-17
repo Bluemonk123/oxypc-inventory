@@ -838,9 +838,16 @@ async def _email_ctx(db: AsyncSession) -> dict:
                       "reply_to": cfg["reply_to"], "method": cfg["method"],
                       "tenant_id": cfg["tenant_id"], "client_id": cfg["client_id"],
                       "has_secret": bool(cfg["client_secret"])})
+    from services import email_inbox as ei
+    ic = ei.settings()
+    inbox = {k: ic[k] for k in ("enabled", "method", "address", "host", "port", "ssl", "user", "folder", "interval")}
+    inbox["has_pass"] = bool(ic["password"])            # never the password itself
+    inbox["ready"] = ei.ready(ic)
+    inbox["graph_ok"] = bool(en.settings()["tenant_id"] and en.settings()["client_id"] and en.settings()["client_secret"])
     return {"em_configured": en.is_configured(), "em_boxes": boxes,
             "em_public_url": en.settings()["public_url"],
-            "em_active": active, "em_with_email": with_email}
+            "em_active": active, "em_with_email": with_email,
+            "em_inbox": inbox, "em_inbox_last": await ei.last_status(db), "em_intervals": ei.INTERVALS}
 
 
 @router.post("/email/test")
@@ -956,6 +963,81 @@ async def save_email_settings(
     label = "Backup" if box == "backup" else "Main"
     msg = f"{label} mailbox turned off" if form.get("turn_off") == "1" else f"{label} mailbox saved — send a test email to check it"
     return RedirectResponse(url=back + "&success=" + quote_plus(msg), status_code=302)
+
+
+# ── Incoming email -> tickets (2026-12-17, Pankaj) ──────────────────────────
+@router.post("/email/inbox")
+async def save_email_inbox(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(admin_only),
+):
+    """Support mailbox read by services/email_inbox.py. Gmail / any server over
+    IMAP, or Microsoft 365 (Graph, with the main mailbox's app). The password
+    box is never pre-filled: empty = keep the saved one."""
+    import os
+    from urllib.parse import quote_plus
+    from services import email_store, email_inbox as ei
+    from services.audit_engine import audit
+    form = await request.form()
+    back = "/admin/extra-settings?tab=email"
+    g = lambda k: (form.get(k) or "").strip()  # noqa: E731
+    err = lambda m: RedirectResponse(url=back + "&error=" + quote_plus(m) + "#emInbox", status_code=302)  # noqa: E731
+    method = "graph" if g("method") == "graph" else "imap"
+    address = g("address").lower()
+    host, port, user, folder, interval = g("host"), g("port") or "993", g("user"), g("folder") or "INBOX", g("interval") or "5"
+    enabled = "1" if g("enabled") == "1" else ""
+    use_ssl = "0" if g("ssl") == "0" else ""
+    from services.ticket_board import is_valid_email
+    if address and not is_valid_email(address):
+        return err("Support email address: enter one valid address, e.g. support@company.com")
+    if not (port.isdigit() and 0 < int(port) < 65536):
+        return err("IMAP port must be a number, e.g. 993")
+    if not interval.isdigit() or int(interval) not in ei.INTERVALS:
+        interval = "5"
+    if any(c in folder for c in '"\\\r\n'):
+        return err("Folder name has characters that are not allowed")
+    if method == "graph":
+        host = user = ""
+    changes = {"OXYPC_INBOX_ENABLED": enabled, "OXYPC_INBOX_METHOD": "graph" if method == "graph" else "",
+               "OXYPC_INBOX_ADDRESS": address, "OXYPC_INBOX_HOST": host,
+               "OXYPC_INBOX_PORT": "" if port == "993" else port, "OXYPC_INBOX_SSL": use_ssl,
+               "OXYPC_INBOX_USER": user, "OXYPC_INBOX_FOLDER": "" if folder == "INBOX" else folder,
+               "OXYPC_INBOX_INTERVAL": "" if interval == "5" else interval}
+    pw = form.get("password") or ""
+    if form.get("clear_password") == "1" or method == "graph":
+        changes["OXYPC_INBOX_PASSWORD"] = ""
+    elif pw:
+        changes["OXYPC_INBOX_PASSWORD"] = pw
+    if enabled and not address:
+        return err("Enter the support email address before turning incoming email on")
+    old = {k: ("(set)" if k.endswith("PASSWORD") and os.environ.get(k) else os.environ.get(k) or "") for k in changes}
+    try:
+        changed = await email_store.save(db, changes, current_user.username)
+    except ValueError as e:
+        return err(f"Not saved: {e}"[:300])
+    if changed:
+        new = {k: ("(set)" if k.endswith("PASSWORD") and v else v) for k, v in changes.items()}
+        await audit(db, action="EMAIL_INBOX_SAVED", user=current_user, table_name="app_settings",
+                    record_id="email_inbox", old_value={k: old[k] for k in changed},
+                    new_value={k: new[k] for k in changed}, request=request)   # never the password itself
+    await db.commit()
+    cfg = ei.settings()
+    msg = "Incoming email saved" + ("" if not cfg["enabled"] else (" — on, checked every %d min" % cfg["interval"]))
+    if cfg["enabled"] and not ei.ready(cfg):
+        msg += ". Not ready yet: " + ("set up the main mailbox as Microsoft 365 first" if cfg["method"] == "graph"
+                                       else "enter the IMAP server, login and App Password")
+    return RedirectResponse(url=back + "&success=" + quote_plus(msg) + "#emInbox", status_code=302)
+
+
+@router.post("/email/inbox/check")
+async def check_email_inbox(
+    request: Request,
+    current_user: User = Depends(admin_only),
+):
+    """Check now: read the support mailbox at once; JSON list of what happened."""
+    from services import email_inbox as ei
+    return JSONResponse(await ei.check_now(source=f"Check now by {current_user.username}"))
 
 
 # ── MFA (2-Step Login) tab (2026-11-29, Pankaj) ──────────────────────────────

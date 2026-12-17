@@ -1184,6 +1184,16 @@ async def startup_event():
     except Exception as _dre:           # never block startup
         print(f"  [DailyReport] Scheduler not started: {_dre}")
 
+    # ── Email to ticket: read the support mailbox every N minutes (2026-12-17) ─
+    try:
+        if os.environ.get("OXYPC_DB_NULLPOOL") == "1":
+            raise RuntimeError("disabled under tests")
+        from services.email_inbox import scheduler_loop as _inbox_loop
+        asyncio.create_task(_inbox_loop())
+        print("  [EmailInbox] Scheduler started (reads the support mailbox when turned on)")
+    except Exception as _eie:           # never block startup
+        print(f"  [EmailInbox] Not scheduled: {_eie}")
+
     # ── Attendance: automatic Absent after 6:00 PM (2026-12-02) ──────────────
     try:
         if os.environ.get("OXYPC_DB_NULLPOOL") == "1":

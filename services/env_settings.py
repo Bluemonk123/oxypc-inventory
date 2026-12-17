@@ -20,6 +20,12 @@ ENV_PATH = os.path.join(BASE_DIR, ".env")
 _FIELDS = ("HOST", "PORT", "SECURITY", "USER", "PASSWORD", "FROM", "REPLY_TO",
            "METHOD", "TENANT_ID", "CLIENT_ID", "CLIENT_SECRET")
 EDITABLE_KEYS = tuple(f"{p}_{f}" for p in ("OXYPC_SMTP", "OXYPC_SMTP2") for f in _FIELDS) + ("OXYPC_PUBLIC_URL",)
+# Incoming email -> tickets (2026-12-17, Pankaj): the support mailbox read by
+# services/email_inbox.py. METHOD imap (Gmail / any) or graph (Microsoft 365,
+# using the main mailbox's Tenant / Client / Secret).
+INBOX_KEYS = tuple(f"OXYPC_INBOX_{f}" for f in ("ENABLED", "METHOD", "ADDRESS", "HOST", "PORT", "SSL",
+                                                 "USER", "PASSWORD", "FOLDER", "INTERVAL"))
+EDITABLE_KEYS = EDITABLE_KEYS + INBOX_KEYS
 
 _LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
 

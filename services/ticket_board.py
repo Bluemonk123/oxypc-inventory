@@ -270,12 +270,17 @@ async def _email(to: str, title: str, message: str, details: dict):
     if not to or not is_valid_email(to) or not en.is_configured():
         return
 
+    # Ticket emails carry the ticket number in their Message-ID and Reply-To =
+    # the support inbox, so an emailed reply lands on this ticket (2026-12-17).
+    from services.email_inbox import ticket_headers
+    hdr = ticket_headers(str(details.get("Ticket"))) if details and details.get("Ticket") else None
+
     async def _go():
         try:
-            await en.send_now([to.strip()], title, message, details)
+            await en.send_now([to.strip()], title, message, details, headers=hdr)
         except Exception as e:   # noqa: BLE001
             try:
-                await en.send_now([to.strip()], title, message, details, box="backup")
+                await en.send_now([to.strip()], title, message, details, box="backup", headers=hdr)
             except Exception:    # noqa: BLE001
                 logging.getLogger("tickets").warning("Ticket email to requester failed: %s", e)
     asyncio.create_task(_go())

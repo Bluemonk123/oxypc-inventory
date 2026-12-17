@@ -218,6 +218,8 @@ ROUTE_ACTIONS = {
     ('POST', '/admin/master/system-colors/save'): ('extra_settings', 'edit'),  # save_system_colors: Extra Settings → System Colors (2026-11-16)
     ('POST', '/admin/master/system-colors/reset'): ('extra_settings', 'edit'),
     ('POST', '/admin/master/email/settings'): None,  # save_email_settings: admin-only Email tab, writes SMTP keys to .env (2026-11-11)
+    ('POST', '/admin/master/email/inbox'): None,  # save_email_inbox: admin-only Email tab, support mailbox for email-to-ticket (2026-12-17)
+    ('POST', '/admin/master/email/inbox/check'): None,  # check_email_inbox: admin-only Check now (2026-12-17)
     ('POST', '/admin/master/email/test'): None,  # send_test_email: admin-only Email tab (2026-11-09)  # reset_system_colors: admin-only System Colors tab (2026-11-08)
     ('POST', '/admin/master/add'): None,  # add_master_value: admin-only master data
     ('POST', '/admin/master/{item_id}/edit'): None,  # edit_master_value: admin-only master data

@@ -101,13 +101,21 @@
           </div>
           {% for m in msgs %}
             {% if m.author_type == 'system' %}
-            <div class="tb-msg event">{{ m.body }}{% if m.author_name %} · {{ m.author_name }}{% endif %} · <time class="ms-1" data-ts="{{ m.created_at.isoformat() }}"></time></div>
+            <div class="tb-msg event">{{ m.body }}{% if m.author_name %} · {{ m.author_name }}{% endif %} · <time class="ms-1" data-ts="{{ m.created_at.isoformat() }}"></time>
+              {% set _mf = msg_files.get(m.id) %}{% if _mf %}<div class="tb-files">
+                {% for f in _mf %}{% if f.kind == 'image' %}<a href="{{ f.path }}" target="_blank" rel="noopener"><img src="{{ f.path }}" alt="{{ f.name }}"></a>
+                {% else %}<a href="{{ f.path }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary bg-white"{% if f.eml %} download="{{ f.name }}"{% endif %}><i class="bi bi-{{ 'envelope' if f.eml else 'paperclip' }} me-1"></i>{{ 'View full email' if f.eml else f.name }}</a>{% endif %}{% endfor %}
+              </div>{% endif %}</div>
             {% else %}
             <div class="tb-msg{% if m.is_internal %} note{% endif %}">
               {{ av(m.author_name or m.author_username) }}
               <div style="min-width:0">
                 <div><span class="who">{{ m.author_name or m.author_username }}</span>{% if m.is_internal %}<span class="tb-badge">Internal note</span>{% endif %}{% if m.author_type == 'requester' %}<span class="tb-badge" style="background:color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff));color:var(--bs-primary, #1f73b7)">Requester</span>{% endif %}<time class="when" data-ts="{{ m.created_at.isoformat() }}"></time></div>
                 {% if m.body %}<div class="tb-body">{{ m.body }}</div>{% endif %}
+                {% set _mf = msg_files.get(m.id) %}{% if _mf %}<div class="tb-files">
+                {% for f in _mf %}{% if f.kind == 'image' %}<a href="{{ f.path }}" target="_blank" rel="noopener"><img src="{{ f.path }}" alt="{{ f.name }}"></a>
+                {% else %}<a href="{{ f.path }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary bg-white"{% if f.eml %} download="{{ f.name }}"{% endif %}><i class="bi bi-{{ 'envelope' if f.eml else 'paperclip' }} me-1"></i>{{ 'View full email' if f.eml else f.name }}</a>{% endif %}{% endfor %}
+              </div>{% endif %}
               </div>
             </div>
             {% endif %}

@@ -225,6 +225,8 @@
     <p class="text-center small mt-3 mb-0">
       <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#loginTicketModal">
         <i class="bi bi-headset me-1"></i>Contact admin for access/issues</a></p>
+    {% set _sup = support_email() %}{% if _sup %}{# email-to-ticket support address (2026-12-17) #}
+    <p class="text-center small mt-1 mb-0 text-muted">or email <a href="mailto:{{ _sup }}" class="text-decoration-none">{{ _sup }}</a></p>{% endif %}
     <p class="text-center text-muted mt-1 mb-0" style="font-size:.7rem;opacity:.6">Application version {{ app_version() }}</p>
   </div>
 </div>

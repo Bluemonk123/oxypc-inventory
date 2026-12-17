@@ -219,12 +219,22 @@ async def ticket_page(request: Request, ticket_id: str, db: AsyncSession = Depen
     from routers.tickets import attachment_kind
     first_files = [{"path": p, "kind": attachment_kind(p), "name": p.rsplit("/", 1)[-1]}
                    for p in (t.photo1_path, t.photo2_path) if p]
+    # Files on messages (2026-12-17, email-to-ticket): email attachments and
+    # the full email (.eml) under the message they came with.
+    from models.ticket import TicketAttachment
+    msg_files: dict = {}
+    if msgs:
+        for a in (await db.execute(select(TicketAttachment).where(
+                TicketAttachment.message_id.in_([m.id for m in msgs])).order_by(TicketAttachment.created_at))).scalars():
+            msg_files.setdefault(a.message_id, []).append(
+                {"path": a.path, "name": a.file_name, "kind": attachment_kind(a.path),
+                 "eml": a.path.lower().endswith(".eml")})
     return templates.TemplateResponse("ticket_board/ticket.html", {
         "request": request, "current_user": current_user, "t": t, "msgs": msgs, "others": others,
         "req_total": req_total, "req_unsolved": req_unsolved,
         "req": tb.requester_info(t, users), "users": users, "engineers": await tb.engineers(db),
         "groups": _groups(), "STATUSES": STATUSES, "PRIORITIES": PRIORITIES, "TYPES": TYPES, "tb": tb,
-        "first_files": first_files, "priority": tb.priority_of(t), "channel": tb.channel_of(t),
+        "first_files": first_files, "msg_files": msg_files, "priority": tb.priority_of(t), "channel": tb.channel_of(t),
         "assignee_user": users.get(t.assignee), "sla": tb.sla_info(t, await tb.sla_hours(db)), "age": tb.age_info(t),
     })
 

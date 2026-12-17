@@ -335,6 +335,18 @@ def _role_allowed(role, *allowed_values):
 templates.env.globals["role_allowed"] = _role_allowed
 
 
+def _support_email() -> str:
+    """Support address for email-to-ticket (2026-12-17) — '' while it is off."""
+    try:
+        from services.email_inbox import support_address
+        return support_address()
+    except Exception:   # noqa: BLE001
+        return ""
+
+
+templates.env.globals["support_email"] = _support_email
+
+
 def _resolve_module_key(path: str):
     """Match a request path against NAV_PAGE_TITLES by longest url prefix,
     returning the module_key (or None if no page in the nav list covers this

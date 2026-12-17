@@ -90,6 +90,13 @@ def payload(msg: EmailMessage) -> dict:
                            "contentBytes": base64.b64encode(part.get_payload(decode=True) or b"").decode("ascii")})
     if inline:
         m["attachments"] = inline
+    # Ticket emails (2026-12-17): Graph takes custom headers only when they start
+    # with "X-"; Auto-Submitted can't be sent here, so the X- versions tell
+    # Exchange / Outlook not to auto-answer. Graph sets its own Message-ID.
+    xh = [{"name": k, "value": str(v)} for k, v in msg.items()
+          if k.lower().startswith("x-") and k.lower() not in ("x-mailer",)]
+    if xh:
+        m["internetMessageHeaders"] = xh[:5]
     return {"message": m, "saveToSentItems": False}
 
 

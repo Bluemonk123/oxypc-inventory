@@ -311,7 +311,7 @@ def friendly(err) -> str:
 
 
 async def send_now(to: list, title: str, message: str, details: dict | None = None,
-                   box: str = "main") -> str:
+                   box: str = "main", headers: dict | None = None) -> str:
     """Send one email right away (the admin "Send test email"). box: "main"
     or "backup" tests that one mailbox. Raises on failure so the caller can
     show the error; returns the mailbox used."""
@@ -321,8 +321,25 @@ async def send_now(to: list, title: str, message: str, details: dict | None = No
     cfg = backup_settings() if box == "backup" else settings()
     if not _ready(cfg):
         raise RuntimeError(f"The {box} mailbox is not set up on the server.")
-    await asyncio.to_thread(_send_sync, cfg, [_build(cfg, to, [], title, message, details or {})])
+    msg = _build(cfg, to, [], title, message, details or {})
+    _set_headers(msg, cfg, headers)
+    await asyncio.to_thread(_send_sync, cfg, [msg])
     return box
+
+
+def _set_headers(msg: EmailMessage, cfg: dict, headers: dict | None) -> None:
+    """Extra headers for ticket emails (2026-12-17, email-to-ticket):
+    Reply-To = the support inbox, Message-ID carrying the ticket number,
+    Auto-Submitted on automatic replies. "{domain}" in a value = the sending
+    domain. A value of None removes the header."""
+    if not headers:
+        return
+    dom = (parseaddr(cfg.get("from") or "")[1].rpartition("@")[2] or "localhost").strip(" >")
+    for k, v in headers.items():
+        if k in msg:
+            del msg[k]
+        if v is not None:
+            msg[k] = str(v).replace("{domain}", dom)
 
 
 async def _deliver(items: list) -> None:

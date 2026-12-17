@@ -1,3 +1,4 @@
+2026-12-17|tests/test_email_inbox.py|Email to ticket (2026-12-17): services/email_inbox.py.
 2026-12-14|tests/test_telecalling_recent_calls_table.py|Telecalling Recent Calls (2026-12-14, Pankaj): the dealer Call History fields, as a Global Table, with Edit opening the same call pop-up.
 2026-12-14|tests/test_telecaller_lead_delete.py|Telecaller Lead -> Delete (2026-12-14, Pankaj): permanently deletes the ticked leads with their quotations and quotation lines, audit first. Admin only by default; a role without the Delete tick gets no button and a 403.
 2026-12-13|tests/test_table_checkbox_look.py|Table checkboxes look the same on every device (2026-12-13, Pankaj).

@@ -54,6 +54,12 @@
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
           <input type="hidden" name="box" value="{{ b.key }}">
           {# Sending method (2026-11-24): SMTP (Gmail / any server) or Microsoft 365 (Graph, no password / OTP) #}
+          {# Quick fill (2026-12-17): Gmail now, Microsoft 365 later — only the server
+             fields; the mailbox, App Password / secret are still typed by you. #}
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-on-click="emPreset" data-args-click='["{{ b.key }}","gmail"]'><i class="bi bi-google me-1"></i>Use Gmail settings</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-on-click="emPreset" data-args-click='["{{ b.key }}","m365"]'><i class="bi bi-microsoft me-1"></i>Use Microsoft 365</button>
+          </div>
           <div class="mb-2"><label class="form-label small fw-semibold mb-0">Sending method</label>
             <select name="method" class="form-select form-select-sm" data-em-method="{{ b.key }}">
               <option value="smtp" {{ 'selected' if b.method != 'graph' else '' }}>Mail server (SMTP) — Gmail App Password or any mail server</option>
@@ -108,7 +114,152 @@
   </div>
   {% endfor %}
 </div>
+{% set ib = em_inbox %}
+{% set il = em_inbox_last or {} %}
+{# Incoming email -> tickets (2026-12-17, Pankaj): emails to the support
+   mailbox become tickets; replies to ticket emails join their ticket. #}
+<div class="card border-0 shadow-sm mt-3" id="emInbox">
+  <div class="card-header bg-transparent d-flex align-items-center gap-2" data-show-header>
+    <span class="fw-semibold"><i class="bi bi-envelope-paper me-2"></i>Incoming email → Tickets</span>
+    {% if ib.enabled and ib.ready %}<span class="badge bg-success ms-auto">On · every {{ ib.interval }} min</span>
+    {% elif ib.enabled %}<span class="badge bg-warning text-dark ms-auto">On, not ready</span>
+    {% else %}<span class="badge bg-secondary ms-auto">Off</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <p class="small mb-3">Emails sent to the support address become tickets on the Ticket Board (Channel: Email), with their
+      attachments and the full email. Replies to our ticket emails are added to the same ticket and reopen it if it was solved.
+      Automatic emails (out-of-office, bounces, no-reply, mailing lists) are skipped. Only production reads the mailbox.</p>
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <form method="post" action="/admin/master/email/inbox" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" name="enabled" value="1" id="ibOn" {{ 'checked' if ib.enabled }}>
+            <label class="form-check-label fw-semibold" for="ibOn">Turn email-to-ticket on</label></div>
+          <div class="mb-2"><label class="form-label small fw-semibold mb-0">Support email address</label>
+            <input type="email" name="address" class="form-control form-control-sm" value="{{ ib.address }}" placeholder="support@company.com" maxlength="150">
+            <div class="form-text small mb-0">The address people write to. Also shown on the sign-in page.</div></div>
+          <div class="mb-2"><label class="form-label small fw-semibold mb-0">Mailbox</label>
+            <select name="method" class="form-select form-select-sm" id="ibMethod">
+              <option value="imap" {{ 'selected' if ib.method != 'graph' }}>Gmail / any mail server (IMAP)</option>
+              <option value="graph" {{ 'selected' if ib.method == 'graph' }}>Microsoft 365 (uses the main mailbox's app)</option>
+            </select></div>
+          <div class="d-flex flex-wrap gap-2 mb-2" data-ib-imap>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-on-click="ibGmail"><i class="bi bi-google me-1"></i>Use Gmail settings</button></div>
+          <div class="row g-2" data-ib-imap>
+            <div class="col-8"><label class="form-label small fw-semibold mb-0">IMAP server</label>
+              <input type="text" name="host" id="ibHost" class="form-control form-control-sm" value="{{ ib.host }}" placeholder="imap.gmail.com"></div>
+            <div class="col-4"><label class="form-label small fw-semibold mb-0">Port</label>
+              <input type="number" name="port" id="ibPort" class="form-control form-control-sm" value="{{ ib.port }}" min="1" max="65535"></div>
+            <div class="col-6"><label class="form-label small fw-semibold mb-0">Login</label>
+              <input type="text" name="user" class="form-control form-control-sm" value="{{ ib.user }}" placeholder="support@gmail.com" autocomplete="off"></div>
+            <div class="col-6"><label class="form-label small fw-semibold mb-0">Password</label>
+              <input type="password" name="password" class="form-control form-control-sm" autocomplete="new-password"
+                     placeholder="{{ 'Leave empty to keep the current one' if ib.has_pass else 'Gmail App Password' }}"></div>
+            <div class="col-6"><label class="form-label small fw-semibold mb-0">Security</label>
+              <select name="ssl" id="ibSsl" class="form-select form-select-sm">
+                <option value="1" {{ 'selected' if ib.ssl }}>SSL (993)</option>
+                <option value="0" {{ 'selected' if not ib.ssl }}>STARTTLS (143)</option></select></div>
+            {% if ib.has_pass %}<div class="col-12"><div class="form-check small"><input class="form-check-input" type="checkbox" name="clear_password" value="1" id="ibClr">
+              <label class="form-check-label" for="ibClr">Remove the saved password</label></div></div>{% endif %}
+          </div>
+          <div class="alert alert-light border small py-2 mt-2 mb-0 d-none" data-ib-graph>
+            {% if ib.graph_ok %}Uses the main mailbox's Microsoft 365 app.{% else %}<b>First set the main mailbox to Microsoft 365 (Graph).</b>{% endif %}
+            Your Microsoft 365 admin also adds the <b>Mail.ReadWrite</b> application permission, limited to the support mailbox.</div>
+          <div class="row g-2 mt-0">
+            <div class="col-6"><label class="form-label small fw-semibold mb-0">Folder</label>
+              <input type="text" name="folder" class="form-control form-control-sm" value="{{ ib.folder }}" maxlength="100"></div>
+            <div class="col-6"><label class="form-label small fw-semibold mb-0">Check every</label>
+              <select name="interval" class="form-select form-select-sm">
+                {% for n in em_intervals %}<option value="{{ n }}" {{ 'selected' if n == ib.interval }}>{{ n }} minute{{ 's' if n > 1 }}</option>{% endfor %}
+              </select></div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
+            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-save me-1"></i>Save</button>
+            <span class="small text-muted">Password saved encrypted on this server; never shown again.</span></div>
+          <p class="small text-muted mb-0 mt-2">Gmail: turn on 2-Step Verification, then create an App Password (Google Account → Security → App passwords)
+            and use it here. IMAP is on by default in Gmail.</p>
+        </form>
+      </div>
+      <div class="col-lg-6">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <button type="button" class="btn btn-sm btn-primary" id="ibCheck" data-on-click="ibCheckNow" {{ 'disabled' if not ib.ready }}>
+            <i class="bi bi-arrow-repeat me-1"></i>Check now</button>
+          <span class="small text-muted" id="ibLast">{% if il.at %}Last check {{ il.at }}{% if il.source %} · {{ il.source }}{% endif %}{% else %}Not checked yet{% endif %}</span>
+        </div>
+        <div class="alert alert-danger small py-2 {{ '' if il.error else 'd-none' }}" id="ibErr">{{ il.error }}</div>
+        <div class="table-responsive" style="max-height:340px;overflow:auto">
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>From</th><th>Subject</th><th>What happened</th></tr></thead>
+            <tbody id="ibRows">
+              {% for r in il.results or [] %}
+              <tr><td class="text-break">{{ r['from'] }}</td><td class="text-break">{{ r.subject }}</td>
+                <td>{% if r.ticket %}<a href="/ticket-board/{{ r.ticket }}">{{ r.result }}</a>{% else %}{{ r.result }}{% endif %}</td></tr>
+              {% else %}<tr><td colspan="3" class="text-muted">No emails in the last check.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 <script nonce="{{ csp_nonce() }}">
+/* Quick-fill outgoing mailbox (2026-12-17): only the server fields. */
+window.emPreset = function (key, kind) {
+  var f = document.getElementById('emEdit_' + key);
+  if (!f) return;
+  if (f.classList.contains('collapse')) f.classList.add('show');
+  var sel = f.querySelector('[name=method]');
+  if (kind === 'm365') { sel.value = 'graph'; }
+  else {
+    sel.value = 'smtp';
+    f.querySelector('[name=host]').value = 'smtp.gmail.com';
+    f.querySelector('[name=port]').value = '587';
+    f.querySelector('[name=security]').value = 'starttls';
+  }
+  sel.dispatchEvent(new Event('change'));
+};
+/* Incoming email: fields of the chosen mailbox type, Gmail fill, Check now. */
+(function () {
+  var m = document.getElementById('ibMethod');
+  if (!m) return;
+  function apply() {
+    var g = m.value === 'graph';
+    document.querySelectorAll('[data-ib-imap]').forEach(function (el) { el.classList.toggle('d-none', g); });
+    document.querySelectorAll('[data-ib-graph]').forEach(function (el) { el.classList.toggle('d-none', !g); });
+  }
+  m.addEventListener('change', apply); apply();
+})();
+window.ibGmail = function () {
+  document.getElementById('ibHost').value = 'imap.gmail.com';
+  document.getElementById('ibPort').value = '993';
+  document.getElementById('ibSsl').value = '1';
+};
+window.ibCheckNow = function () {
+  var b = document.getElementById('ibCheck'), rows = document.getElementById('ibRows'),
+      err = document.getElementById('ibErr'), last = document.getElementById('ibLast');
+  b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking…';
+  var fd = new FormData();
+  fd.append('csrf_token', (document.cookie.match(/(?:^|; )csrf_token=([^;]*)/) || [])[1] || '');
+  fetch('/admin/master/email/inbox/check', {method: 'POST', body: fd, credentials: 'same-origin', redirect: 'manual'})
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      err.textContent = d.error || ''; err.classList.toggle('d-none', !d.error);
+      last.textContent = 'Last check ' + d.at + ' · ' + (d.results || []).length + ' email(s)';
+      rows.innerHTML = '';
+      (d.results || []).forEach(function (x) {
+        var tr = document.createElement('tr');
+        [x.from, x.subject].forEach(function (v) { var td = document.createElement('td'); td.className = 'text-break'; td.textContent = v || ''; tr.appendChild(td); });
+        var td = document.createElement('td');
+        if (x.ticket) { var a = document.createElement('a'); a.href = '/ticket-board/' + encodeURIComponent(x.ticket); a.textContent = x.result; td.appendChild(a); }
+        else td.textContent = x.result || '';
+        tr.appendChild(td); rows.appendChild(tr);
+      });
+      if (!(d.results || []).length) rows.innerHTML = '<tr><td colspan="3" class="text-muted">No new emails.</td></tr>';
+    })
+    .catch(function () { err.textContent = 'Check failed — reload the page and try again.'; err.classList.remove('d-none'); })
+    .then(function () { b.disabled = false; b.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Check now'; });
+};
 /* Show the fields of the chosen sending method (2026-11-24) */
 document.querySelectorAll('[data-em-method]').forEach(function (sel) {
   var key = sel.getAttribute('data-em-method');
