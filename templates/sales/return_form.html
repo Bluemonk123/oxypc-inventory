@@ -114,10 +114,10 @@
               </div>
             </div>
           </div>
-          {# Replace Now hidden (2026-11-27, Pankaj): replacement is done by the
-             RMA engineer on RMA Devices (Replace). Kept in the page, not
-             removed — "No" stays selected, so every return goes for repair. #}
-          <div class="mb-3 d-none" id="replaceNowField">
+          {# Replace Now (2026-12-17, Pankaj): admin only. Everyone else sees no
+             field — "No" stays selected, so their returns go for repair and the
+             RMA engineer replaces on RMA Devices. Also enforced on the server. #}
+          <div class="mb-3{{ '' if current_user.role == 'admin' or current_user.role.value == 'admin' else ' d-none' }}" id="replaceNowField">
             <label class="form-label fw-semibold d-block">Replace Now</label>
             <div class="form-check form-check-inline">
               <input class="form-check-input" type="radio" name="replace_now" id="replaceNowNo" value="no" checked>

@@ -2161,7 +2161,7 @@ async def move_device(
 
 # ── RMA Devices: Replace (2026-11-27, Pankaj) ─────────────────────────────────
 # The customer gets another laptop instead of their repaired one. The customer
-# tag goes to IQC as our stock ("Replaced by <tag>", off RMA Devices and Return
+# tag goes to Stock In as our stock ("Replaced by <tag>", off RMA Devices and Return
 # Stock); the replacement tag (any tag in stock) comes onto RMA Devices as
 # Ready ("Replaced with <tag>") and Return Stock lists it with the customer
 # tag's return — Dispatch Pending, or Payment Pending while a charge is due.
@@ -2308,7 +2308,9 @@ async def rma_replace(
         return back("error", f"{rbc or 'The replacement tag'} is not a tag in stock")
     now = app_now()
 
-    # Customer tag -> IQC, our stock again (drops off RMA Devices + Return Stock).
+    # Customer tag -> Stock In, our stock again (2026-12-17, Pankaj: was IQC —
+    # now the same as a Replace Now on the return form). Drops off RMA Devices
+    # + Return Stock.
     await _close_open_movement(db, cust)
     await db.execute(
         sa_update(WorkOrder)
@@ -2319,14 +2321,14 @@ async def rma_replace(
         sa_update(RepairJob)
         .where(RepairJob.device_id == cust.id, RepairJob.status == RepairStatus.in_progress)
         .values(status=RepairStatus.completed, completed_at=now))
-    cust.current_stage = DeviceStage.iqc
+    cust.current_stage = DeviceStage.stock_in
     cust.tag_return_status = f"Replaced by {repl.barcode}"
     cust.l1l2_status = None
     cust.updated_at = now
-    db.add(StageMovement(device_id=cust.id, from_stage=DeviceStage.rma, to_stage=DeviceStage.iqc,
+    db.add(StageMovement(device_id=cust.id, from_stage=DeviceStage.rma, to_stage=DeviceStage.stock_in,
                          moved_by=current_user.username,
-                         notes=f"RMA Replace — customer given {repl.barcode}; tag back to IQC"))
-    await ensure_stage_location(db, cust, DeviceStage.iqc, current_user)
+                         notes=f"RMA Replace — customer given {repl.barcode}; tag back to Stock In"))
+    await ensure_stage_location(db, cust, DeviceStage.stock_in, current_user)
 
     # Replacement tag -> RMA Devices as Ready.
     prev = repl.current_stage
@@ -2346,7 +2348,7 @@ async def rma_replace(
                 new_value={"customer_tag": cust.barcode, "replacement_tag": repl.barcode,
                            "replacement_from_stage": prev.value if prev else None}, request=request)
     await db.commit()
-    return back("success", f"{cust.barcode} replaced with {repl.barcode} — {cust.barcode} moved to IQC")
+    return back("success", f"{cust.barcode} replaced with {repl.barcode} — {cust.barcode} moved to Stock In")
 
 
 # Side panel (2026-12-01): Parts Requested bin.

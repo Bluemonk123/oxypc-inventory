@@ -463,7 +463,7 @@
 {% if RMA %}
 <!-- RMA Replace (2026-11-27): search / scan / pick a tag in stock; the
      customer tag's return and the picked tag show side by side. Submit moves
-     the customer tag to IQC and puts the picked tag here as Ready. -->
+     the customer tag to Stock In and puts the picked tag here as Ready. -->
 <div class="modal fade" id="rmaReplaceModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">{# header and footer stay in view; the body scrolls (2026-12-10) #}
     <form method="post" action="/repair/rma/replace" class="modal-content" id="rmaReplaceForm">
@@ -485,7 +485,7 @@
         <div class="row g-3 mt-1">
           <div class="col-md-6">
             <div class="border rounded p-2 h-100">
-              <div class="fw-semibold small mb-1 text-danger"><i class="bi bi-person me-1"></i>Customer Tag (goes to IQC)</div>
+              <div class="fw-semibold small mb-1 text-danger"><i class="bi bi-person me-1"></i>Customer Tag (goes to Stock In)</div>
               <table class="table table-sm small mb-0"><tbody id="rr_cust"><tr><td class="text-muted">Loading…</td></tr></tbody></table>
             </div>
           </div>
@@ -1026,7 +1026,7 @@ function _openBulkPartRequest(requestType, partLabel, category, qty, requested) 
   });
   document.getElementById('rmaReplaceForm').addEventListener('submit', function(e){
     var r = document.getElementById('rr_repl').value;
-    if (!r || !confirm('Replace ' + cur + ' with ' + r + '?\n\n' + cur + ' moves to IQC; ' + r + ' comes here as Ready and shows in Return Stock for dispatch.')) e.preventDefault();
+    if (!r || !confirm('Replace ' + cur + ' with ' + r + '?\n\n' + cur + ' moves to Stock In; ' + r + ' comes here as Ready and shows in Return Stock for dispatch.')) e.preventDefault();
   });
 })();
 </script>

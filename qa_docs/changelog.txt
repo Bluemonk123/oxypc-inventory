@@ -1,7 +1,9 @@
-87c1b9ab|2026-12-16|Productivity export: sheets All Tags, Staff Summary, Tags of Stages, Stage Summary; date columns date-only and fitted
+f5547368|2026-12-17|RMA Replace: customer tag goes to Stock In (was IQC); return form Replace Now admin only (server-enforced)
+d38658e3|2026-12-16|Productivity export: sheets All Tags, Staff Summary, Tags of Stages, Stage Summary; date columns date-only and fitted
 65dc70af|2026-12-16|Productivity export: one Status column (Pass / Fail / Repeat / Open / Reassigned / Not picked / Scrap) + Reassigned To; dealer call number boxes no longer 500 on 5,000 / ₹500
 cb6f9826|2026-12-16|Sales Person tree half-tick state; TeleSales Dashboard filter-bar Export, Daily revenue Export on the right
 5679e307|2026-12-16|Sales List: one search, multi-select filters, Report-To Sales Person tree, no Select All cap, single Export; TeleSales Dashboard card exports
+87c1b9ab|2026-12-16|Productivity export: sheets All Tags, Staff Summary, Tags of Stages, Stage Summary; date columns date-only and fitted
 a437b4ea|2026-12-16|Productivity export: one Status column (Pass / Fail / Repeat / Open / Reassigned / Not picked / Scrap) + Reassigned To; dealer call number boxes no longer 500 on 5,000 / ₹500
 339b6bf8|2026-12-16|Sales Person tree half-tick state; TeleSales Dashboard filter-bar Export, Daily revenue Export on the right
 eac55c93|2026-12-16|Sales List: one search, multi-select filters, Report-To Sales Person tree, no Select All cap, single Export; TeleSales Dashboard card exports

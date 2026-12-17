@@ -3660,6 +3660,10 @@ async def process_return(
     # before anything is created, so a bad replacement tag never leaves a
     # half-processed Return behind.
     do_replace = (replace_now or "").strip().lower() == "yes"
+    # Admin only (2026-12-17, Pankaj) — the field is shown to admins only;
+    # a forged "yes" from anyone else is ignored and the tag goes for repair.
+    if do_replace and getattr(current_user.role, "value", current_user.role) != "admin":
+        do_replace = False
     replacement_device = None
     if do_replace:
         rtag = (replace_tag or "").strip()
