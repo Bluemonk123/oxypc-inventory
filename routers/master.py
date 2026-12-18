@@ -1012,10 +1012,13 @@ async def save_email_inbox(
     if enabled and not address:
         return err("Enter the support email address before turning incoming email on")
     old = {k: ("(set)" if k.endswith("PASSWORD") and os.environ.get(k) else os.environ.get(k) or "") for k in changes}
+    was_on = os.environ.get("OXYPC_INBOX_ENABLED") == "1"
     try:
         changed = await email_store.save(db, changes, current_user.username)
     except ValueError as e:
         return err(f"Not saved: {e}"[:300])
+    if enabled and not was_on:
+        await ei.mark_turned_on(db)       # older mail in the inbox is left alone (2026-12-18)
     if changed:
         new = {k: ("(set)" if k.endswith("PASSWORD") and v else v) for k, v in changes.items()}
         await audit(db, action="EMAIL_INBOX_SAVED", user=current_user, table_name="app_settings",

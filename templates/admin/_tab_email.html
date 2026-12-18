@@ -245,6 +245,7 @@ window.ibCheckNow = function () {
     .then(function (r) { return r.json(); })
     .then(function (d) {
       err.textContent = d.error || ''; err.classList.toggle('d-none', !d.error);
+      if (d.busy) return;      // the timer is mid-check: keep its list (2026-12-18)
       last.textContent = 'Last check ' + d.at + ' · ' + (d.results || []).length + ' email(s)';
       rows.innerHTML = '';
       (d.results || []).forEach(function (x) {

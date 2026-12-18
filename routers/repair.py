@@ -854,6 +854,18 @@ def _open_customer_return(device) -> bool:
     return bool(device.return_status) and not trs.startswith("Replaced by") and trs != "Return for Credit Note"
 
 
+async def _came_to_l3_from_rma(db: AsyncSession, device) -> bool:
+    """The tag's latest move INTO L3/L4 came from RMA Devices (2026-12-18,
+    Pankaj): it goes back there when L3/L4 is done, not to L1/L2 — also when
+    it is no longer flagged as an open customer return."""
+    prev = (await db.execute(
+        select(StageMovement.from_stage)
+        .where(StageMovement.device_id == device.id, StageMovement.to_stage == DeviceStage.l3,
+               StageMovement.from_stage != DeviceStage.l3)
+        .order_by(StageMovement.moved_at.desc()).limit(1))).scalar_one_or_none()
+    return prev == DeviceStage.rma
+
+
 async def _customer_return_ids(db: AsyncSession, device_ids) -> set:
     """Device ids (as str) that a customer has ever returned — any Return row,
     the same rule as the "Customer Return" label on Gate Pass (2026-10-24)."""
@@ -1129,7 +1141,8 @@ async def l3l4_complete(
     # was away, so without this the row would stay hidden from /repair/l1
     # forever even though L3/L4 work is done and it needs a next action there.
     # A customer return goes back to RMA Devices instead (2026-11-27, Pankaj).
-    back_to = DeviceStage.rma if _open_customer_return(device) else DeviceStage.l1
+    back_to = (DeviceStage.rma if (_open_customer_return(device) or await _came_to_l3_from_rma(db, device))
+               else DeviceStage.l1)
     prev_stage = device.current_stage
     await _close_open_movement(db, device)
     device.current_stage = back_to

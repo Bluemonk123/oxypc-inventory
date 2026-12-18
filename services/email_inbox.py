@@ -46,6 +46,7 @@ from utils.timezone import app_now
 log = logging.getLogger("email_inbox")
 
 STATUS_KEY = "email_inbox_status"       # AppSetting: last check (time, error, results)
+SINCE_KEY = "email_inbox_since"         # AppSetting: when it was turned on — older mail is left alone
 LOCK_ID = 739104211                     # pg advisory lock for "a check is running"
 MAX_PER_CHECK = 50
 MAX_BODY = 5000
@@ -331,6 +332,20 @@ async def handle(db, raw: bytes) -> dict:
     if why:
         res["result"] = "Skipped: " + why
         return res
+    since = await _since(db)
+    if since is not None:
+        try:
+            from email.utils import parsedate_to_datetime
+            from zoneinfo import ZoneInfo
+            from utils.timezone import get_app_timezone_name
+            sent = parsedate_to_datetime(str(msg.get("Date")))
+            if sent.tzinfo:
+                sent = sent.astimezone(ZoneInfo(get_app_timezone_name())).replace(tzinfo=None)
+        except Exception:   # noqa: BLE001 — no / bad Date: treat as new
+            sent = None
+        if sent is not None and sent < since - timedelta(minutes=10):
+            res["result"] = "Skipped: older than when email-to-ticket was turned on"
+            return res
     if mid and (await db.execute(select(TicketMessage.id).where(TicketMessage.email_message_id == mid).limit(1))).first():
         res["result"] = "Skipped: already handled (same Message-ID)"
         return res
@@ -501,23 +516,40 @@ class InboxError(Exception):
     pass
 
 
-def _imap_fetch(cfg: dict) -> list:
-    """[(uid, raw bytes)] unseen messages (not yet marked Seen)."""
+def _login_password(cfg: dict) -> str:
+    """Gmail App Passwords are shown as "abcd efgh ijkl mnop"; Gmail's IMAP
+    rejects them with the spaces (imaplib sends the password quoted, spaces
+    and all) — "Invalid credentials". App Passwords never contain spaces, so
+    for Gmail every space (also a copied non-breaking one) is dropped
+    (2026-12-18, Pankaj: both codes failed)."""
+    pw = cfg["password"] or ""
+    if (cfg["host"] or "").lower().endswith(("gmail.com", "googlemail.com")):
+        pw = "".join(pw.split())
+    return pw
+
+
+def _imap_fetch(cfg: dict, since=None) -> list:
+    """[(uid, raw bytes)] unseen messages (not yet marked Seen) — only those
+    received since the switch went on (2026-12-18: an old backlog of unread
+    bounces kept new mail waiting), newest first."""
     try:
         if cfg["ssl"]:
             box = imaplib.IMAP4_SSL(cfg["host"], cfg["port"], ssl_context=ssl.create_default_context(), timeout=30)
         else:
             box = imaplib.IMAP4(cfg["host"], cfg["port"], timeout=30)
             box.starttls(ssl_context=ssl.create_default_context())
-        box.login(cfg["user"], cfg["password"])
+        box.login(cfg["user"], _login_password(cfg))
     except (imaplib.IMAP4.error, OSError, ssl.SSLError) as e:
         raise InboxError(f"Could not sign in to {cfg['host']}: {e}") from e
     try:
         typ, _ = box.select(cfg["folder"])
         if typ != "OK":
             raise InboxError(f"Folder {cfg['folder']} not found")
-        typ, data = box.uid("search", None, "UNSEEN")
-        uids = (data[0] or b"").split()[:MAX_PER_CHECK] if typ == "OK" else []
+        crit = ["UNSEEN"]
+        if since is not None:
+            crit += ["SINCE", since.strftime("%d-%b-%Y")]      # whole day: the Date check trims the rest
+        typ, data = box.uid("search", None, *crit)
+        uids = list(reversed((data[0] or b"").split()))[:MAX_PER_CHECK] if typ == "OK" else []
         out = []
         for uid in uids:
             typ, parts = box.uid("fetch", uid, "(BODY.PEEK[])")    # PEEK: stays unread until handled
@@ -540,7 +572,7 @@ def _imap_mark_seen(cfg: dict, uids: list) -> None:
     try:
         if not cfg["ssl"]:
             box.starttls(ssl_context=ssl.create_default_context())
-        box.login(cfg["user"], cfg["password"])
+        box.login(cfg["user"], _login_password(cfg))
         box.select(cfg["folder"])
         box.uid("store", ",".join(uids), "+FLAGS", "(\\Seen)")
     finally:
@@ -561,15 +593,21 @@ def _graph_token() -> str:
         raise InboxError(f"Microsoft 365 sign-in failed: {e}") from e
 
 
-def _graph_fetch(cfg: dict) -> list:
+def _graph_fetch(cfg: dict, since=None) -> list:
     import httpx
     tok = _graph_token()
     base = GRAPH.format(box=cfg["address"])
     folder = "inbox" if cfg["folder"].upper() == "INBOX" else cfg["folder"]
     with httpx.Client(timeout=30, headers={"Authorization": f"Bearer {tok}"}) as c:
+        flt = "isRead eq false"
+        if since is not None:
+            from zoneinfo import ZoneInfo
+            from utils.timezone import get_app_timezone_name
+            utc = since.replace(tzinfo=ZoneInfo(get_app_timezone_name())).astimezone(ZoneInfo("UTC"))
+            flt += f" and receivedDateTime ge {utc.strftime('%Y-%m-%dT%H:%M:%SZ')}"
         r = c.get(f"{base}/mailFolders/{folder}/messages",
-                  params={"$filter": "isRead eq false", "$top": str(MAX_PER_CHECK), "$select": "id",
-                          "$orderby": "receivedDateTime"})
+                  params={"$filter": flt, "$top": str(MAX_PER_CHECK), "$select": "id",
+                          "$orderby": "receivedDateTime desc"})
         if r.status_code != 200:
             raise InboxError(f"Microsoft 365 mailbox read failed ({r.status_code}): {r.text[:300]}"
                              + (" — give the app the Mail.ReadWrite permission on this mailbox" if r.status_code in (401, 403) else ""))
@@ -616,9 +654,13 @@ async def check_now(source: str = "timer") -> dict:
             out.update(busy=True, error="A check is already running — try again in a minute")
             return out
         try:
+            if await _since(db) is None:
+                # Turned on before this guard existed: start counting from now.
+                await mark_turned_on(db)
+                await db.commit()
             try:
                 fetch, mark = (_graph_fetch, _graph_mark_seen) if cfg["method"] == "graph" else (_imap_fetch, _imap_mark_seen)
-                items = await asyncio.to_thread(fetch, cfg)
+                items = await asyncio.to_thread(fetch, cfg, await _since(db))
             except InboxError as e:
                 out["error"] = str(e)
                 items = []
@@ -659,6 +701,29 @@ async def _save_status(db, out: dict) -> None:
     else:
         row.value = val
     await db.commit()
+
+
+async def _since(db):
+    """When email-to-ticket was turned on (2026-12-18): emails sent before it
+    are old mail in the inbox, not new requests — skipped (and marked read)."""
+    from datetime import datetime
+    from models.settings import AppSetting
+    row = (await db.execute(select(AppSetting).where(AppSetting.key == SINCE_KEY))).scalar_one_or_none()
+    try:
+        return datetime.fromisoformat(row.value) if row and row.value else None
+    except ValueError:
+        return None
+
+
+async def mark_turned_on(db, when=None) -> None:
+    """Called when the switch goes from off to on."""
+    from models.settings import AppSetting
+    v = (when or app_now()).replace(microsecond=0).isoformat()
+    row = (await db.execute(select(AppSetting).where(AppSetting.key == SINCE_KEY))).scalar_one_or_none()
+    if row is None:
+        db.add(AppSetting(key=SINCE_KEY, value=v, description="Incoming email: turned on at (older mail skipped)"))
+    else:
+        row.value = v
 
 
 async def last_status(db) -> dict:

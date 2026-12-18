@@ -1,3 +1,5 @@
+ead2039d|2026-12-18|L3/L4 Complete returns tags that came from RMA Devices to RMA; email-to-ticket: Gmail App Password spaces, only mail since switch-on (newest first), Check now keeps list while busy
+8070227e|2026-12-18|Productivity export: Not picked / Open name their stage; cosmetic steps show Step done (not Repeat); smaller team count on stage cards
 d2542d34|2026-12-18|Productivity export: Not picked / Open name their stage; cosmetic steps show Step done (not Repeat); smaller team count on stage cards
 e842a954|2026-12-17|Email to ticket: support mailbox (Gmail IMAP now, Microsoft 365 Graph later) becomes tickets; replies join their ticket; Email tab Incoming card + Check now; Gmail / M365 quick fill
 2098bb59|2026-12-17|RMA Replace: customer tag goes to Stock In (was IQC); return form Replace Now admin only (server-enforced)

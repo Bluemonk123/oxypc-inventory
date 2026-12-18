@@ -234,3 +234,38 @@ def test_email_to_ticket_end_to_end():
                     pass
 
     asyncio.run(run())
+
+
+def test_gmail_app_password_spaces_dropped():
+    assert ei._login_password({"host": "imap.gmail.com", "password": "abcd efgh\xa0ijkl mnop"}) == "abcdefghijklmnop"
+    assert ei._login_password({"host": "mail.example.com", "password": "pass word"}) == "pass word"
+
+
+def test_mail_older_than_switch_on_is_skipped():
+    async def run():
+        from datetime import timedelta
+        from email.utils import format_datetime
+        from database import AsyncSessionLocal
+        from models.settings import AppSetting
+        from sqlalchemy import select
+        from utils.timezone import app_now
+        async with AsyncSessionLocal() as db:
+            old = (await db.execute(select(AppSetting).where(AppSetting.key == ei.SINCE_KEY))).scalar_one_or_none()
+            keep = old.value if old else None
+            await ei.mark_turned_on(db)
+            await db.commit()
+        try:
+            m = _mail(f"Old Sender <old.{TAG}@example.org>", subject="Old mail")
+            del m["Date"]
+            m["Date"] = format_datetime((app_now() - timedelta(days=30)).astimezone())
+            r = await _handle(m)
+            assert "older than" in r["result"] and not r["ticket"], r
+        finally:
+            async with AsyncSessionLocal() as db:
+                row = (await db.execute(select(AppSetting).where(AppSetting.key == ei.SINCE_KEY))).scalar_one_or_none()
+                if keep is None:
+                    await db.delete(row)
+                else:
+                    row.value = keep
+                await db.commit()
+    asyncio.run(run())
