@@ -25,7 +25,7 @@
 {# Option C dashboard (2026-11-14, Pankaj): header with the filters, KPIs and charts;
    "View Data" swaps them for the tiles and WorkID table below. services/workid_dash.py #}
 {% import "_dash.html" as dash %}
-<style>.wid-team-key{font-size:.82rem;opacity:.85;white-space:nowrap;align-self:flex-start;margin-top:.35rem}</style>
+<style>.wid-team-key{font-size:.82rem;opacity:.85;white-space:nowrap;align-self:flex-start;margin-top:.35rem} .wid-team-n{font-size:.72rem !important;white-space:nowrap} .wid-team-n b{font-weight:600}</style>
 <div class="dash">
 {# Data view only (2026-12-08, Pankaj): no Dashboard | Data switch, no dashboard body #}
 {% call dash.hero('WorkID Status', '', 'Every open work ID, how old it is, and whether it will make its deadline', view_data=False,
@@ -188,7 +188,7 @@
   {# No footer (2026-11-27, Pankaj): Moved In / Returned count removed; Team
      shows on the right of the card title as <user icon> - <count>. #}
   {{ tl.multi(label, _ln, color, icon, cls='wid-stage', href=_tile_href,
-               title_right='<span class="text-muted fw-normal" title="' ~ ('Return Engineers (Designation)' if key == 'returned' else label ~ ' members') ~ ' in your Entity — Attendance: ' ~ _tm[0] ~ ' marked attendance · Worked: ' ~ _tm[1] ~ ' worked on tags · Total: ' ~ _tm[2] ~ ' in the team"><i class="bi bi-person-fill"></i> - <b>' ~ _tm[0] ~ '/' ~ _tm[1] ~ '/' ~ _tm[2] ~ '</b></span>',
+               title_right='<span class="text-muted fw-normal wid-team-n" title="' ~ ('Return Engineers (Designation)' if key == 'returned' else label ~ ' members') ~ ' in your Entity — Attendance: ' ~ _tm[0] ~ ' marked attendance · Worked: ' ~ _tm[1] ~ ' worked on tags · Total: ' ~ _tm[2] ~ ' in the team"><i class="bi bi-person-fill"></i> - <b>' ~ _tm[0] ~ '/' ~ _tm[1] ~ '/' ~ _tm[2] ~ '</b></span>',
                title_attr=('Open ' ~ label) if _tile_href else '',
                extra='data-group="' ~ key ~ '" data-stages="' ~ (_stages | join(',')) ~ '"'
                      ~ (' data-moves="1"' if t.moves else '') ~ (' data-pending="1"' if t.pending_now else '')) }}

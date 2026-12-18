@@ -1,5 +1,7 @@
-f8651981|2026-12-17|Email to ticket: support mailbox (Gmail IMAP now, Microsoft 365 Graph later) becomes tickets; replies join their ticket; Email tab Incoming card + Check now; Gmail / M365 quick fill
+d2542d34|2026-12-18|Productivity export: Not picked / Open name their stage; cosmetic steps show Step done (not Repeat); smaller team count on stage cards
+e842a954|2026-12-17|Email to ticket: support mailbox (Gmail IMAP now, Microsoft 365 Graph later) becomes tickets; replies join their ticket; Email tab Incoming card + Check now; Gmail / M365 quick fill
 2098bb59|2026-12-17|RMA Replace: customer tag goes to Stock In (was IQC); return form Replace Now admin only (server-enforced)
+f8651981|2026-12-17|Email to ticket: support mailbox (Gmail IMAP now, Microsoft 365 Graph later) becomes tickets; replies join their ticket; Email tab Incoming card + Check now; Gmail / M365 quick fill
 f5547368|2026-12-17|RMA Replace: customer tag goes to Stock In (was IQC); return form Replace Now admin only (server-enforced)
 d38658e3|2026-12-16|Productivity export: sheets All Tags, Staff Summary, Tags of Stages, Stage Summary; date columns date-only and fitted
 65dc70af|2026-12-16|Productivity export: one Status column (Pass / Fail / Repeat / Open / Reassigned / Not picked / Scrap) + Reassigned To; dealer call number boxes no longer 500 on 5,000 / ₹500

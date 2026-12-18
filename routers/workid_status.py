@@ -2506,15 +2506,27 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
         """One word, and it agrees with Counted in Card (2026-12-16): a
         Completed row the card did not count is a Repeat (same tag already
         counted once on that card)."""
+        # Waiting rows name the stage they wait at (2026-12-18, Pankaj), e.g.
+        # "Not picked - Stress Test", so the reason is clear in Tags of Stages
+        # (which has no Stage column).
+        _at = f" - {it.get('stage_label')}" if it.get("stage_label") else ""
         if it.get("waiting"):
-            return "Not picked"
+            return "Not picked" + _at
         if it.get("reassigned_at"):
             return "Reassigned"
         if it.get("scrap"):
             return "Scrap"
         if _count_status(it) != "completed":
-            return "Open"
-        return _card_verdict(it, idx) or "Repeat"     # Pass / Fail = counted on the card
+            return "Open" + _at
+        v = _card_verdict(it, idx)
+        if v:
+            return v                                     # Pass / Fail = counted on the card
+        # Cosmetic steps (Received, Cleaning, Putty, Painting ...) are done
+        # work, not repeats: the Cosmetic card counts a tag once per visit,
+        # at its last step (2026-12-18, Pankaj).
+        if _stage_group(it.get("stage_value")) == "cosmetic":
+            return "Step done"
+        return "Repeat"
 
     wb = Workbook()
     # Sheets (2026-12-01, Pankaj): All Tags with Repeats (every WorkID, a tag
