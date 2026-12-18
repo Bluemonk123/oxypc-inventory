@@ -842,7 +842,8 @@ async def back_to_production(
                 table_name="devices", record_id=str(device.id),
                 notes=f"{device.l34_status or 'Scrap'} → Tags Scrapped", request=request)
     await db.commit()
-    return RedirectResponse(url="/repair/l1?success=Sent+to+Tags+Scrapped", status_code=302)
+    back = "/repair/rma" if prev == DeviceStage.rma else "/repair/l1"     # RMA Devices too (2026-12-18)
+    return RedirectResponse(url=back + "?success=Sent+to+Tags+Scrapped", status_code=302)
 
 
 # ── L3/L4 Repair page (WorkOrder-driven, per assigned engineer) ────────────────
@@ -1140,9 +1141,10 @@ async def l3l4_complete(
     # Move the tag's stage back to L1 — request_l3l4 moved it to L3 while it
     # was away, so without this the row would stay hidden from /repair/l1
     # forever even though L3/L4 work is done and it needs a next action there.
-    # A customer return goes back to RMA Devices instead (2026-11-27, Pankaj).
-    back_to = (DeviceStage.rma if (_open_customer_return(device) or await _came_to_l3_from_rma(db, device))
-               else DeviceStage.l1)
+    # A tag that came from RMA Devices goes back there (2026-12-18, Pankaj:
+    # strictly where it came from — no customer-return exception).
+    back_to = (DeviceStage.rma if await _came_to_l3_from_rma(db, device)
+               else DeviceStage.l1)     # strictly where it came from (2026-12-18, Pankaj)
     prev_stage = device.current_stage
     await _close_open_movement(db, device)
     device.current_stage = back_to
@@ -1198,18 +1200,23 @@ async def l3l4_scrap(
     # Same as l3l4_complete: move back to L1 so the row reappears on
     # /repair/l1, where the "Back to Inventory" button for a scrap decision
     # actually lives (repair/l1.html branches on l34_status there).
+    # A tag that came from RMA Devices goes back there (2026-12-18, Pankaj),
+    # where the same "Send to Scrap" button sends it to Tags Scrapped.
+    back_to = (DeviceStage.rma if await _came_to_l3_from_rma(db, device)
+               else DeviceStage.l1)     # strictly where it came from (2026-12-18, Pankaj)
     prev_stage = device.current_stage
     await _close_open_movement(db, device)
-    device.current_stage = DeviceStage.l1
-    db.add(StageMovement(device_id=device.id, from_stage=prev_stage, to_stage=DeviceStage.l1,
+    device.current_stage = back_to
+    db.add(StageMovement(device_id=device.id, from_stage=prev_stage, to_stage=back_to,
                          moved_by=current_user.username,
                          # Starts "L3/L4 <type>" — WorkID Status matches that prefix.
-                         notes=f"L3/L4 {scrap_type} — returned to L1/L2{detail}"))
+                         notes=f"L3/L4 {scrap_type} — returned to "
+                               f"{'RMA Devices' if back_to == DeviceStage.rma else 'L1/L2'}{detail}"))
     # Back at L1/L2: its L1/L2 WorkID normally stayed open while the tag was
     # away; if there is none (e.g. it reached L3/L4 by a Customise move), a
     # pending one opens so it can be picked (2026-10-27).
     from services.stage_work_orders import open_for_stage as _open_for_stage
-    await _open_for_stage(db, device, DeviceStage.l1, created_by=current_user.username)
+    await _open_for_stage(db, device, back_to, created_by=current_user.username)
     await audit(db, user=current_user, action="L3L4_SCRAP",
                 table_name="devices", record_id=str(device.id),
                 notes=f"{scrap_type} on {device.barcode}{detail}", request=request)
