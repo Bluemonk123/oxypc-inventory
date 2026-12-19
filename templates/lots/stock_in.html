@@ -170,7 +170,7 @@
       <button {% if not can(current_user, 'stock', 'edit') %}hidden {% endif %}type="button" id="bulkMoveL1L2Btn" data-hdr-primary class="btn btn-primary btn-sm d-none text-nowrap" disabled>
         <i class="bi bi-tools me-1"></i>Bulk Move to L1/L2 (<span id="bulkMoveL1L2Count">0</span>)
       </button>
-      <button type="button" id="customiseBtn" class="btn btn-outline-primary btn-sm d-none text-nowrap"
+      <button {% if not can(current_user, 'stock', 'edit') %}hidden {% endif %}type="button" id="customiseBtn" class="btn btn-outline-primary btn-sm d-none text-nowrap"
               data-on-click="openCustomiseModal" data-args-click='["stock"]'>
         <i class="bi bi-sliders me-1"></i>Customise (<span id="customiseCount">0</span>)
       </button>

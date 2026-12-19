@@ -1,6 +1,8 @@
-76b2504e|2026-12-18|L3/L4 Pass and Scrap return the tag strictly to where it came from (RMA Devices or L1/L2); RMA Send to Scrap stays on RMA
+d0b42f6a|2026-12-19|Customise button only for roles with Edit on Inventory Search / Stock Inwards; Permission Matrix notes 'with Customise' under Edit
+54359ce2|2026-12-18|L3/L4 Pass and Scrap return the tag strictly to where it came from (RMA Devices or L1/L2); RMA Send to Scrap stays on RMA
 0208cee4|2026-12-18|L3/L4 Complete returns tags that came from RMA Devices to RMA; email-to-ticket: Gmail App Password spaces, only mail since switch-on (newest first), Check now keeps list while busy
 8070227e|2026-12-18|Productivity export: Not picked / Open name their stage; cosmetic steps show Step done (not Repeat); smaller team count on stage cards
+76b2504e|2026-12-18|L3/L4 Pass and Scrap return the tag strictly to where it came from (RMA Devices or L1/L2); RMA Send to Scrap stays on RMA
 ead2039d|2026-12-18|L3/L4 Complete returns tags that came from RMA Devices to RMA; email-to-ticket: Gmail App Password spaces, only mail since switch-on (newest first), Check now keeps list while busy
 d2542d34|2026-12-18|Productivity export: Not picked / Open name their stage; cosmetic steps show Step done (not Repeat); smaller team count on stage cards
 e842a954|2026-12-17|Email to ticket: support mailbox (Gmail IMAP now, Microsoft 365 Graph later) becomes tickets; replies join their ticket; Email tab Incoming card + Check now; Gmail / M365 quick fill

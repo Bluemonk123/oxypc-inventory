@@ -401,6 +401,8 @@
                              data-mod="{{ mod_key }}" data-act="{{ _act }}"
                              {% if checked %}checked{% endif %}>
                     </div>
+                    {# Pages with bulk Customise: Edit also shows the Customise button (2026-12-19) #}
+                    {% if _act == 'edit' and mod_key in ('devices', 'stock') %}<div class="text-muted lh-1 mt-1" style="font-size:.66rem;white-space:nowrap" title="Edit also shows the bulk Customise button on this page">with Customise</div>{% endif %}
                   </td>
                   {% else %}
                   {# Not applicable: this module has no such action. Saved as

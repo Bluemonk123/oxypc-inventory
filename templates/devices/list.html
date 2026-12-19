@@ -157,7 +157,7 @@
               data-on-click="submitBulkTrash" title="Move selected devices to Trash">
         <i class="bi bi-trash3 me-1"></i>Delete Selected (<span id="selCount">0</span>)
       </button>
-      <button type="button" id="customiseBtn" class="btn btn-outline-primary btn-sm d-none" data-on-click="openCustomiseModal" data-args-click='["devices"]'>
+      <button {% if not can(current_user, 'devices', 'edit') %}hidden {% endif %}type="button" id="customiseBtn" class="btn btn-outline-primary btn-sm d-none" data-on-click="openCustomiseModal" data-args-click='["devices"]'>
         <i class="bi bi-sliders me-1"></i>Customise (<span id="customiseCount">0</span>)
       </button>
       <a {% if not can(current_user, 'devices', 'export') %}hidden {% endif %}id="exportCsvLink"
@@ -387,7 +387,7 @@
      of scrollX. #}
   <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center gap-2">
     <strong class="small text-nowrap"><i class="bi bi-box-seam me-1"></i>Lot Based Summary</strong>
-    <button type="button" id="customiseLotBtn" class="btn btn-outline-primary btn-sm d-none text-nowrap" data-on-click="openCustomiseModal" data-args-click='["lots"]'>
+    <button {% if not can(current_user, 'devices', 'edit') %}hidden {% endif %}type="button" id="customiseLotBtn" class="btn btn-outline-primary btn-sm d-none text-nowrap" data-on-click="openCustomiseModal" data-args-click='["lots"]'>
       <i class="bi bi-sliders me-1"></i>Customise (<span id="customiseLotCount">0</span>)
     </button>
   </div>
