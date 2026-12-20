@@ -394,8 +394,9 @@
                   {% endif %}
                   {% if action_key == 'can_enable' or _act in ('pricing', 'pricing_add', 'pricing_export') or _act in _acts %}
                   <td class="text-center">
-                    <div class="form-check d-flex justify-content-center">
-                      <input class="form-check-input perm-cb{% if action_key != 'can_enable' %} perm-act{% endif %}" type="checkbox"
+                    {# ps-0 / m-0: Bootstrap's tick-box padding pushed it right of centre (2026-12-19) #}
+                    <div class="form-check d-flex justify-content-center ps-0 mb-0">
+                      <input style="float:none;margin:0" class="form-check-input perm-cb{% if action_key != 'can_enable' %} perm-act{% endif %}" type="checkbox"
                              name="perm_{{ mod_key }}_{{ action_key }}"
                              id="cb_{{ mod_key }}_{{ action_key }}"
                              data-mod="{{ mod_key }}" data-act="{{ _act }}"
@@ -539,8 +540,8 @@
                 <tr>
                   <td class="fw-semibold small">{{ perm_label }}</td>
                   <td class="text-center">
-                    <div class="form-check d-flex justify-content-center">
-                      <input class="form-check-input add-perm-cb" type="checkbox"
+                    <div class="form-check d-flex justify-content-center ps-0 mb-0">
+                      <input style="float:none;margin:0" class="form-check-input add-perm-cb" type="checkbox"
                              name="add_perm_{{ perm_key }}"
                              id="cb_add_{{ perm_key }}"
                              {% if checked %}checked{% endif %}>

@@ -177,6 +177,13 @@
   {% set _zone_opts = [] %}
   {% for z in zone_choices %}{% set _ = _zone_opts.append((z.value, zone_labels[z])) %}{% endfor %}
   <div class="dash-filter-md" title="Zone">{{ ms.multiselect_inline('zone', 'Zones', _zone_opts, f_zone) }}</div>
+  {# Exclude Sold (2026-12-19, Pankaj) — same tick box as Inventory Search. #}
+  <div class="filter-bar-check">
+    <div class="form-check mb-0">
+      <input class="form-check-input" type="checkbox" name="exclude_sold" value="1" id="dashExcludeSold" {% if exclude_sold %}checked{% endif %}>
+      <label class="form-check-label small fw-semibold" for="dashExcludeSold">Exclude Sold</label>
+    </div>
+  </div>
   <div class="dash-filter-sm">
     <input type="date" name="pl_from" title="P&amp;L Date From" class="form-control form-control-sm" value="{{ pl_from }}">
   </div>
@@ -384,7 +391,8 @@
           ('ready_to_sale', 'Ready',         'success',   '/devices?stage=ready_to_sale'),
           ('sold',          'Sold',          'dark',      '/devices?stage=sold'),
       ] %}
-      <a href="{{ link }}{% if f_entity %}{{ '&' if '?' in link else '?' }}entity={{ f_entity | urlencode }}{% endif %}"
+      {% if not (exclude_sold and key == 'sold') %}
+      <a href="{{ link }}{% if f_entity %}{{ '&' if '?' in link else '?' }}entity={{ f_entity | urlencode }}{% endif %}{% if exclude_sold and link.startswith('/devices') %}{{ '&' if '?' in link else '?' }}exclude_sold=1{% endif %}"
          class="text-decoration-none">
         {# Coloured title strip on top, big number below (option C). #}
         <div class="pipeline-tile rounded-3 text-center bg-white">
@@ -410,8 +418,9 @@
           {% endif %}
         </div>
       </a>
-      {% if not loop.last %}
+      {% if not loop.last and not (exclude_sold and loop.revindex == 2) %}
       <i class="bi bi-caret-right-fill pipeline-chevron text-success mt-1"></i>
+      {% endif %}
       {% endif %}
       {% endfor %}
     </div>

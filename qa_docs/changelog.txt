@@ -1,3 +1,5 @@
+8ab1c9bf|2026-12-20|Dashboard: Exclude Sold filter (hides the Sold tile, carried into Inventory Search links); Permission Matrix tick boxes centred
+39c92413|2026-12-19|Customise button only for roles with Edit on Inventory Search / Stock Inwards; Permission Matrix notes 'with Customise' under Edit
 d0b42f6a|2026-12-19|Customise button only for roles with Edit on Inventory Search / Stock Inwards; Permission Matrix notes 'with Customise' under Edit
 54359ce2|2026-12-18|L3/L4 Pass and Scrap return the tag strictly to where it came from (RMA Devices or L1/L2); RMA Send to Scrap stays on RMA
 0208cee4|2026-12-18|L3/L4 Complete returns tags that came from RMA Devices to RMA; email-to-ticket: Gmail App Password spaces, only mail since switch-on (newest first), Check now keeps list while busy

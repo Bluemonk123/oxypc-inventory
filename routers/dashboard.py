@@ -200,6 +200,9 @@ async def dashboard(
     # Financial Summary card's Financial Year (Apr–Mar), by its starting
     # year: 2025 = "2025-26" (2026-10-15; was a calendar Year in the top bar).
     fy: int = Query(default=None),
+    # Exclude Sold (2026-12-19, Pankaj): hides the Sold stage on the page and
+    # carries exclude_sold=1 into the Inventory Search links, like /devices.
+    exclude_sold: str = Query(default=""),
 ):
     # Dashboard View (2026-11-14): this page is only a dashboard, so without
     # the tick the page itself is refused (services/dash_access.py).
@@ -1319,6 +1322,8 @@ async def dashboard(
         filtered_stage_counts = {k: stage_counts.get(k, 0) for k in stage_vals}
     else:
         filtered_stage_counts = stage_counts
+    if exclude_sold == "1":
+        filtered_stage_counts = {k: v for k, v in filtered_stage_counts.items() if k != "sold"}
 
     # (lot_pl is already scoped to P&L From/To above, by each device's own
     # stage-completed date — see completed_device_ids near the top.)
@@ -1446,6 +1451,7 @@ async def dashboard(
         "zone_labels": ZONE_LABELS,
         "f_zone": zone,
         "stage_filter": stage_filter,
+        "exclude_sold": exclude_sold == "1",
         "pl_from": pl_from,
         "pl_to": pl_to,
         "all_stages": DROPDOWN_STAGES,
