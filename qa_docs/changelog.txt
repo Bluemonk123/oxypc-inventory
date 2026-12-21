@@ -1,3 +1,5 @@
+26a7eb46|2026-12-21|Return and IQC forms: External Partner Test no longer offered as Entity (and refused on save) — its tags are hidden everywhere
+2d8021d9|2026-12-21|RMA Replace sells the replacement at once when no repair charge is due (else Return Stock after Verify Payment); Data Fix to sell waiting replacements
 9286ba7f|2026-12-21|RMA Replace sells the replacement at once when no repair charge is due (else Return Stock after Verify Payment); Data Fix to sell waiting replacements
 d3985069|2026-12-20|Dashboard: Exclude Sold filter (hides the Sold tile, carried into Inventory Search links); Permission Matrix tick boxes centred
 8ab1c9bf|2026-12-20|Dashboard: Exclude Sold filter (hides the Sold tile, carried into Inventory Search links); Permission Matrix tick boxes centred

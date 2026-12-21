@@ -3979,6 +3979,11 @@ async def process_external_return(
             m = _re.search(r"\d+", v or "")
             return int(m.group()) if m else None
         lot = await _get_or_create_cust_lot(db)
+        # External Partner Test can't be chosen on the return form (2026-12-21,
+        # Pankaj): its tags are hidden from every list, so the return would vanish.
+        from models.master import EXTERNAL_PARTNER_TEST_ENTITY as _ETP
+        if entity.strip() == _ETP:
+            raise HTTPException(400, "External Partner Test can't be chosen for a customer return")
         device = Device(
             barcode=tag_number, lot_id=lot.id, brand=make.strip() or None, model=model.strip() or None,
             serial_no=serial_number.strip() or None, entity=entity.strip() or None,

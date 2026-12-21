@@ -1545,6 +1545,11 @@ async def iqc_create(
     # an admin explicitly unchecks it for a specific role.
     _perm: User = Depends(require_additional_perm("add_iqc")),
 ):
+    # External Partner Test is not offered on the IQC form: its tags are hidden
+    # from every list and search (2026-12-21, Pankaj).
+    from models.master import EXTERNAL_PARTNER_TEST_ENTITY as _ETP
+    if entity.strip() == _ETP:
+        raise HTTPException(400, "External Partner Test can't be chosen on the IQC form")
     # Case-folded: a tag scanned or typed with different capitalisation than
     # however it was first entered used to pass this check clean and register
     # as a second, fully independent device for the same physical unit. The

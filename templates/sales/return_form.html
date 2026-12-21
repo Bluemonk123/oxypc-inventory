@@ -210,7 +210,7 @@
               <label class="form-label fw-semibold">Entity</label>
               <select name="entity" class="form-select">
                 <option value="">-- Select --</option>
-                {% for e in master_options('entity') %}
+                {% for e in (master_options('entity') | reject('equalto', 'External Partner Test') | list) %}
                 <option>{{ e }}</option>
                 {% endfor %}
               </select>
