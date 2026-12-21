@@ -1,3 +1,5 @@
+9286ba7f|2026-12-21|RMA Replace sells the replacement at once when no repair charge is due (else Return Stock after Verify Payment); Data Fix to sell waiting replacements
+d3985069|2026-12-20|Dashboard: Exclude Sold filter (hides the Sold tile, carried into Inventory Search links); Permission Matrix tick boxes centred
 8ab1c9bf|2026-12-20|Dashboard: Exclude Sold filter (hides the Sold tile, carried into Inventory Search links); Permission Matrix tick boxes centred
 39c92413|2026-12-19|Customise button only for roles with Edit on Inventory Search / Stock Inwards; Permission Matrix notes 'with Customise' under Edit
 d0b42f6a|2026-12-19|Customise button only for roles with Edit on Inventory Search / Stock Inwards; Permission Matrix notes 'with Customise' under Edit

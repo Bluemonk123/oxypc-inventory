@@ -2309,7 +2309,8 @@ async def rma_replace(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    from routers.stock import RMA_REPLACEMENT_PREFIX
+    from routers.stock import (RMA_REPLACEMENT_PREFIX, _latest_return_for_device, _return_payment_due,
+                               resell_after_return)
     from services.work_order_close import reassign_open_work_orders
     from sqlalchemy import update as sa_update
     back = lambda kind, msg: RedirectResponse(url=f"/repair/rma?{kind}=" + quote_plus(msg), status_code=302)  # noqa: E731
@@ -2326,6 +2327,12 @@ async def rma_replace(
     )).scalars().first()
     if not repl or repl.id == cust.id:
         return back("error", f"{rbc or 'The replacement tag'} is not a tag in stock")
+    # Who confirms the replacement (2026-12-21, Pankaj): with no repair charge
+    # due (or it is paid / waived) the RMA engineer's Replace is the decision,
+    # so the replacement is sold right here. With a charge still due it waits
+    # on Return Stock: Verify Payment, then Ready to Dispatch sells it.
+    ret = await _latest_return_for_device(db, cust.id)
+    sell_now = bool(ret and ret.sale_id and not (_return_payment_due(ret) and not ret.paid_at))
     now = app_now()
 
     # Customer tag -> Stock In, our stock again (2026-12-17, Pankaj: was IQC —
@@ -2350,25 +2357,39 @@ async def rma_replace(
                          notes=f"RMA Replace — customer given {repl.barcode}; tag back to Stock In"))
     await ensure_stage_location(db, cust, DeviceStage.stock_in, current_user)
 
-    # Replacement tag -> RMA Devices as Ready.
     prev = repl.current_stage
     await _close_open_movement(db, repl)
     await reassign_open_work_orders(db, repl.id, at=now)
-    repl.current_stage = DeviceStage.rma
-    repl.return_status = True
     repl.tag_return_status = f"{RMA_REPLACEMENT_PREFIX}{cust.barcode}"
     repl.replaced = f"Replaced with {cust.barcode}"
-    repl.l1l2_status = "Ready"
     repl.l34_status = None
     repl.updated_at = now
-    db.add(StageMovement(device_id=repl.id, from_stage=prev, to_stage=DeviceStage.rma,
-                         moved_by=current_user.username,
-                         notes=f"RMA Replace — replacement for customer tag {cust.barcode}, Ready"))
+    sale_num = None
+    if sell_now:
+        # Sold to the customer at once: ₹0, their invoice number, same warranty end.
+        repl.l1l2_status = None
+        sale_num = await resell_after_return(
+            db, repl, ret, current_user,
+            note=f"RMA Replace — sold as replacement for customer tag {cust.barcode}")
+    else:
+        # Charge due: Replacement tag -> RMA Devices as Ready, on Return Stock
+        # until Verify Payment + Ready to Dispatch.
+        repl.current_stage = DeviceStage.rma
+        repl.return_status = True
+        repl.l1l2_status = "Ready"
+        db.add(StageMovement(device_id=repl.id, from_stage=prev, to_stage=DeviceStage.rma,
+                             moved_by=current_user.username,
+                             notes=f"RMA Replace — replacement for customer tag {cust.barcode}, Ready (payment due)"))
     await audit(db, user=current_user, action="RMA_REPLACED", table_name="devices", record_id=str(cust.id),
                 new_value={"customer_tag": cust.barcode, "replacement_tag": repl.barcode,
-                           "replacement_from_stage": prev.value if prev else None}, request=request)
+                           "replacement_from_stage": prev.value if prev else None,
+                           "sold_now": bool(sale_num), "sale_number": sale_num}, request=request)
     await db.commit()
-    return back("success", f"{cust.barcode} replaced with {repl.barcode} — {cust.barcode} moved to Stock In")
+    if sale_num:
+        return back("success", f"{cust.barcode} replaced with {repl.barcode} — {repl.barcode} sold to the customer "
+                               f"({sale_num}), {cust.barcode} moved to Stock In")
+    return back("success", f"{cust.barcode} replaced with {repl.barcode} — repair charge due: the replacement waits on "
+                           f"Return Stock for Verify Payment, then Ready to Dispatch. {cust.barcode} moved to Stock In")
 
 
 # Side panel (2026-12-01): Parts Requested bin.

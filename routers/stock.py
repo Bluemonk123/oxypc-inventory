@@ -1886,6 +1886,20 @@ async def return_stock_complete(
         return JSONResponse({"ok": False, "detail": "Verify Payment first — this return has a Paid Repair Cost due"},
                             status_code=400)
 
+    sale_num = await resell_after_return(db, device, ret, current_user)
+    await audit(db, user=current_user, action="RETURN_STOCK_COMPLETED",
+                table_name="sales", record_id=str(device.id),
+                new_value={"sale_number": sale_num, "return_id": str(ret.id)}, request=request)
+    await db.commit()
+    publish(EventType.SALE_COMPLETED, {"barcode": device.barcode, "sale_number": sale_num})
+    return JSONResponse({"ok": True, "sale_number": sale_num})
+
+
+async def resell_after_return(db: AsyncSession, device, ret, current_user, note: str = "") -> str:
+    """Sale for a returned tag going back to its customer (Ready to Dispatch),
+    or for an RMA replacement tag (₹0, the customer's invoice number). Also
+    used by RMA Devices' Replace when no repair charge is due (2026-12-21,
+    Pankaj). Adds the Sale + Sold movement; the caller audits and commits."""
     orig_sale = (await db.execute(select(Sale).where(Sale.id == ret.sale_id))).scalar_one_or_none()
     if not orig_sale:
         raise HTTPException(404, "Original sale record not found for this return")
@@ -1929,14 +1943,8 @@ async def return_stock_complete(
     device.return_status = False  # drops it out of the Return Stock table
     device.updated_at = app_now()
     db.add(StageMovement(device_id=device.id, from_stage=prev, to_stage=DeviceStage.sold,
-                         moved_by=current_user.username, notes=f"Re-sold after return — {sale_num}"))
-
-    await audit(db, user=current_user, action="RETURN_STOCK_COMPLETED",
-                table_name="sales", record_id=str(device.id),
-                new_value={"sale_number": sale_num, "return_id": str(ret.id)}, request=request)
-    await db.commit()
-    publish(EventType.SALE_COMPLETED, {"barcode": device.barcode, "sale_number": sale_num})
-    return JSONResponse({"ok": True, "sale_number": sale_num})
+                         moved_by=current_user.username, notes=(note or f"Re-sold after return — {sale_num}")))
+    return sale_num
 
 
 async def _gen_sale_number(db: AsyncSession) -> str:

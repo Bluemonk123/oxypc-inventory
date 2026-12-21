@@ -2570,6 +2570,7 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         grn_nodate = await _grn_missing_dates(db)  # GRNs with no GRN Date (2026-11-26)
         l2_tags = await _l2_tags(db)             # tags in the retired L2 stage (2026-11-26)
         l1_ret = await _l1_return_tags(db)       # customer returns still in L1/L2 (2026-11-27)
+        rma_wait = await _rma_replacements_waiting(db)   # replacements with no charge due (2026-12-21)
         from services.iqc_backfill import counts as _iqc_hist_counts
         iqc_hist = await _iqc_hist_counts(db)    # Rebuild old IQC history card (2026-11-22)
         from services.iqc_backfill import STATE as _iqc_state
@@ -2612,6 +2613,7 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         "grn_nodate_fixable": sum(1 for r in grn_nodate if r["created"]),
         "l2_tags": l2_tags[:300], "l2_total": len(l2_tags),
         "l1_ret": l1_ret[:300], "l1_ret_total": len(l1_ret),
+        "rma_wait": rma_wait[:300], "rma_wait_total": len(rma_wait),
         "iqc_hist": iqc_hist, "iqc_run": iqc_run,
         "nh_done": nh_done,
         "rts_open": rts_open[:200], "rts_open_total": len(rts_open),
@@ -2990,6 +2992,70 @@ async def l1_returns_to_rma(request: Request, current_user: User = Depends(admin
     if back:
         return back
     return JSONResponse({"ok": True, "moved": len(devs), "workids_closed": closed})
+
+
+async def _rma_replacements_waiting(db):
+    """RMA replacement tags still waiting on RMA Devices / Return Stock although
+    their return has no repair charge due (none, waived or paid) — before
+    2026-12-21 the replacement was sold only by Ready to Dispatch; now the RMA
+    engineer's Replace sells it at once. [{"id", "barcode", "customer_tag",
+    "customer", "replaced_by", "on"}]"""
+    from sqlalchemy import select
+    from models.device import Device, DeviceStage, StageMovement
+    from models.sales import Sale
+    from routers.stock import RMA_REPLACEMENT_PREFIX, _stock_return, _return_payment_due
+    devs = (await db.execute(select(Device).where(
+        Device.is_trashed.isnot(True), Device.return_status == True,   # noqa: E712
+        Device.current_stage == DeviceStage.rma,
+        Device.tag_return_status.like(RMA_REPLACEMENT_PREFIX + "%")))).scalars().all()
+    out = []
+    for d in devs:
+        ret = await _stock_return(db, d)
+        if not ret or not ret.sale_id or (_return_payment_due(ret) and not ret.paid_at):
+            continue
+        cust = (await db.execute(select(Sale.customer_name).where(Sale.id == ret.sale_id))).scalar_one_or_none()
+        mv = (await db.execute(select(StageMovement.moved_by, StageMovement.moved_at).where(
+            StageMovement.device_id == d.id, StageMovement.to_stage == DeviceStage.rma)
+            .order_by(StageMovement.moved_at.desc()).limit(1))).first()
+        out.append({"id": d.id, "barcode": d.barcode,
+                    "customer_tag": (d.tag_return_status or "")[len(RMA_REPLACEMENT_PREFIX):].strip(),
+                    "customer": cust or "", "replaced_by": mv[0] if mv else "",
+                    "on": mv[1].strftime("%d-%m-%Y") if mv and mv[1] else ""})
+    return out
+
+
+@router.post("/rma-replacements-sell")
+async def rma_replacements_sell(request: Request, current_user: User = Depends(admin_only)):
+    """Data Fixes → RMA replacements waiting with no charge due (2026-12-21,
+    Pankaj): sell each to its customer now (₹0, their invoice number, same
+    warranty end) — what RMA Devices' Replace does from today. Sold By is the
+    RMA engineer who replaced it. Logged."""
+    from types import SimpleNamespace
+    from sqlalchemy import select
+    from database import AsyncSessionLocal
+    from models.device import Device
+    from routers.stock import _stock_return, resell_after_return
+    from services.audit_engine import audit
+    done = []
+    async with AsyncSessionLocal() as db:
+        for r in await _rma_replacements_waiting(db):
+            d = (await db.execute(select(Device).where(Device.id == r["id"]))).scalar_one()
+            ret = await _stock_return(db, d)
+            by = SimpleNamespace(username=r["replaced_by"] or current_user.username)
+            d.l1l2_status = None
+            num = await resell_after_return(db, d, ret, by,
+                                            note=f"Data fix — RMA replacement for {r['customer_tag']} sold "
+                                                 f"(decided by RMA Replace, no charge due)")
+            done.append({"tag": r["barcode"], "customer_tag": r["customer_tag"], "sale": num})
+        if done:
+            await audit(db, user=current_user, action="RMA_REPLACEMENTS_SOLD", table_name="sales",
+                        record_id=f"{len(done)} tags", new_value={"sold": done},
+                        notes="RMA replacement tags with no charge due sold to their customers (₹0).", request=request)
+        await db.commit()
+    back = _back_to_page(await request.form(), f"Sold to their customers: {len(done):,} replacement tag(s).")
+    if back:
+        return back
+    return JSONResponse({"ok": True, "sold": done})
 
 
 @router.post("/grn-date-fill")

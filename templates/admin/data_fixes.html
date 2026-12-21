@@ -673,6 +673,44 @@
     </div>
   </div>
 
+  {# ── RMA replacements waiting with no charge due (2026-12-21, Pankaj) ── #}
+  <div class="col-xl-3 col-md-6" data-df="rma-replacements-sell">
+    <div class="card border-0 shadow-sm h-100 df-card">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-arrow-left-right me-2"></i>RMA replacements not sold
+          <span class="badge {% if rma_wait_total %}bg-warning text-dark{% else %}bg-success{% endif %} ms-1">{{ rma_wait_total or 0 }}</span></span>
+        {% if rma_wait_total %}
+        <form method="post" action="/admin/system/rma-replacements-sell" class="df-confirm" data-confirm="Click again to sell {{ rma_wait_total }} replacement tag(s) to their customers">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="back" value="1">
+          <button class="btn btn-sm btn-primary"><i class="bi bi-play-fill me-1"></i>Sell {{ rma_wait_total }}</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="card-body small">
+        {% if not rma_wait_total %}
+        <div class="text-muted">Nothing to fix — no replacement tag is waiting without a charge due.</div>
+        {% else %}
+        <p class="text-muted mb-2">Replaced on RMA Devices before Replace sold them straight away. No repair charge is due
+          (none, waived or paid), so each is sold to its customer now: ₹0, their invoice number, same warranty end, Sold By
+          the RMA engineer who replaced it. Replacements with a charge still due stay on Return Stock. Logged.</p>
+        <div class="table-responsive" style="max-height:220px">
+          <table class="table table-sm table-bordered mb-0">
+            <thead class="table-light"><tr><th>Replacement</th><th>For customer tag</th><th>Customer</th><th>Replaced by</th></tr></thead>
+            <tbody>
+              {% for r in rma_wait %}
+              <tr><td class="font-monospace"><a href="/devices/{{ r.barcode }}">{{ r.barcode }}</a></td>
+                <td class="font-monospace"><a href="/devices/{{ r.customer_tag }}">{{ r.customer_tag }}</a></td>
+                <td>{{ r.customer or '—' }}</td><td>{{ r.replaced_by or '—' }} {{ r.on }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
   {# ── Customer returns still in L1/L2 (2026-11-27, Pankaj) ── #}
   <div class="col-xl-3 col-md-6" data-df="l1-returns-to-rma">
     <div class="card border-0 shadow-sm h-100 df-card">

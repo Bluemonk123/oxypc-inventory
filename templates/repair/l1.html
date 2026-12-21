@@ -1026,7 +1026,7 @@ function _openBulkPartRequest(requestType, partLabel, category, qty, requested) 
   });
   document.getElementById('rmaReplaceForm').addEventListener('submit', function(e){
     var r = document.getElementById('rr_repl').value;
-    if (!r || !confirm('Replace ' + cur + ' with ' + r + '?\n\n' + cur + ' moves to Stock In; ' + r + ' comes here as Ready and shows in Return Stock for dispatch.')) e.preventDefault();
+    if (!r || !confirm('Replace ' + cur + ' with ' + r + '?\n\n' + cur + ' moves to Stock In.\n' + r + ' is sold to the customer now (\u20b90, same invoice). If a repair charge is still due, it waits in Return Stock for Verify Payment instead.')) e.preventDefault();
   });
 })();
 </script>
