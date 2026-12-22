@@ -1165,13 +1165,13 @@
   {% endif %}
 
   {# ── Fan rename (2026-12-15, Pankaj) ── #}
-  {% if fan_parts or fan_dd %}
+  {% if fan_parts or fan_dd or fan_pna %}
   <div class="col-12" data-df="fan-rename">
     <div class="card border-0 shadow-sm h-100 df-card border-start border-warning border-3">
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-fan me-2"></i>Rename "Fan Working" / "Fan not working" to "Fan"
-          <span class="badge bg-warning text-dark ms-1">{{ fan_parts | length + fan_dd | length }}</span></span>
-        <form method="post" action="/admin/system/fan-rename-fix" class="df-confirm" data-confirm="Click again to rename {{ fan_parts | length }} part(s)">
+          <span class="badge bg-warning text-dark ms-1">{{ fan_parts | length + fan_dd | length + (fan_pna or []) | length }}</span></span>
+        <form method="post" action="/admin/system/fan-rename-fix" class="df-confirm" data-confirm="Click again to rename {{ fan_parts | length }} part(s) and {{ (fan_pna or []) | length }} PNA mark(s)">
           <input type="hidden" name="csrf_token" value="{{ csrf }}">
           <input type="hidden" name="back" value="1">
           <button class="btn btn-sm btn-warning"><i class="bi bi-magic me-1"></i>Rename to Fan</button>
@@ -1181,6 +1181,11 @@
         <p class="text-muted mb-2">Part Master rows get Part Name and Part Category <strong>Fan</strong>
           {% if fan_dd %}and the Part Category dropdown value {{ fan_dd | join(', ') }} becomes <strong>Fan</strong>{% endif %}.
           Old part requests still match.</p>
+        {% if fan_pna %}
+        <p class="mb-1"><strong>{{ fan_pna | length }}</strong> open PNA mark(s) still saved as "Fan not working" / "Fan Working" — the tag page's
+          <strong>Fan</strong> box couldn't untick them while L1/L2 kept showing PNA. They become <strong>Fan</strong>.</p>
+        <div class="small text-muted mb-2 text-break">{% for r in fan_pna[:40] %}<a class="font-monospace me-2" href="/devices/{{ r.barcode }}">{{ r.barcode }}</a>{% endfor %}{% if fan_pna | length > 40 %}… and {{ fan_pna | length - 40 }} more{% endif %}</div>
+        {% endif %}
         {% if fan_parts %}
         <table class="table table-sm mb-0 w-auto"><thead><tr><th>Part Code</th><th>Part Name now</th><th>Becomes</th><th>Part Category now</th><th>Becomes</th></tr></thead><tbody>
           {% for r in fan_parts %}<tr><td class="font-monospace">{{ r.code or '—' }}</td><td>{{ r.n0 }}</td><td>{{ r.n1 }}</td><td>{{ r.c0 }}</td><td>{{ r.c1 }}</td></tr>{% endfor %}

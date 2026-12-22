@@ -1777,17 +1777,20 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
     # `items`, rather than joining Lot into the WorkOrder query above.
     all_device_ids = {it["device_id"] for it in items if it.get("device_id")}
     lot_number_by_device = {}
+    grn_by_device = {}
     if all_device_ids:
         lot_rows = []
         for _c in _chunks(all_device_ids):
             lot_rows += (await db.execute(
-                select(Device.id, Lot.lot_number)
-                .join(Lot, Device.lot_id == Lot.id)
+                select(Device.id, Lot.lot_number, Device.grn_number)   # GRN column (2026-12-22)
+                .join(Lot, Device.lot_id == Lot.id, isouter=True)
                 .where(Device.id.in_(_c))
             )).all()
-        lot_number_by_device = {str(did): ln for did, ln in lot_rows}
+        lot_number_by_device = {str(did): ln for did, ln, _g in lot_rows if ln}
+        grn_by_device = {str(did): g for did, _l, g in lot_rows if g}
     for it in items:
         it["lot_number"] = lot_number_by_device.get(str(it.get("device_id")), "—")
+        it["grn_number"] = grn_by_device.get(str(it.get("device_id")), "")
 
     # PNA (Part Not Available) — one lookup for every device in `items`.
     pna_by_device, pna_hist_by_device = {}, {}
@@ -2564,6 +2567,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             _counted_text(it, _ix),
             (((it.get("reassigned_to") or "") + " on " + it["reassigned_at"].strftime("%d-%m-%Y %H:%M")).strip()
              if it.get("reassigned_at") else ""),
+            it.get("grn_number") or "",            # [18] GRN Number — shown after Lot Number (2026-12-22)
         ])
         if it.get("engineer_username"):
             _row_user[id(tag_rows[-1])] = it["engineer_username"]
@@ -2601,6 +2605,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
                 at, (wo.assigned_at or wo.created_at) if wo else None, wo.completed_at if wo else None,
                 V,   # Status = Pass / Fail like every counted row (2026-12-16)
                 "", "", "", V, "No", "", V, "",
+                (d.grn_number if d else "") or "",
             ])
             if at:
                 _cnt_at[id(tag_rows[-1])] = at
@@ -2608,12 +2613,15 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
                 _row_user[id(tag_rows[-1])] = who
     _all_hdr = ["Tag Number", "Lot Number", "Make", "Model", "Engineer Name", "Stage",
                 "Movement Date", "Start Date", "Completed Date", "Status", "Scrap", "Stress Result", "Final QC Result", "Cosmetic Result", "PNA",
-                "PNA History", "Counted in Card", "Reassigned To"]
+                "PNA History", "Counted in Card", "Reassigned To", "GRN Number"]
     # One Status column (2026-12-16, Pankaj): Pass / Fail (counted on the card),
     # Repeat, Open, Reassigned, Not picked, Scrap. "Counted in Card" (index 16)
     # stays inside for the summaries but is not written to the sheet.
-    _sheet(ws, _all_hdr[:16] + _all_hdr[17:], [r[:16] + r[17:] for r in tag_rows])
-    for row in ws.iter_rows(min_row=2, min_col=7, max_col=9):
+    # Column order on the sheet (2026-12-22, Pankaj: GRN Number after Lot
+    # Number). Index 16 "Counted in Card" stays inside for the summaries.
+    _all_order = [0, 1, 18] + list(range(2, 16)) + [17]
+    _sheet(ws, [_all_hdr[i] for i in _all_order], [[r[i] for i in _all_order] for r in tag_rows])
+    for row in ws.iter_rows(min_row=2, min_col=8, max_col=10):
         for c in row:
             c.number_format = "yyyy-mm-dd hh:mm"
     _label_grp_ts = {}
@@ -2663,7 +2671,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
     # columns replace them (All Tags with Repeats keeps them).
     # Stage (column F, the tag's current stage) left out too (2026-12-05, Pankaj):
     # it was filtered instead of the per-card columns and gave other counts.
-    _keep = [0, 1, 2, 3, 4] + list(range(6, 10)) + [17, 10] + [14, 15]   # Reassigned To after Status (2026-12-16)
+    _keep = [0, 1, 18, 2, 3, 4] + list(range(6, 10)) + [17, 10] + [14, 15]   # GRN after Lot (2026-12-22)   # Reassigned To after Status (2026-12-16)
     _hdr = _all_hdr
     _sheet(ws_tags, [_hdr[i] for i in _keep] + [lbl for _k, _o, lbl in _cols],
            [[v[1][i] for i in _keep] + _card_cols(v[1][0]) for v in

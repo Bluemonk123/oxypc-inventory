@@ -907,6 +907,19 @@ async def _fan_rename_changes(db):
     return parts, dd
 
 
+async def _fan_pna_changes(db):
+    """Open PNA marks still saved as "Fan Working" / "Fan not working"
+    (2026-12-22, Pankaj): the tag page's box is "Fan", so they could not be
+    unticked there while L1/L2 kept showing PNA. [(row id, barcode, old name)]"""
+    from sqlalchemy import func, select
+    from models.pna_part import DevicePNAPart
+    rows = (await db.execute(select(DevicePNAPart.id, DevicePNAPart.barcode, DevicePNAPart.part_name)
+                             .where(DevicePNAPart.is_active.is_(True),
+                                    func.lower(func.trim(DevicePNAPart.part_name)).in_(list(_FAN_OLD)))
+                             .order_by(DevicePNAPart.barcode))).all()
+    return [(r[0], r[1] or "", r[2]) for r in rows]
+
+
 @router.post("/fan-rename-fix")
 async def fan_rename_fix(request: Request, current_user: User = Depends(admin_only)):
     from sqlalchemy import select, update
@@ -916,6 +929,25 @@ async def fan_rename_fix(request: Request, current_user: User = Depends(admin_on
     from services.audit_engine import audit
     async with AsyncSessionLocal() as db:
         parts, dd = await _fan_rename_changes(db)
+        from utils.timezone import app_now
+        # Open PNA marks under the old names become "Fan" (2026-12-22). One row
+        # per tag and part name is allowed: when the tag already has a "Fan"
+        # row, that row is switched on and the old one switched off.
+        from models.pna_part import DevicePNAPart
+        pna_done = []
+        for rid, bc, _old in await _fan_pna_changes(db):
+            old = await db.get(DevicePNAPart, rid)
+            fan = (await db.execute(select(DevicePNAPart).where(
+                DevicePNAPart.device_id == old.device_id, DevicePNAPart.part_name == "Fan"))).scalar_one_or_none()
+            if fan is None:
+                old.part_name = "Fan"
+                if (old.part_category or "").strip().lower() in _FAN_OLD:
+                    old.part_category = "Fan"
+            else:
+                fan.is_active, fan.marked_by, fan.marked_at = True, old.marked_by, old.marked_at
+                fan.cleared_by = fan.cleared_at = None
+                old.is_active, old.cleared_by, old.cleared_at = False, current_user.username, app_now()
+            pna_done.append(bc)
         for sid, _c, _n0, n1, _c0, c1 in parts:
             await db.execute(update(SparePart).where(SparePart.id == sid).values(name=n1, category=c1))
         have_fan = (await db.execute(select(MasterData.id).where(
@@ -930,7 +962,7 @@ async def fan_rename_fix(request: Request, current_user: User = Depends(admin_on
                     record_id=f"{len(parts)} parts",
                     new_value={"parts": {str(sid): {"name": [n0, n1], "category": [c0, c1]}
                                          for sid, _c, n0, n1, c0, c1 in parts},
-                               "dropdown": [v for _m, v in dd]},
+                               "dropdown": [v for _m, v in dd], "pna_tags": pna_done[:200]},
                     notes="Part Name / Part Category 'Fan Working' / 'Fan not working' set to 'Fan'. "
                           "Reverse: put each 'before' value back for the listed ids.",
                     request=request)
@@ -938,8 +970,9 @@ async def fan_rename_fix(request: Request, current_user: User = Depends(admin_on
         if dd:
             from utils.master_data import refresh_master_cache
             await refresh_master_cache(db)
-    back = _back_to_page(await request.form(), f"Fan rename: {len(parts)} part(s), {len(dd)} dropdown value(s).")
-    return back or JSONResponse({"ok": True, "parts": len(parts), "dropdown": len(dd)})
+    back = _back_to_page(await request.form(), f"Fan rename: {len(parts)} part(s), {len(dd)} dropdown value(s), "
+                                                f"{len(pna_done)} PNA mark(s).")
+    return back or JSONResponse({"ok": True, "parts": len(parts), "dropdown": len(dd), "pna": len(pna_done)})
 
 
 @router.post("/parts-crate-fix")
@@ -2536,6 +2569,7 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         dt12_tags, dt12_master = await _dt12_changes(db)
         pname = await _part_name_changes(db)
         fan_parts, fan_dd = await _fan_rename_changes(db)   # 2026-12-15
+        fan_pna = await _fan_pna_changes(db)                # PNA marks, 2026-12-22
         mname = await _model_name_changes(db)
         mgroups = await _model_name_groups(db)
         mkgroups = await _make_name_groups(db)         # Make name card (2026-11-17)
@@ -2642,6 +2676,7 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         "pm_names": await _product_model_names(),
         "pname": [{"code": c, "old": o, "new": n, "m0": m0, "m1": m1} for _i, c, o, n, m0, m1 in pname],
         "fan_parts": [{"code": c, "n0": n0, "n1": n1, "c0": c0, "c1": c1} for _i, c, n0, n1, c0, c1 in fan_parts],
+        "fan_pna": [{"barcode": b, "old": o} for _i, b, o in fan_pna],
         "fan_dd": [v for _m, v in fan_dd],
         "pcrate": pcrate, "pclean": pclean, "pmulti": pmulti,
         "hvmatch": hvmatch,

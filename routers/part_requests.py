@@ -860,11 +860,21 @@ async def mark_part_pna(
         row.cleared_by = None
         row.cleared_at = None
     else:
-        if row is None:
+        # Unticking also clears marks saved under the part's old names
+        # ("Fan not working" -> "Fan", 2026-12-22) — they show in this box.
+        from services.parts_required import LEGACY_LABELS as _LEG
+        olds = list(_LEG.get(name, ()))
+        old_rows = (await db.execute(select(DevicePNAPart).where(
+            DevicePNAPart.device_id == device.id, DevicePNAPart.part_name.in_(olds),
+            DevicePNAPart.is_active.is_(True)))).scalars().all() if olds else []
+        if row is None and not old_rows:
             return JSONResponse({"ok": True, "marked": False})
-        row.is_active = False
-        row.cleared_by = current_user.username
-        row.cleared_at = now
+        for r in ([row] if row is not None else []) + list(old_rows):
+            r.is_active = False
+            r.cleared_by = current_user.username
+            r.cleared_at = now
+        if row is None:
+            row = old_rows[0]
 
     await audit(db, user=current_user,
                 action="PART_PNA_MARKED" if is_marked else "PART_PNA_CLEARED",

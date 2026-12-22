@@ -2469,6 +2469,11 @@ async def device_detail(
             DevicePNAPart.is_active.is_(True),
         )
     )).scalars().all())
+    # A mark saved under a part's old name ("Fan not working" before the
+    # 2026-12-15 rename) shows in the new name's box, so it can be unticked
+    # (2026-12-22, Pankaj: 0018161126l3060 kept PNA on L1/L2).
+    from services.parts_required import LEGACY_LABELS as _LEG
+    pna_parts |= {new for new, olds in _LEG.items() if any(o in pna_parts for o in olds)}
     pr_rows = (await db.execute(
         select(PartRequest).where(PartRequest.device_id == device.id)
         .order_by(PartRequest.created_at.desc())
