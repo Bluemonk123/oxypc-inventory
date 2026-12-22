@@ -29,9 +29,9 @@ jobs:
           #    Review 2026-12-31 (or move to PyJWT).
           #  pytest PYSEC-2026-1845: dev-only test runner, never on a server; needs
           #    pytest-asyncio upgrade first. Review 2026-12-31.
-#  pillow CVE-2026-137940 (ImageMath overflow, 2026-12-22): no fixed release yet;
-#    only the Windows tray helper uses Pillow, the web app never opens images with
-#    ImageMath. Upgrade when a fix ships. Review 2026-12-31.
+          #  pillow CVE-2026-137940 (ImageMath overflow, 2026-12-22): no fixed release yet;
+          #    only the Windows tray helper uses Pillow, the web app never opens images with
+          #    ImageMath. Upgrade when a fix ships. Review 2026-12-31.
           #  (starlette PYSEC-2026-161/1941/1942/2280/2281/248/249 closed by the
           #    FastAPI 0.165.0 / starlette 1.10.0 upgrade, 2026-11-29.)
           pip-audit -r requirements.txt --progress-spinner off \
