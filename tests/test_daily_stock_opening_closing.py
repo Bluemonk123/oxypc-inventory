@@ -124,13 +124,14 @@ def test_opening_closing_sold_and_grn_rules_on_real_rows():
     # Tag Based export: both snapshots carry the tag details
     import csv, io
     rows = list(csv.reader(io.StringIO(out["csv"])))
-    assert rows[0] == ["Report Date", "Snapshot", "Stage", "Tag Number", "Category", "Make", "Model",
-                       "CPU", "RAM", "Storage", "Grade", "Entity"]
-    body = {(r[1], r[3].split("-")[-1]): r for r in rows[1:]}
+    assert rows[0] == ["Report Date", "Snapshot", "Entity", "Zone", "Stage", "Tag Number", "Lot Number",
+                       "Category", "Make", "Model", "CPU", "RAM", "Storage", "Grade"]
+    body = {(r[1], r[5].split("-")[-1]): r for r in rows[1:]}
     assert set(body) == {("Opening", "B"), ("Opening", "C"), ("Closing", "C")}
     for r in body.values():
-        assert r[4:8] == ["Laptop", "Lenovo", "T490", "i5-8350U"] and r[8:10] == ["8 GB", "256 GB SSD"]
-        assert r[10] == "" and r[11] == r[3].rsplit("-", 1)[0]       # grade not set; entity = the test entity
+        assert r[7:11] == ["Laptop", "Lenovo", "T490", "i5-8350U"] and r[11:13] == ["8 GB", "256 GB SSD"]
+        assert r[13] == "" and r[2] == r[5].rsplit("-", 1)[0]       # grade not set; entity = the test entity
+        assert r[3] == "Unassigned" and r[6]                         # no location; lot number filled
 
 
 def test_page_shows_opening_minus_sold_equals_closing(monkeypatch):

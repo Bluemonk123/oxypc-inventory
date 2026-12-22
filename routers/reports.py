@@ -435,22 +435,23 @@ async def _stock_by_zone_as_of(db: AsyncSession, as_of: datetime, exclude_admin:
 # from those rows. Past days are cached for 10 minutes (their history no longer
 # changes), today for 20 seconds (page -> export in quick succession).
 _SNAP_CACHE: dict = {}
-_SNAP_KINDS = ("counts", "tags", "zones", "full")
+_SNAP_KINDS = ("counts", "zones", "full")
 
 
 async def _day_snapshot(db: AsyncSession, day, exclude_admin: bool = False,
-                        entities: list | None = None, kind: str = "counts") -> list:
+                        entities: list | None = None, kind: str = "counts",
+                        device_types: list | None = None) -> list:
     """Rows for tags in stock at 00:00 of `day` (same rules as _stock_as_of +
     _stock_scope_sql). Columns by kind:
       counts: open_stage, close_stage, close_ok, n
       zones:  open_stage, close_stage, close_ok, zone_open, zone_close, n
-      tags:   open_stage, close_stage, close_ok, open_rank, close_rank, bc_rank,
-              barcode, category, make, model, cpu, ram, storage, grade, entity
-      full:   tags columns + zone_open, zone_close
+      full:   open_stage, close_stage, close_ok, open_rank, close_rank, bc_rank,
+              barcode, category, make, model, cpu, ram, storage, grade, entity,
+              lot_number, zone_open, zone_close
     close_ok = the tag was not trashed by the closing time."""
     import time as _time
     assert kind in _SNAP_KINDS
-    key = (day, bool(exclude_admin), tuple(sorted(entities or [])), kind)
+    key = (day, bool(exclude_admin), tuple(sorted(entities or [])), tuple(sorted(device_types or [])), kind)
     hit = _SNAP_CACHE.get(key)
     now = _time.monotonic()
     if hit and hit[0] > now:
@@ -459,7 +460,7 @@ async def _day_snapshot(db: AsyncSession, day, exclude_admin: bool = False,
     day_end = day_start + timedelta(days=1)
     not_stock = ", ".join(f"'{x}'" for x in _NOT_STOCK_STAGES)
     zones = kind in ("zones", "full")
-    detail = kind in ("tags", "full")
+    detail = kind == "full"
     zone_cte = """,
         locz AS (
             SELECT dll.device_id,
@@ -481,7 +482,9 @@ async def _day_snapshot(db: AsyncSession, day, exclude_admin: bool = False,
                CASE WHEN d.ram_gb IS NOT NULL THEN d.ram_gb || ' GB' END AS ram,
                CASE WHEN d.storage_gb IS NOT NULL
                     THEN d.storage_gb || ' GB' || COALESCE(' ' || d.storage_type, '') END AS storage,
-               d.grade::text AS grade, d.entity""" if detail else ""
+               d.grade::text AS grade, d.entity, lt.lot_number""" if detail else ""
+    lot_join = "LEFT JOIN lots lt ON lt.id = d.lot_id" if detail else ""
+    dtype_clause = "AND d.device_type = ANY(:device_types)" if device_types else ""
     close_ok = "(d.trashed_at IS NULL OR d.trashed_at > :as_of)"
     if detail:
         select_list = f"oc.open_stage::text, oc.close_stage::text, {close_ok}{detail_cols}{zone_cols}"
@@ -504,14 +507,18 @@ async def _day_snapshot(db: AsyncSession, day, exclude_admin: bool = False,
         FROM oc
         JOIN devices d ON d.id = oc.device_id
         {zone_join}
+        {lot_join}
         WHERE oc.open_stage IS NOT NULL AND oc.open_stage::text NOT IN ({not_stock})
           AND (d.trashed_at IS NULL OR d.trashed_at > :open_as_of)
           AND {live_tag_sql('d', trash=False)} AND {_live_scope_sql()}
           {_entity_filter_clause(entities)}
+          {dtype_clause}
         {tail}
     """
-    rows = [tuple(r) for r in (await db.execute(sa_text(sql), _ent_params(
-        {"as_of": day_end, "open_as_of": day_start}, entities))).all()]
+    params = _ent_params({"as_of": day_end, "open_as_of": day_start}, entities)
+    if device_types:
+        params["device_types"] = [str(t) for t in device_types]
+    rows = [tuple(r) for r in (await db.execute(sa_text(sql), params)).all()]
     ttl = 20 if day >= app_now().date() else 600
     if len(_SNAP_CACHE) > 24:
         _SNAP_CACHE.clear()
@@ -533,6 +540,53 @@ def _counts_from(rows) -> tuple:
         if c == "sold":
             sold += n
     return dict(opening), dict(closing), sold
+
+
+def _counts_in_zone(zrows, zone: str) -> tuple:
+    """_counts_from for one Zone, from zones rows: Opening = tags in the zone at
+    the day's opening, Closing = tags in it at closing (same as the Location
+    Based sheet), Sold = the day's sales out of the zone's opening stock."""
+    opening, closing, sold = defaultdict(int), defaultdict(int), 0
+    for o, c, ok, zo, zc, n in zrows:
+        if zo == zone:
+            opening[o] += n
+            if c == "sold":
+                sold += n
+        if zc == zone and _in_close(c, ok):
+            closing[c] += n
+    return dict(opening), dict(closing), sold
+
+
+def _zone_rows(full_rows) -> list:
+    """zones rows from full rows (Daily Report workbook)."""
+    return [(r[0], r[1], r[2], r[-2], r[-1], 1) for r in full_rows]
+
+
+async def _day_counts(db, day, exclude_admin, entities, device_types, zone, _rows=None) -> tuple:
+    if zone:
+        zrows = _zone_rows(_rows) if _rows is not None else await _day_snapshot(
+            db, day, exclude_admin, entities, "zones", device_types)
+        return _counts_in_zone(zrows, zone)
+    if _rows is not None:
+        return _counts_from([(r[0], r[1], r[2], 1) for r in _rows])
+    return _counts_from(await _day_snapshot(db, day, exclude_admin, entities, "counts", device_types))
+
+
+def _parse_zone(zone: str) -> str:
+    """A known zone code, else no filter."""
+    try:
+        return ZoneType(zone.strip()).value if zone and zone.strip() else ""
+    except ValueError:
+        return ""
+
+
+def _zone_text(zone) -> str:
+    if not zone or zone == "unassigned":
+        return "Unassigned"
+    try:
+        return ZONE_LABELS.get(ZoneType(zone), zone)
+    except ValueError:
+        return zone
 
 
 def _parse_daily_stock_date(date: str) -> "datetime.date":
@@ -557,6 +611,8 @@ async def daily_stock_report(
     date: str = Query(default=""),
     exclude_admin: bool = Query(default=False),
     entity: str = Query(default=""),
+    device_type: str = Query(default=""),
+    zone: str = Query(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -566,13 +622,12 @@ async def daily_stock_report(
     shows (Stock Aging and the Dashboard pipeline are both current-moment-only
     snapshots, not a historical day boundary)."""
     day = _parse_daily_stock_date(date)
-    day_start = datetime.combine(day, datetime.min.time())
-    day_end = day_start + timedelta(days=1)  # exclusive boundary == start of next day
     entities = _parse_multi(entity)
+    zone = _parse_zone(zone)
 
     # Page speed (2026-12-09): one pass over the stage history (_day_snapshot)
-    opening_counts, closing_counts, sold_today = _counts_from(
-        await _day_snapshot(db, day, exclude_admin, entities, "counts"))
+    opening_counts, closing_counts, sold_today = await _day_counts(
+        db, day, exclude_admin, entities, _parse_multi(device_type), zone)
 
     rows = []
     total_open = total_close = 0
@@ -592,12 +647,16 @@ async def daily_stock_report(
             "opening": o, "closing": c, "net": c - o,
         })
 
+    from routers.inventory_location import _zone_dropdown_options
     return templates.TemplateResponse("reports/daily_stock.html", {
         "request": request, "current_user": current_user,
         "selected_date": day.isoformat(),
         "exclude_admin": exclude_admin,
         "selected_entity": entity,
         "entity_options": master_options("entity"),
+        # Device Type + Zone (2026-12-22): same choices as All Inventory
+        "device_type": device_type, "device_type_options": master_options("device_type"),
+        "zone": zone, "zone_choices": await _zone_dropdown_options(db), "zone_labels": ZONE_LABELS,
         "rows": rows,
         "total_open": total_open, "total_close": total_close, "total_net": total_close - total_open,
         "sold_today": sold_today,
@@ -607,17 +666,15 @@ async def daily_stock_report(
 
 
 async def build_overall_csv(db: AsyncSession, day, exclude_admin: bool = False,
-                            entities: list | None = None, _rows: list | None = None) -> str:
+                            entities: list | None = None, _rows: list | None = None,
+                            device_types: list | None = None, zone: str = "") -> str:
     """The on-screen table as-is (Stage/Opening/Closing/Net), with the
     Report Date repeated on every row — same convention as every other
     export in this app (e.g. Block Tags), so the file is self-describing
     even once detached from the page it came from. Shared by the on-demand
     export below and the 9 PM Daily Report generator (services/daily_stock_reports)."""
-    if _rows is None:
-        _rows = await _day_snapshot(db, day, exclude_admin, entities, "counts")
-    else:   # full rows (Daily Report workbook): to counts rows
-        _rows = [(r[0], r[1], r[2], 1) for r in _rows]
-    opening_counts, closing_counts, _sold = _counts_from(_rows)
+    opening_counts, closing_counts, _sold = await _day_counts(
+        db, day, exclude_admin, entities, device_types, zone, _rows)
 
     output = io.StringIO()
     writer = csv.writer(output)
@@ -633,36 +690,86 @@ async def build_overall_csv(db: AsyncSession, day, exclude_admin: bool = False,
     return output.getvalue()
 
 
-async def build_tags_csv(db: AsyncSession, day, exclude_admin: bool = False,
-                         entities: list | None = None, _rows: list | None = None) -> str:
-    """Same Opening/Closing reconstruction as the page, but one row per tag
-    instead of a count per stage — the actual Tag Numbers behind each
-    number in the Overall export."""
-    rows = _rows if _rows is not None else await _day_snapshot(db, day, exclude_admin, entities, "tags")
-    # (stage, barcode, *details) per snapshot, in the old order: stage (enum order), barcode
-    opening_tags = [(r[0], *r[6:15]) for r in sorted(rows, key=lambda r: (r[3], r[5]))]
-    closing_tags = [(r[1], *r[6:15]) for r in sorted(rows, key=lambda r: (r[4], r[5])) if _in_close(r[1], r[2])]
+# Columns of the Daily Report's Tag Based sheet (2026-12-22, Pankaj: Entity, then
+# Zone, before Stage; Lot Number after Tag Number).
+_TAG_HEADER = ["Report Date", "Snapshot", "Entity", "Zone", "Stage", "Tag Number", "Lot Number",
+               "Category", "Make", "Model", "CPU", "RAM", "Storage", "Grade"]
 
+
+async def build_tags_csv(db: AsyncSession, day, exclude_admin: bool = False,
+                         entities: list | None = None, _rows: list | None = None,
+                         device_types: list | None = None, zone: str = "") -> str:
+    """Same Opening/Closing reconstruction as the page, but one row per tag
+    instead of a count per stage — the actual Tag Numbers behind each number.
+    Zone is the tag's zone at that snapshot (opening / closing)."""
+    rows = _rows if _rows is not None else await _day_snapshot(
+        db, day, exclude_admin, entities, "full", device_types)
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Report Date", "Snapshot", "Stage", "Tag Number",
-                     "Category", "Make", "Model", "CPU", "RAM", "Storage", "Grade", "Entity"])
-    for snapshot, tags in (("Opening", opening_tags), ("Closing", closing_tags)):
-        for stage, barcode, *details in tags:
-            writer.writerow([day.isoformat(), snapshot, STAGE_LABELS.get(DeviceStage(stage), stage), barcode,
-                             *["" if v is None else v for v in details]])
+    writer.writerow(_TAG_HEADER)
+    # (snapshot, stage column, rank column, zone column); in stage order, then barcode
+    for snapshot, st, rank, zc in (("Opening", 0, 3, -2), ("Closing", 1, 4, -1)):
+        for r in sorted(rows, key=lambda r: (r[rank], r[5])):
+            if (zone and r[zc] != zone) or (st == 1 and not _in_close(r[1], r[2])):
+                continue
+            line = [day.isoformat(), snapshot, r[14], _zone_text(r[zc]),
+                    STAGE_LABELS.get(DeviceStage(r[st]), r[st]), r[6], r[15], *r[7:14]]
+            writer.writerow(["" if v is None else v for v in line])
+    return output.getvalue()
+
+
+async def _upgrade_saved_tags(db: AsyncSession, day, text: str) -> str:
+    """A saved tags.csv from before 2026-12-22 has no Zone / Lot Number. Put it in
+    today's columns at download: Lot Number from the tag, Zone as at that day's
+    opening / closing from the location log (same rule as _day_snapshot). The
+    saved file, and every row and figure in it, stays as it was saved. A tag
+    number that no longer exists gets blanks."""
+    rows = list(csv.reader(io.StringIO((text or "").lstrip("\ufeff"))))
+    if not rows or rows[0] == _TAG_HEADER or "Tag Number" not in rows[0]:
+        return text
+    old = rows[0]
+    recs = [dict(zip(old, r)) for r in rows[1:]]
+    start = datetime.combine(day, datetime.min.time())
+    found = (await db.execute(sa_text("""
+        WITH dv AS (SELECT id, barcode, lot_id, location_id FROM devices WHERE barcode = ANY(:tags)),
+        locz AS (
+            SELECT dll.device_id,
+                   (array_agg(sl.zone ORDER BY dll.logged_at DESC))[1] AS zone_close,
+                   (array_agg(sl.zone ORDER BY dll.logged_at DESC) FILTER (WHERE dll.logged_at <= :open_as_of))[1] AS zone_open
+            FROM device_location_logs dll JOIN storage_locations sl ON sl.id = dll.location_id
+            WHERE dll.logged_at <= :as_of AND dll.device_id IN (SELECT id FROM dv)
+            GROUP BY dll.device_id)
+        SELECT dv.barcode, lt.lot_number,
+               COALESCE(locz.zone_open::text, cur_sl.zone::text, 'unassigned'),
+               COALESCE(locz.zone_close::text, cur_sl.zone::text, 'unassigned')
+        FROM dv LEFT JOIN lots lt ON lt.id = dv.lot_id
+        LEFT JOIN locz ON locz.device_id = dv.id
+        LEFT JOIN storage_locations cur_sl ON cur_sl.id = dv.location_id
+    """), {"tags": sorted({x.get("Tag Number", "") for x in recs}),
+           "open_as_of": start, "as_of": start + timedelta(days=1)})).all()
+    info = {b: (lot, zo, zc) for b, lot, zo, zc in found}
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(_TAG_HEADER)
+    for x in recs:
+        hit = info.get(x.get("Tag Number", ""))
+        if hit:
+            x["Lot Number"] = hit[0] or ""
+            x["Zone"] = _zone_text(hit[2] if x.get("Snapshot") == "Closing" else hit[1])
+        writer.writerow([x.get(h, "") for h in _TAG_HEADER])
     return output.getvalue()
 
 
 async def build_location_csv(db: AsyncSession, day, exclude_admin: bool = False,
-                             entities: list | None = None, _rows: list | None = None) -> str:
+                             entities: list | None = None, _rows: list | None = None,
+                             device_types: list | None = None, zone: str = "") -> str:
     """The on-screen table split out by Zone — one row per (Stage, Zone)
     that held any stock that day, instead of one row per Stage. See
     _stock_by_zone_as_of for how Zone is resolved at a historical cutoff."""
     if _rows is None:
-        zrows = await _day_snapshot(db, day, exclude_admin, entities, "zones")
-    else:   # full rows: zone columns are the last two
-        zrows = [(r[0], r[1], r[2], r[-2], r[-1], 1) for r in _rows]
+        zrows = await _day_snapshot(db, day, exclude_admin, entities, "zones", device_types)
+    else:
+        zrows = _zone_rows(_rows)
     opening_counts, closing_counts = defaultdict(int), defaultdict(int)
     for o, c, ok, zo, zc, n in zrows:
         opening_counts[(o, zo)] += n
@@ -673,12 +780,12 @@ async def build_location_csv(db: AsyncSession, day, exclude_admin: bool = False,
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["Report Date", "Stage", "Zone", "Opening Stock", "Closing Stock", "Net Change"])
-    for stage, zone in keys:
-        if stage == DeviceStage.l2.value or stage in _NOT_STOCK_STAGES:
+    for stage, z in keys:
+        if stage == DeviceStage.l2.value or stage in _NOT_STOCK_STAGES or (zone and z != zone):
             continue
-        o = opening_counts.get((stage, zone), 0)
-        c = closing_counts.get((stage, zone), 0)
-        zone_label = "Unassigned" if zone == "unassigned" else ZONE_LABELS.get(ZoneType(zone), zone)
+        o = opening_counts.get((stage, z), 0)
+        c = closing_counts.get((stage, z), 0)
+        zone_label = _zone_text(z)
         stage_label = STAGE_LABELS.get(DeviceStage(stage), stage)
         writer.writerow([day.isoformat(), stage_label, zone_label, o, c, c - o])
     return output.getvalue()
@@ -702,44 +809,20 @@ async def daily_stock_export_overall(
     date: str = Query(default=""),
     exclude_admin: bool = Query(default=False),
     entity: str = Query(default=""),
+    device_type: str = Query(default=""),
+    zone: str = Query(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     day = _parse_daily_stock_date(date)
-    text = await build_overall_csv(db, day, exclude_admin, _parse_multi(entity))
+    text = await build_overall_csv(db, day, exclude_admin, _parse_multi(entity),
+                                   device_types=_parse_multi(device_type), zone=_parse_zone(zone))
     return _csv_response(text, f"daily_stock_overall_{day.isoformat()}.csv")
 
 
-@router.get("/daily-stock/export/tags")
-async def daily_stock_export_tags(
-    date: str = Query(default=""),
-    exclude_admin: bool = Query(default=False),
-    entity: str = Query(default=""),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    day = _parse_daily_stock_date(date)
-    text = await build_tags_csv(db, day, exclude_admin, _parse_multi(entity))
-    return _csv_response(text, f"daily_stock_tags_{day.isoformat()}.csv")
-
-
-@router.get("/daily-stock/export/location")
-async def daily_stock_export_location(
-    date: str = Query(default=""),
-    exclude_admin: bool = Query(default=False),
-    entity: str = Query(default=""),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    day = _parse_daily_stock_date(date)
-    text = await build_location_csv(db, day, exclude_admin, _parse_multi(entity))
-    return _csv_response(text, f"daily_stock_location_{day.isoformat()}.csv")
-
-
 # ── Daily Report workbook (2026-10-21) ─────────────────────────────────────
-# The three Daily Stock exports (Overall / Tag Based / Location Based) as
-# three sheets of one .xlsx. Built from the same CSV text the separate
-# exports produce, so the sheets can never disagree with those files.
+# Overall / Tag Based / Location Based as three sheets of one .xlsx. Since
+# 2026-12-22 the last two are only sheets here, no longer separate downloads.
 _DS_SHEETS = (("overall", "Overall"), ("tags", "Tag Based"), ("location", "Location Based"))
 _DS_NUMERIC = {"Opening Stock", "Closing Stock", "Net Change"}
 
@@ -808,20 +891,23 @@ async def daily_stock_export_daily_report(
     date: str = Query(default=""),
     exclude_admin: bool = Query(default=False),
     entity: str = Query(default=""),
+    device_type: str = Query(default=""),
+    zone: str = Query(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Filter-area "Daily Report": all three exports for the chosen date /
-    entity / admin filter, one sheet each."""
+    """Filter-area "Daily Report": Overall / Tag Based / Location Based for the
+    chosen filters, one sheet each."""
     day = _parse_daily_stock_date(date)
     ents = _parse_multi(entity)
-    full = await _day_snapshot(db, day, exclude_admin, ents, "full")   # one pass for all three sheets
+    z = _parse_zone(zone)
+    full = await _day_snapshot(db, day, exclude_admin, ents, "full", _parse_multi(device_type))   # one pass for all three sheets
     import asyncio as _aio
     # the workbook is CPU work: built in a worker thread so other users' pages don't wait
     data = await _aio.to_thread(_daily_report_xlsx, {
-        "overall": await build_overall_csv(db, day, exclude_admin, ents, _rows=full),
-        "tags": await build_tags_csv(db, day, exclude_admin, ents, _rows=full),
-        "location": await build_location_csv(db, day, exclude_admin, ents, _rows=full),
+        "overall": await build_overall_csv(db, day, exclude_admin, ents, _rows=full, zone=z),
+        "tags": await build_tags_csv(db, day, exclude_admin, ents, _rows=full, zone=z),
+        "location": await build_location_csv(db, day, exclude_admin, ents, _rows=full, zone=z),
     })
     return _xlsx_response(data, f"daily_report_{day.isoformat()}.xlsx")
 
@@ -829,6 +915,7 @@ async def daily_stock_export_daily_report(
 @router.get("/daily-stock/report/{report_date}/workbook")
 async def daily_stock_saved_workbook(
     report_date: str,
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Daily Report table row: that day's three saved 9 PM files as one workbook."""
@@ -839,6 +926,8 @@ async def daily_stock_saved_workbook(
         if path is None:
             raise HTTPException(status_code=404, detail="Report not found")
         texts[kind] = path.read_text(encoding="utf-8")
+    texts["tags"] = await _upgrade_saved_tags(
+        db, datetime.strptime(report_date, "%Y-%m-%d").date(), texts["tags"])
     import asyncio as _aio
     return _xlsx_response(await _aio.to_thread(_daily_report_xlsx, texts), f"daily_report_{report_date}.xlsx")
 
@@ -849,10 +938,11 @@ async def daily_stock_saved_report(
     kind: str,
     current_user: User = Depends(get_current_user),
 ):
-    """Download one file of the "Daily Report" table (generated daily at 9 PM)."""
+    """Download the Overall file of the "Daily Report" table (generated daily at
+    9 PM). Tag Based / Location Based are sheets of the workbook only (2026-12-22)."""
     from fastapi.responses import FileResponse
     from services.daily_stock_reports import report_file
-    path = report_file(report_date, kind)
+    path = report_file(report_date, kind) if kind == "overall" else None
     if path is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return FileResponse(path, media_type="text/csv",

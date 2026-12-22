@@ -8,6 +8,15 @@
 <form method="get" action="/reports/daily-stock" id="dsFilterForm" class="filter-bar">
   <div class="filter-bar-row">
     {{ ms.multiselect('entity', 'Entity', entity_options, selected_entity, '') }}
+    {{ ms.multiselect('device_type', 'Device Type', device_type_options, device_type) }}
+    <div>
+      <select name="zone" class="form-select form-select-sm" title="Zone">
+        <option value="">All Zones</option>
+        {% for z in zone_choices %}
+        <option value="{{ z.value }}" {% if zone == z.value %}selected{% endif %}>{{ zone_labels.get(z, z.value) }}</option>
+        {% endfor %}
+      </select>
+    </div>
     <div><input type="date" name="date" value="{{ selected_date }}" class="form-control form-control-sm" title="Date"></div>
     <div class="filter-bar-check">
       <div class="form-check mb-0">
@@ -40,12 +49,6 @@
       <a {% if not can(current_user, 'report_daily_stock', 'export') %}hidden {% endif %}id="dsExportOverall" href="#" class="btn btn-sm btn-outline-success">
         <i class="bi bi-download me-1"></i>Overall Export
       </a>
-      <a {% if not can(current_user, 'report_daily_stock', 'export') %}hidden {% endif %}id="dsExportTags" href="#" class="btn btn-sm btn-outline-success">
-        <i class="bi bi-download me-1"></i>Tag Based Export
-      </a>
-      <a {% if not can(current_user, 'report_daily_stock', 'export') %}hidden {% endif %}id="dsExportLocation" href="#" class="btn btn-sm btn-outline-success">
-        <i class="bi bi-download me-1"></i>Location Export
-      </a>
     </div>
   </div>
   {# Reconciliation: Closing is Opening minus this day's sale records. Sold tags and
@@ -57,7 +60,7 @@
   <div class="px-3 py-2 border-bottom small bg-body-tertiary">
     <span class="fw-semibold">Opening</span> <span class="font-monospace">{{ total_open }}</span>
     <span class="mx-1">−</span> <span class="fw-semibold">Sold on {{ selected_date }}</span> <span class="font-monospace">{{ sold_today }}</span>
-    {% if other != 0 %}<span class="mx-1">{{ '+' if other > 0 else '−' }}</span> <span class="fw-semibold">Other</span> <span class="font-monospace">{{ other|abs }}</span>{% endif %}
+    {% if other != 0 %}<span class="mx-1">{{ '+' if other > 0 else '−' }}</span> <span class="fw-semibold">{{ 'Moved zone / other' if zone else 'Other' }}</span> <span class="font-monospace">{{ other|abs }}</span>{% endif %}
     <span class="mx-1">=</span> <span class="fw-semibold">Closing</span> <span class="font-monospace">{{ total_close }}</span>
   </div>
   {% endif %}
@@ -101,7 +104,7 @@
   </div>
 </div>
 
-{# Daily Report: the three Daily Stock exports, generated automatically every day at
+{# Daily Report: the workbook and the Overall file, generated automatically every day at
    9:00 PM (services/daily_stock_reports.py) and kept as downloadable files. Global
    table (search / paging / sticky header); newest date first. #}
 <div class="card border-0 shadow-sm mt-3">
@@ -116,8 +119,6 @@
           <th>Report Date</th>
           <th>Daily Report</th>
           <th>Overall</th>
-          <th>Tag Based</th>
-          <th>Location Based</th>
         </tr>
       </thead>
       <tbody>
@@ -125,13 +126,11 @@
         <tr>
           {# data-order makes the column sort chronologically, not alphabetically by "06-Oct-2026" #}
           <td data-order="{{ r.date }}" class="fw-semibold">{{ r.label }}</td>
-          <td>{% if can(current_user, 'report_daily_stock', 'export') %}<a class="btn btn-sm btn-success py-0" href="/reports/daily-stock/report/{{ r.date }}/workbook" title="All three reports as sheets of one Excel file"><i class="bi bi-download me-1"></i>Daily Report</a>{% endif %}</td>
+          <td>{% if can(current_user, 'report_daily_stock', 'export') %}<a class="btn btn-sm btn-success py-0" href="/reports/daily-stock/report/{{ r.date }}/workbook" title="Overall, Tag Based and Location Based as three sheets of one Excel file"><i class="bi bi-download me-1"></i>Daily Report</a>{% endif %}</td>
           <td>{% if can(current_user, 'report_daily_stock', 'export') %}<a class="btn btn-sm btn-outline-success py-0" href="/reports/daily-stock/report/{{ r.date }}/overall"><i class="bi bi-download me-1"></i>Overall</a>{% endif %}</td>
-          <td>{% if can(current_user, 'report_daily_stock', 'export') %}<a class="btn btn-sm btn-outline-success py-0" href="/reports/daily-stock/report/{{ r.date }}/tags"><i class="bi bi-download me-1"></i>Tag Based</a>{% endif %}</td>
-          <td>{% if can(current_user, 'report_daily_stock', 'export') %}<a class="btn btn-sm btn-outline-success py-0" href="/reports/daily-stock/report/{{ r.date }}/location"><i class="bi bi-download me-1"></i>Location Based</a>{% endif %}</td>
         </tr>
         {% else %}
-        <tr><td colspan="5" class="text-center text-muted py-4">No daily reports yet &mdash; the first one is generated at 9:00 PM.</td></tr>
+        <tr><td colspan="3" class="text-center text-muted py-4">No daily reports yet &mdash; the first one is generated at 9:00 PM.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -152,8 +151,11 @@ function dsExportUrl(path) {
   var dateVal = document.querySelector('#dsFilterForm input[name="date"]').value;
   var excl = document.getElementById('dsExcludeAdmin').checked ? '1' : '0';
   var entityVal = document.getElementById('ms_val_entity').value;
+  var typeVal = document.getElementById('ms_val_device_type').value;
+  var zoneVal = document.querySelector('#dsFilterForm select[name="zone"]').value;
   return path + '?date=' + encodeURIComponent(dateVal) + '&exclude_admin=' + excl
-       + '&entity=' + encodeURIComponent(entityVal);
+       + '&entity=' + encodeURIComponent(entityVal)
+       + '&device_type=' + encodeURIComponent(typeVal) + '&zone=' + encodeURIComponent(zoneVal);
 }
 document.getElementById('dsExportDailyReport').addEventListener('click', function (e) {
   e.preventDefault();
@@ -163,19 +165,11 @@ document.getElementById('dsExportOverall').addEventListener('click', function (e
   e.preventDefault();
   (window.oxyDownload ? window.oxyDownload(dsExportUrl('/reports/daily-stock/export/overall')) : (window.location.href = dsExportUrl('/reports/daily-stock/export/overall')));
 });
-document.getElementById('dsExportTags').addEventListener('click', function (e) {
-  e.preventDefault();
-  (window.oxyDownload ? window.oxyDownload(dsExportUrl('/reports/daily-stock/export/tags')) : (window.location.href = dsExportUrl('/reports/daily-stock/export/tags')));
-});
 // Daily Report table — global table module, newest date first (skipped on the empty-state row).
 $(function () {
   if ($('#dailyReportTable tbody tr td').length > 1) {
     initGlobalTable('#dailyReportTable', { order: [[0, 'desc']] });
   }
-});
-document.getElementById('dsExportLocation').addEventListener('click', function (e) {
-  e.preventDefault();
-  (window.oxyDownload ? window.oxyDownload(dsExportUrl('/reports/daily-stock/export/location')) : (window.location.href = dsExportUrl('/reports/daily-stock/export/location')));
 });
 </script>
 {% endblock %}

@@ -96,15 +96,18 @@ def test_page_has_daily_report_table_below_daily_stock_with_global_table(monkeyp
         "request": types.SimpleNamespace(url=types.SimpleNamespace(path="/reports/daily-stock"),
                                          query_params={}, session={}, cookies={}),
         "current_user": user, "selected_date": "2026-10-06", "exclude_admin": False, "selected_entity": "",
-        "entity_options": [], "rows": [], "total_open": 0, "total_close": 0, "total_net": 0,
+        "entity_options": [], "device_type": "", "device_type_options": [], "zone": "", "zone_choices": [], "zone_labels": {}, "rows": [], "total_open": 0, "total_close": 0, "total_net": 0,
         "sold_today": 0, "is_today": False,
         "daily_reports": [{"date": "2026-10-06", "label": "06-Oct-2026"}, {"date": "2026-10-05", "label": "05-Oct-2026"}],
     })
     assert html.index("Stock on 2026-10-06") < html.index('id="dailyReportTable"')       # below the stock table
-    for col in ("Report Date", "Overall", "Tag Based", "Location Based"):
+    for col in ("Report Date", "Daily Report", "Overall"):
         assert f"<th>{col}</th>" in html
+    for gone in ("<th>Tag Based</th>", "<th>Location Based</th>", "dsExportTags", "dsExportLocation"):
+        assert gone not in html                                                           # 2026-12-22
+    assert 'name="zone"' in html and "ms_val_device_type" in html
     assert 'data-order="2026-10-06"' in html                                              # chronological sort key
-    assert "/reports/daily-stock/report/2026-10-06/tags" in html
+    assert "/reports/daily-stock/report/2026-10-06/overall" in html
     assert "initGlobalTable('#dailyReportTable', { order: [[0, 'desc']] })" in html      # latest first
 
 

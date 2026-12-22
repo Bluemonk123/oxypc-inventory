@@ -195,8 +195,6 @@ ROUTE_ACTIONS = {
     ('POST', '/spare-parts/{part_id}/procure'): ('spare_parts', 'add'),  # procure_from_master: raises a procurement request
     # ===== routers/reports.py =====
     ('GET', '/reports/daily-stock/export/overall'): ('report_daily_stock', 'export'),  # daily_stock_export_overall
-    ('GET', '/reports/daily-stock/export/tags'): ('report_daily_stock', 'export'),  # daily_stock_export_tags
-    ('GET', '/reports/daily-stock/export/location'): ('report_daily_stock', 'export'),  # daily_stock_export_location
     ('GET', '/reports/daily-stock/export/daily-report'): ('report_daily_stock', 'export'),  # daily_stock_export_daily_report
     ('GET', '/reports/daily-stock/report/{report_date}/workbook'): ('report_daily_stock', 'export'),  # daily_stock_saved_workbook: saved 9 PM report workbook (missed by path regex)
     ('GET', '/reports/daily-stock/report/{report_date}/{kind}'): ('report_daily_stock', 'export'),  # daily_stock_saved_report: saved 9 PM report CSV (missed by path regex)

@@ -11,6 +11,9 @@ for that date (routers.reports.build_*_csv), so it follows the same rules
 (Opening / Closing = Opening - the day's sales, no sold / GRN rows, no
 deactivated or trashed tags, sales by Sale Date).
 
+The page offers the workbook (all three as sheets) and overall.csv; tags.csv and
+location.csv are kept only to build that workbook (2026-12-22).
+
 A 9 PM file is a snapshot: sales dated that day but keyed in later (after 9 PM,
 or back-dated entries made the next day) are not in it. Days before the feature
 existed were generated afterwards from the Stage Movement log (see backfill).
