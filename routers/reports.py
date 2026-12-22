@@ -431,7 +431,7 @@ async def _stock_by_zone_as_of(db: AsyncSession, as_of: datetime, exclude_admin:
 # Before: every number re-ran the full stage-history reconstruction (the page 5
 # times, the Daily Report workbook 12 times). Now one query reads the history
 # once and gives, for every tag in stock at the day's opening, its stage at
-# opening and at closing; Opening / Closing / Sold / tag lists / zones all come
+# opening and at closing; Opening / Received / Closing / Sold / tag lists / zones all come
 # from those rows. Past days are cached for 10 minutes (their history no longer
 # changes), today for 20 seconds (page -> export in quick succession).
 _SNAP_CACHE: dict = {}
@@ -442,7 +442,9 @@ async def _day_snapshot(db: AsyncSession, day, exclude_admin: bool = False,
                         entities: list | None = None, kind: str = "counts",
                         device_types: list | None = None) -> list:
     """Rows for tags in stock at 00:00 of `day` (same rules as _stock_as_of +
-    _stock_scope_sql). Columns by kind:
+    _stock_scope_sql), plus tags that came into stock during the day (2026-12-22,
+    Pankaj: a day's Closing must equal the next day's Opening). For those,
+    open_stage is NULL / grn / sold: always test it with _in_open. Columns by kind:
       counts: open_stage, close_stage, close_ok, n
       zones:  open_stage, close_stage, close_ok, zone_open, zone_close, n
       full:   open_stage, close_stage, close_ok, open_rank, close_rank, bc_rank,
@@ -508,7 +510,9 @@ async def _day_snapshot(db: AsyncSession, day, exclude_admin: bool = False,
         JOIN devices d ON d.id = oc.device_id
         {zone_join}
         {lot_join}
-        WHERE oc.open_stage IS NOT NULL AND oc.open_stage::text NOT IN ({not_stock})
+        WHERE (COALESCE(oc.open_stage::text, 'grn') NOT IN ({not_stock})
+               OR oc.close_stage::text NOT IN ({not_stock})
+               OR (oc.close_stage::text = 'sold' AND COALESCE(oc.open_stage::text, 'grn') = 'grn'))
           AND (d.trashed_at IS NULL OR d.trashed_at > :open_as_of)
           AND {live_tag_sql('d', trash=False)} AND {_live_scope_sql()}
           {_entity_filter_clause(entities)}
@@ -530,31 +534,33 @@ def _in_close(close_stage, close_ok) -> bool:
     return bool(close_ok) and close_stage not in _NOT_STOCK_STAGES
 
 
+def _in_open(open_stage) -> bool:
+    return open_stage is not None and open_stage not in _NOT_STOCK_STAGES
+
+
 def _counts_from(rows) -> tuple:
-    """(opening by stage, closing by stage, sold) from counts rows."""
-    opening, closing, sold = defaultdict(int), defaultdict(int), 0
-    for o, c, ok, n in rows:
-        opening[o] += n
-        if _in_close(c, ok):
-            closing[c] += n
-        if c == "sold":
-            sold += n
-    return dict(opening), dict(closing), sold
+    """(opening by stage, closing by stage, sold, received) from counts rows."""
+    return _tally((o, c, ok, None, None, n) for o, c, ok, n in rows)
 
 
-def _counts_in_zone(zrows, zone: str) -> tuple:
-    """_counts_from for one Zone, from zones rows: Opening = tags in the zone at
-    the day's opening, Closing = tags in it at closing (same as the Location
-    Based sheet), Sold = the day's sales out of the zone's opening stock."""
-    opening, closing, sold = defaultdict(int), defaultdict(int), 0
+def _tally(zrows, zone: str | None = None) -> tuple:
+    """Opening + Received - Sold = Closing. Received = came into stock during the
+    day (GRN, or a sold tag returned), including tags also sold that day.
+    With a zone: Opening = tags in it at the day's opening, Closing = tags in it
+    at closing (same as the Location Based sheet)."""
+    opening, closing, sold, received = defaultdict(int), defaultdict(int), 0, 0
     for o, c, ok, zo, zc, n in zrows:
-        if zo == zone:
+        was_in = _in_open(o)
+        if was_in and zo == zone:
             opening[o] += n
-            if c == "sold":
-                sold += n
         if zc == zone and _in_close(c, ok):
             closing[c] += n
-    return dict(opening), dict(closing), sold
+        if (zo if was_in else zc) == zone:
+            if c == "sold":
+                sold += n
+            if not was_in and (c == "sold" or _in_close(c, ok)):
+                received += n
+    return dict(opening), dict(closing), sold, received
 
 
 def _zone_rows(full_rows) -> list:
@@ -566,7 +572,7 @@ async def _day_counts(db, day, exclude_admin, entities, device_types, zone, _row
     if zone:
         zrows = _zone_rows(_rows) if _rows is not None else await _day_snapshot(
             db, day, exclude_admin, entities, "zones", device_types)
-        return _counts_in_zone(zrows, zone)
+        return _tally(zrows, zone)
     if _rows is not None:
         return _counts_from([(r[0], r[1], r[2], 1) for r in _rows])
     return _counts_from(await _day_snapshot(db, day, exclude_admin, entities, "counts", device_types))
@@ -626,7 +632,7 @@ async def daily_stock_report(
     zone = _parse_zone(zone)
 
     # Page speed (2026-12-09): one pass over the stage history (_day_snapshot)
-    opening_counts, closing_counts, sold_today = await _day_counts(
+    opening_counts, closing_counts, sold_today, received_today = await _day_counts(
         db, day, exclude_admin, entities, _parse_multi(device_type), zone)
 
     rows = []
@@ -659,7 +665,7 @@ async def daily_stock_report(
         "zone": zone, "zone_choices": await _zone_dropdown_options(db), "zone_labels": ZONE_LABELS,
         "rows": rows,
         "total_open": total_open, "total_close": total_close, "total_net": total_close - total_open,
-        "sold_today": sold_today,
+        "sold_today": sold_today, "received_today": received_today,
         "daily_reports": list_reports(),
         "is_today": day == app_now().date(),
     })
@@ -673,7 +679,7 @@ async def build_overall_csv(db: AsyncSession, day, exclude_admin: bool = False,
     export in this app (e.g. Block Tags), so the file is self-describing
     even once detached from the page it came from. Shared by the on-demand
     export below and the 9 PM Daily Report generator (services/daily_stock_reports)."""
-    opening_counts, closing_counts, _sold = await _day_counts(
+    opening_counts, closing_counts, _sold, _received = await _day_counts(
         db, day, exclude_admin, entities, device_types, zone, _rows)
 
     output = io.StringIO()
@@ -709,9 +715,9 @@ async def build_tags_csv(db: AsyncSession, day, exclude_admin: bool = False,
     writer.writerow(_TAG_HEADER)
     # (snapshot, stage column, rank column, zone column); in stage order, then barcode
     for snapshot, st, rank, zc in (("Opening", 0, 3, -2), ("Closing", 1, 4, -1)):
-        for r in sorted(rows, key=lambda r: (r[rank], r[5])):
-            if (zone and r[zc] != zone) or (st == 1 and not _in_close(r[1], r[2])):
-                continue
+        held = [r for r in rows if (_in_close(r[1], r[2]) if st else _in_open(r[0]))
+                and (not zone or r[zc] == zone)]
+        for r in sorted(held, key=lambda r: (r[rank], r[5])):
             line = [day.isoformat(), snapshot, r[14], _zone_text(r[zc]),
                     STAGE_LABELS.get(DeviceStage(r[st]), r[st]), r[6], r[15], *r[7:14]]
             writer.writerow(["" if v is None else v for v in line])
@@ -772,7 +778,8 @@ async def build_location_csv(db: AsyncSession, day, exclude_admin: bool = False,
         zrows = _zone_rows(_rows)
     opening_counts, closing_counts = defaultdict(int), defaultdict(int)
     for o, c, ok, zo, zc, n in zrows:
-        opening_counts[(o, zo)] += n
+        if _in_open(o):
+            opening_counts[(o, zo)] += n
         if _in_close(c, ok):
             closing_counts[(c, zc)] += n
 

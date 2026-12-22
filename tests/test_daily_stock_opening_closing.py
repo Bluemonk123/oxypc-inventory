@@ -127,7 +127,7 @@ def test_opening_closing_sold_and_grn_rules_on_real_rows():
     assert rows[0] == ["Report Date", "Snapshot", "Entity", "Zone", "Stage", "Tag Number", "Lot Number",
                        "Category", "Make", "Model", "CPU", "RAM", "Storage", "Grade"]
     body = {(r[1], r[5].split("-")[-1]): r for r in rows[1:]}
-    assert set(body) == {("Opening", "B"), ("Opening", "C"), ("Closing", "C")}
+    assert set(body) == {("Opening", "B"), ("Opening", "C"), ("Closing", "C"), ("Closing", "N")}   # N received that day
     for r in body.values():
         assert r[7:11] == ["Laptop", "Lenovo", "T490", "i5-8350U"] and r[11:13] == ["8 GB", "256 GB SSD"]
         assert r[13] == "" and r[2] == r[5].rsplit("-", 1)[0]       # grade not set; entity = the test entity
@@ -151,4 +151,14 @@ def test_page_shows_opening_minus_sold_equals_closing(monkeypatch):
     })
     assert "Sold on 2026-10-06" in html and "1561" in html
     assert "Other" in html            # 13888 - 1561 = 12327, closing 12324 -> 3 "other" (e.g. trashed)
-    assert "excluding tags sold on or before the previous day" in html
+    assert html.count("</strong> = Opening + Received − Sold") == 2 and "previous day's Closing" in html
+
+
+def test_tally_opening_plus_received_minus_sold_is_closing():
+    import routers.reports as rp
+    rows = [("iqc", "iqc", True, 5), ("iqc", "sold", True, 2),      # held; sold
+            (None, "stock_in", True, 3), ("grn", "iqc", True, 1),   # received
+            ("sold", "returned", True, 1), (None, "sold", True, 1),  # returned; received and sold same day
+            ("iqc", "iqc", False, 1)]                               # trashed that day
+    o, c, sold, received = rp._counts_from(rows)
+    assert (sum(o.values()), received, sold, sum(c.values())) == (8, 6, 3, 10)   # 8 + 6 - 3 - 1 trashed

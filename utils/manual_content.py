@@ -3950,29 +3950,28 @@ MANUALS = [{'id': 1,
   'steps': [('Open the page and pick a day',
              ['Go to Reports -> Daily Stock. It opens on today.',
               "Pick a 'Date' and click 'View'. Click 'Today' to go back.",
-              "Optional: choose one or more 'Entity' values to count only those tags.",
+              "Optional: choose 'Entity', 'Device Type' or 'Zone' to count only those tags.",
               "Optional: tick 'Exclude Admin User' to ignore stage moves done by admin and test users."]),
             ('Read the stock table',
              ["One row per stage: 'Opening Stock' (at 00:00 that day), 'Closing Stock' and 'Net Change'. "
               'Stages with no stock are hidden.',
-              "The line above the table shows: Opening - Sold on that day = Closing. 'Other' appears if "
+              "The line above the table shows: Opening + Received - Sold on that day = Closing. 'Other' appears if "
               'something else changed (e.g. a tag trashed that day).',
-              "Closing does not add tags received during the day; it is Opening minus that day's sales.",
+              "Received = tags that came into stock that day (new, or returned after sale). Closing equals the next day's Opening.",
               "For a past date you see 'Historical - reconstructed from the Stage Movement log'."]),
             ('Export the selected day',
              ["'Overall Export': the table as shown (Stage, Opening, Closing, Net Change).",
-              "'Tag Based Export': one row per tag for Opening and Closing, with Tag Number, Category, Make, "
-              'Model, CPU, RAM, Storage, Grade and Entity.',
-              "'Location Export': the counts split by Stage and Zone.",
-              "Exports use the Date, Entity and 'Exclude Admin User' you have selected."]),
+              "'Daily Report': one Excel file with three sheets - Overall, Tag Based (one row per tag, with Entity, "
+              'Zone, Stage, Tag Number, Lot Number and device details) and Location Based (counts by Stage and Zone).',
+              "Exports use the Date, Entity, Device Type, Zone and 'Exclude Admin User' you have selected."]),
             ('Download saved Daily Reports',
              ["The 'Daily Report' table lists saved reports, newest date first.",
               'They are made automatically every day at 9:00 PM.',
-              "Click 'Overall', 'Tag Based' or 'Location Based' to download that day's file."])],
+              "Click 'Daily Report' (Excel, three sheets) or 'Overall' to download that day's file."])],
   'tips': ['Sold tags, GRN Receipt rows, deactivated and trashed tags are never counted as stock.',
            'A sale back-dated to an earlier day is counted on its Sale Date, not the day it was entered.',
-           'The 9 PM saved reports always include all entities and admin moves. Sales entered after 9 PM for '
-           'that day are not in that file - use the live export for the latest numbers.']},
+           'The saved reports always include all entities and admin moves. Each is completed after midnight, so '
+           'tags received or sold after 9 PM are included.']},
  {'id': 89,
   'key': 'report_stage',
   'section': 'Reports',

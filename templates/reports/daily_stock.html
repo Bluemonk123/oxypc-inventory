@@ -41,7 +41,7 @@
       {% if not is_today %}
       <span class="badge bg-warning text-dark">Historical — reconstructed from the Stage Movement log</span>
       {% endif %}
-      <span class="text-muted small">Opening = stock at 00:00 this day, excluding tags sold on or before the previous day · Closing = Opening − tags sold this day</span>
+      <span class="text-muted small"><strong>Opening</strong> = previous day's Closing &middot; <strong>Closing</strong> = Opening + Received − Sold</span>
       {# One workbook, three sheets: Overall / Tag Based / Location Based (2026-10-21) #}
       <a {% if not can(current_user, 'report_daily_stock', 'export') %}hidden {% endif %}id="dsExportDailyReport" href="#" class="btn btn-sm btn-success" title="Overall, Tag Based and Location Based as three sheets of one Excel file">
         <i class="bi bi-download me-1"></i>Daily Report
@@ -51,14 +51,15 @@
       </a>
     </div>
   </div>
-  {# Reconciliation: Closing is Opening minus this day's sale records. Sold tags and
-     GRN Receipt rows are not stock, and tags first received during the day are not
-     added (the GRN count is excluded). Anything else (e.g. a tag trashed that day)
+  {# Reconciliation (2026-12-22): Closing = Opening + tags that came into stock this
+     day - this day's sale records, so it equals the next day's Opening. Sold tags and
+     GRN Receipt rows are not stock. Anything else (e.g. a tag trashed that day)
      shows as "other". #}
   {% if rows %}
-  {% set other = total_close - (total_open - sold_today) %}
+  {% set other = total_close - (total_open + (received_today or 0) - sold_today) %}
   <div class="px-3 py-2 border-bottom small bg-body-tertiary">
     <span class="fw-semibold">Opening</span> <span class="font-monospace">{{ total_open }}</span>
+    <span class="mx-1">+</span> <span class="fw-semibold" title="New tags received, and sold tags returned to stock">Received</span> <span class="font-monospace">{{ received_today or 0 }}</span>
     <span class="mx-1">−</span> <span class="fw-semibold">Sold on {{ selected_date }}</span> <span class="font-monospace">{{ sold_today }}</span>
     {% if other != 0 %}<span class="mx-1">{{ '+' if other > 0 else '−' }}</span> <span class="fw-semibold">{{ 'Moved zone / other' if zone else 'Other' }}</span> <span class="font-monospace">{{ other|abs }}</span>{% endif %}
     <span class="mx-1">=</span> <span class="fw-semibold">Closing</span> <span class="font-monospace">{{ total_close }}</span>
@@ -110,7 +111,7 @@
 <div class="card border-0 shadow-sm mt-3">
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">
     <span class="fw-semibold"><i class="bi bi-calendar2-check me-2"></i>Daily Report</span>
-    <span class="text-muted small">Generated automatically every day at 9:00 PM &middot; earlier days rebuilt from the Stage Movement log</span>
+    <span class="text-muted small"><strong>Opening</strong> = previous day's Closing &middot; <strong>Closing</strong> = Opening + Received − Sold &middot; Generated every day at 9:00 PM, completed after midnight</span>
   </div>
   <div class="card-body p-0">
     <table id="dailyReportTable" class="table table-hover mb-0 small align-middle">

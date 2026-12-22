@@ -1,7 +1,9 @@
-e814f18c|2026-12-22|Daily Stock: Device Type and Zone filters; Daily Report tag sheet gains Entity, Zone, Lot Number columns (older saved reports filled at download); separate Tag Based and Location Based downloads removed
+48bb8577|2026-12-22|Daily Stock: Closing = Opening + Received - Sold, saved reports rebuilt with it (originals kept); Sales: dark tiles that follow the filter bar
+e471b5a1|2026-12-22|Daily Stock: Device Type and Zone filters; Daily Report tag sheet gains Entity, Zone, Lot Number columns (older saved reports filled at download); separate Tag Based and Location Based downloads removed
 a480d4aa|2026-12-22|Security check: fix comment indentation in the workflow file
 eab9784a|2026-12-22|Security check: track Pillow CVE-2026-137940 (no fixed release yet, low exposure), review 2026-12-31
 8b51ef89|2026-12-22|Tag page: Lot and GRN links next to the tag number; productivity export GRN Number column; PNA marks saved as 'Fan not working' show and clear in the Fan box, Data Fix renames them
+e814f18c|2026-12-22|Daily Stock: Device Type and Zone filters; Daily Report tag sheet gains Entity, Zone, Lot Number columns (older saved reports filled at download); separate Tag Based and Location Based downloads removed
 1e82ca1e|2026-12-22|Security check: track Pillow CVE-2026-137940 (no fixed release yet, low exposure), review 2026-12-31
 ffda572a|2026-12-22|Tag page: Lot and GRN links next to the tag number; productivity export GRN Number column; PNA marks saved as 'Fan not working' show and clear in the Fan box, Data Fix renames them
 5ab27909|2026-12-21|Return and IQC forms: External Partner Test no longer offered as Entity (and refused on save) — its tags are hidden everywhere

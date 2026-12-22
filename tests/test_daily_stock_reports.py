@@ -118,3 +118,31 @@ def test_scheduler_started_from_startup_and_download_route_registered():
     from utils.route_compat import iter_routes   # old + new FastAPI (B8)
     routes = [(r.path, set(r.methods)) for r in iter_routes(main.app) if getattr(r, "methods", None)]
     assert any(p == "/reports/daily-stock/report/{report_date}/{kind}" and "GET" in m for p, m in routes)
+
+
+def test_finished_days_are_rebuilt_once_and_originals_kept(reports_dir, monkeypatch):
+    for d in ("2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"):
+        _save(d)
+
+    async def fake_generate(db, day):
+        for k in dr.KIND_FILES:
+            dr._write_atomic(dr.REPORTS_DIR / day.isoformat() / dr.KIND_FILES[k], "new\n")
+
+    class _Sess:
+        async def __aenter__(self): return object()
+        async def __aexit__(self, *a): return False
+
+    monkeypatch.setattr(dr, "generate_report", fake_generate)
+    monkeypatch.setitem(__import__("sys").modules, "database",
+                        types.SimpleNamespace(AsyncSessionLocal=lambda: _Sess()))
+    now = datetime(2026, 12, 23, 21, 30)
+    assert asyncio.run(dr.finalize_due(now, limit=2)) == ["2026-12-22", "2026-12-21"]     # newest first, today left
+    assert asyncio.run(dr.finalize_due(now, limit=2)) == ["2026-12-20"]
+    assert asyncio.run(dr.finalize_due(now)) == []
+    assert dr.report_file("2026-12-20", "overall").read_text() == "new\n"
+    old = reports_dir / "2026-12-20" / dr.OLD_RULE_DIR
+    assert sorted(p.name for p in old.iterdir()) == sorted(dr.KIND_FILES.values())
+    assert (old / "overall.csv").read_text() == "overall,2026-12-20\n"
+    assert not (reports_dir / "2026-12-22" / dr.OLD_RULE_DIR).exists()                    # already the new rule
+    assert dr.report_file("2026-12-23", "overall").read_text() == "overall,2026-12-23\n"
+    assert len(dr.list_reports()) == 4

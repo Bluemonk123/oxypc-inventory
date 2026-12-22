@@ -2785,6 +2785,32 @@ def _sales_filters(q, sale_no, sold_by_filter, customer, grade, lot_id, date_fro
     return w
 
 
+def _sales_tile_conds(q="", sale_no="", sold_by_filter="", customer="", grade="", lot_id="", date_from="",
+                      date_to="", stock_type="", sale_type="", invoice=""):
+    """(device conditions, by_sale) for the Sales page tiles (2026-12-22, Pankaj:
+    the filter bar applies to the tiles too). Grade, Lot, Stock Type and the search
+    box narrow the tags themselves. A filter about the sale (Sales Person, Sale
+    Type, dates, invoice, customer) can only match a tag through its sale, so then
+    by_sale is True and only tags with a matching sale are counted."""
+    sale_only = _sales_filters("", sale_no, sold_by_filter, customer, "", "", date_from, date_to,
+                               "", sale_type, invoice=invoice)
+    if sale_only:
+        ids = (select(Sale.device_id).select_from(Sale)
+               .join(Device, Sale.device_id == Device.id).join(Lot, Device.lot_id == Lot.id)
+               .where(*_sales_filters(q, sale_no, sold_by_filter, customer, grade, lot_id, date_from, date_to,
+                                      stock_type, sale_type, invoice=invoice))
+               .correlate(None))
+        return [Device.id.in_(ids)], True
+    w = _sales_filters("", "", "", "", grade, lot_id, "", "", stock_type, "")
+    if q:
+        like = f"%{q.strip()}%"
+        w.append(or_(Device.barcode.ilike(like), Device.brand.ilike(like), Device.model.ilike(like),
+                     Device.id.in_(select(Sale.device_id).where(or_(
+                         Sale.customer_name.ilike(like), Sale.invoice_no.ilike(like),
+                         Sale.sale_number.ilike(like))))))
+    return w, False
+
+
 def _sales_search_filter(search: str):
     """DataTables' own search-box clause, factored out of /sales/data so
     /sales/ids (Select All) can never disagree with it about what the live
@@ -3270,15 +3296,26 @@ async def sales_list(
     sales = []
 
     # ── Registered device stats (single query) ───────────────────────────────
+    tile_conds, tiles_by_sale = _sales_tile_conds(
+        q, sale_no, sold_by_filter, customer, grade, lot_id, date_from, date_to, stock_type, sale_type, invoice)
     dev_stats = (await db.execute(
         select(
             func.count(Device.id).label("total"),
             func.count(sa_case((Device.current_stage == DeviceStage.sold, 1))).label("sold"),
-        ).where(Device.is_active == True, Device.is_trashed == False)
+        ).where(Device.is_active == True, Device.is_trashed == False, *tile_conds)
     )).one()
     total_registered = dev_stats.total
     total_devices_sold = dev_stats.sold
     total_available = total_registered - total_devices_sold
+    from services import dash_widgets as _dw
+    data_tiles = [
+        _dw.kpi("Total Registered", _dw.num(total_registered),
+                "tags in these sales" if tiles_by_sale else "", color="blue", icon="bi-upc-scan"),
+        _dw.kpi("Sold", _dw.num(total_devices_sold), "", color="green", icon="bi-bag-check"),
+        _dw.kpi("Available", _dw.num(total_available),
+                "sold earlier, now back in stock" if tiles_by_sale else "", color="amber", icon="bi-box-seam"),
+        _dw.kpi("Filtered Sales", _dw.num(total), "", color="cyan", icon="bi-receipt"),
+    ]
 
     # ── Sales-user dropdown ──────────────────────────────────────────────────
     # Linked Sales Persons only (2026-11-12, Pankaj): [(username, full name)].
@@ -3327,10 +3364,7 @@ async def sales_list(
         "grade": grade,
         "date_from": date_from,
         "date_to": date_to,
-        # Device stats
-        "total_registered": total_registered,
-        "total_devices_sold": total_devices_sold,
-        "total_available": total_available,
+        "data_tiles": data_tiles,
     })
 
 

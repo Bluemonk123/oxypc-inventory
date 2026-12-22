@@ -78,34 +78,8 @@
   {% if dash_kpis %}{{ dash.kpis(dash_kpis) }}{{ dash.grid(dash_widgets) }}{% endif %}
 </div>
 <div class="dash-data">
-{# ── Registered Device Stats Bar ── #}
-<div class="row g-2 mb-3">
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm text-center py-2">
-      <div class="fs-5 fw-bold text-primary">{{ total_registered }}</div>
-      <div class="small text-muted">Total Registered</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm text-center py-2">
-      <div class="fs-5 fw-bold text-success">{{ total_devices_sold }}</div>
-      <div class="small text-muted">Sold</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm text-center py-2">
-      <div class="fs-5 fw-bold text-warning">{{ total_available }}</div>
-      <div class="small text-muted">Available</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm text-center py-2">
-      <div class="fs-5 fw-bold text-info">{{ total }}</div>
-      <div class="small text-muted">Filtered Sales</div>
-    </div>
-  </div>
-</div>
-
+{# Tiles (2026-12-22, Pankaj): standard dark tiles; the filter bar applies to all four. #}
+<div class="mb-3">{{ dash.kpis(data_tiles) }}</div>
 
 {# Hidden form for POST export-selected #}
 <form id="exportForm" action="/sales/export-selected" method="post" style="display:none">
