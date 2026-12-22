@@ -1,3 +1,5 @@
+1e82ca1e|2026-12-22|Security check: track Pillow CVE-2026-137940 (no fixed release yet, low exposure), review 2026-12-31
+8b51ef89|2026-12-22|Tag page: Lot and GRN links next to the tag number; productivity export GRN Number column; PNA marks saved as 'Fan not working' show and clear in the Fan box, Data Fix renames them
 ffda572a|2026-12-22|Tag page: Lot and GRN links next to the tag number; productivity export GRN Number column; PNA marks saved as 'Fan not working' show and clear in the Fan box, Data Fix renames them
 5ab27909|2026-12-21|Return and IQC forms: External Partner Test no longer offered as Entity (and refused on save) — its tags are hidden everywhere
 2d8021d9|2026-12-21|RMA Replace sells the replacement at once when no repair charge is due (else Return Stock after Verify Payment); Data Fix to sell waiting replacements
