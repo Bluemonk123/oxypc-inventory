@@ -99,17 +99,20 @@
    wrong day. Time of day is kept; warranty expiry moves with it. #}
 {# Link Sales Person (2026-11-12, Pankaj): each typed Sales Person name → a
    user, so every sale with that name counts for that person (TeleSales
-   Dashboard). Names a user's full name matches exactly are pre-picked. #}
+   Dashboard). Names a user's full name matches exactly are pre-picked.
+   With sales ticked in the table (2026-12-23) it lists only those sales and
+   changes the Sales Person on them alone. #}
 {% if can(current_user, 'sales_list', 'edit') %}
 <div class="modal fade" id="spLinkModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h6 class="modal-title fw-semibold"><i class="bi bi-person-check me-2"></i>Link Sales Person to User</h6>
+        <h6 class="modal-title fw-semibold"><i class="bi bi-person-check me-2"></i><span id="spLinkTitle">Link Sales Person to User</span></h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <p class="small text-muted mb-2">Pick the user each Sales Person name belongs to. Every sale with that name
+        <p class="small text-muted mb-2 d-none" id="spSelHelp">Pick the Sales Person for each ticked sale. Only these sales change; other sales with the same name stay as they are.</p>
+        <p class="small text-muted mb-2" id="spAllHelp">Pick the user each Sales Person name belongs to. Every sale with that name
           (same letters, ignoring capitals and spaces) is linked. <span class="text-success">Green</span> = already linked;
           <span class="text-primary">blue</span> = suggested from a matching user name.</p>
         <input type="search" id="spLinkSearch" class="form-control form-control-sm mb-2" placeholder="Search names…">
@@ -129,12 +132,58 @@
   var saveBtn = document.getElementById('spLinkSave'), msg = document.getElementById('spLinkMsg');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var initial = {};
+  var picked = [];          // ticked sales when the window opened; empty = every name
   function dirty() {
+    if (picked.length) {
+      var c = 0; body.querySelectorAll('select[data-sale]').forEach(function (s) { if (s.value !== initial[s.dataset.sale]) c++; });
+      saveBtn.disabled = !c; msg.textContent = c ? c + ' sale(s) to save' : ''; return;
+    }
     var n = 0; body.querySelectorAll('select[data-name]').forEach(function (s) { if (s.value !== initial[s.dataset.name]) n++; });
     saveBtn.disabled = !n; msg.textContent = n ? n + ' name(s) to save' : '';
   }
+  function csrf() { return (document.cookie.match(/(?:^|; )csrf_token=([^;]*)/) || [])[1] || ''; }
+  function loadPicked() {     // only the ticked sales
+    var fd = new FormData(); fd.append('csrf_token', csrf()); fd.append('sale_ids', picked.join(','));
+    fetch('/sales/sales-person-links/selected', { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) { body.innerHTML = '<div class="text-danger">' + esc(d.error || 'Could not load the sales.') + '</div>'; return; }
+      var opts = '<option value="">— Not linked —</option>' + d.users.map(function (u) { return '<option value="' + esc(u[0]) + '">' + esc(u[1]) + '</option>'; }).join('');
+      initial = {};
+      body.innerHTML = (d.sales.length > 1 ? '<div class="d-flex align-items-center gap-2 mb-2"><label class="fw-semibold text-nowrap" for="spSetAll">Set all ' + d.sales.length + ' to</label><select class="form-select form-select-sm" id="spSetAll"><option value="">Choose a user…</option>' + opts.replace(/^<option[^>]*>.*?<\/option>/, '') + '</select></div>' : '') +
+        '<table class="table table-sm align-middle mb-0"><thead><tr><th>Sale#</th><th>Tag Number</th><th>Now</th><th style="width:42%">Sales Person</th></tr></thead><tbody>' +
+        d.sales.map(function (r) {
+          return '<tr data-q="' + esc((r.number + ' ' + r.tag + ' ' + r.now + ' ' + r.invoice).toLowerCase()) + '"><td>' + esc(r.number) + '<div class="text-muted">' + esc(r.invoice) + '</div></td><td>' + esc(r.tag) + '</td><td>' + esc(r.now || '—') +
+            (r.internal ? '<div><span class="badge bg-info-subtle text-info-emphasis">inter-company</span></div>' : '') +
+            '</td><td><select class="form-select form-select-sm" data-sale="' + esc(r.id) + '">' + opts + '</select></td></tr>';
+        }).join('') + '</tbody></table>' +
+        (d.sales.some(function (r) { return r.internal; }) ? '<div class="alert alert-warning py-2 mt-2 mb-0">An inter-company sale given a Sales Person counts as that person\'s normal sale in reports. The tag\'s stage does not change.</div>' : '');
+      d.sales.forEach(function (r) {
+        var s = body.querySelector('select[data-sale="' + r.id + '"]');
+        if (r.username && !Array.prototype.some.call(s.options, function (o) { return o.value === r.username; })) s.add(new Option(r.now + ' (inactive)', r.username));
+        s.value = r.username || ''; initial[r.id] = s.value;
+        if (r.username) s.classList.add('border-success');
+        if (window.ssEnhance) window.ssEnhance(s);
+        s.addEventListener('change', dirty);
+      });
+      var all = document.getElementById('spSetAll');
+      if (all) {
+        if (window.ssEnhance) window.ssEnhance(all);
+        all.addEventListener('change', function () {
+          if (!all.value) return;
+          body.querySelectorAll('select[data-sale]').forEach(function (s) { s.value = all.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
+        });
+      }
+      dirty();
+    }).catch(function () { body.innerHTML = '<div class="text-danger">Could not load the sales. Refresh and try again.</div>'; });
+  }
   modal.addEventListener('show.bs.modal', function () {
     body.innerHTML = 'Loading…'; saveBtn.disabled = true; msg.textContent = '';
+    picked = Array.from(selectedSaleIds);
+    var some = picked.length > 0, search = document.getElementById('spLinkSearch');
+    search.value = ''; search.placeholder = some ? 'Search sale, tag or invoice…' : 'Search names…';
+    document.getElementById('spLinkTitle').textContent = some ? 'Change Sales Person — ' + picked.length + ' selected sale(s)' : 'Link Sales Person to User';
+    document.getElementById('spSelHelp').classList.toggle('d-none', !some);
+    document.getElementById('spAllHelp').classList.toggle('d-none', some);
+    if (some) { loadPicked(); return; }
     fetch('/sales/sales-person-links/data', { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
       if (!d.names.length) { body.innerHTML = '<div class="text-muted py-3 text-center">No Sales Person names on any sale yet.</div>'; return; }
       var opts = '<option value="">— Not linked —</option>' + d.users.map(function (u) { return '<option value="' + esc(u[0]) + '">' + esc(u[1]) + '</option>'; }).join('');
@@ -164,7 +213,20 @@
   });
   saveBtn.addEventListener('click', function () {
     var fd = new FormData();
-    fd.append('csrf_token', (document.cookie.match(/(?:^|; )csrf_token=([^;]*)/) || [])[1] || '');
+    fd.append('csrf_token', csrf());
+    if (picked.length) {
+      body.querySelectorAll('select[data-sale]').forEach(function (s) {
+        if (s.value !== initial[s.dataset.sale]) { fd.append('sale_id', s.dataset.sale); fd.append('username', s.value); }
+      });
+      saveBtn.disabled = true;
+      fetch('/sales/sales-person-links/selected/save', { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d.ok) throw 0;
+        msg.textContent = 'Sales Person changed on ' + d.sales + ' sale(s).';
+        if (window.showToast) window.showToast(msg.textContent, 'success');
+        setTimeout(function () { location.reload(); }, 900);
+      }).catch(function () { msg.textContent = 'Could not save. Refresh and try again.'; saveBtn.disabled = false; });
+      return;
+    }
     body.querySelectorAll('select[data-name]').forEach(function (s) {
       if (s.value !== initial[s.dataset.name]) { fd.append('name', s.dataset.name); fd.append('username', s.value); }
     });
@@ -214,7 +276,7 @@
     <span class="fw-semibold"><i class="bi bi-receipt me-2"></i>Sold Tags</span>
     <div class="d-flex justify-content-end align-items-center flex-wrap gap-2">
       {% if can(current_user, 'sales_list', 'edit') %}
-      <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#spLinkModal">
+      <button type="button" id="spLinkBtn" class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#spLinkModal">
         <i class="bi bi-person-check me-1"></i>Link Sales Person
       </button>
       {% endif %}
@@ -378,6 +440,8 @@ function updateExportBtn() {
   const checked = selectedSaleIds.size;
   exportBtn.innerHTML = '<i class="bi bi-download me-1"></i>Export' + (checked > 0 ? ` (${checked})` : '');
   exportBtn.title = checked > 0 ? 'Export the ' + checked + ' ticked sale(s)' : 'Export every sale the filters show';
+  const lk = document.getElementById('spLinkBtn');
+  if (lk) lk.innerHTML = '<i class="bi bi-person-check me-1"></i>Link Sales Person' + (checked > 0 ? ` (${checked})` : '');
   const delBtn = document.getElementById('deleteSelectedBtn');
   if (delBtn) {
     delBtn.disabled = checked === 0;

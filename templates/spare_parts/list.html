@@ -146,6 +146,13 @@
       <span class="badge bg-warning text-dark ms-1">{{ part_reqs|selectattr('status','equalto','requested')|list|length }}</span>
     </button>
   </li>
+  <li class="nav-item flex-fill text-center" role="presentation">
+    <button class="nav-link w-100" id="faulty-tab" data-bs-toggle="tab"
+            data-bs-target="#faultyTab" type="button" role="tab">
+      <i class="bi bi-exclamation-triangle me-1"></i>Faulty Request
+      <span class="badge bg-warning text-dark ms-1">{{ faulty_reqs|selectattr('status','equalto','requested')|list|length }}</span>
+    </button>
+  </li>
   {# Pre-Sale IQC Requests (2026-10-30): requests raised under a PSQC-
      WorkID, split out of Part Requests (routers/spare_parts.py psiqc_reqs). #}
   <li class="nav-item flex-fill text-center" role="presentation">
@@ -153,13 +160,6 @@
             data-bs-target="#psiqcReqTab" type="button" role="tab">
       <i class="bi bi-clipboard2-check me-1"></i>Pre-Sale IQC Requests
       <span class="badge bg-warning text-dark ms-1">{{ psiqc_reqs|selectattr('status','equalto','requested')|list|length }}</span>
-    </button>
-  </li>
-  <li class="nav-item flex-fill text-center" role="presentation">
-    <button class="nav-link w-100" id="faulty-tab" data-bs-toggle="tab"
-            data-bs-target="#faultyTab" type="button" role="tab">
-      <i class="bi bi-exclamation-triangle me-1"></i>Faulty Request
-      <span class="badge bg-warning text-dark ms-1">{{ faulty_reqs|selectattr('status','equalto','requested')|list|length }}</span>
     </button>
   </li>
   <li class="nav-item flex-fill text-center" role="presentation">

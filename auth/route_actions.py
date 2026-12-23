@@ -158,6 +158,8 @@ ROUTE_ACTIONS = {
     ('POST', '/sales/new/block'): None,  # sale_new_from_block: renders prefilled New Sale form from a block; already gated sales/add; the real write is /sales/new
     ('POST', '/sales/new'): ('sales', ('add', 'pricing_add')),  # create_sale: create sale; existing code gates require_module_perm('sales','add') (path prefix would say sales_list)
     ('POST', '/sales/change-date'): ('sales_list', 'edit'),  # change_sale_date
+    ('POST', '/sales/sales-person-links/selected'): ('sales_list', 'edit'),  # sales_person_selected (2026-12-23)
+    ('POST', '/sales/sales-person-links/selected/save'): ('sales_list', 'edit'),  # sales_person_selected_save (2026-12-23)
     ('POST', '/sales/sales-person-links'): ('sales_list', 'edit'),  # sales_person_links_save (2026-11-12)
     ('GET', '/sales/{sale_id}/edit-invoice'): ('sales_list', 'edit'),  # sale_edit_invoice_form: opens the edit form (2026-12-15)
     ('POST', '/sales/{sale_id}/edit-invoice'): ('sales_list', 'edit'),  # sale_edit_invoice_save: Sales list pencil, edit a sold invoice in the Tag Sale form (2026-12-15)

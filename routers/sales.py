@@ -4948,6 +4948,74 @@ async def sales_person_links_save(request: Request, db: AsyncSession = Depends(g
     return JSONResponse({"ok": True, "names": linked_names, "sales": changed})
 
 
+# ── …only the ticked sales (2026-12-23, Pankaj) ──────────────────────────────
+# With sales ticked on /sales the same window lists just those sales, and Save
+# changes the Sales Person on them alone (other sales with that name stay).
+_SP_PICK_MAX = 500
+
+
+def _sale_ids(raw) -> list:
+    out = []
+    for r in raw:
+        try:
+            out.append(_uuid.UUID(str(r).strip()))
+        except ValueError:
+            continue
+    return list(dict.fromkeys(out))
+
+
+@router.post("/sales/sales-person-links/selected")
+async def sales_person_selected(sale_ids: str = Form(""), db: AsyncSession = Depends(get_db),
+                                current_user: User = Depends(require_module_perm("sales_list", "edit"))):
+    """The ticked sales with their current Sales Person (reads only; POST
+    because the id list can be too long for a URL)."""
+    from utils.sales_person import sales_person_user_options, sales_person_display, linked_name_map, is_internal_sale
+    ids = _sale_ids((sale_ids or "").split(","))
+    if len(ids) > _SP_PICK_MAX:
+        return JSONResponse({"ok": False, "error": f"At most {_SP_PICK_MAX} sales at a time. {len(ids)} are ticked."})
+    rows = (await db.execute(select(Sale, Device.barcode).outerjoin(Device, Sale.device_id == Device.id)
+                             .where(Sale.id.in_(ids)).order_by(Sale.sold_at.desc(), Sale.sale_number))).all() if ids else []
+    names = await linked_name_map(db)
+    return JSONResponse({"ok": True, "users": await sales_person_user_options(db), "sales": [
+        {"id": str(s.id), "number": s.sale_number or "", "invoice": s.invoice_no or "", "tag": tag or "",
+         "now": sales_person_display(s, names), "username": s.sales_person_username or "",
+         "internal": is_internal_sale(s)} for s, tag in rows]})
+
+
+@router.post("/sales/sales-person-links/selected/save")
+async def sales_person_selected_save(request: Request, db: AsyncSession = Depends(get_db),
+                                     current_user: User = Depends(require_module_perm("sales_list", "edit"))):
+    from services.audit_engine import audit
+    form = await request.form()
+    want = {}
+    for sid, uname in zip(form.getlist("sale_id"), form.getlist("username")):
+        for i in _sale_ids([sid]):
+            want[i] = (uname or "").strip()
+    if not want or len(want) > _SP_PICK_MAX:
+        return JSONResponse({"ok": False, "error": "No sales to change"}, status_code=400)
+    users = {u: (f or u).strip()[:100] for u, f in (await db.execute(
+        select(User.username, User.full_name).where(User.username.in_([u for u in want.values() if u])))).all()}
+    changed = 0
+    for s in (await db.execute(select(Sale).where(Sale.id.in_(list(want))))).scalars().all():
+        uname = want[s.id]
+        if uname and uname not in users:
+            continue
+        old = {"sales_person": s.sales_person, "username": s.sales_person_username}
+        if uname:
+            s.sales_person, s.sales_person_username = users[uname], uname
+        else:                                   # "Not linked": keeps the name, drops the user
+            s.sales_person_username = None
+        new = {"sales_person": s.sales_person, "username": s.sales_person_username}
+        if new == old:
+            continue
+        changed += 1
+        await audit(db, action="SALE_PERSON_CHANGED", user=current_user, table_name="sales", record_id=str(s.id),
+                    old_value={"sale_number": s.sale_number, **old}, new_value={"sale_number": s.sale_number, **new},
+                    request=request)
+    await db.commit()
+    return JSONResponse({"ok": True, "sales": changed})
+
+
 # ── Edit a sold invoice in the Tag Sale form (2026-12-15, Pankaj) ────────────
 # The Sales list's pencil opens the Tag Sale form with every tag on the sale's
 # Invoice Number and their current prices, customer, sales person, payment,
