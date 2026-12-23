@@ -1010,7 +1010,18 @@ function spActionCell(r, faulty) {
       h += spPost(base + '/scrap', 'Scrap', 'btn-outline-dark', 'Mark this faulty part as scrapped?');
     }
   }
-  return '<div class="d-flex gap-1 align-items-center">' + h + '</div>';
+{% if can(current_user, 'spare_parts', 'delete') %}  h += spDelBtn(r, base);
+{% endif %}  return '<div class="d-flex gap-1 align-items-center">' + h + '</div>';
+}
+// Permanent delete of one request (2026-12-23). The question says what else changes.
+function spDelBtn(r, base) {
+  var q = 'Permanently delete the ' + r.n + ' request on ' + r.b + '? This cannot be undone.';
+  if (r.st === 'handed_over') q += ' ' + r.h + ' will go back to stock.';
+  else if (r.st === 'received') q += ' This part was already fitted: it goes back to stock and its cost comes off the tag. RAM / Hard Drive details on the tag stay as they are.';
+  else if (r.st === 'procure') q += ' The sourcing request stays open.';
+  return '<form method="post" action="' + base + '/delete" class="d-inline" data-on-submit="@confirm" data-confirm="' + spEsc(q) + '">' +
+    '<input type="hidden" name="csrf_token" value="' + spEsc(SP_CSRF) + '">' +
+    '<button class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete permanently"><i class="bi bi-trash3 me-1"></i>Delete</button></form>';
 }
 function spReqColumns(tbl, faulty) {
   function col(text, html, extra) {   // text: plain value for search/sort; html: display markup
@@ -1776,8 +1787,7 @@ function spBulkRequestAction(tbl, action) {
   ).filter(Boolean);
   if (!ids.length) return;
   if (action === 'handover') { hoOpen(ids); return; }   // same modal as the row button
-  var verb = action === 'handover' ? 'Hand over' : 'Delete';
-  if (!confirm(verb + ' ' + ids.length + ' selected request(s)?')) return;
+  if (!confirm('Permanently delete ' + ids.length + ' selected request(s)? This cannot be undone. Parts already handed over go back to stock.')) return;
 
   var body = new URLSearchParams();
   body.append('csrf_token', "{{ request.cookies.get('csrf_token','') }}");

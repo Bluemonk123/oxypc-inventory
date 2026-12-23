@@ -1,5 +1,7 @@
+2026-12-23|tests/test_telecalling_team_and_tiles.py|/telecalling (2026-12-23): a manager sees everyone below them in Report To; each tile lists what it counts.
 2026-12-23|tests/test_sales_person_selected.py|/sales Link Sales Person with ticked rows (2026-12-23): only those sales are listed and changed.
 2026-12-23|tests/test_sales_columns_order.py|/sales columns (2026-12-23): Sales Person and Customer sit after Date; header, cells and sorting agree.
+2026-12-23|tests/test_part_request_delete.py|Parts Manager → Delete on a request (2026-12-23): gone for good, tag page resets, handed-over stock returns.
 2026-12-22|tests/test_sales_tiles_follow_filters.py|Sales page tiles (2026-12-22): the filter bar applies to all four tiles.
 2026-12-17|tests/test_email_inbox.py|Email to ticket (2026-12-17): services/email_inbox.py.
 2026-12-14|tests/test_telecalling_recent_calls_table.py|Telecalling Recent Calls (2026-12-14, Pankaj): the dealer Call History fields, as a Global Table, with Edit opening the same call pop-up.

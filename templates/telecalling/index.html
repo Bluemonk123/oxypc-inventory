@@ -11,7 +11,7 @@
              class="form-control form-control-sm">
     </div>
 
-    {% if current_user.role.value in ('admin', 'sales_manager', 'sales') %}
+    {% if sales_users %}
     <div>
       <select name="assigned" class="form-select form-select-sm" title="Agent">
         <option value="">All Agents</option>
@@ -32,7 +32,7 @@
     <div>
       <select name="outcome" class="form-select form-select-sm" title="Outcome">
         <option value="">All Outcomes</option>
-        {% for ov in ['interested','order_placed','callback','not_interested','no_answer','followup','do_not_call'] %}
+        {% for ov in ['interested','details_sent','callback','not_interested','not_connected','connected','no_requirement','language_barrier','invalid_number','busy','order_placed','followup','do_not_call'] %}
         <option value="{{ ov }}" {% if outcome == ov %}selected{% endif %}>
           {{ ov | replace('_',' ') | title }}
         </option>
@@ -59,16 +59,20 @@
 <div class="oxt-row mb-1">
   {# Dark single-count tiles (2026-11-06, _tiles.html). #}
   {% set stats = [
-    ('Total Calls',    today_stats.get('total',0),          '#0d6efd', 'bi-telephone',      ''),
+    ('Total Calls',    today_stats.get('total',0),          '#0d6efd', 'bi-telephone',      'outcome='),
     ('Interested',     today_stats.get('interested',0),     '#0F7A37', 'bi-star-fill',      'outcome=interested'),
     ('Callback',       today_stats.get('callback',0),       '#fd7e14', 'bi-arrow-repeat',   'outcome=callback'),
     ('Not Interested', today_stats.get('not_interested',0), '#dc3545', 'bi-x-circle',       'outcome=not_interested'),
     ('Not Connected',  today_stats.get('not_connected',0),  '#6c757d', 'bi-telephone-x',    'outcome=not_connected'),
-    ('Connected',      today_stats.get('connected',0),      '#0aa2c0', 'bi-telephone-fill', ''),
+    ('Connected',      today_stats.get('connected',0),      '#0aa2c0', 'bi-telephone-fill', 'outcome=connected'),
   ] %}
   {% for label, val, color, icon, filter_qs in stats %}
-  {% set _href = ('/telecalling?' ~ filter_qs ~ '&date_from=' ~ date_from ~ '&date_to=' ~ date_to ~ ('&assigned=' ~ assigned if assigned else '')) if filter_qs else None %}
-  {{ tl.single(val, label, color, icon, variant='dark', href=_href) }}
+  {# Every other filter stays on; the open tile links back to all calls. #}
+  {% set _on = outcome and filter_qs == 'outcome=' ~ outcome %}
+  {% set _href = '/telecalling?' ~ ('outcome=' if _on else filter_qs) ~ '&date_from=' ~ date_from ~ '&date_to=' ~ date_to
+       ~ ('&assigned=' ~ (assigned | urlencode) if assigned else '') ~ ('&q=' ~ (q | urlencode) if q else '') ~ ('&city=' ~ (city | urlencode) if city else '')
+       ~ ('&followup_from=' ~ (followup_from | urlencode) if followup_from else '') ~ ('&followup_to=' ~ (followup_to | urlencode) if followup_to else '') %}
+  {{ tl.single(val, label, color, icon, variant='dark', href=_href, cls='oxt-on' if _on else '') }}
   {% endfor %}
 </div>
 
@@ -174,7 +178,7 @@
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2">
     <span class="d-flex align-items-center gap-2 flex-wrap">
       <span class="fw-semibold"><i class="bi bi-clock-history me-2"></i>Recent Calls
-      <small class="text-muted fw-normal ms-2">(sourced from Dealer Management call logs)</small></span>
+      <small class="text-muted fw-normal ms-2 d-none d-md-inline">(sourced from Dealer Management call logs)</small></span>
       <span class="gt-hdr-tools d-flex align-items-center flex-nowrap gap-2"><input type="search" class="form-control form-control-sm gtable-search-input gt2-search" data-for="tcRecentTbl" placeholder="Scan/Type here" autocomplete="off" title="Search the table"><span class="badge text-bg-warning gt2-count" data-for="tcRecentTbl" title="Calls">{{ recent_calls|length }}</span></span>
     </span>
     <div class="d-flex gap-2 align-items-center">
@@ -253,6 +257,7 @@
 #tcRecentTbl > thead th { font-size:.78rem; font-weight:700; color:var(--bs-emphasis-color); letter-spacing:.02em; white-space:nowrap; padding-top:.6rem; padding-bottom:.6rem; }
 #tcRecentTbl > tbody td { white-space:nowrap; vertical-align:middle; }
 #tcRecentTbl td.tc-dealer { white-space:normal; min-width:180px; max-width:240px; }
+.oxt-tile.oxt-single.oxt-dark.oxt-on { outline:3px solid var(--bs-warning); outline-offset:2px; }   /* the tile being shown */
 #tcRecentTbl td.tc-clip { max-width:180px; overflow:hidden; text-overflow:ellipsis; }
 </style>
 {% include "dealers/_call_log_modal.html" %}

@@ -24,6 +24,38 @@ from auth.dependencies import get_current_user, verify_csrf, require_module_perm
 router = APIRouter(prefix="/telecalling", tags=["telecalling"], dependencies=[Depends(verify_csrf)])
 
 
+# Tile / Outcome filter groups (2026-12-23): a tile must list what it counts.
+# Interested absorbs Detail Sent; Connected = the call was answered.
+_OUTCOME_GROUPS = {
+    "interested": ("interested", "details_sent"),
+    "connected": ("details_sent", "language_barrier", "no_requirement", "callback"),
+}
+
+
+def _outcome_filter(outcome: str):
+    """Match every stored spelling of the chosen outcome (or tile group)."""
+    keys = _OUTCOME_GROUPS.get(outcome, (outcome,))
+    return _norm_outcome_col(DealerCall.call_outcome).in_(sorted({v for k in keys for v in _outcome_variants(k)}))
+
+
+async def _call_team(db, user, everyone=(UserRole.admin, UserRole.sales_manager, UserRole.sales)):
+    """Whose calls this user sees (2026-12-23, Pankaj). None = everyone's; else
+    their own plus everybody below them in Report To at any depth (Somesh ->
+    Ritika -> her callers) and in the attendance groups they manage."""
+    if user.role in everyone:
+        return None
+    from services.report_chain import subordinates
+    from utils.attendance_groups import managed_usernames
+    return {user.username} | set(await subordinates(db, user.username)) | set(await managed_usernames(db, user.username))
+
+
+def _caller_filter(col, team, person: str):
+    """The Agent filter, never wider than the user's own scope. None = no filter."""
+    if person:
+        return col == (person if team is None or person in team else "")
+    return None if team is None else col.in_(sorted(team))
+
+
 @router.get("", response_class=HTMLResponse)
 async def index(
     request: Request,
@@ -58,10 +90,11 @@ async def index(
         )
         .order_by(DealerCall.next_followup_date)
     )
-    if current_user.role == UserRole.telecaller:
+    team = await _call_team(db, current_user)
+    if team is not None and (current_user.role == UserRole.telecaller or len(team) > 1):
         # Sourcing Sales (UserRole.sales) sees every user's follow-ups, same
-        # as admin/sales_manager — only Telecaller stays scoped to their own.
-        fu_stmt = fu_stmt.where(DealerCall.called_by == current_user.username)
+        # as admin/sales_manager. Telecaller: their own; a manager: their team's.
+        fu_stmt = fu_stmt.where(DealerCall.called_by.in_(sorted(team)))
     followups_due = (await db.execute(fu_stmt)).scalars().all()
 
     # ── Build shared filters for BOTH KPI cards and Recent Calls table ───────
@@ -75,16 +108,9 @@ async def index(
         func.date(DealerCall.call_date) <= datetime.strptime(date_to, "%Y-%m-%d").date(),
     ]
 
-    if assigned:
-        recent_filters.append(DealerCall.called_by == assigned)
-    elif current_user.role not in (UserRole.admin, UserRole.sales_manager, UserRole.sales):
-        recent_filters.append(DealerCall.called_by == current_user.username)
-
-    if outcome:
-        # Match every spelling that folds onto this outcome — an exact compare
-        # would return nothing for rows the bulk upload stored as "not connected".
-        recent_filters.append(
-            _norm_outcome_col(DealerCall.call_outcome).in_(_outcome_variants(outcome)))
+    who = _caller_filter(DealerCall.called_by, team, assigned)
+    if who is not None:
+        recent_filters.append(who)
 
     if followup_from:
         try:
@@ -114,7 +140,8 @@ async def index(
     if city:
         dealer_filters.append(Dealer.city.ilike(f"%{city}%"))
 
-    # ── KPI cards — aggregate from the SAME filtered dataset as the table ────
+    # ── KPI cards — the same filters as the table except Outcome (2026-12-23):
+    # the tiles ARE the outcome split, so clicking one must not zero the rest.
     # Grouped by RAW outcome, then folded onto canonical keys in Python.
     # Matching on exact strings here silently missed every bulk-uploaded call:
     # the sheet says "not connected" / "call back", the in-app form writes
@@ -153,6 +180,9 @@ async def index(
                            + counts.get("callback", 0)),
     }
 
+    if outcome:
+        recent_filters.append(_outcome_filter(outcome))
+
     # ── Recent calls table — same filters, all matching rows (client-side
     # DataTables pagination handles display). Note: .join() enables Dealer.*
     # filtering (q, city). selectinload handles eager-loading for template access.
@@ -182,6 +212,9 @@ async def index(
             ).order_by(User.full_name)
         )
         sales_users = su_result.scalars().all()
+    elif team is not None and len(team) > 1:        # a manager picks from their own team
+        sales_users = (await db.execute(select(User).where(
+            User.username.in_(sorted(team)), User.status == True).order_by(User.full_name))).scalars().all()
 
     return templates.TemplateResponse("telecalling/index.html", {
         "request": request,
@@ -230,16 +263,12 @@ async def export_calls_csv(
         func.date(DealerCall.call_date) <= datetime.strptime(date_to, "%Y-%m-%d").date(),
     ]
 
-    if assigned:
-        recent_filters.append(DealerCall.called_by == assigned)
-    elif current_user.role not in (UserRole.admin, UserRole.sales_manager, UserRole.sales):
-        recent_filters.append(DealerCall.called_by == current_user.username)
+    who = _caller_filter(DealerCall.called_by, await _call_team(db, current_user), assigned)
+    if who is not None:
+        recent_filters.append(who)
 
     if outcome:
-        # Match every spelling that folds onto this outcome — an exact compare
-        # would return nothing for rows the bulk upload stored as "not connected".
-        recent_filters.append(
-            _norm_outcome_col(DealerCall.call_outcome).in_(_outcome_variants(outcome)))
+        recent_filters.append(_outcome_filter(outcome))
 
     if followup_from:
         try:
@@ -447,10 +476,10 @@ async def records(
         func.date(TelecallingRecord.call_date) >= _date_from,
         func.date(TelecallingRecord.call_date) <= _date_to,
     ]
-    if agent:
-        filters.append(TelecallingRecord.called_by == agent)
-    elif current_user.role not in (UserRole.admin, UserRole.sales_manager):
-        filters.append(TelecallingRecord.called_by == current_user.username)
+    who = _caller_filter(TelecallingRecord.called_by,
+                         await _call_team(db, current_user, (UserRole.admin, UserRole.sales_manager)), agent)
+    if who is not None:
+        filters.append(who)
     if outcome:
         filters.append(TelecallingRecord.call_outcome == outcome)
 
@@ -494,8 +523,9 @@ async def agent_performance(
         )
         .group_by(DealerCall.called_by)
     )
-    if current_user.role not in (UserRole.admin, UserRole.sales_manager):
-        dc_q = dc_q.where(DealerCall.called_by == current_user.username)
+    team = await _call_team(db, current_user, (UserRole.admin, UserRole.sales_manager))
+    if team is not None:
+        dc_q = dc_q.where(DealerCall.called_by.in_(sorted(team)))
     dc_rows = (await db.execute(dc_q)).all()
 
     # ── TelecallingRecord stats per agent ────────────────────────────────────
@@ -511,8 +541,8 @@ async def agent_performance(
         )
         .group_by(TelecallingRecord.called_by)
     )
-    if current_user.role not in (UserRole.admin, UserRole.sales_manager):
-        tr_q = tr_q.where(TelecallingRecord.called_by == current_user.username)
+    if team is not None:
+        tr_q = tr_q.where(TelecallingRecord.called_by.in_(sorted(team)))
     tr_rows = (await db.execute(tr_q)).all()
 
     # ── Merge both result sets in Python ─────────────────────────────────────

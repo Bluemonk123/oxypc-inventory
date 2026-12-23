@@ -640,6 +640,9 @@ function gtPagerFollow() {
 function gtHdrFit() {
   document.querySelectorAll('.card > .card-header').forEach(function (h) {
     if (!h.querySelector('.gt-hdr-left') || !h.offsetParent) return;
+    // The search box is open over the filters (header-search.js): it overflows on
+    // purpose, so measuring now would wrap a header that fits (2026-12-23).
+    if (h.querySelector('.gt-sw-open')) return;
     // Try one line (layout only — nothing is painted in between); wrap when
     // anything other than the search box is squeezed below its content.
     var was = h.classList.contains('gt-hdr-wrap');

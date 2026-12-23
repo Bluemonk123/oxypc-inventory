@@ -409,6 +409,61 @@ async def scrap_part_request(req_id: str, request: Request,
     return RedirectResponse(url="/spare-parts?success=Part+scrapped", status_code=302)
 
 
+async def _purge_request(db, pr, current_user, request):
+    """Permanently delete one part request (2026-12-23, Pankaj). Returns
+    (error or None, qty put back in stock).
+
+    The tag page then shows that part as if this request was never raised: the
+    request before it if there is one, else the New / Replace buttons. A part
+    that had been handed over goes back to the crate row it came from. A
+    sourcing request raised from it stays, only no longer linked. The whole
+    record is kept in the audit log, written before the row goes."""
+    from sqlalchemy import inspect as _inspect, update
+    from models.device import DeviceStage
+    from services.parts_stock import find_row, row_mode
+    if pr.status == "received":
+        dev = (await db.execute(select(Device).where(Device.id == pr.device_id))).scalar_one_or_none()
+        if dev and dev.current_stage == DeviceStage.sold:
+            return f"{pr.barcode or 'tag'} is sold with this part, its cost is in the sale", 0
+    back = 0
+    qty = int(pr.qty_handed_over or 0)
+    if pr.status in ("handed_over", "received") and qty > 0 and pr.part_id:
+        sp = (await db.execute(select(SparePart).where(SparePart.id == pr.part_id).with_for_update())).scalar_one_or_none()
+        if sp is not None and sp.is_trashed:       # merged into another crate row since
+            sp = await find_row(db, sp.name, sp.make, sp.model, sp.source, sp.crate_number)
+        if sp is not None:
+            if await row_mode(db):                 # legacy mode nets handovers itself
+                sp.qty_in_stock = int(sp.qty_in_stock or 0) + qty
+            back = qty
+    old = {c.key: (str(v) if v is not None else None) for c in _inspect(PartRequest).columns
+           for v in [getattr(pr, c.key)]}
+    await audit(db, user=current_user, action="PART_REQUEST_DELETED", table_name="part_requests",
+                record_id=str(pr.id), old_value=old, new_value={"stock_returned": back}, request=request)
+    await db.execute(update(PartSourcingRequest).where(PartSourcingRequest.part_request_id == pr.id)
+                     .values(part_request_id=None))
+    await db.delete(pr)
+    return None, back
+
+
+@router.post("/part-requests/{req_id}/delete")
+async def delete_part_request(req_id: str, request: Request,
+                              db: AsyncSession = Depends(get_db), current_user: User = Depends(spm_allowed)):
+    """Row Delete on Part Requests, Faulty Request and Pre-Sale IQC Requests."""
+    from urllib.parse import quote_plus
+    pr = (await db.execute(select(PartRequest).where(PartRequest.id == _as_uuid(req_id))
+                           .with_for_update())).scalar_one_or_none()
+    if not pr:
+        return RedirectResponse(url="/spare-parts?error=" + quote_plus("Request not found. It may already be deleted."), status_code=302)
+    label = f"{pr.part_name} request on {pr.barcode or 'tag'}"
+    err, back = await _purge_request(db, pr, current_user, request)
+    if err:
+        await db.rollback()
+        return RedirectResponse(url="/spare-parts?error=" + quote_plus("Not deleted: " + err), status_code=302)
+    await db.commit()
+    return RedirectResponse(url="/spare-parts?success=" + quote_plus(
+        label + " deleted" + (f", {back} back in stock" if back else "")), status_code=302)
+
+
 @router.post("/part-requests/{req_id}/warranty-replace")
 async def warranty_replace(req_id: str, request: Request,
                            db: AsyncSession = Depends(get_db), current_user: User = Depends(spm_allowed)):
@@ -711,11 +766,16 @@ async def bulk_request_action(
     at 'requested' are handed over; anything already actioned is skipped and
     reported rather than silently re-stamped.
 
-    Delete is a soft close (status 'cancelled'), not a row removal: these rows
-    are referenced by consumption reporting and the device's part history.
+    Delete removes the requests permanently (2026-12-23), same rules as the row
+    Delete button: see _purge_request.
     """
     if action not in ("handover", "delete"):
         return JSONResponse({"ok": False, "error": "Unknown action"}, status_code=400)
+    if action == "delete":        # the route itself is gated on 'edit' (handover)
+        from models.role_permissions import has_perm
+        role = getattr(current_user.role, "value", current_user.role)
+        if role != "admin" and not has_perm(role, "spare_parts", "delete"):
+            return JSONResponse({"ok": False, "error": "You don't have permission to delete requests"}, status_code=403)
 
     uuids = []
     for raw in ids:
@@ -734,7 +794,6 @@ async def bulk_request_action(
     reasons: list = []
     # Handover modal sends one crate row per request, in the same order.
     row_for = {str(_as_uuid(i)): r for i, r in zip(ids, part_row_ids)} if part_row_ids else {}
-    now = app_now()
     for pr in rows:
         if action == "handover":
             err = await _do_handover(db, pr, row_for.get(str(pr.id), ""), current_user, request)
@@ -745,13 +804,12 @@ async def bulk_request_action(
             processed += 1
             continue
         else:
-            if pr.status in ("handed_over", "received"):
-                skipped += 1          # already fulfilled — cancelling would lose the record
+            err, _back = await _purge_request(db, pr, current_user, request)
+            if err:
+                skipped += 1
+                reasons.append(err)
                 continue
-            pr.status = "cancelled"
-        pr.actioned_at = now
-        pr.actioned_by = current_user.username
-        processed += 1
+            processed += 1
 
     await audit(db, user=current_user,
                 action="PART_REQUEST_BULK_" + action.upper(),

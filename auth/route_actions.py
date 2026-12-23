@@ -285,6 +285,7 @@ ROUTE_ACTIONS = {
     ('POST', '/part-requests/{req_id}/validate-receiving'): None,  # (2026-10-26) Verify, open to every signed-in user. Previously: validate_receiving: engineer confirms receipt on Device Detail
     ('POST', '/part-requests/{req_id}/not-in-stock'): ('spare_parts', 'edit'),  # not_in_stock
     ('POST', '/part-requests/{req_id}/procure'): ('spare_parts', 'edit'),  # procure_part: moves request to procurement
+    ('POST', '/part-requests/{req_id}/delete'): ('spare_parts', 'delete'),  # delete_part_request: permanent (2026-12-23)
     ('POST', '/part-requests/{req_id}/scrap'): ('spare_parts', 'edit'),  # scrap_part_request
     ('POST', '/part-requests/{req_id}/warranty-replace'): ('spare_parts', 'edit'),  # warranty_replace
     ('POST', '/part-requests/{req_id}/warranty-received'): ('spare_parts', 'edit'),  # warranty_received
