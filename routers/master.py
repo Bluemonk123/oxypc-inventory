@@ -24,6 +24,15 @@ from utils.size_units import space_size_unit, MASTER_SIZE_CATEGORIES
 router = APIRouter(prefix="/admin/master", tags=["master"], dependencies=[Depends(verify_csrf)])
 admin_only = require_roles(UserRole.admin)
 
+
+async def real_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Admin role only (2026-12-23, Pankaj). admin_only also lets in a role with
+    Master Data ticked in the matrix (sub_admin); that role may manage the
+    dropdown lists, never permissions, roles, 2-Step Login, visibility or email."""
+    if current_user.role != UserRole.admin:
+        raise HTTPException(status_code=403, detail="Only an admin can change this")
+    return current_user
+
 # ── Accordion groupings for Tab 1 (Dropdown Configuration) ──────────────────
 ACCORDION_SECTIONS = [
     {
@@ -609,6 +618,8 @@ async def master_list(
     Always loads the dropdown-config accordion data AND the permission-matrix
     data, so either tab renders correctly regardless of which one is active.
     """
+    if main_tab != "dropdowns" and current_user.role != UserRole.admin:   # the other tabs: admins only
+        return RedirectResponse(url="/admin/master?main_tab=dropdowns&error=Only+an+admin+can+open+that+tab", status_code=302)
     if main_tab in ("system_colors", "email"):   # moved to Extra Settings (2026-11-16)
         qs = "&".join(f"{k}={v}" for k, v in request.query_params.items() if k != "main_tab")
         return RedirectResponse(url=f"/admin/extra-settings?tab={main_tab}" + (f"&{qs}" if qs else ""), status_code=302)
@@ -854,7 +865,7 @@ async def _email_ctx(db: AsyncSession) -> dict:
 async def send_test_email(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Send one test email to the address typed (default: the admin's own)."""
     from urllib.parse import quote_plus
@@ -882,7 +893,7 @@ async def send_test_email(
 async def save_email_settings(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Save one mailbox's settings into the server's .env (2026-11-11, Pankaj).
     Only the SMTP keys — services/env_settings.py refuses anything else. The
@@ -970,7 +981,7 @@ async def save_email_settings(
 async def save_email_inbox(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Support mailbox read by services/email_inbox.py. Gmail / any server over
     IMAP, or Microsoft 365 (Graph, with the main mailbox's app). The password
@@ -1036,7 +1047,7 @@ async def save_email_inbox(
 @router.post("/email/inbox/check")
 async def check_email_inbox(
     request: Request,
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Check now: read the support mailbox at once; JSON list of what happened."""
     from services import email_inbox as ei
@@ -1064,7 +1075,7 @@ async def _mfa_tab_data(db) -> dict:
 async def mfa_role_toggle(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """AJAX switch: a role must (or no longer must) use 2-Step Login."""
     from services.mfa import mfa_roles, set_mfa_roles
@@ -1090,7 +1101,7 @@ async def mfa_reset_user(
     user_id: str,
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Lost phone: clear a user's 2-Step Login setup — they scan a new QR at
     their next login (if their role still needs it)."""
@@ -1115,7 +1126,7 @@ async def mfa_reset_user(
 async def toggle_global_visibility(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """AJAX toggle: hide/show one module from the sidebar for every user,
     admin included (see GLOBAL_VISIBILITY_MODULES / module_hidden())."""
@@ -1555,7 +1566,7 @@ async def permissions_matrix(
     request: Request,
     role: str = "",
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Render the Module Permissions tab (called via HTMX/JS or direct nav)."""
     # Same role list + display labels as the Add User page.
@@ -1605,7 +1616,7 @@ async def permissions_matrix(
 async def load_role_permissions(
     role: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Return permission matrix for a role as JSON (used by JS when user changes role dropdown)."""
     rows = (await db.execute(
@@ -1636,7 +1647,7 @@ async def load_role_permissions(
 async def save_role_permissions(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Save the full permission matrix for one role. Replaces existing rows."""
     form = await request.form()
@@ -1710,7 +1721,7 @@ async def save_role_permissions(
 async def save_additional_permissions(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Save the Role Additional Permissions row for one role (upsert)."""
     form = await request.form()
@@ -1782,7 +1793,7 @@ async def save_additional_permissions(
 async def save_sub_admin_permissions(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Sub Admin Role tab (item 7): save the enable-matrix for the fixed
     'sub_admin' role across SUB_ADMIN_MODULES (regular modules + the admin-only
@@ -1833,7 +1844,7 @@ async def add_custom_role(
     role_name: str = Form(...),
     display_name: str = Form(...),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Create a new custom role."""
     # Sanitise role_name to snake_case
@@ -1864,7 +1875,7 @@ async def edit_custom_role(
     role_name: str = Form(...),
     display_name: str = Form(...),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(admin_only),
+    current_user: User = Depends(real_admin),
 ):
     """Rename a custom role's slug and/or display name. Cascades the slug
     change to RoleModulePermission rows and any User accounts on that role,

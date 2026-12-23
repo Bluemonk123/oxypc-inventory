@@ -911,6 +911,22 @@ async def iqc_create_lot_from_selection(
 _CUSTOMISE_RETURN_PATHS = {"/iqc", "/devices", "/stock"}
 
 
+async def _open_sale(db, device):
+    """The tag's latest real sale that was not returned since, else None
+    (2026-12-23): Move to Sold then only moves the stage, no second sale. An
+    Internal Only (inter-company) sale doesn't count, the tag is still ours."""
+    from models.sales import Sale, Return
+    from utils.sales_person import not_internal_sale
+    sale = (await db.execute(select(Sale).where(Sale.device_id == device.id, not_internal_sale())
+                             .order_by(Sale.sold_at.desc().nullslast()).limit(1))).scalars().first()
+    if sale is None:
+        return None
+    back = (await db.execute(select(Return.id).where(
+        Return.device_id == device.id, func.coalesce(Return.approval_status, "") != "rejected",
+        or_(Return.sale_id == sale.id, Return.return_date >= sale.sold_at)).limit(1))).first()
+    return None if back else sale
+
+
 async def _customise_sale(db, device, current_user) -> str:
     """Basic Sale for a tag an admin moves to Sold from the Customise modal:
     price 0, no customer, clearly noted, with the tag's entity company (so
@@ -1067,6 +1083,7 @@ async def iqc_bulk_apply_grade_type(
     new_stage = None
     skipped_moves = []
     sold_sales = []   # sale numbers created by an admin "Move to Sold"
+    kept_sales = []   # tags that already had their sale: only the stage moved
     # "Pre-Sale QC" (2026-11-22, Pankaj): not a DeviceStage — each tag goes to
     # Ready for Sale + Showroom and is queued for Pre-Sale QC, the same as
     # every other way in (routers/pre_sale_iqc.queue_for_pre_sale).
@@ -1277,7 +1294,12 @@ async def iqc_bulk_apply_grade_type(
             db.add(StageMovement(device_id=device.id, from_stage=prev, to_stage=new_stage,
                                   moved_by=current_user.username, notes="Bulk Customise modal — bulk Move to Stage"))
             if new_stage == DeviceStage.sold:
-                sold_sales.append(await _customise_sale(db, device, current_user))
+                with db.no_autoflush:
+                    has_sale = await _open_sale(db, device)
+                if has_sale is not None:
+                    kept_sales.append(has_sale.sale_number)
+                else:
+                    sold_sales.append(await _customise_sale(db, device, current_user))
 
     await audit(db, action="IQC_BULK_GRADE_TYPE_APPLIED", user=current_user,
                 table_name="devices", record_id=",".join(str(d.id) for d in devices)[:50],
@@ -1298,7 +1320,7 @@ async def iqc_bulk_apply_grade_type(
                            "total_hdd_count": total_hdd_count or None, "total_hdd_size": total_hdd_size or None,
                            "hdd_summary": hdd_summary or None,
                            "to_stage": to_stage or None, "count": len(devices),
-                           "sales_created": sold_sales or None},
+                           "sales_created": sold_sales or None, "sales_kept": kept_sales or None},
                 request=request)
     await db.commit()
     msg = f"{len(devices)}+device(s)+updated"
@@ -1308,6 +1330,8 @@ async def iqc_bulk_apply_grade_type(
         msg += f"+-+{len(sold_sales)}+sale(s)+created+({sold_sales[0]}"
         msg += (f"+to+{sold_sales[-1]})" if len(sold_sales) > 1 else ")")
         msg += "+with+no+customer+or+price"
+    if kept_sales:
+        msg += f"+-+{len(kept_sales)}+already+had+a+sale,+kept+as+it+is"
     if skipped_moves:
         import urllib.parse
         msg += f"&warning={urllib.parse.quote(f'{len(skipped_moves)} tag(s) could not move to {to_stage} (not an allowed transition): ' + ', '.join(skipped_moves[:10]))}"

@@ -69,7 +69,8 @@ async def build(db, device: Device, page: str) -> dict:
         qty = r.qty_handed_over if r.status in ("handed_over", "received") and r.qty_handed_over else r.qty_requested
         kind = (r.request_type or "new").replace("_", " ").title()
         reqs.append({"id": str(r.id), "part_name": r.part_name, "qty": qty or 1, "status": r.status,
-                     "status_label": REQ_STATUS.get(r.status, (r.status or "").replace("_", " ").title()),
+                     "status_label": ("Faulty – " if r.request_type == "faulty" and r.status == "requested" else "")
+                                     + REQ_STATUS.get(r.status, (r.status or "").replace("_", " ").title()),
                      "type": kind, "at": _fmt(r.created_at, False), "by": r.engineer_name or r.requested_by or "",
                      "can_verify": r.status == "handed_over", "can_remove": r.status == "requested"})
 

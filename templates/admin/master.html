@@ -29,6 +29,7 @@
       <i class="bi bi-menu-button-wide me-1"></i>Dropdown Configuration
     </a>
   </li>
+  {% if current_user.role == 'admin' or current_user.role.value == 'admin' %}{# sub_admin: dropdown lists only (2026-12-23) #}
   <li class="nav-item">
     <a class="nav-link {{ 'active' if main_tab == 'permissions' else '' }}"
        href="/admin/master?main_tab=permissions{% if sel_role %}&role={{ sel_role }}{% endif %}">
@@ -55,6 +56,7 @@
       <i class="bi bi-shield-check me-1"></i>MFA (2-Step Login)
     </a>
   </li>
+  {% endif %}
   {# System Colors and Email moved to Admin Settings → Extra Settings (2026-11-16) #}
 </ul>
 

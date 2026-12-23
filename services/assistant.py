@@ -18,7 +18,7 @@ import re
 import uuid
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import String, and_, func, or_, select
+from sqlalchemy import Integer, String, and_, case, func, literal_column, or_, select
 
 from utils.timezone import app_now
 
@@ -533,6 +533,8 @@ DIM_WORDS = {
                "employees", "staff"],
     "state": ["state", "states", "region", "regions"], "city": ["city", "cities"], "channel": ["channel", "channels"],
     "reason": ["reason", "reasons"], "supplier": ["supplier", "suppliers", "vendor", "vendors"], "part": ["part", "parts"],
+    "zone": ["zone", "zones", "location", "locations"], "ram": ["ram", "memory"], "cpu": ["processor", "processors", "cpu"],
+    "gen": ["generation", "generations", "gen"], "sto": ["storage", "hard drive", "ssd"],
     "lot": ["lot", "lots"], "day": ["day", "date", "daily", "day wise", "datewise"], "month": ["month", "monthly", "months"],
 }
 
@@ -549,7 +551,9 @@ def dims_for(key):
         return getattr(m, name) if name in m.__table__.columns else None
     if key in ("tag", "rma", "replacement"):
         out.update(stage=("Stage", m.current_stage, None), make=("Make", m.brand, None), model=("Model", m.model, None),
-                   category=("Category", m.sub_category, None), grade=("Grade", m.grade, None), entity=("Entity", m.entity, None))
+                   category=("Category", m.sub_category, None), grade=("Grade", m.grade, None), entity=("Entity", m.entity, None),
+                   zone=("Zone",) + _zone_dim(), ram=("RAM", _spec_expr("ram"), None), cpu=("Processor", _spec_expr("cpu"), None),
+                   gen=("Generation", _spec_expr("gen"), None), sto=("Storage", _spec_expr("sto"), None))
     if key == "sale":
         out.update(customer=("Customer", m.customer_name, None), person=("Sales person", m.sales_person, None),
                    state=("State", m.customer_state, None), channel=("Channel", m.sale_channel, None),
@@ -612,10 +616,10 @@ async def aggregate(db, user, p, key, dim):
         cols.append(func.sum(getattr(c["model"], sc)))
     q = select(*cols).select_from(c["model"])
     if join:
-        q = q.join(join[0], join[1])
+        q = q.join(join[0], join[1], isouter=len(join) > 2)
     order = gcol.desc() if dim in ("day", "month") else (func.count().desc() if not (sc and p.get("by_value")) else
                                                          func.sum(getattr(c["model"], sc)).desc().nullslast())
-    rows = (await db.execute(q.where(*w).group_by(gcol).order_by(order).limit(max(p.get("limit", 10), 10)))).all()
+    rows = (await db.execute(q.where(*w).group_by(literal_column("1")).order_by(order).limit(max(p.get("limit", 10), 10)))).all()
     fk = c.get("fk") or {}
     drill_key = {"stage": "stage", "make": "make", "model": "model", "person": "user"}.get(dim)
     items = []
@@ -625,10 +629,20 @@ async def aggregate(db, user, p, key, dim):
         total += n
         shown = stage_label(v) if (dim == "stage" and key in ("tag", "rma", "replacement", "stagemove")) else (
             d(v) if isinstance(v, (date, datetime)) else (nice(v) if dim in ("stage", "category", "channel") else (ev(v) or "")))
+        if dim in ("zone", "ram", "sto", "gen", "cpu") and v is not None:
+            from models.location import ZONE_LABELS
+            from utils.device_spec import gb_text
+            shown = ({z.value: l for z, l in ZONE_LABELS.items()}.get(v, v) if dim == "zone" else gb_text(v) if dim in ("ram", "sto")
+                     else f"Gen {v}" if dim == "gen" else str(v))
         badge = f"{n:,}" + (f" · {money(r[2])}" if sc and sc not in ("qty",) and len(r) > 2 and r[2] else "")
         it = {"label": str(shown or ("Unassigned" if dim == "person" else "—")), "sub": "", "badge": badge}
-        f = _carry(p)
-        if not join and drill_key and drill_key in fk and v is not None:
+        f = dict(_carry(p), **{k: x for k, x in (p.get("_filters") or {}).items() if k in SPEC_KEYS or k == "active"})
+        if dim in ("zone", "ram", "sto", "gen") and v is not None:
+            f[dim] = str(v)
+            it["ask"] = {"cat": key, "filters": f, "offset": 0}
+        elif dim in ("zone", "ram", "sto", "gen"):
+            it["label"] = "Not set"
+        elif not join and drill_key and drill_key in fk and v is not None:
             f[drill_key] = ev(v)
             it["ask"] = {"cat": key, "filters": f, "offset": 0}
         elif not join and v is not None and dim not in ("day", "month"):
@@ -681,6 +695,183 @@ STATUS_WORDS = {
 }
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+# ───────────────────────── zone / age / spec / low stock (2026-12-23) ─────────────────────────
+# Filters a question can add that are not plain columns. They travel like the
+# other list filters (show more, Show All, Download), as short text values.
+TAG_SPEC = ("zone", "ram", "sto", "gen", "agedays", "stagedays", "oldest")
+PART_SPEC = ("lowstock",)
+SPEC_KEYS = TAG_SPEC + PART_SPEC
+_ZONE_ALIASES = {"trc": "trc floor", "plant floor": "plant-floor"}
+
+
+def _zone_words():
+    from models.location import ZONE_PICK_LABELS
+    out = {str(l).lower(): z.value for z, l in ZONE_PICK_LABELS.items() if str(l).lower() != "rental"}
+    out.update({a: out[b] for a, b in _ZONE_ALIASES.items() if b in out and a != "trc"})
+    return out
+
+
+def _spec_read(low):
+    """(filters, words used, basis) from "16gb ram", "11th gen", "in TRC floor",
+    "older than 60 days", "waiting more than 5 days", "low stock"."""
+    f, used = {}, []
+
+    def hit(rx):
+        m = re.search(rx, low)
+        if m:
+            used.append(m.group(0).strip())
+        return m
+    if hit(r"\b(low (?:in )?stock|below (?:the )?min(?:imum)?(?: stock)?|running (?:low|out)|need(?:s)? reorder(?:ing)?|to reorder|low quantity)\b"):
+        f["lowstock"] = "1"
+    elif hit(r"\bout of stock\b"):
+        f["lowstock"] = "0"
+    m = hit(r"\b(?:for |since |from )?(?:older than|more than|over|above|longer than)\s+(\d{1,4})\s*(day|week|month)s?(?:\s+old)?\b") \
+        or hit(r"\b(\d{1,4})\s*(day|week|month)s?\s+old\b")
+    if m:
+        n = int(m.group(1)) * {"day": 1, "week": 7, "month": 30}[m.group(2)]
+        w = re.search(r"\b(waiting|stuck|not moved|no movement|idle|pending)\b", low)
+        if w:
+            used.append(w.group(0))
+        f["_age"], f["_wait"] = str(n), "1" if w else ""
+    elif hit(r"\boldest\b") or re.search(r"\bold (tags?|stock|devices?|laptops?|items?)\b", low):
+        if "oldest" not in low:
+            used.append("old")
+        f["oldest"] = "1"
+    m = hit(r"\b(\d{1,4})\s*(gb|tb)\s*(?:of\s+)?(ram|memory|ssd|hdd|nvme|storage|hard drive|hard disk|disk)\b") \
+        or hit(r"\b(\d{1,4})\s*(gb|tb)\b")
+    while m:
+        n = int(m.group(1)) * (1024 if m.group(2) == "tb" else 1)
+        kind = m.group(3) if m.lastindex and m.lastindex >= 3 else ""
+        f["ram" if kind in ("ram", "memory") or (not kind and n <= 64) else "sto"] = str(n)
+        low = low.replace(m.group(0), " ", 1)
+        m = hit(r"\b(\d{1,4})\s*(gb|tb)\s*(?:of\s+)?(ram|memory|ssd|hdd|nvme|storage|hard drive|hard disk|disk)?\b")
+    m = hit(r"\b(\d{1,2})\s*(?:st|nd|rd|th)\s*(?:gen|generation)?\b(?!\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|floor|of))") \
+        or hit(r"\bgen(?:eration)?\s*(\d{1,2})\b")
+    if m:
+        f["gen"] = str(int(m.group(1)))
+    for nm, z in sorted(_zone_words().items(), key=lambda x: -len(x[0])):
+        if hit(r"\b" + re.escape(nm) + r"\b(?:\s+zone)?"):
+            f["zone"] = z
+            break
+    return f, used
+
+
+def _digits(col, rx):
+    return func.cast(func.substring(col, rx), Integer)
+
+
+def _size_expr(size_col, gb_col, summary_col):
+    """GB as a number: the size text first (as every screen shows it), else the GB field."""
+    rx, tb = literal_column(r"'^\s*(\d{1,5})\s*(?:[Gg][Bb]?)?\s*$'"), literal_column(r"'^\s*(\d{1,2})\s*[Tt][Bb]?\s*$'")
+    return func.coalesce(_digits(size_col, rx), _digits(size_col, tb) * literal_column("1024"), func.cast(gb_col, Integer),
+                         _digits(summary_col, literal_column(r"'^\s*(\d{1,5})\s*[Gg][Bb]'")))
+
+
+def _latest_loc():
+    """device_id → its latest logged location (one pass; the log has no index per tag)."""
+    from models.location import DeviceLocationLog as LL
+    return select(LL.device_id, LL.location_id).distinct(LL.device_id).order_by(LL.device_id, LL.logged_at.desc()).subquery()
+
+
+def _zone_dim():
+    """(zone column, join) for "tags by zone". A tag with no location log uses its own location."""
+    from models.location import StorageLocation as SL
+    Device = _models()["Device"]
+    latest = _latest_loc()
+    z = select(latest.c.device_id, func.cast(SL.zone, String).label("zone")).outerjoin(SL, SL.id == latest.c.location_id).subquery()
+    own = select(func.cast(SL.zone, String)).where(SL.id == Device.location_id).correlate(Device).scalar_subquery()
+    return case((z.c.device_id.is_(None), own), else_=z.c.zone), (z, z.c.device_id == Device.id, True)
+
+
+def _zone_clause(v):       # the same rule as All Inventory's Zone filter
+    from models.location import StorageLocation as SL, ZoneType
+    Device = _models()["Device"]
+    try:
+        locs = select(SL.id).where(SL.zone == ZoneType(v))
+    except ValueError:
+        return False
+    latest = _latest_loc()
+    return or_(Device.id.in_(select(latest.c.device_id).where(latest.c.location_id.in_(locs))),
+               and_(~Device.id.in_(select(latest.c.device_id)), Device.location_id.in_(locs)))
+
+
+def _spec_expr(kind):
+    """SQL value of a tag's RAM / storage / generation / processor."""
+    Device = _models()["Device"]
+    if kind == "ram":
+        return _size_expr(Device.total_ram_size, Device.ram_gb, Device.ram_summary)
+    if kind == "sto":
+        return _size_expr(Device.total_hdd_size, Device.storage_gb, Device.hdd_summary)
+    if kind == "gen":
+        return _digits(Device.generation, literal_column(r"'(\d{1,2})'"))
+    if kind == "cpu":
+        return func.coalesce(func.substring(func.lower(Device.cpu), literal_column("'i[3579]'")), Device.cpu)
+    if kind == "since":    # when the tag entered the stage it is in now
+        SM = _models()["StageMovement"]
+        return select(func.max(SM.moved_at)).where(SM.device_id == Device.id, SM.to_stage == Device.current_stage) \
+            .correlate(Device).scalar_subquery()
+
+
+def _spec_clause(c, k, v):
+    v = str(v)
+    if k == "lowstock":
+        if c["key"] != "part":
+            return None
+        m = c["model"]
+        from models.part_sales import PartSaleRequest as PS   # live stock, as on Parts Manager: less approved part sales
+        sold = select(func.coalesce(func.sum(PS.qty_requested), 0)).where(PS.part_id == m.id, PS.status == "approved") \
+            .correlate(m).scalar_subquery()
+        return m.qty_in_stock - sold <= (0 if v == "0" else func.coalesce(m.min_stock_alert, 0))
+    if c["key"] not in ("tag", "rma", "replacement") or k == "oldest":
+        return None
+    if k == "zone":
+        return _zone_clause(v)
+    try:
+        n = int(v)
+    except ValueError:
+        return False
+    if k in ("ram", "sto", "gen"):
+        return _spec_expr(k).in_((1000, 1024) if n in (1000, 1024) else (n,))
+    cut = datetime.combine(app_now().date() - timedelta(days=n), datetime.min.time())
+    return (c["model"].created_at if k == "agedays" else _spec_expr("since")) < cut
+
+
+def _spec_bits(f):
+    f = f or {}
+    from models.location import ZONE_LABELS
+    zl = {z.value: l for z, l in ZONE_LABELS.items()}
+    from utils.device_spec import gb_text
+    out = []
+    if f.get("zone"):
+        out.append(zl.get(f["zone"], f["zone"]))
+    if f.get("ram"):
+        out.append(f"{gb_text(f['ram'])} RAM")
+    if f.get("sto"):
+        out.append(f"{gb_text(f['sto'])} storage")
+    if f.get("gen"):
+        out.append(f"Generation {f['gen']}")
+    if f.get("agedays"):
+        out.append(f"added more than {f['agedays']} days ago")
+    if f.get("stagedays"):
+        out.append(f"in the same stage for more than {f['stagedays']} days")
+    if f.get("lowstock"):
+        out.append("out of stock" if str(f["lowstock"]) == "0" else "at or below minimum stock")
+    return out
+
+
+def _old_first(f):
+    return any((f or {}).get(k) for k in ("agedays", "stagedays", "oldest"))
+
+
+def _order(c, f):
+    """Newest first; the oldest first when the question is about age."""
+    if c["key"] == "part" and (f or {}).get("lowstock"):
+        return c["model"].qty_in_stock.asc()
+    if _old_first(f) and c["key"] in ("tag", "rma", "replacement"):
+        return (_spec_expr("since") if f.get("stagedays") else c["model"].created_at).asc().nullslast()
+    return (c.get("date") if c.get("date") is not None else c["model"].id).desc().nullslast()
 
 
 # ───────────────────────── sentence reading ─────────────────────────
@@ -827,6 +1018,9 @@ def parse(text, user):
         low = low.replace(inc.group(0), " all records ")
     out["include_all"] = bool(re.search(r"\b(trashed|deleted|inactive|disabled|scrapped|scrap|scraps|including all|incl\.? all|"
                                         r"all records|everything|with inactive|with scrapped)\b", low))
+    xspec, spec_used = _spec_read(low)
+    for u in sorted(spec_used, key=len, reverse=True):
+        low = re.sub(r"(?<![\w-])" + re.escape(u) + r"(?![\w-])", " ", low, count=1)
     out["mine"] = bool(re.search(r"\b(my|mine|assigned to me|i have|i did|i made|i raised|i created)\b", low))
     doc_hit = re.search(r"\b(invoice|invoices|bill|bills|challan|challans|dc|e-?way|ewaybill|eway bill|kyc|gst certificate|"
                         r"pan card|cheque|payment proof|po copy)\b", low)
@@ -985,6 +1179,28 @@ def parse(text, user):
             out["terms"] = out["terms"] + out["_dtype_word"].split()
             out["tokens"] = out["terms"]
         out["dtype"] = None
+    if xspec:
+        if "lowstock" in xspec:
+            if "part" in allowed:
+                out["cats"] = ["part"]
+            else:
+                out["cats"], out["denied"] = [], ["part"]
+            out["spec"] = {"lowstock": xspec["lowstock"]}
+        elif set(out["cats"]) <= {"tag", "rma", "replacement"} or out["cats"][:1] == ["tag"]:
+            if not out["cats"]:
+                out["assumed_tag"] = True
+                if "tag" in allowed:
+                    out["cats"] = ["tag"]
+                else:
+                    out["denied"] = ["tag"]
+            out["cats"] = out["cats"][:1]
+            if "_age" in xspec:      # "in Final QC more than 5 days" / "waiting …" = time in the stage; else since added
+                k = "stagedays" if xspec.pop("_wait") or out["stage"] is not None else "agedays"
+                xspec[k] = xspec.pop("_age")
+            out["spec"] = xspec
+        else:                       # about another list ("sales of 16gb laptops"): plain search words again
+            out["terms"] = out["terms"] + [w for u in spec_used for w in re.findall(r"[a-z0-9]+", u)]
+            out["tokens"] = out["terms"]
     m = re.search(r"\b(?:last|latest|recent|top)\s+(\d{1,2})\b", low)
     out["limit"] = min(int(m.group(1)), 25) if m else PAGE
     if out.get("move") and "stagemove" in allowed:
@@ -1098,6 +1314,11 @@ def _where(c, p, filters=None, use_terms=True):
     if p.get("dtype") and c["key"] in ("tag", "rma", "replacement") and "dtype" not in (filters or {}):
         w.append(func.lower(c["model"].device_type) == p["dtype"].lower())
     for k, v in (filters or {}).items():
+        if k in SPEC_KEYS:
+            sp = _spec_clause(c, k, v) if v not in (None, "") else None
+            if sp is not None:
+                w.append(sp)
+            continue
         if k == "people" and v:   # a person + their team: any of the list's owner columns
             ucols = (c.get("fk") or {}).get("user")
             if ucols is not None:
@@ -1188,11 +1409,18 @@ async def list_cat(db, user, key, p, filters=None, offset=0, limit=PAGE, use_ter
     c = CATS[key]
     model = c["model"]
     w = _where(c, p, filters, use_terms)
-    order = c.get("date") if c.get("date") is not None else model.id
     total = (await db.execute(select(func.count()).select_from(model).where(*w))).scalar() or 0
-    rows = (await db.execute(select(model).where(*w).order_by(order.desc().nullslast(), model.id.desc())
+    rows = (await db.execute(select(model).where(*w).order_by(_order(c, filters), model.id.desc())
                              .offset(offset).limit(limit))).scalars().all()
     items = [item(key, o) for o in rows]
+    if rows and key == "tag" and _old_first(filters):      # how old each one is
+        Device, today = model, app_now().date()
+        since = dict((await db.execute(select(Device.id, _spec_expr("since") if filters.get("stagedays") else Device.created_at)
+                                       .where(Device.id.in_([o.id for o in rows])))).all())
+        for o, it in zip(rows, items):
+            at = since.get(o.id)
+            if at:
+                it["sub"] += f" · {'in stage' if filters.get('stagedays') else 'added'} {d(at)} ({(today - at.date()).days} days)"
     if c.get("enrich") and rows:
         await c["enrich"](db, rows, items)
     return total, items
@@ -1321,7 +1549,7 @@ async def _ask_one(db, user, text="", cat_key="", filters=None, offset=0):
         total, items = await list_cat(db, user, cat_key, p, filters, offset)
         c = CATS[cat_key]
         more = {"cat": cat_key, "filters": keep, "offset": offset + PAGE} if offset + PAGE < total else None
-        fk_only = {k: v for k, v in filters.items() if k in (c.get("fk") or {})}
+        fk_only = {k: v for k, v in filters.items() if k in (c.get("fk") or {}) or k in SPEC_KEYS}
         return {"text": f"{c['label']}: {total:,} found." if total else f"No {c['label'].lower()} found.",
                 "cards": [{"title": c["label"], "icon": c["icon"], "total": total, "items": items, "more": more,
                            "from": offset + 1, "table": {"cat": cat_key, "filters": keep,
@@ -1376,6 +1604,12 @@ async def _ask_one(db, user, text="", cat_key="", filters=None, offset=0):
     ppl = _PEOPLE.get()
     if ppl and not p.get("mine"):
         extra["people"], extra["_plabel"] = ppl["people"], ppl["label"]
+    if p.get("spec"):
+        extra.update(p["spec"])
+        if "tag" in p["cats"] and p["stage"] is None and not p.get("include_all") and _old_first(p["spec"]):
+            extra["active"] = "1"      # old stock = still with us
+    if ((p.get("spec") or {}).get("zone") or p.get("group") == "zone") and "tag" in p["cats"] and p["stage"] is None and not p.get("include_all"):
+        extra["active"] = "1"          # a sold tag is in no zone
     if p.get("available"):   # "available / in stock": spare parts with stock, live tags
         if not p["cats"]:
             p["cats"] = [k for k in ("part", "tag") if _perm(user, CATS[k]["mods"])]
@@ -1442,14 +1676,16 @@ async def _ask_one(db, user, text="", cat_key="", filters=None, offset=0):
             more = {"cat": k, "filters": dict(_carry(p), **_pub(p.get("_filters"))), "offset": lim}
         cards.append({"title": c["label"], "icon": c["icon"], "total": total, "items": items, "more": more,
                       "table": table_ref(k, p, user) if total else None})
-    if not cards and p["terms"] and (p["date"] or p["status"] or p["stage"] is not None or p["make"]):
+    if p.get("spec") and (not cards or not any(c.get("total") for c in cards)) and not p["terms"]:
+        return {"text": f"No {CATS[p['cats'][0]]['label'].lower()} — {_bits(p)}.", "zero": True, "chips": ["Help"]}
+    if not cards and p["terms"] and (p.get("spec") or p["date"] or p["status"] or p["stage"] is not None or p["make"]):
         # words didn't match anything, but the question has real filters: answer without the words
         ignored = " ".join(p["terms"])
         p = dict(p, terms=[])
         for k in p["cats"][:3]:
-            total, items = await list_cat(db, user, k, p, limit=lim)
+            total, items = await list_cat(db, user, k, p, filters=p.get("_filters"), limit=lim)
             c = CATS[k]
-            more = {"cat": k, "filters": _carry(p), "offset": lim} if total > lim else None
+            more = {"cat": k, "filters": dict(_carry(p), **_pub(p.get("_filters"))), "offset": lim} if total > lim else None
             cards.append({"title": c["label"], "icon": c["icon"], "total": total, "items": items, "more": more,
                           "table": table_ref(k, p, user) if total else None})
         p["ignored"] = ignored
@@ -1475,12 +1711,15 @@ async def _ask_one(db, user, text="", cat_key="", filters=None, offset=0):
         bits.append(f"Grade {p['grade']}")
     if p.get("dtype"):
         bits.append(p["dtype"])
+    bits += _spec_bits(p.get("spec"))
     if p["terms"]:
         bits.append("“" + " ".join(p["terms"]) + "”")
     head = ", ".join(f"{c['title']}: {c['total']:,}" for c in cards)
     if p.get("ignored"):
         head = f"(no match for “{p['ignored']}”, so showing all) " + head
     text = (head + (" — " + " · ".join(bits) if bits else "") + ("" if p["intent"] == "count" else
+                                                                  ". Oldest first; click one to go deeper." if _old_first(p.get("spec")) else
+                                                                  ". Lowest first; click one to go deeper." if (p.get("spec") or {}).get("lowstock") else
                                                                   ". Most recent first; click one to go deeper."))
     if cards and cards[0]["title"] == CATS["sale"]["label"] and cards[0].get("total") and p["terms"]:
         Sale = CATS["sale"]["model"]
@@ -1519,6 +1758,7 @@ def _bits(p):
         bits.append(f"Grade {p['grade']}")
     if p.get("dtype"):
         bits.append(p["dtype"])
+    bits += _spec_bits(p.get("spec"))
     if p.get("terms"):
         bits.append("“" + " ".join(p["terms"]) + "”")
     f = p.get("_filters") or {}
@@ -2837,11 +3077,11 @@ async def export_rows(db, user, key, f, limit=50000, objs_only=False):
         except ValueError:
             pass
     fk = {k: v for k, v in f.items() if k in (c.get("fk") or {}) and k != "stage" or (k == "stage" and key != "tag" and k in (c.get("fk") or {}))}
+    fk.update({k: v for k, v in f.items() if k in SPEC_KEYS})
     if fk.get("user") and fk["user"] == getattr(user, "username", None):   # "my …" export
         fk.update(_uid=str(user.id), _fname=user.full_name or "")
     w = _where(c, p, fk)
-    order = c.get("date") if c.get("date") is not None else c["model"].id
-    rows = (await db.execute(select(c["model"]).where(*w).order_by(order.desc().nullslast()).limit(limit))).scalars().all()
+    rows = (await db.execute(select(c["model"]).where(*w).order_by(_order(c, fk)).limit(limit))).scalars().all()
     if objs_only:
         return rows
     cols = EXPORTS[key][1]

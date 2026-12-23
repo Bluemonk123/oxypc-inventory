@@ -124,6 +124,9 @@
 
 <div class="oxt-row" id="tsdKpis"></div>
 
+{# Call Log Performance (2026-12-23): month, Sales Account Manager tab and Salesperson apply #}
+{% include "_call_performance.html" %}
+
 <div class="card shadow-sm mb-3">
   <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <span class="fw-semibold" id="tsdDailyTitle">Daily revenue</span>
@@ -385,6 +388,7 @@
       return (!state.rep.length || state.rep.indexOf(dict('rep', r[C.rep])) !== -1) && (!state.mat || dict('mat', r[C.mat]) === state.mat) &&
              (!state.make || dict('make', r[C.make]) === state.make); });
     current = rows;
+    if (window.clpFilter) window.clpFilter(state.rep);     // Call Log Performance card
     $('tsdScope').textContent = [state.rep.length === 1 ? state.rep[0] : state.rep.length ? state.rep.length + ' salespeople' : 'All salespeople', state.mat ? MAT_LABEL[state.mat] : 'all stock', state.make || 'all brands'].join(' · ');
 
     var tot = rows.reduce(function (a, r) { return a + val(r); }, 0), units = rows.length;

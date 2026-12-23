@@ -609,6 +609,19 @@ async def cosmetic_stage_list(stage_name: str, request: Request, db: AsyncSessio
     # Final QC (#18): show IQC data + post-repair data read-only, then grade + Ready to Sale
     if stage == DeviceStage.final_qc:
         device_ids = [d.id for d, _ in devices]
+        # Waiting since (2026-12-23, Pankaj): when the tag last moved into Final
+        # QC. Longest wait first; a tag with no such movement goes last.
+        waiting = {}
+        if device_ids:
+            now = app_now()
+            for did, at in (await db.execute(
+                select(StageMovement.device_id, func.max(StageMovement.moved_at))
+                .where(StageMovement.device_id.in_(device_ids), StageMovement.to_stage == DeviceStage.final_qc)
+                .group_by(StageMovement.device_id))).all():
+                if at:
+                    waiting[str(did)] = {"at": at, "days": max((now.date() - at.date()).days, 0)}
+            devices = sorted(devices, key=lambda r: (str(r[0].id) not in waiting,
+                                                     waiting.get(str(r[0].id), {}).get("at") or now, r[0].barcode or ""))
         iqc_map, repairs_map = {}, {}
         if device_ids:
             iqcs = (await db.execute(
@@ -790,6 +803,7 @@ async def cosmetic_stage_list(stage_name: str, request: Request, db: AsyncSessio
                                                  "name": name or ""})
 
         return templates.TemplateResponse("cosmetic/final_qc.html", {
+            "waiting": waiting,
             "request": request, "current_user": current_user, "fqc_wo_map": fqc_wo_map,
             "stage": stage, "stage_label": STAGE_LABELS[stage],
             "devices": devices, "iqc_map": iqc_map, "repairs_map": repairs_map,

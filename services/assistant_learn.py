@@ -140,7 +140,7 @@ async def follow_up(db, A, user, text, prev):
             break
     p = A.parse(rewritten or text, user)
     own_cats = list(p["cats"])
-    if own_cats == ["tag"] and (p.get("grade") or p["stage"] is not None or p.get("dtype")):
+    if own_cats == ["tag"] and (p.get("grade") or p["stage"] is not None or p.get("dtype") or p.get("spec")):
         # "tag" was only assumed from a grade / stage / device type: no tag word was typed
         low = " " + text.lower() + " "
         if not any(re.search(r"\b" + re.escape(w) + r"\b", low) for w in A.CATS["tag"]["words"]
@@ -152,7 +152,7 @@ async def follow_up(db, A, user, text, prev):
     new_make = [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t in brands]
     lead = bool(_LEAD.match(text))
     adds = bool(rewritten or p["date"] or p["status"] or p["stage"] is not None or p.get("group") or new_make
-                or p.get("grade") or p.get("dtype"))
+                or p.get("grade") or p.get("dtype") or p.get("spec"))
     if not (lead or pronoun or adds):
         return None
     base = prev

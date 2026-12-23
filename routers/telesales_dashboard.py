@@ -219,11 +219,18 @@ async def telesales_dashboard(
                 r[ci] = remap[r[ci]]
         sales_data["rows"] = rows
         team = sam_teams[sam]
+    # Call Log Performance card (2026-12-23, Pankaj): the picked month, narrowed to
+    # the Sales Account Manager tab when one is picked.
+    from datetime import date as _date
+    from services.call_performance import call_performance
+    _y, _m = (int(x) for x in month_sel.split("-"))
+    calls = await call_performance(db, current_user, _date(_y, _m, 1), _date(_y, _m, sales_data["days"]),
+                                   only=sam_teams[sam] if sam else None)
     sales_scope = ("all" if team is None else "team" if len(team) > 1 else "own")
 
     return templates.TemplateResponse("telesales/dashboard.html", {
         "sales_data": sales_data, "month_options": month_options, "month_sel": month_sel,
-        "sales_scope": sales_scope,
+        "sales_scope": sales_scope, "calls": calls,
         "sam_users": sam_users, "sam": sam,
         # Salesperson multi-select (2026-12-10): names by units sold, most first.
         "rep_choices": [n for n, _ in sorted(

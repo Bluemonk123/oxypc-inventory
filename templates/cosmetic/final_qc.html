@@ -9,6 +9,7 @@
    filter the card list; Enter jumps straight to the (first) matching card. #}
 <div class="mb-3 d-flex align-items-center flex-wrap gap-2">
   <span class="badge bg-warning text-dark fs-6 px-3 py-2">{{ devices|length }} device(s) awaiting Final QC</span>
+  {% if devices %}<span class="small text-muted">Longest wait first</span>{% endif %}
   <div class="ms-auto d-flex align-items-center gap-2">
     <input type="text" id="fqcScanSearch" class="form-control form-control-sm" style="width:240px"
            placeholder="Scan / search Tag Number…" autocomplete="off">
@@ -61,6 +62,9 @@
         {# Tag, then S/N | M/N on one line (2026-12-04; was separate lines 2026-10-26). #}
         {# S/N and M/N on one line (2026-12-04, Pankaj) #}
         <div class="small text-truncate {% if loop.first %}text-white-50{% else %}text-muted{% endif %}" title="Serial Number: {{ device.serial_no or '—' }} · Model: {{ device.model or '—' }}">S/N - {{ device.serial_no or '—' }} <span class="mx-1">|</span> M/N - {{ device.model or '—' }}</div>
+        {% set w = waiting.get(device.id|string) %}
+        {% if w %}<div class="small d-flex align-items-center gap-1 mt-1" title="Moved to Final QC on {{ w.at.strftime('%d-%m-%Y %H:%M') }}"><i class="bi bi-clock"></i>{{ w.at.strftime('%d-%m-%Y %H:%M') }}
+          <span class="badge {% if w.days >= 7 %}bg-danger{% elif w.days >= 3 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ 'Today' if w.days == 0 else (w.days ~ (' day' if w.days == 1 else ' days')) }}</span></div>{% endif %}
       </a>
       {% endfor %}
     </div>
@@ -87,6 +91,8 @@
         {% set fwo = fqc_wo_map.get(device.id|string) %}
         {% set fmine = fwo and fwo.user_id == current_user.id|string %}
         <span class="small text-muted text-nowrap">QC by: <span class="fw-semibold text-body fqc-owner" {% if fwo %}title="WorkID {{ fwo.work_id }}"{% endif %}>{{ 'You' if fmine else ((fwo.name if fwo and fwo.name) or 'Not picked') }}</span></span>
+        {% set w = waiting.get(device.id|string) %}
+        {% if w %}<span class="small text-muted text-nowrap">Waiting since: <span class="fw-semibold text-body">{{ w.at.strftime('%d-%m-%Y %H:%M') }}</span></span>{% endif %}
         <span class="ms-auto text-muted small">L1/L2 Engineer: <span class="fw-semibold text-body">{{ l1l2_engineer_map.get(device.id|string, '—') }}</span></span>
         {% set sr = stress_map.get(device.barcode) %}
         {% if sr %}

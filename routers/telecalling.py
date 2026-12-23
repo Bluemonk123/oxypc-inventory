@@ -28,6 +28,7 @@ router = APIRouter(prefix="/telecalling", tags=["telecalling"], dependencies=[De
 # Interested absorbs Detail Sent; Connected = the call was answered.
 _OUTCOME_GROUPS = {
     "interested": ("interested", "details_sent"),
+    "interested_only": ("interested",),          # the Call Log Performance card's Interested column
     "connected": ("details_sent", "language_barrier", "no_requirement", "callback"),
 }
 
@@ -180,6 +181,12 @@ async def index(
                            + counts.get("callback", 0)),
     }
 
+    # Call Log Performance card (2026-12-23): the tiles' filters, per team member.
+    from services.call_performance import call_performance
+    calls = await call_performance(
+        db, current_user, datetime.strptime(date_from, "%Y-%m-%d").date(), datetime.strptime(date_to, "%Y-%m-%d").date(),
+        only={assigned} if assigned else None, where=[f for f in recent_filters[2:] if f is not who] + dealer_filters)
+
     if outcome:
         recent_filters.append(_outcome_filter(outcome))
 
@@ -220,6 +227,7 @@ async def index(
         "request": request,
         "current_user": current_user,
         "today_stats": today_stats,
+        "calls": calls,
         "followups_due": followups_due,
         "recent_calls": recent_calls,
         "today": today,

@@ -1,0 +1,139 @@
+{# Call Log Performance (2026-12-23): needs `calls` from services/call_performance.py.
+   Used by the TeleSales Dashboard and Telecalling. Stacked bars: team members on
+   the x axis, calls on the y axis, one colour per outcome. #}
+{% if calls %}
+<style>
+  .clp-legend { flex:1 1 auto; justify-content:flex-end; display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .9rem; font-size:.78rem; color:var(--bs-secondary, #495057); }
+  .clp-legend i.clp-sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:.35rem; vertical-align:-1px; }
+  .clp-legend b { color:var(--oxy-text-main, #212529); }
+  .clp-sw2 { display:inline-flex; margin-right:auto; border:1px solid #1d4ed8; border-radius:6px; overflow:hidden; background:var(--oxy-surface, #fff); }
+  .clp-sw2 button { border:0; background:none; color:var(--bs-primary, #1d4ed8); font-size:.8rem; padding:.25rem .9rem; }
+  .clp-sw2 button.active { background:#1d4ed8; color:#fff; font-weight:600; }
+  @media (max-width:767px) { .clp-legend { justify-content:flex-start; } }
+  #clpChart { position:relative; display:flex; }
+  .clp-y { position:relative; flex:0 0 38px; height:240px; margin-top:22px; font-size:.7rem; color:var(--bs-secondary, #6c757d); }
+  .clp-y span { position:absolute; right:8px; transform:translateY(50%); font-variant-numeric:tabular-nums; }
+  .clp-scroll { flex:1 1 0; min-width:0; overflow-x:auto; }
+  .clp-plot { position:relative; padding-top:22px; }
+  .clp-grid { position:absolute; left:0; right:0; border-top:1px solid var(--oxy-border, #e9edf2); }
+  .clp-cols { position:relative; display:flex; }
+  .clp-col { flex:1 1 0; min-width:74px; padding:0 6px; text-align:center; }
+  .clp-stack { height:240px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+  .clp-n { font-size:.78rem; font-weight:700; line-height:1; margin-bottom:5px; color:var(--oxy-text-main, #212529); }
+  .clp-bar { width:100%; max-width:46px; display:flex; flex-direction:column; gap:1px; border-radius:4px 4px 0 0; overflow:hidden; }
+  .clp-bar a, .clp-bar span { display:block; min-height:2px; }
+  .clp-name { font-size:.74rem; line-height:1.25; padding-top:6px; color:var(--oxy-text-main, #212529); overflow-wrap:anywhere; }
+  .clp-col:hover .clp-name { font-weight:600; }
+  .clp-tip { position:absolute; pointer-events:none; background:#212529; color:#fff; font-size:.75rem; padding:.5rem .65rem; border-radius:6px; line-height:1.55; white-space:nowrap; z-index:6; }
+  .clp-tip i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:.4rem; }
+  .clp-tip em { font-style:normal; opacity:.75; }
+</style>
+<div class="card shadow-sm mb-3" id="clpCard">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-semibold">Call Log Performance <span class="badge text-bg-warning ms-1" id="clpTotal" title="Calls">{{ '{:,}'.format(calls.total) }}</span></span>
+    {% if calls.rows %}<div class="clp-sw2" role="group" aria-label="Show calls by" id="clpBy">
+      <button type="button" data-by="staff">Staff</button>
+      <button type="button" data-by="outcome">Outcome</button>
+    </div>{% endif %}
+    <div class="clp-legend"><span id="clpLegend" style="display:contents"></span>
+      {% if calls.rows and can(current_user, 'telecalling', 'export') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-2 ms-auto ms-xl-0" id="clpExport" title="Export this card: calls per team member and outcome"><i class="bi bi-download me-1"></i>Export</button>{% endif %}
+    </div>
+  </div>
+  <div class="card-body"><div id="clpChart"></div></div>
+</div>
+<script type="application/json" id="clpData">{{ calls | tojson }}</script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var D = JSON.parse(document.getElementById('clpData').textContent), H = 240;
+  var LINKS = {{ can(current_user, 'telecalling', 'enable') | tojson }} && !matchMedia('(hover: none)').matches;   // on a phone a tap shows the counts
+  var box = document.getElementById('clpChart'), rows = D.rows;
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var num = function (n) { return Number(n || 0).toLocaleString('en-IN'); };
+  var sum = function (k) { return rows.reduce(function (a, r) { return a + (r.counts[k] || 0); }, 0); };
+  var url = function (r, o) { return '/telecalling?date_from=' + D.from + '&date_to=' + D.to + '&assigned=' + encodeURIComponent(r.username) + '&outcome=' + encodeURIComponent(o.filter); };
+  function step(max) {                      // round y-axis steps, about 4 lines
+    var raw = Math.max(max / 4, 1), p = Math.pow(10, Math.floor(Math.log10(raw)));
+    return [1, 2, 5, 10].map(function (m) { return m * p; }).filter(function (v) { return v >= raw; })[0];
+  }
+  // Staff = a bar per team member, split by outcome. Outcome = a bar per outcome (all staff shown).
+  var by = 'staff';
+  try { if (localStorage.getItem('clp_by') === 'outcome') by = 'outcome'; } catch (e) {}
+  function bars() {
+    if (by === 'staff') return rows.map(function (r) {
+      return { name: r.name, sub: r.report_to ? 'Report To: ' + r.report_to : '', total: r.total,
+               parts: D.outcomes.filter(function (o) { return r.counts[o.key]; }).map(function (o) {
+                 return { label: o.label, n: r.counts[o.key], color: o.color, href: LINKS && o.key ? url(r, o) : '' }; }) }; });
+    return D.outcomes.map(function (o) {
+      var n = sum(o.key);
+      return { name: o.label, sub: '', total: n, parts: n ? [{ label: o.label, n: n, color: o.color, href: '' }] : [],
+               staff: rows.filter(function (r) { return r.counts[o.key]; }).map(function (r) { return { label: r.name, n: r.counts[o.key] }; })
+                 .sort(function (a, b) { return b.n - a.n; }) }; });
+  }
+  var shown = [];
+  function draw() {
+    document.querySelectorAll('#clpBy [data-by]').forEach(function (b) {
+      var on = b.dataset.by === by; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+    shown = bars();
+    document.getElementById('clpTotal').textContent = num(rows.reduce(function (a, r) { return a + r.total; }, 0));
+    document.getElementById('clpLegend').innerHTML = by === 'outcome' ? '' : D.outcomes.map(function (o) {
+      return '<span><i class="clp-sw" style="background:' + o.color + '"></i>' + esc(o.label) + ' <b>' + num(sum(o.key)) + '</b></span>'; }).join('');
+    if (!rows.length) { box.innerHTML = '<div class="text-muted small">No calls logged for this period.</div>'; return; }
+    var max = Math.max.apply(null, shown.map(function (r) { return r.total; })), st = step(max), top = Math.max(st, Math.ceil(max / st) * st);
+    var ys = [], v;
+    for (v = 0; v <= top; v += st) ys.push(v);
+    box.innerHTML = '<div class="clp-y">' + ys.map(function (y) { return '<span style="bottom:' + (y / top * H) + 'px">' + num(y) + '</span>'; }).join('') + '</div>' +
+      '<div class="clp-scroll" tabindex="0" role="group" aria-label="Calls per ' + (by === 'staff' ? 'team member' : 'outcome') + '"><div class="clp-plot">' +
+      ys.map(function (y) { return '<div class="clp-grid" style="top:' + (22 + H - y / top * H) + 'px"></div>'; }).join('') +
+      '<div class="clp-cols">' + shown.map(function (r, i) {
+        var segs = r.parts.slice().reverse().map(function (o) {
+          var a = 'style="flex:' + o.n + ' 0 0;background:' + o.color + '" aria-label="' + esc(r.name + ', ' + o.label + ': ' + o.n) + '"';
+          return o.href ? '<a href="' + esc(o.href) + '" ' + a + '></a>' : '<span ' + a + '></span>'; }).join('');
+        return '<div class="clp-col" data-i="' + i + '"><div class="clp-stack"><div class="clp-n">' + num(r.total) + '</div>' +
+          (r.total ? '<div class="clp-bar" style="height:' + Math.max(3, r.total / top * H) + 'px">' + segs + '</div>' : '') + '</div><div class="clp-name">' + esc(r.name) + '</div></div>'; }).join('') +
+      '</div></div></div>';
+  }
+  function hide() { var t = box.querySelector('.clp-tip'); if (t) t.remove(); }
+  box.addEventListener('mouseover', function (e) {
+    var c = e.target.closest('.clp-col'); if (!c) return;
+    hide();
+    var r = shown[c.dataset.i], t = document.createElement('div');
+    t.className = 'clp-tip';
+    var list = r.staff || r.parts, more = list.length - 12;     // by outcome: who made these calls
+    t.innerHTML = '<b>' + esc(r.name) + '</b>' + (r.sub ? '<br><em>' + esc(r.sub) + '</em>' : '') + '<br>Calls: <b>' + num(r.total) + '</b>' +
+      list.slice(0, 12).map(function (o) { return '<br>' + (o.color ? '<i style="background:' + o.color + '"></i>' : '') + esc(o.label) + ': ' + num(o.n); }).join('') +
+      (more > 0 ? '<br><em>and ' + more + ' more</em>' : '');
+    box.appendChild(t);
+    var b = box.getBoundingClientRect(), k = c.getBoundingClientRect(), x = k.right - b.left;   // beside the bar, inside the card
+    if (x + t.offsetWidth > b.width) x = k.left - b.left - t.offsetWidth;
+    t.style.left = Math.max(0, x) + 'px'; t.style.top = '4px';
+  });
+  box.addEventListener('mouseleave', hide);
+  // Salesperson filter of the TeleSales Dashboard: keep these names (empty = all).
+  window.clpFilter = function (names) {
+    var keep = new Set((names || []).map(function (n) { return n.trim().toLowerCase(); }));
+    rows = keep.size ? D.rows.filter(function (r) { return keep.has(r.name.trim().toLowerCase()); }) : D.rows;
+    draw();
+  };
+  var sw = document.getElementById('clpBy');
+  if (sw) sw.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-by]'); if (!b) return;
+    by = b.dataset.by; hide(); draw();
+    try { localStorage.setItem('clp_by', by); } catch (x) {}
+  });
+  draw();
+  var x = document.getElementById('clpExport');
+  if (x) x.addEventListener('click', function () {
+    var q = function (v) { v = String(v).trim(); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var O = D.outcomes, line = function (a) { return a.map(q).join(','); };
+    var csv = [line(['Team Member', 'Report To', 'Calls'].concat(O.map(function (o) { return o.label; })))]
+      .concat(rows.map(function (r) { return line([r.name, r.report_to, r.total].concat(O.map(function (o) { return r.counts[o.key] || 0; }))); }))
+      .concat([line(['Total', '', rows.reduce(function (a, r) { return a + r.total; }, 0)].concat(O.map(function (o) { return sum(o.key); })))]).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'call_log_performance_' + D.from + '_to_' + D.to + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
+})();
+</script>
+{% endif %}

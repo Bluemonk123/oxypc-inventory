@@ -459,6 +459,7 @@
                 {% set r = p.request %}
                 {% if r %}
                   {% if r.status == 'requested' and r.request_type == 'downgrade' %}<span class="badge bg-warning text-dark">Requested Downgrade</span>
+                  {% elif r.status == 'requested' and r.request_type == 'faulty' %}<span class="badge bg-warning text-dark" title="The changed part was faulty; another one is requested. Parts Manager &rarr; Faulty Request">Faulty &ndash; Requested &times;{{ r.qty_requested }}</span>
                   {% elif r.status == 'requested' %}<span class="badge bg-warning text-dark">Requested &times;{{ r.qty_requested }}</span>
                   {% elif r.status == 'handed_over' %}
                     <button type="button" id="verifyBtn_{{ r.id }}" class="btn btn-sm btn-outline-primary py-0 px-2"
@@ -476,6 +477,7 @@
                        Verify. The first change stays in the history. #}
                     <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 faulty-part-btn"
                             data-label="{{ p.label | e }}" data-category="{{ p.category | e }}" data-part-id="{{ p.part_id }}"
+                            data-verified="{{ r.actioned_at.strftime('%d-%m-%Y %H:%M') if r.actioned_at else 'earlier' }}"
                             title="The changed part is faulty — raise a Faulty request">
                       <i class="bi bi-exclamation-triangle"></i> Faulty</button>
                   {% elif r.status == 'not_in_stock' %}<span class="badge bg-danger">Not In Stock</span>
@@ -1050,7 +1052,12 @@
       // the row's pill flips to "Requested" via the normal page reload.
       document.querySelectorAll('.faulty-part-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          if (!confirm('Mark "' + btn.dataset.label + '" as Faulty and raise a part request?')) return;
+          // A verified part needs a clear yes (2026-12-23): a click right after
+          // Verify used to raise a second request nobody wanted.
+          var q = btn.dataset.verified
+            ? 'The new ' + btn.dataset.label + ' was verified (' + btn.dataset.verified + ').\n\nIs the NEW part faulty? OK raises a Faulty request for another one. Cancel keeps it as Part Changed.'
+            : 'Mark "' + btn.dataset.label + '" as Faulty and raise a part request?';
+          if (!confirm(q)) return;
           document.getElementById('pr_request_type').value = 'faulty';
           document.getElementById('pr_part_category').value = btn.dataset.category || '';
           document.getElementById('pr_part_id').value = btn.dataset.partId || '';
