@@ -1,3 +1,5 @@
+fe1ac62d|2026-12-23|Sales list: Customer column shown, Sales Person and Customer after Date; pypdf 7.2.0
+8f5c1552|2026-12-23|Link Sales Person works on ticked sales only; Faulty Request tab next to Part Requests
 aeba50d0|2026-12-23|Link Sales Person works on ticked sales only; Faulty Request tab next to Part Requests
 c2c15c0a|2026-12-22|Daily Stock: Closing = Opening + Received - Sold, saved reports rebuilt with it (originals kept); Sales: dark tiles that follow the filter bar
 e471b5a1|2026-12-22|Daily Stock: Device Type and Zone filters; Daily Report tag sheet gains Entity, Zone, Lot Number columns (older saved reports filled at download); separate Tag Based and Location Based downloads removed

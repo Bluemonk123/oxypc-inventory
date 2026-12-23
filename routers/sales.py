@@ -2913,19 +2913,17 @@ async def sales_list_data(
 
     # Sorting. Only columns with a real SQL expression are sortable; anything
     # else falls back to sale date so an unmapped index cannot 500 the table.
-    # Column 7 is Stock Type (after Grade), so every column after it sits one
-    # place later than before: with pricing (Cost/Unit, Price, Margin at 8-10)
-    # Customer=11, Payment=12, By=13, Sales Person=14; without pricing
-    # Customer=8, Payment=9, By=10, Sales Person=11.
-    # Column 2 is Invoice (2026-10-10, after Sale#), so every index from Date
-    # onward is one later again than the note above describes.
+    # Order (2026-12-23): 0 tick, 1 Sale#, 2 Invoice, 3 Date, 4 Sales Person,
+    # 5 Customer, 6 Tag, 7 Brand/Model, 8 Lot, 9 Grade, 10 Stock Type, then with
+    # pricing 11 Cost, 12 Price, 13 Margin, 14 Payment, 15 By; without pricing
+    # 11 Payment, 12 By. Then Download and Action. Must match templates/sales/list.html.
     stock_type_expr = case((func.coalesce(Device.sub_lot_number, "") != "", 1), else_=0)
-    col_map = {1: Sale.sale_number, 2: Sale.invoice_no, 3: Sale.sold_at, 4: Device.barcode,
-               7: Device.grade, 8: stock_type_expr}
+    col_map = {1: Sale.sale_number, 2: Sale.invoice_no, 3: Sale.sold_at, 4: Sale.sales_person,
+               5: Sale.customer_name, 6: Device.barcode, 9: Device.grade, 10: stock_type_expr}
     if show_pricing:
-        col_map.update({10: Sale.sale_price, 13: Sale.payment_mode, 14: Sale.sold_by, 15: Sale.sales_person})
+        col_map.update({12: Sale.sale_price, 14: Sale.payment_mode, 15: Sale.sold_by})
     else:
-        col_map.update({10: Sale.payment_mode, 11: Sale.sold_by, 12: Sale.sales_person})
+        col_map.update({11: Sale.payment_mode, 12: Sale.sold_by})
     try:
         order_col = int(request.query_params.get("order[0][column]", 3))
     except ValueError:
@@ -3000,6 +2998,15 @@ async def sales_list_data(
                 if s.sale_number in block_by_sale else '')),
             invoice_cell,
             s.sold_at.strftime("%d-%m-%Y") if s.sold_at else "—",
+            # Linked → the user's full name only (username on hover); typed
+            # text only for sales not linked yet (2026-11-12, Pankaj).
+            (f'<span title="@{esc(s.sales_person_username)}">{esc(_sp_display(s, _sp_names))}</span>' if s.sales_person_username
+             else (esc(s.sales_person.strip()) + ('<div><span class="badge bg-info-subtle text-info-emphasis" style="font-size:.62rem" '
+                                                       'title="Inter-company sale — the tag was not marked Sold">inter-company</span></div>'
+                                                       if s.sales_person.strip() == "Internal Only" else  # Internal Only: no user by design (2026-11-18)
+                   '<div><span class="badge bg-warning-subtle text-warning-emphasis" style="font-size:.62rem">not linked</span></div>')
+                   if (s.sales_person or "").strip() else '—')),
+            esc(s.customer_name or "—"),
             (f'<span class="text-nowrap"><a href="/devices/{esc(r.barcode)}" class="text-decoration-none"><code>{esc(r.barcode)}</code></a>'
              + parts_badges.get(str(r.device_id), '') + '</span>'
              + (f'<div class="small text-muted">{esc(r.entity)}</div>' if r.entity else '')),
@@ -3034,19 +3041,10 @@ async def sales_list_data(
                  if cost_unit else '<span class="text-muted">—</span>'),
             ]
         cells += [
-            esc(s.customer_name or "—"),
             ('<span class="badge bg-info text-dark">Replaced</span>' if is_replacement
              else '<span class="badge bg-warning text-dark">Credit Note</span>' if s.payment_mode == "Credit Note"
              else f'<span class="badge bg-secondary">{esc(s.payment_mode or "—")}</span>'),
             f'<span class="text-muted">{esc(s.sold_by or "—")}</span>',
-            # Linked → the user's full name only (username on hover); typed
-            # text only for sales not linked yet (2026-11-12, Pankaj).
-            (f'<span title="@{esc(s.sales_person_username)}">{esc(_sp_display(s, _sp_names))}</span>' if s.sales_person_username
-             else (esc(s.sales_person.strip()) + ('<div><span class="badge bg-info-subtle text-info-emphasis" style="font-size:.62rem" '
-                                                       'title="Inter-company sale — the tag was not marked Sold">inter-company</span></div>'
-                                                       if s.sales_person.strip() == "Internal Only" else  # Internal Only: no user by design (2026-11-18)
-                   '<div><span class="badge bg-warning-subtle text-warning-emphasis" style="font-size:.62rem">not linked</span></div>')
-                   if (s.sales_person or "").strip() else '—')),
             (f'<a href="/sales/{s.id}/download-invoice" class="btn btn-outline-secondary btn-sm py-0 px-1" '
              f'title="Download Invoice"><i class="bi bi-download"></i></a>'
              if s.invoice_file_path else '<span class="text-muted small">—</span>'),
