@@ -407,15 +407,19 @@ async def parts_badge_map(db: AsyncSession, device_ids) -> dict[str, str]:
 
     Pending change -> chip-swap icon; all QC-passed -> green-tick icon; the
     latest passed change already sold -> blue-tick icon. Hover lists every change."""
-    return _badges_from(await changed_parts_by_device(db, device_ids))
+    from services.complaints import add_complaint_badges       # Complaint badge (2026-12-23)
+    ids = list(device_ids or [])
+    return await add_complaint_badges(db, _badges_from(await changed_parts_by_device(db, ids)), ids)
 
 
 async def parts_display_map(db: AsyncSession, device_ids):
     """(badges, data) — the Tag Number badges plus the raw per-device change
     data, for tables that also colour their RAM / Storage cells with
     spec_cell(). One query set for both."""
-    data = await changed_parts_by_device(db, device_ids)
-    return _badges_from(data), data
+    from services.complaints import add_complaint_badges
+    ids = list(device_ids or [])
+    data = await changed_parts_by_device(db, ids)
+    return await add_complaint_badges(db, _badges_from(data), ids), data
 
 
 def spec_cell(data: dict, device_id, key: str, text_html: str) -> str:

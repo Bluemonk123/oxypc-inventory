@@ -72,14 +72,18 @@ function ceCsrf() { var m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
 var ceSelected = [];          // [{barcode, lot, make, model, stage, last_stage, by, at, err}]
 var ceInfo = {};              // barcode -> search-tags row (Lot, Make, Model, Stage)
 
-function openChangeEngineerModal() {
+// tags (2026-12-23): start with these [{barcode, stage, lot, make, model}] in the
+// list. Without it, a page's own ticked rows are used (window.cePageTags,
+// Production Manager); nothing ticked = an empty list to search or scan into.
+function openChangeEngineerModal(tags) {
   ceSelected = [];
+  if (!Array.isArray(tags)) tags = window.cePageTags ? window.cePageTags() : [];
   document.getElementById('ceModal_search').value = '';
   document.getElementById('ceModal_results').innerHTML = '';
   document.getElementById('ceModal_scanmsg').innerHTML = '';
   document.getElementById('ceModal_msg').innerHTML = '';
-  renderCeList();
-  new bootstrap.Modal(document.getElementById('changeEngineerModal')).show();
+  addCeTags(tags);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('changeEngineerModal')).show();
   setTimeout(function(){ document.getElementById('ceModal_search').focus(); }, 300);
 }
 
@@ -124,8 +128,22 @@ function addCeTag(barcode, stage) {
   ceSelected.unshift(t);
   ceScanMsg('<span class="text-success"><i class="bi bi-check-circle me-1"></i>Added ' + ceEsc(barcode) + '</span>');
   renderCeList();
-  // Current Stage + last Asset History move (same /devices/api/asset-history the Search Tags modal uses)
-  fetch('/devices/api/asset-history?barcode=' + encodeURIComponent(barcode))
+  ceLoadLast(t);
+}
+
+// Several tags already known to the page: listed at once, their last move
+// loaded a few at a time.
+function addCeTags(tags) {
+  ceSelected = tags.map(function (t) { return Object.assign({}, t); });
+  renderCeList();
+  var queue = ceSelected.slice();
+  function next() { var t = queue.shift(); if (t) ceLoadLast(t).then(next); }
+  for (var i = 0; i < 5; i++) next();
+}
+
+// Current Stage + last Asset History move (same /devices/api/asset-history the Search Tags modal uses)
+function ceLoadLast(t) {
+  return fetch('/devices/api/asset-history?barcode=' + encodeURIComponent(t.barcode))
     .then(function(r){ return r.json(); })
     .then(function(d){
       if (d.current_stage) t.stage = d.current_stage;
@@ -255,6 +273,7 @@ document.getElementById('ceModal_submit').addEventListener('click', function(){
     });
   });
   chain.then(function(){
+    if (window.cePageMoved) window.cePageMoved(ok);        // the page unticks the moved tags
     if (!failed.length) {
       bootstrap.Modal.getInstance(document.getElementById('changeEngineerModal')).hide();
       var doneMsg = 'Moved ' + ok.length + ' tag' + (ok.length === 1 ? '' : 's') + ' to ' + stageLabel + ' — unassigned, ready for Pick This.';

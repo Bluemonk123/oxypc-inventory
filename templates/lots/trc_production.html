@@ -79,7 +79,8 @@
         <button {% if not can(current_user, 'production_manager', 'add') %}hidden {% endif %}type="button" id="trcBulkAssignBtn"
                 class="btn btn-sm btn-outline-primary bg-white text-nowrap" disabled><i class="bi bi-person-check me-1"></i>Bulk Assign</button>
         {% if can(current_user, 'production_manager', 'edit') %}
-        <button type="button" class="btn btn-sm btn-primary text-nowrap" data-on-click="openChangeEngineerModal">
+        <button type="button" class="btn btn-sm btn-primary text-nowrap" id="trcChangeStageBtn" data-on-click="openChangeEngineerModal"
+                title="Change the stage of the ticked tags. With none ticked, search or scan the tags.">
           <i class="bi bi-signpost-split me-1"></i>Change Stage</button>
         {% endif %}
       </div>
@@ -93,14 +94,15 @@
         <tbody>
           {% for device, lot_number in devices %}
           {% set failed_fqc = device.final_qc_status == 'fail' %}
-          <tr data-failed-fqc="{{ '1' if failed_fqc else '0' }}" data-tag="{{ device.barcode }}">
+          <tr data-failed-fqc="{{ '1' if failed_fqc else '0' }}" data-complaint="{{ '1' if complaint_badges.get(device.id|string) else '0' }}" data-tag="{{ device.barcode }}"
+              data-lot="{{ lot_number or '' }}" data-make="{{ device.brand or '' }}" data-model="{{ device.model or '' }}">
             <td><input type="checkbox" class="trcRowCheck" value="{{ device.barcode }}"></td>
             <td>
               <a href="/devices/{{ device.barcode }}" class="font-monospace text-decoration-none">{{ device.barcode }}</a>
               {% if failed_fqc %}<br><span class="text-nowrap"><span class="badge rounded-pill tag-pill bg-danger-subtle text-danger-emphasis">Failed from Final QC</span>
               <i class="bi bi-info-circle text-danger ms-1" style="cursor:help"
                  data-bs-toggle="tooltip" data-bs-placement="top"
-                 title="{{ device.fqc_final_notes or 'No fail note recorded' }}"></i></span>{% endif %}
+                 title="{{ device.fqc_final_notes or 'No fail note recorded' }}"></i></span>{% endif %}{{ parts_badge(complaint_badges, device.id) }}
             </td>
             <td><span class="badge bg-info text-dark">{{ lot_number }}</span></td>
             <td>{{ (bucket_map.get(device.id|string) if bucket_map is defined else None) or '—' }}</td>
@@ -111,10 +113,11 @@
             <td>{{ device.grade or '—' }}</td>
             <td>{% set dept = assigned_dept_map.get(device.id|string) if assigned_dept_map is defined else None %}{% if dept %}<span class="badge bg-secondary">{{ dept }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
             <td class="text-nowrap">
-              {% if can(current_user, 'production_manager', 'add') %}
-              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 dev-assign-btn"
-                      data-barcode="{{ device.barcode }}" data-model="{{ device.brand or '' }} {{ device.model or '' }}">
-                <i class="bi bi-person-check"></i> Assign
+              {# Was Assign (2026-12-23, Pankaj): engineers take tags themselves with Pick This. #}
+              {% if can(current_user, 'production_manager', 'edit') %}
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                      data-on-click="trcRowChangeStage" data-args-click='[{"$": "this"}]'>
+                <i class="bi bi-signpost-split"></i> Change Stage
               </button>
               {% endif %}
             </td>
@@ -159,7 +162,7 @@
           <tr data-tag="{{ device.barcode }}">
             <td><input type="checkbox" class="form-check-input asIsChk" value="{{ device.barcode }}"></td>
             <td class="font-monospace fw-semibold">{{ device.sub_lot_number }}</td>
-            <td><a href="/devices/{{ device.barcode }}" class="font-monospace text-decoration-none">{{ device.barcode }}</a></td>
+            <td><a href="/devices/{{ device.barcode }}" class="font-monospace text-decoration-none">{{ device.barcode }}</a>{{ parts_badge(complaint_badges, device.id) }}</td>
             <td>{% if lot_number %}<span class="badge bg-info text-dark">{{ lot_number }}</span>{% else %}—{% endif %}</td>
             <td>{{ as_is_bucket_map.get(device.id|string) or '—' }}</td>
             {# Make: the tag's own; else the Make Product Master pairs with its Model. #}
@@ -239,7 +242,7 @@
         <tbody>
           {% for device, lot_number in repair_line_devices %}
           <tr>
-            <td><a href="/devices/{{ device.barcode }}" class="font-monospace text-decoration-none">{{ device.barcode }}</a></td>
+            <td><a href="/devices/{{ device.barcode }}" class="font-monospace text-decoration-none">{{ device.barcode }}</a>{{ parts_badge(complaint_badges, device.id) }}</td>
             <td><span class="badge bg-info text-dark">{{ lot_number }}</span></td>
             <td>{{ device.brand or '—' }}</td>
             <td>{{ device.model or '—' }}</td>
@@ -428,14 +431,15 @@
 
 <script src="/static/js/tag-scan-autocheck.js?v={{ ASSET_VERSION }}"></script>
 <script nonce="{{ csp_nonce() }}">
-// "Failed from Final QC" checkbox filter — works alongside DataTables' own
-// search box (both apply together) rather than replacing it.
+// "Failed from Final QC" and "Complaint" checkbox filters — work alongside
+// DataTables' own search box. Both ticked: tags with either badge.
 $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
   if (settings.nTable.id !== 'trcTable') return true;
-  var checkbox = document.getElementById('trcFailedFqcFilter');
-  if (!checkbox || !checkbox.checked) return true;
+  var on = function (id) { var c = document.getElementById(id); return !!c && c.checked; };
+  var failed = on('trcFailedFqcFilter'), complaint = on('trcComplaintFilter');
+  if (!failed && !complaint) return true;
   var row = settings.aoData[dataIndex].nTr;
-  return row && row.getAttribute('data-failed-fqc') === '1';
+  return !!row && ((failed && row.getAttribute('data-failed-fqc') === '1') || (complaint && row.getAttribute('data-complaint') === '1'));
 });
 
 // Persistent selection across pages/search redraws — Global Table's
@@ -461,7 +465,24 @@ function updateTrcBulkAssignButtonState() {
   var btn = $('#trcBulkAssignBtn');
   btn.prop('disabled', count === 0);
   btn.html('<i class="bi bi-person-check me-1"></i>Bulk Assign' + (count > 0 ? ' (' + count + ')' : ''));
+  $('#trcChangeStageBtn').html('<i class="bi bi-signpost-split me-1"></i>Change Stage' + (count > 0 ? ' (' + count + ')' : ''));
 }
+
+// Change Stage (2026-12-23, Pankaj): the ticked tags are filled in; a row's own
+// button fills in that tag alone (templates/_change_stage_modal.html).
+function trcTagOf(tr) {
+  return { barcode: tr.dataset.tag, stage: 'TRC Production', lot: tr.dataset.lot, make: tr.dataset.make, model: tr.dataset.model };
+}
+function trcRowChangeStage(btn) { openChangeEngineerModal([trcTagOf(btn.closest('tr'))]); }
+window.cePageTags = function () {
+  return trcDt ? $(trcDt.rows().nodes()).filter(function () { return trcSelected.has(this.dataset.tag); }).toArray().map(trcTagOf) : [];
+};
+window.cePageMoved = function (tags) {
+  tags.forEach(function (b) { trcSelected.delete(b); });
+  $(trcDt.rows().nodes()).find('.trcRowCheck').each(function () { this.checked = trcSelected.has(this.value); });
+  $('#trcSelectAll').prop('checked', false);
+  updateTrcBulkAssignButtonState();
+};
 
 var trcDt = null;
 $(document).ready(function(){
@@ -474,9 +495,12 @@ $(document).ready(function(){
     initComplete: function() {
       var failedFqcFilter = $('<div class="form-check form-check-inline me-2">' +
         '<input class="form-check-input" type="checkbox" id="trcFailedFqcFilter">' +
-        '<label class="form-check-label small" for="trcFailedFqcFilter">Failed from Final QC</label></div>');
+        '<label class="form-check-label small" for="trcFailedFqcFilter">Failed from Final QC</label></div>' +
+        '<div class="form-check form-check-inline ms-3 me-2">' +
+        '<input class="form-check-input" type="checkbox" id="trcComplaintFilter">' +
+        '<label class="form-check-label small" for="trcComplaintFilter">Complaint</label></div>');
       gtWhere(this.api(), '.dataTables_filter').prepend(failedFqcFilter);
-      $('#trcFailedFqcFilter').on('change', function() { trcDt.draw(); });
+      $('#trcFailedFqcFilter, #trcComplaintFilter').on('change', function() { trcDt.draw(); });
 
       // Bulk Assign lives in the card header now (2026-11-09).
       $('#trcBulkAssignBtn').on('click', openTrcBulkAssignModal);
@@ -643,20 +667,6 @@ function _populateAsgDevEngineerSelect() {
       sel.add(opt);
     });
 }
-
-document.querySelectorAll('.dev-assign-btn').forEach(function(btn){
-  btn.addEventListener('click', function(){
-    document.getElementById('asgDevModalTitle').textContent = 'Assign Device';
-    document.getElementById('asgDevBarcode').value = this.dataset.barcode;
-    document.getElementById('asgDevBulkBarcodes').value = '';
-    document.getElementById('asgDevBarcodeDisplay').value = this.dataset.barcode;
-    document.getElementById('asgDevModel').value = this.dataset.model;
-    document.getElementById('asgDevSingleFields').classList.remove('d-none');
-    document.getElementById('asgDevBulkFields').classList.add('d-none');
-    _populateAsgDevEngineerSelect();
-    new bootstrap.Modal(document.getElementById('devAssignModal')).show();
-  });
-});
 
 // Tag Number Allocation's "Bulk Assign" — same modal, Tag Number/Device
 // fields swapped for a "Count of Selected Tags" display; submitting hits

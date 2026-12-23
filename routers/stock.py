@@ -2491,7 +2491,11 @@ async def trc_production_list(
     # Supplier Deal card (2026-11-15, Pankaj): deals linked to Production's sourcing requests
     from services.supplier_deals import supplier_deal_context
     _sd = await supplier_deal_context(db, current_user, page="production")
+    from services.complaints import add_complaint_badges
+    complaint_badges = await add_complaint_badges(
+        db, {}, [d.id for d, _ in [*devices, *repair_line_devices, *as_is_trc]])
     return templates.TemplateResponse("lots/trc_production.html", {
+        "complaint_badges": complaint_badges,
         **_sd,
         "request": request, "devices": devices, "current_user": current_user,
         "dash_kpis": dash_kpis, "dash_widgets": dash_widgets, "prod_targets": prod_targets, "prod_stages": prod_stages,
@@ -2821,11 +2825,14 @@ async def change_engineer(
     return JSONResponse({"ok": True, "work_id": work_id})
 
 
-async def _move_to_stage_unassigned(db, device, target_stage: str, current_user):
+async def _move_to_stage_unassigned(db, device, target_stage: str, current_user, note: str | None = None,
+                                    keep_location: bool = False):
     """Move to Stage (2026-11-02): the tag goes to the stage with no engineer.
     The previous engineer's open WorkID closes as "reassigned" (same as a
     Customise / manual move); at L1/L2, L3/L4, Stress and Final QC one pending,
-    unassigned WorkID opens for the visit, to be taken with Pick This."""
+    unassigned WorkID opens for the visit, to be taken with Pick This.
+    note = the Asset History note; keep_location: not sent to TRC Floor
+    (Complaint button, 2026-12-23)."""
     from services.stage_work_orders import open_for_stage
     if target_stage == "pre_sale_iqc":
         return await _move_to_pre_sale_qc(db, device, current_user)
@@ -2845,6 +2852,8 @@ async def _move_to_stage_unassigned(db, device, target_stage: str, current_user)
     if prev_mv:
         prev_mv.exited_at = app_now()
     device.current_stage = new_stage
+    if keep_location:
+        device.__dict__.pop("_to_trc_floor", None)         # services/repair_location.py
     reset_repair_cycle_on_entry(device, prev_stage, new_stage)
     if new_stage in (DeviceStage.l1, DeviceStage.rma):
         device.l1l2_status = "New"
@@ -2853,7 +2862,7 @@ async def _move_to_stage_unassigned(db, device, target_stage: str, current_user)
     db.add(StageMovement(
         device_id=device.id, from_stage=prev_stage, to_stage=new_stage,
         moved_by=current_user.username,
-        notes=f"Moved to {label} via Production Manager (unassigned — to be picked)",
+        notes=note or f"Moved to {label} via Production Manager (unassigned — to be picked)",
     ))
     wo = await open_for_stage(db, device, new_stage, created_by=current_user.username)
     await db.flush()  # the new WorkID needs its id before the keep_id below

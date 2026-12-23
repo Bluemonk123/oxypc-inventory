@@ -3,6 +3,7 @@
 2026-12-23|tests/test_sales_columns_order.py|/sales columns (2026-12-23): Sales Person and Customer sit after Date; header, cells and sorting agree.
 2026-12-23|tests/test_part_request_delete.py|Parts Manager → Delete on a request (2026-12-23): gone for good, tag page resets, handed-over stock returns.
 2026-12-23|tests/test_dec23_followups.py|2026-12-23: Move to Sold keeps an existing sale; admin-only permission tabs; Final QC waiting order; Faulty label; Assistant questions about zone, age, RAM, processor, low stock.
+2026-12-23|tests/test_complaint_button.py|Top-bar Complaint button (2026-12-23): any signed-in user; tag -> TRC Production with its location kept; Complaint badge until Ready to Sale.
 2026-12-23|tests/test_call_performance_card.py|Call Log Performance card (2026-12-23) on /telecalling and /telesales-dashboard.
 2026-12-22|tests/test_sales_tiles_follow_filters.py|Sales page tiles (2026-12-22): the filter bar applies to all four tiles.
 2026-12-17|tests/test_email_inbox.py|Email to ticket (2026-12-17): services/email_inbox.py.
@@ -90,7 +91,7 @@
 2026-11-23|tests/test_iqc_history_rebuild.py|Rebuild old IQC history (2026-11-22, Pankaj): NEW / SOLD copies for tags and sales from before IQC Compare, worked back from the live IQC: - quick spec edit (old value logged) and part-change RAM (old text logged) are undone — all for NEW, only those after the sale for SOLD; - a Revalidate IQC field
 2026-11-23|tests/test_iqc_compare.py|IQC Compare (2026-11-22, Pankaj): NEW IQC (as the tag came in), TRC IQC (the live record) and SOLD IQC (one per sale). - NEW is written when the tag gets its IQC in intake, follows edits while still in intake, and is frozen once the tag moves on. - A tag that gets its first IQC record later (not in 
 2026-11-23|tests/test_customise_pre_sale_qc.py|All Inventories → Customise → Move to Stage (2026-11-22, Pankaj): "Pre-Sale QC" sits just before Sold and works like every other way into Pre-Sale QC — the tag goes to Ready for Sale and is queued (one pending PSQC- WorkID), from any stage. Final QC Pass / Fail Hold are no longer in this list.
-2026-11-23|tests/test_change_stage_topbar.py|Change Stage (2026-11-22, Pankaj): Production Manager's "Move to Stage" is renamed "Change Stage", and the same modal opens from a global top-bar button — order: bell, Raise Ticket, "+", Change Stage (no icon) — shown only to Admin, Inventory Manager and Production Manager.
+2026-11-23|tests/test_change_stage_topbar.py|Change Stage (2026-11-22, Pankaj): Production Manager's "Move to Stage" is renamed "Change Stage", and the same modal opens from a global top-bar button (in the profile menu since 2026-12-23) — shown only to Admin, Inventory Manager and Production Manager.
 2026-11-11|tests/test_return_approve_reject_stage.py|Return approval / rejection stages (2026-11-09, Pankaj).
 2026-11-11|tests/test_quotations_v2.py|Quotations v2 (2026-11-10, Pankaj).
 2026-11-11|tests/test_part_sales_new_only.py|Part Sales: New parts only (2026-11-09, Pankaj). The Ready to Sale Parts list already shows only New parts; the server now refuses a Sale Request or a New Parts Sale for a Harvest part too.

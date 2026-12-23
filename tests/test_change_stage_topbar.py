@@ -1,6 +1,6 @@
 """Change Stage (2026-11-22, Pankaj): Production Manager's "Move to Stage" is
 renamed "Change Stage", and the same modal opens from a global top-bar
-button — order: bell, Raise Ticket, "+", Change Stage (no icon) — shown only
+button (in the profile menu since 2026-12-23) — shown only
 to Admin, Inventory Manager and Production Manager."""
 from tests.test_iqc_new_user import _login, make_user  # noqa: F401  (fixture)
 
@@ -15,12 +15,11 @@ def test_topbar_change_stage_admin(app_client, make_user):  # noqa: F811
     _login(app_client, u, p)
     html = app_client.get("/devices").text
     bar = _bar(html)
-    assert bar.index("bi-bell") < bar.index("Raise Ticket") < bar.index('id="tbChangeStageBtn"')
-    if 'id="quickAddBtn"' in bar:
-        assert bar.index("Raise Ticket") < bar.index('id="quickAddBtn"') < bar.index('id="tbChangeStageBtn"')
-    btn = bar.split('id="tbChangeStageBtn"', 1)[1].split("</button>", 1)[0]
-    # Text on desktop; the icon shows only on phones (tb-mob-ico, 2026-12)
-    assert "Change Stage" in btn and ("bi-" not in btn or "tb-mob-ico" in btn)
+    # 2026-12-23: the button reads "Ticket"; Change Stage and Complaint sit in the profile menu
+    assert 'class="tb-txt">Ticket</span>' in bar
+    assert 'id="tbChangeStageBtn"' not in bar and 'id="tbComplaintBtn"' not in bar
+    menu = html.split('aria-labelledby="userMenuToggle"', 1)[1].split("</ul>", 1)[0]
+    assert menu.index('id="tbChangeStageBtn"') < menu.index('id="tbComplaintBtn"') < menu.index("My Profile")
     assert html.count('id="changeEngineerModal"') == 1 and "Pre-Sale QC" in html
     pm = app_client.get("/trc-production").text
     assert pm.count('id="changeEngineerModal"') == 1               # one shared modal, not two

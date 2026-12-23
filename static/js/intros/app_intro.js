@@ -47,8 +47,8 @@
         '<div class="fi-card fi-mt"><div class="fi-ch2"><i class="bi bi-receipt"></i> PURCHASE ORDER <span class="fi-cnt2">Pending - 7</span></div>' +
         '<div class="fi-ap"><div><b>PO-DEAL-1020260001</b><small>₹600 · Administrator</small></div><span class="fi-ok"><i class="bi bi-check2-circle"></i> Verify</span></div></div></div>' },
     { title: 'Stay on top of updates', text: 'The bell shows your alerts. Click one to read the full message. Raise a ticket when something is stuck, and track your attendance in one tap.',
-      points: ['Alerts for your tasks', 'Raise Ticket from any page', 'My Attendance and profile'],
-      visual: '<div class="fi-mk"><div class="fi-tbar"><span class="fi-rt">Raise Ticket</span><span class="fi-bell"><i class="bi bi-bell"></i><em>3</em></span></div>' +
+      points: ['Alerts for your tasks', 'Ticket button on every page', 'My Attendance and profile'],
+      visual: '<div class="fi-mk"><div class="fi-tbar"><span class="fi-rt">Ticket</span><span class="fi-bell"><i class="bi bi-bell"></i><em>3</em></span></div>' +
         '<div class="fi-card fi-notes"><div class="fi-nh"><i class="bi bi-bell"></i> Alerts <span>3</span></div>' +
         note('bi-exclamation-octagon', '#dc3545', 'Large export by surya_tandon', 'surya_tandon downloaded the All Inventory export with 3,758 rows.', '2m') +
         note('bi-check2-circle', '#129042', 'Lot LOT-042 received', 'GRN is ready for IQC.', '1h') +

@@ -35,7 +35,7 @@ def _stage_label(v):
 
 
 def _note_types():
-    types = {"Final QC Fail Notes", "Pre-Sale QC Fail Notes"}
+    types = {"Final QC Fail Notes", "Pre-Sale QC Fail Notes", "Complaint"}
     for rule in RULES.values():
         types.update(rule[3].values())
     return sorted(types)

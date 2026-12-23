@@ -436,6 +436,8 @@ app.include_router(line_item_master_router)    # Line Item Master (2026-12-09)
 app.include_router(model_cards_router)   # Model cards (2026-11-18)
 app.include_router(system_health_router)   # /admin/system/health (2026-10-22)
 from routers.notes_history import router as notes_history_router
+from routers.complaints import router as complaints_router
+app.include_router(complaints_router)      # top-bar Complaint button (2026-12-23)
 app.include_router(notes_history_router)   # /notes-history (2026-11-23)
 app.include_router(extended_warranty_router)
 from routers.parts_master import router as parts_master_router

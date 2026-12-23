@@ -1232,11 +1232,11 @@
         </div>
         {# OxyPC Assistant (2026-12-08, Pankaj): opens the assistant side panel; icon drawn by static/js/assistant.js #}
         {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top" id="oxaTopBtn" data-user="{{ current_user.username if current_user else '' }}" title="{{ site_brand.assistant_name }} (Ctrl+/)" aria-label="Open {{ site_brand.assistant_name }}"></button>{% endif %}
-        {# Order (2026-11-22, Pankaj): bell, Raise Ticket, "+", Change Stage. #}
+        {# "Ticket" since 2026-12-23 (was Raise Ticket). Change Stage and Complaint are in the profile menu. #}
         <button type="button" class="btn btn-warning btn-sm fw-semibold"
                 data-bs-toggle="modal" data-bs-target="#raiseTicketModal"
                 title="Raise a support ticket">
-          <i class="bi bi-ticket-perforated tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Raise Ticket</span>
+          <i class="bi bi-ticket-perforated tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Ticket</span>
         </button>
         {# Quick Add "+" (2026-11-08): every Add this user's Permission Matrix
            allows (services/quick_add.py). Hidden when there is none. #}
@@ -1272,13 +1272,6 @@
           </div>
         </div>
         {% endif %}
-        {# Change Stage (2026-11-22, Pankaj): last, no icon — Admin, Inventory
-           Manager, Production Manager only (can_change_stage). Opens the
-           shared modal (_change_stage_modal.html, included near </body>). #}
-        {% if can_change_stage(current_user) %}
-        <button type="button" class="btn btn-primary btn-sm fw-semibold text-nowrap" id="tbChangeStageBtn"
-                data-on-click="openChangeEngineerModal" title="Change the stage of one or more tags"><i class="bi bi-arrow-left-right tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Change Stage</span></button>
-        {% endif %}
         <!-- Username + role, stacked (role badge below the name). Since
              2026-10-19 the name opens a menu with My Profile and Logout —
              Logout moved here from its own button in the header. -->
@@ -1301,6 +1294,15 @@
           {# Profile menu (2026-11-08): My Profile, Password, Logout; Dark mode
              sits in the footer. Uses the standard dropdown look (app.css). #}
           <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="userMenuToggle">
+            {# Moved here from the top bar at every screen size (2026-12-23, Pankaj).
+               Change Stage: Admin, Inventory Manager, Production Manager only
+               (can_change_stage), modal _change_stage_modal.html. Complaint:
+               everyone, modal _complaint_modal.html. #}
+            {% if can_change_stage(current_user) %}
+            <li><button type="button" class="dropdown-item" id="tbChangeStageBtn" data-on-click="openChangeEngineerModal"><i class="bi bi-signpost-split me-2"></i>Change Stage</button></li>
+            {% endif %}
+            <li><button type="button" class="dropdown-item" id="tbComplaintBtn" data-bs-toggle="modal" data-bs-target="#complaintModal"><i class="bi bi-emoji-frown me-2"></i>Complaint</button></li>
+            <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="/auth/profile"><i class="bi bi-person-circle me-2"></i>My Profile</a></li>
             <li><a class="dropdown-item" href="/auth/profile#password"><i class="bi bi-key me-2"></i>Password</a></li>
             <li>
@@ -1545,6 +1547,7 @@ $.extend(true, $.fn.dataTable.defaults, {
 {# Search Tags modal (2026-11-08): one shared copy for every page — the
    Search Tags buttons and the top-bar search open it. #}
 {% if current_user is defined and current_user %}{% include "_search_tags_modal.html" %}{% endif %}
+{% if current_user is defined and current_user %}{% include "_complaint_modal.html" %}{% endif %}
 <!-- Raise Ticket Modal (global — available on every page) -->
 <div class="modal fade" id="raiseTicketModal" tabindex="-1" aria-labelledby="raiseTicketModalLabel">
   <div class="modal-dialog modal-lg">

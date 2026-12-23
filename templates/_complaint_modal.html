@@ -1,0 +1,84 @@
+{# Complaint (2026-12-23, Pankaj): the top-bar button, for every signed-in user.
+   Tag + reason + notes; the tag moves to TRC Production (routers/complaints.py).
+   Reasons and notes are the Pre-Sale QC Fail ones. #}
+<div class="modal fade" id="complaintModal" tabindex="-1" aria-labelledby="complaintTitle">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger bg-opacity-10">
+        <h6 class="modal-title fw-semibold" id="complaintTitle"><i class="bi bi-emoji-frown me-2 text-danger"></i>Complaint</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form class="modal-body" id="cmpForm" autocomplete="off">
+        <label class="form-label fw-semibold mb-1" for="cmpTag">Tag Number <span class="text-danger">*</span></label>
+        <input type="text" id="cmpTag" class="form-control form-control-sm font-monospace" placeholder="Scan or type a Tag Number" maxlength="100">
+        <div id="cmpResults" class="list-group mt-1" style="max-height:180px;overflow-y:auto"></div>
+        <div id="cmpPicked" class="small mt-1 mb-3"></div>
+        <label class="form-label fw-semibold mb-1" for="cmpReason">Complaint reason <span class="text-danger">*</span></label>
+        <select id="cmpReason" class="form-select form-select-sm mb-3"><option value="">Select…</option>
+          {% for r in ((master_options('qc_failure_reason') or []) | select('in', ['Hardware', 'Software', 'Cosmetic']) | list) or ['Hardware', 'Software', 'Cosmetic'] %}<option>{{ r }}</option>{% endfor %}</select>
+        <label class="form-label fw-semibold mb-1" for="cmpNotes">Complaint notes</label>
+        <textarea id="cmpNotes" class="form-control form-control-sm" rows="3" maxlength="500" placeholder="What is wrong with the tag?"></textarea>
+        <div class="small text-muted mt-2">The tag moves to TRC Production. Its location stays the same.</div>
+        <div id="cmpMsg" class="small mt-2" role="status"></div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="cmpForm" class="btn btn-sm btn-danger fw-semibold" id="cmpSave" disabled>Save Complaint</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, modal = $('complaintModal');
+  if (!modal) return;
+  var tag = $('cmpTag'), list = $('cmpResults'), picked = null, timer = null, seq = 0, saved = false, busy = false;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function sync() { $('cmpSave').disabled = busy || !picked || !$('cmpReason').value; }
+  function msg(cls, text) { $('cmpMsg').className = 'small mt-2 ' + cls; $('cmpMsg').textContent = text; }
+  function pick(x) {
+    picked = x; list.innerHTML = '';
+    if (x) tag.value = x.barcode;
+    $('cmpPicked').innerHTML = x ? '<i class="bi bi-check-circle text-success me-1"></i>' + esc(x.make + ' ' + x.model) + ' · Lot ' + esc(x.lot_number) +
+      ' · <span class="badge bg-secondary">' + esc(x.stage) + '</span>' : '';
+    sync();
+  }
+  function search() {
+    var q = tag.value.trim(), me = ++seq;
+    if (q.length < 2) { list.innerHTML = ''; return Promise.resolve(); }
+    return fetch('/devices/api/search-tags?q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) {
+      if (me !== seq) return;
+      var res = d.results || [], hit = res.filter(function (x) { return x.barcode.toUpperCase() === q.toUpperCase(); })[0];
+      if (hit) { pick(hit); return; }
+      list.innerHTML = res.length ? '' : '<div class="small text-danger">No tag found.</div>';
+      res.forEach(function (x) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'list-group-item list-group-item-action py-1 small';
+        b.innerHTML = '<span class="font-monospace fw-semibold">' + esc(x.barcode) + '</span> <span class="text-muted">' + esc(x.make + ' ' + x.model) + ' · ' + esc(x.stage) + '</span>';
+        b.addEventListener('click', function () { pick(x); });
+        list.appendChild(b);
+      });
+    }).catch(function () { if (me === seq) msg('text-danger', 'Could not search. Please try again.'); });
+  }
+  tag.addEventListener('input', function () { if (picked) pick(null); msg('', ''); clearTimeout(timer); timer = setTimeout(search, 250); });
+  tag.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); search(); } });   // scanner's Enter
+  $('cmpReason').addEventListener('change', sync);
+  modal.addEventListener('show.bs.modal', function () { $('cmpForm').reset(); saved = false; busy = false; msg('', ''); pick(null); });
+  modal.addEventListener('shown.bs.modal', function () { tag.focus(); });
+  $('cmpForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy || !picked || !$('cmpReason').value) return;
+    busy = true; sync(); msg('text-muted', 'Saving…');
+    var m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
+    var body = new URLSearchParams({ csrf_token: m ? decodeURIComponent(m[1]) : '', barcode: picked.barcode, reason: $('cmpReason').value, notes: $('cmpNotes').value });
+    fetch('/complaints/add', { method: 'POST', body: body, headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+      busy = false;
+      if (!d.ok) { sync(); msg('text-danger', d.error || d.detail || 'Could not save. Please try again.'); return; }
+      saved = true; $('cmpForm').reset(); pick(null);
+      msg('text-success', 'Complaint saved. ' + d.tag + (d.moved ? ' moved to TRC Production.' : ' is already in TRC Production.'));
+      tag.focus();
+    }).catch(function () { busy = false; sync(); msg('text-danger', 'Could not save. Please try again.'); });
+  });
+  modal.addEventListener('hidden.bs.modal', function () { if (saved) location.reload(); });   // show the new stage and badge
+})();
+</script>

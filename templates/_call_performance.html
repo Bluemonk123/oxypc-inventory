@@ -3,13 +3,13 @@
    the x axis, calls on the y axis, one colour per outcome. #}
 {% if calls %}
 <style>
-  .clp-legend { flex:1 1 auto; justify-content:flex-end; display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .9rem; font-size:.78rem; color:var(--bs-secondary, #495057); }
+  .clp-legend:empty { display:none; }
+  .clp-legend:not(:empty) { justify-content:center; margin-top:.9rem; display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .9rem; font-size:.78rem; color:var(--bs-secondary, #495057); }
   .clp-legend i.clp-sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:.35rem; vertical-align:-1px; }
   .clp-legend b { color:var(--oxy-text-main, #212529); }
   .clp-sw2 { display:inline-flex; margin-right:auto; border:1px solid #1d4ed8; border-radius:6px; overflow:hidden; background:var(--oxy-surface, #fff); }
   .clp-sw2 button { border:0; background:none; color:var(--bs-primary, #1d4ed8); font-size:.8rem; padding:.25rem .9rem; }
   .clp-sw2 button.active { background:#1d4ed8; color:#fff; font-weight:600; }
-  @media (max-width:767px) { .clp-legend { justify-content:flex-start; } }
   #clpChart { position:relative; display:flex; }
   .clp-y { position:relative; flex:0 0 38px; height:240px; margin-top:22px; font-size:.7rem; color:var(--bs-secondary, #6c757d); }
   .clp-y span { position:absolute; right:8px; transform:translateY(50%); font-variant-numeric:tabular-nums; }
@@ -35,11 +35,9 @@
       <button type="button" data-by="staff">Staff</button>
       <button type="button" data-by="outcome">Outcome</button>
     </div>{% endif %}
-    <div class="clp-legend"><span id="clpLegend" style="display:contents"></span>
-      {% if calls.rows and can(current_user, 'telecalling', 'export') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-2 ms-auto ms-xl-0" id="clpExport" title="Export this card: calls per team member and outcome"><i class="bi bi-download me-1"></i>Export</button>{% endif %}
-    </div>
+          {% if calls.rows and can(current_user, 'telecalling', 'export') %}<button type="button" class="btn btn-sm btn-outline-success py-0 px-2" id="clpExport" title="Export this card: calls per team member and outcome"><i class="bi bi-download me-1"></i>Export</button>{% endif %}
   </div>
-  <div class="card-body"><div id="clpChart"></div></div>
+  <div class="card-body"><div id="clpChart"></div><div class="clp-legend" id="clpLegend"></div></div>
 </div>
 <script type="application/json" id="clpData">{{ calls | tojson }}</script>
 <script nonce="{{ csp_nonce() }}">
@@ -67,7 +65,8 @@
       var n = sum(o.key);
       return { name: o.label, sub: '', total: n, parts: n ? [{ label: o.label, n: n, color: o.color, href: '' }] : [],
                staff: rows.filter(function (r) { return r.counts[o.key]; }).map(function (r) { return { label: r.name, n: r.counts[o.key] }; })
-                 .sort(function (a, b) { return b.n - a.n; }) }; });
+                 .sort(function (a, b) { return b.n - a.n; }) }; })
+      .sort(function (a, b) { return b.total - a.total; });     // highest first, like Staff
   }
   var shown = [];
   function draw() {
@@ -124,13 +123,21 @@
   var x = document.getElementById('clpExport');
   if (x) x.addEventListener('click', function () {
     var q = function (v) { v = String(v).trim(); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    var O = D.outcomes, line = function (a) { return a.map(q).join(','); };
-    var csv = [line(['Team Member', 'Report To', 'Calls'].concat(O.map(function (o) { return o.label; })))]
-      .concat(rows.map(function (r) { return line([r.name, r.report_to, r.total].concat(O.map(function (o) { return r.counts[o.key] || 0; }))); }))
-      .concat([line(['Total', '', rows.reduce(function (a, r) { return a + r.total; }, 0)].concat(O.map(function (o) { return sum(o.key); })))]).join('\r\n');
+    var O = D.outcomes, line = function (a) { return a.map(q).join(','); }, all = rows.reduce(function (a, r) { return a + r.total; }, 0), out;
+    if (by === 'outcome') {                 // same as the chart: a row per outcome, a column per team member
+      out = [['Outcome', 'Calls'].concat(rows.map(function (r) { return r.name; }))]
+        .concat(O.map(function (o) { return [o.label, sum(o.key)].concat(rows.map(function (r) { return r.counts[o.key] || 0; })); })
+          .sort(function (a, b) { return b[1] - a[1]; }))
+        .concat([['Total', all].concat(rows.map(function (r) { return r.total; }))]);
+    } else {
+      out = [['Team Member', 'Report To', 'Calls'].concat(O.map(function (o) { return o.label; }))]
+        .concat(rows.map(function (r) { return [r.name, r.report_to, r.total].concat(O.map(function (o) { return r.counts[o.key] || 0; })); }))
+        .concat([['Total', '', all].concat(O.map(function (o) { return sum(o.key); }))]);
+    }
+    var csv = out.map(line).join('\r\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'call_log_performance_' + D.from + '_to_' + D.to + '.csv';
+    a.download = 'call_log_performance_by_' + by + '_' + D.from + '_to_' + D.to + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   });
