@@ -2148,7 +2148,7 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
 
     # Cosmetic card (2026-11-22, Pankaj): tags sitting in Cosmetic on the last
     # date — Pending = any Cosmetic stage (Received .. Completed), Started =
-    # Cleaning .. Water Sanding; Pass = moved out of Water Sanding (below). Fail stays: tags
+    # Cleaning .. Water Sanding; Pass = moved to Final QC (below). Fail stays: tags
     # sent back from Cosmetic to L1/L2 / L3/L4 in the range.
     # Started (2026-11-22, Pankaj — the table's Start Date logic): tags whose
     # WorkID has an engineer (picked / assigned) and a Start Date in the
@@ -2182,9 +2182,11 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         stage_tiles["cosmetic"]["pending"] = _pp["cosmetic"]
         stage_tiles["cosmetic"]["started"] = sum(1 for v in _cv if v in _COSMETIC_VALUES
                                                  and v not in ("cosmetic_received", "cosmetic_completed"))
-        # Pass (2026-11-22, Pankaj): tags moved out of Water Sanding to
-        # Cosmetic Completed / Final QC in the range, a tag once per day
-        # (Water Sanding -> Painting is a paint fail, not counted).
+        # Pass (2026-12-25, Pankaj): tags moved to Final QC in the range, from
+        # Cosmetic Completed or straight from a work step (Cleaning .. Water
+        # Sanding), on the day of that move. Was: the day the work finished
+        # (a work step -> Cosmetic Completed / Final QC). Cosmetic Received ->
+        # Final QC (cosmetic skipped) doesn't count: no cosmetic work was done.
         _lo, _hi = _day_range(_w_range)
         # 2026-12-01 (Pankaj): from ANY Cosmetic work step (Cleaning ..
         # Water Sanding), not only Water Sanding — Cleaning's "Cosmetic
@@ -2192,8 +2194,8 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         # Water Sanding -> Painting (paint fail) and moves out of Cosmetic
         # Received / Completed still don't count.
         _pq = (select(StageMovement.device_id, StageMovement.moved_at)
-               .where(StageMovement.from_stage.in_(_COSMETIC_WORK_STAGES),
-                      StageMovement.to_stage.in_([DeviceStage.cosmetic_completed, DeviceStage.final_qc]),
+               .where(StageMovement.from_stage.in_(_COSMETIC_WORK_STAGES + [DeviceStage.cosmetic_completed]),
+                      StageMovement.to_stage == DeviceStage.final_qc,
                       StageMovement.moved_at >= _lo, StageMovement.moved_at <= _hi))
         if _tag_ids is not None:
             _pq = _pq.where(StageMovement.device_id.in_(list(_tag_ids)))

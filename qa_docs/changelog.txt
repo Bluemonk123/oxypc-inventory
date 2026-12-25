@@ -1,8 +1,10 @@
-24752a1e|2026-12-23|Complaint on a tag, Change Stage from ticked tags, Ticket button, Call Log chart polish
+ce917031|2026-12-25|Cosmetic Pass counts on the day a tag moves to Final QC
+4ffbb590|2026-12-23|Complaint on a tag, Change Stage from ticked tags, Ticket button, Call Log chart polish
 85fe2b48|2026-12-23|Call Log Performance card; Move to Sold keeps the sale; admin-only permissions; Final QC waiting; assistant filters
 eecd5a50|2026-12-23|Telecalling: managers see their Report To team, tiles list what they count; permanent part request Delete
 2bc0847e|2026-12-23|Sales list: Customer column shown, Sales Person and Customer after Date; pypdf 7.2.0
 8f5c1552|2026-12-23|Link Sales Person works on ticked sales only; Faulty Request tab next to Part Requests
+24752a1e|2026-12-23|Complaint on a tag, Change Stage from ticked tags, Ticket button, Call Log chart polish
 0c8ec090|2026-12-23|Call Log Performance card; Move to Sold keeps the sale; admin-only permissions; Final QC waiting; assistant filters
 7b93fe23|2026-12-23|Telecalling: managers see their Report To team, tiles list what they count; permanent part request Delete
 fe1ac62d|2026-12-23|Sales list: Customer column shown, Sales Person and Customer after Date; pypdf 7.2.0

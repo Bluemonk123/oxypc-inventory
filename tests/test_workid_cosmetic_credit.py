@@ -59,17 +59,18 @@ asyncio.run(main())
             c = h.split('data-group="cosmetic"', 1)[1].split('data-group="final_qc"', 1)[0]
             return dict((k, int(v)) for v, k in re.findall(r'data-server="(\d+)">\d+</span><span class="oxt-mlabel">([^<]+)', c))
         # 2026-11-22: tags sitting in Cosmetic on the date — Pending = any
-        # Cosmetic stage, Started = Cleaning..Water Sanding; Pass = moved out of Water Sanding in the range.
+        # Cosmetic stage, Started = Cleaning..Water Sanding; Pass = moved to Final QC in the range.
         # Started line hidden on the cards (2026-11-27, Pankaj).
         assert lines("2026-10-25") == {"Pending": 1, "Pass": 0, "Fail": 0}
-        assert lines("2026-10-26") == {"Pending": 1, "Pass": 1, "Fail": 0}     # out of Water Sanding that day
-        assert lines("2026-10-27") == {"Pending": 0, "Pass": 0, "Fail": 0}     # moved on to Final QC
+        assert lines("2026-10-26") == {"Pending": 1, "Pass": 0, "Fail": 0}     # waits in Cosmetic Completed
+        assert lines("2026-10-27") == {"Pending": 0, "Pass": 1, "Fail": 0}     # moved on to Final QC (2026-12-25)
         from tests.workid_helpers import export_sheet
-        # The export follows the card (2026-12-04): Pass on 26-10 (out of
-        # Water Sanding), nothing on 27-10 (Cosmetic Completed -> Final QC).
-        x27 = app_client.get("/workid-status/export?engineer=ccr_eng&work_from=2026-10-27&work_to=2026-10-27")
-        assert not [r for r in export_sheet(x27.content, "All Tags with Repeats")[1:] if r[0] == tag and r[-1] == "Pass"]
-        x = app_client.get("/workid-status/export?engineer=ccr_eng&work_from=2026-10-26&work_to=2026-10-26")
+        # The export follows the card: nothing on 26-10 (Water Sanding ->
+        # Cosmetic Completed), Pass on 27-10 (-> Final QC).
+        x26 = app_client.get("/workid-status/export?engineer=ccr_eng&work_from=2026-10-26&work_to=2026-10-26")
+        r26 = export_sheet(x26.content, "All Tags")
+        assert not [r for r in r26[1:] if r[0] == tag and r[r26[0].index("Status")] == "Pass"]
+        x = app_client.get("/workid-status/export?engineer=ccr_eng&work_from=2026-10-27&work_to=2026-10-27")
         rows = export_sheet(x.content)
         h = rows[0]
         mine = [r for r in rows[1:] if r[0] == tag]
@@ -96,12 +97,12 @@ asyncio.run(main())
 """)
 
 
-def test_cleaning_cosmetic_complete_counts_as_pass(app_client, make_user):  # noqa: F811
-    """2026-12-01 (Pankaj): Cleaning's "Cosmetic Complete" (Cleaning ->
-    Cosmetic Completed) and an old Cleaning -> Final QC move count as the
-    Cosmetic card's Pass, like a move out of Water Sanding."""
+def test_pass_is_the_move_to_final_qc_only(app_client, make_user):  # noqa: F811
+    """2026-12-25 (Pankaj): Cleaning -> Final QC is a Pass; Cleaning ->
+    Cosmetic Completed isn't one yet; Cosmetic Received -> Final QC (cosmetic
+    skipped) never is."""
     sfx = uuid.uuid4().hex[:6].upper()
-    tags = [f"CCL{sfx}A", f"CCL{sfx}B"]
+    tags = [f"CCL{sfx}A", f"CCL{sfx}B", f"CCL{sfx}C"]
     _run(f"""
 import asyncio, sys, uuid
 from datetime import datetime
@@ -119,6 +120,10 @@ async def main():
                                  to_stage=DeviceStage.cleaning, moved_at=datetime(2026, 10, 25, 10, 0), moved_by="ccl"))
             db.add(StageMovement(device_id=d.id, from_stage=DeviceStage.cleaning,
                                  to_stage=to, moved_at=datetime(2026, 10, 26, 11, 0), moved_by="ccl"))
+        d = Device(id=uuid.uuid4(), barcode="{tags[2]}", lot_id=lot, current_stage=DeviceStage.final_qc)
+        db.add(d); await db.flush()
+        db.add(StageMovement(device_id=d.id, from_stage=DeviceStage.cosmetic_received,
+                             to_stage=DeviceStage.final_qc, moved_at=datetime(2026, 10, 26, 12, 0), moved_by="ccl"))
         await db.commit()
 asyncio.run(main())
 """)
@@ -129,7 +134,7 @@ asyncio.run(main())
         h = app_client.get(f"/workid-status?tag=CCL{sfx}&work_from=2026-10-26&work_to=2026-10-26").text
         c = h.split('data-group="cosmetic"', 1)[1].split('data-group="final_qc"', 1)[0]
         got = dict((k, int(v)) for v, k in re.findall(r'data-server="(\d+)">\d+</span><span class="oxt-mlabel">([^<]+)', c))
-        assert got.get("Pass") == 2, got
+        assert got.get("Pass") == 1, got
     finally:
         _run(f"""
 import asyncio, sys

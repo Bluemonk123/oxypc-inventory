@@ -27,8 +27,10 @@ def rows_by_workid(html: str) -> dict:
     return {r["w"]: r for r in page_rows(html)}
 
 
-def export_sheet(content: bytes, sheet: str = "Tag Summary") -> list:
+def export_sheet(content: bytes, sheet: str = "Tags of Stages") -> list:
     """One sheet of the /workid-status/export workbook as a list of rows."""
     from openpyxl import load_workbook
+    # Sheets renamed on 2026-12-16
+    sheet = {"All Tags with Repeats": "All Tags", "Tag Summary": "Tags of Stages"}.get(sheet, sheet)
     wb = load_workbook(io.BytesIO(content), read_only=True)
     return [list(r) for r in wb[sheet].iter_rows(values_only=True)]
