@@ -257,6 +257,10 @@ async def _approval_rows(db, tab, user, d_from=None, d_to=None):
                 quotes[getattr(qt, fk.key)] = qt          # latest quote of the deal
         for st, d in pairs:
             status = st.status if st.status in ("approved", "rejected") else "pending"
+            if status == "pending" and st.step_key == "quote_l2":   # Not Required at 5% margin or more (2026-12-26)
+                from services.deal_checks import not_required
+                if await not_required(db, kind, d, "quote_l2"):
+                    continue
             qt = quotes.get(d.id)
             rows.append({"deal": d, "number": _number(d), "kind": kind, "url": f"{url}{d.id}",
                          "decide": f"{url}{d.id}/steps/{st.step_key}/decide", "assignee": st.assigned_to,

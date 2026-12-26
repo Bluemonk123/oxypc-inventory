@@ -32,6 +32,9 @@ class GRNImport(Base):
     purchase_date = Column(Date, nullable=True)
     grn_date = Column(Date, nullable=True)
     po_number = Column(String(50), nullable=True)
+    # The CRM Purchase Order this GRN is for (2026-12-26, approved): set when the PO
+    # Number typed matches one, so received quantity is checked against the PO.
+    crm_po_id = Column(UUID(as_uuid=True), ForeignKey("crm_purchase_orders.id"), nullable=True, index=True)
     vehicle_number = Column(String(50), nullable=True)
     e_way_bill = Column(String(50), nullable=True)
     # Add / Edit GRN documents (2026-10-31, approved): PO file, E-Way Bill

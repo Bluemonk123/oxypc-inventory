@@ -1,3 +1,5 @@
+43836deb|2026-12-26|Sourcing and Opportunity Deals: checks between stages
+6207588f|2026-12-26|Team Productivity: one Completed Date for a Cosmetic Pass / Fail, and only this visit's engineer
 7d22389a|2026-12-26|Team Productivity: one Completed Date for a Cosmetic Pass / Fail, and only this visit's engineer
 57d79e04|2026-12-25|Cosmetic Pass counts on the day a tag moves to Final QC
 ce917031|2026-12-25|Cosmetic Pass counts on the day a tag moves to Final QC

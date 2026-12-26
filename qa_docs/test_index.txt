@@ -1,4 +1,5 @@
 2026-12-26|tests/test_productivity_all_stages_match.py|Team Productivity (2026-12-26, Pankaj): for every single day and every range, each stage card's Pass / Fail on the page = All Tags = Stage Summary = Staff Summary, and no Completed Date falls outside the dates — also when the range has more WorkIDs than the page table loads (MAIN_ROW_CAP), where the
+2026-12-26|tests/test_deal_checks.py|Checks between deal stages (2026-12-25, Pankaj): approvals before Next Stage, quote + PO / SO before WON, supplier KYC, own work, full payment, quote lock, margin 5% -> Level 2, closing date + OEM.
 2026-12-23|tests/test_telecalling_team_and_tiles.py|/telecalling (2026-12-23): a manager sees everyone below them in Report To; each tile lists what it counts.
 2026-12-23|tests/test_sales_person_selected.py|/sales Link Sales Person with ticked rows (2026-12-23): only those sales are listed and changed.
 2026-12-23|tests/test_sales_columns_order.py|/sales columns (2026-12-23): Sales Person and Customer sit after Date; header, cells and sorting agree.

@@ -232,6 +232,11 @@ async def create_deal(
                 f.write(content)
             saved_filename = safe_name
 
+    from services.deal_checks import missing_fields   # Closing date + OEM (2026-12-25)
+    _miss = missing_fields(_close_date(expected_close_date), oem)
+    if _miss:
+        from urllib.parse import quote_plus
+        return RedirectResponse(url="/crm/sourcing/new?error=" + quote_plus(_miss) + (f"&contact_id={contact_id}" if contact_id else ""), status_code=302)
     deal_number = await _next_deal_number(db)
     from utils.price_export import can_add_prices as _cap   # Pricing Add (2026-11-03)
     if not _cap(current_user, 'crm_sourcing'):
@@ -420,8 +425,10 @@ async def deal_detail(
 
     from services.record_history import record_history   # History card (2026-11-09)
     _history = await record_history(db, deal.id)
+    from services.deal_checks import page_checks   # Checks between stages (2026-12-25)
+    _checks = await page_checks(db, "supplier", deal, next_stage, dc["decide"])
     return templates.TemplateResponse("crm/sourcing/detail.html", {
-        "history": _history,
+        "history": _history, "checks": _checks,
         "request": request, "current_user": current_user,
         "deal": deal, "contact": contact, "activities": activities,
         "purchase_orders": purchase_orders,
@@ -459,6 +466,7 @@ async def move_stage(
     win_loss_reason: str = Form(default=None),
     final_price_unit: str = Form(default=None),
     final_price_total: str = Form(default=None),
+    override_reason: str = Form(default=""),   # admin going ahead (2026-12-25)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -469,13 +477,28 @@ async def move_stage(
     # Mark WON / LOST (2026-12-08, Pankaj): decided before Payment — services/deal_close.py
     if new_stage in ("won", "lost"):
         from services.deal_close import mark
-        ok, msg = await mark(db, "supplier", deal, new_stage, current_user, win_loss_reason, request)
+        ok, msg = await mark(db, "supplier", deal, new_stage, current_user, win_loss_reason, request, override_reason)
         if ok:
             await db.commit()
         return _back(deal_id, msg, ok=ok)
     if new_stage == "closed":
         return _back(deal_id, "Use Close Deal to close this deal", ok=False)
 
+    # One stage forward at a time, with its approvals done (2026-12-25); an admin may go ahead with a reason
+    from services.deal_checks import next_problems, stop_message, may_override
+    from services.stage_advance import payment_blocked
+    _order = [k for k, _ in SOURCING_STAGES if k not in ("won", "lost", "closed")]
+    if new_stage not in _order or deal.stage not in _order:
+        return _back(deal_id, "This stage move is not possible", ok=False)
+    if payment_blocked(deal, new_stage):
+        return _back(deal_id, "Mark the deal WON (or LOST) before Payment", ok=False)
+    _problems = []
+    if _order.index(new_stage) > _order.index(deal.stage):
+        _problems = await next_problems(db, "supplier", deal)
+        if _order.index(new_stage) > _order.index(deal.stage) + 1:
+            _problems.append("Stages in between would be skipped")
+    if _problems and not may_override(current_user, override_reason):
+        return _back(deal_id, stop_message(_problems, current_user), ok=False)
     _old_stage = deal.stage
     deal.stage = new_stage
     if win_loss_reason:
@@ -500,7 +523,7 @@ async def move_stage(
         deal_id=deal.id,
         deal_type="sourcing",
         activity_type="note",
-        summary=f"Stage moved to: {dict(SOURCING_STAGES).get(new_stage, new_stage)}",
+        summary=f"Stage moved to: {dict(SOURCING_STAGES).get(new_stage, new_stage)}" + (f" — by admin without: {'; '.join(_problems)}. Reason: {override_reason.strip()[:500]}" if _problems else ""),
         performed_by=current_user.username,
         outcome="done",
     )
@@ -517,13 +540,13 @@ async def move_stage(
 # ── CLOSE DEAL / REOPEN REQUEST (2026-12-08, Pankaj) — services/deal_close.py ──
 
 @router.post("/{deal_id}/close")
-async def close_deal(request: Request, deal_id: str, db: AsyncSession = Depends(get_db),
+async def close_deal(request: Request, deal_id: str, reason: str = Form(default=""), db: AsyncSession = Depends(get_db),
                      current_user: User = Depends(get_current_user)):
     from services.deal_close import close
     deal = (await db.execute(select(CRMSourcingDeal).where(CRMSourcingDeal.id == deal_id))).scalar_one_or_none()
     if not deal:
         return RedirectResponse(url="/crm/sourcing?error=Deal+not+found", status_code=302)
-    ok, msg = await close(db, "supplier", deal, current_user, request)
+    ok, msg = await close(db, "supplier", deal, current_user, request, reason)
     if ok:
         await db.commit()
     return _back(deal_id, msg, ok=ok)
@@ -592,6 +615,13 @@ async def assign_step(
                                                 User.status == True))).scalar_one_or_none()  # noqa: E712
     if not user:
         return _back(deal_id, "Select an active user", ok=False)
+    if kind == "approval":   # nobody approves their own work (2026-12-25)
+        from services.deal_checks import own_work, not_required, NOT_REQUIRED
+        if await not_required(db, "supplier", deal, step_key):
+            return _back(deal_id, NOT_REQUIRED, ok=False)
+        _own = await own_work(db, "supplier", deal, step_key, user.username)
+        if _own:
+            return _back(deal_id, f"{user.full_name or user.username} {_own} — choose another approver", ok=False)
     old = {"assigned_to": step.assigned_to, "status": step.status} if step else None
     if not step:
         step = CRMSourcingStep(deal_id=deal.id, stage=stage, step_key=step_key,
@@ -643,6 +673,15 @@ async def decide_step(
         return _bk(deal_id, "Only the assigned approver can approve or reject", ok=False)
     if decision not in ("approved", "rejected"):
         return _bk(deal_id, "Choose Approve or Reject", ok=False)
+    from services.deal_checks import not_required, NOT_REQUIRED
+    if await not_required(db, "supplier", deal, step_key):
+        return _bk(deal_id, NOT_REQUIRED, ok=False)
+    _override = None
+    if decision == "approved":   # own work, supplier KYC (2026-12-25)
+        from services.deal_checks import approve_stop
+        _stop, _override = await approve_stop(db, "supplier", deal, step_key, current_user, note)
+        if _stop:
+            return _bk(deal_id, _stop, ok=False)
     old = {"status": step.status, "note": step.note}
     step.status = decision
     step.note = (note or "").strip() or None
@@ -651,16 +690,23 @@ async def decide_step(
     stage, label, _k = SOURCING_STEP_INDEX[step_key]
     stage_label = dict(SOURCING_STAGES).get(stage, stage)
     db.add(_note(deal, current_user, f"{stage_label} — {label}: {decision.title()}"
-                                     + (f" — {step.note}" if step.note else "")))
+                                     + (f" — {step.note}" if step.note else "")
+                                     + (f" ({_override})" if _override else "")))
     moved = await on_step_decided(db, CRMSourcingStep, deal, step_key, decision, current_user)
     if moved:
         db.add(_note(deal, current_user, "Negotiation rejected — deal moved back to Pricing Approval"))
+    # Quote approved (Level 1, and Level 2 when the margin asks for it): the quote is locked (2026-12-25)
+    from services.deal_checks import QUOTE_KEYS, approval_problems, lock_quote
+    _stage_ok = decision == "approved" and not await approval_problems(db, "supplier", deal, stage)
+    _quote_ok = step_key in QUOTE_KEYS and _stage_ok
+    if _quote_ok:
+        await lock_quote(db, "supplier", deal, current_user, request)
     # Approved on the Activity Board and every level of the stage approved ->
     # the stage is Done and the deal moves on (2026-11-11)
     if _ret and decision == "approved":
-        from services.stage_advance import advance, all_approvals_done
+        from services.stage_advance import advance
         _stage = SOURCING_STEP_INDEX.get(step_key, (None,))[0]
-        if _stage and await all_approvals_done(db, CRMSourcingStep, deal.id, _stage, SOURCING_STAGE_STEPS):
+        if _stage and _stage_ok:
             _mv = advance(deal, _stage, SOURCING_STAGES)
             if _mv:
                 moved = _mv[1]
@@ -731,6 +777,7 @@ async def attach_step_file(
 async def next_stage(
     request: Request, deal_id: str,
     outcome: str = Form(default=""),
+    override_reason: str = Form(default=""),   # admin going ahead (2026-12-25)
     win_loss_reason: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -753,6 +800,11 @@ async def next_stage(
     from services.stage_advance import payment_blocked
     if payment_blocked(deal, new):
         return _back(deal_id, "Mark the deal WON (or LOST) before Payment", ok=False)
+    # Approvals of this stage first (2026-12-25); an admin may go ahead with a reason
+    from services.deal_checks import next_problems, stop_message, may_override
+    problems = await next_problems(db, "supplier", deal)
+    if problems and not may_override(current_user, override_reason):
+        return _back(deal_id, stop_message(problems, current_user), ok=False)
     old = deal.stage
     deal.stage = new
     labels = dict(SOURCING_STAGES)
@@ -802,7 +854,12 @@ async def stock_receipt(
     # 2026-12-08 (Pankaj): Received = stock stage done -> the deal is Closed (outcome Won);
     # Reject = Lost (outcome Lost, ends at Lost; Close Deal closes it).
     from utils.timezone import app_now as _now
+    diff = None
     if decision == "received":
+        from services.deal_checks import receipt_of, receipt_problem   # GRN against PO (2026-12-26)
+        diff = receipt_problem(await receipt_of(db, deal))
+        if diff and not reason:
+            return _ret(f"{diff}. Write the reason in the Note to mark it received", ok=False)
         new = "closed"
         if reason:
             deal.win_loss_reason = reason
@@ -819,6 +876,8 @@ async def stock_receipt(
         return _ret("Choose Received or Reject", ok=False)
     old, deal.stage = deal.stage, new
     text = ("Stock confirmed received — Deal Closed (Won)" if new == "closed" else "Stock rejected — Deal Lost")
+    if diff:
+        text += f" — {diff}"
     if reason:
         text += f" — {reason}"
     db.add(_note(deal, current_user, text))
@@ -926,9 +985,9 @@ async def update_deal(
         deal.our_offer_total = _n(our_offer_total)
     if payment_advance_pct is not None:
         deal.payment_advance_pct = _i(payment_advance_pct) or 0
-    deal.expected_close_date = _close_date(expected_close_date)
+    deal.expected_close_date = _close_date(expected_close_date) or deal.expected_close_date   # never blanked again (2026-12-25)
     deal.gtm = (gtm or "").strip()[:100] or None
-    deal.oem = (oem or "").strip()[:100] or None
+    deal.oem = (oem or "").strip()[:100] or deal.oem
     deal.payment_terms = payment_terms or None
     deal.priority = priority
     deal.assigned_to = assigned_to
@@ -1087,19 +1146,24 @@ async def link_lot(
     if not deal:
         return RedirectResponse(url="/crm/sourcing?error=Deal+not+found", status_code=302)
     deal.linked_lot_id = lot_id
-    deal.stage = "received"   # Stock Received — operator closes to Won after IQC is done
+    # Stock Received only from Payment, once paid in full (2026-12-25); otherwise the lot is just linked
+    from services.deal_checks import next_problems
+    _moved = deal.stage == "received" or (deal.stage == "payment" and deal.outcome == "won"
+                                          and not await next_problems(db, "supplier", deal))
+    if _moved:
+        deal.stage = "received"
     activity = CRMActivity(
         contact_id=deal.contact_id, deal_id=deal.id, deal_type="sourcing",
         activity_type="note",
-        summary="Lot linked — stage auto-advanced to Stock Received.",
+        summary="Lot linked" + (" — stage auto-advanced to Stock Received." if _moved else "."),
         performed_by=current_user.username, outcome="done",
     )
     db.add(activity)
     await audit(db, action="CRM_SOURCING_LOT_LINKED", user=current_user,
                 table_name="crm_sourcing_deals", record_id=str(deal.id),
-                new_value={"lot_id": str(lot_id), "stage": "received"}, request=request)
+                new_value={"lot_id": str(lot_id), "stage": deal.stage}, request=request)
     await db.commit()
-    return RedirectResponse(url=f"/crm/sourcing/{deal_id}?success=Linked+to+Lot+%26+marked+Received", status_code=302)
+    return RedirectResponse(url=f"/crm/sourcing/{deal_id}?success=Linked+to+Lot{'+%26+marked+Received' if _moved else ''}", status_code=302)
 
 
 # ── PO LINE ITEMS (on the deal) + GENERATE PO ─────────────────────────────────

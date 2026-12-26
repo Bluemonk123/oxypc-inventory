@@ -21,6 +21,11 @@
   </div>
   <div class="d-flex gap-2 flex-wrap align-items-center">
     {% if can(current_user, 'crm_quotes', 'edit') %}
+    {# Quote lock (2026-12-25): an approved quote is reopened only by an admin, with a reason #}
+    {% set _qadm = (current_user.role.value if current_user.role.value is defined else current_user.role) == 'admin' %}
+    {% if quote.status == 'approved' and not _qadm %}
+    <span class="small text-muted"><i class="bi bi-lock-fill me-1"></i>Approved and locked</span>
+    {% else %}
     <form method="post" action="/crm/quotes/{{ quote.id }}/status" class="d-flex gap-2 align-items-center mb-0">
       <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') if request else '' }}">
       <select name="new_status" class="form-select form-select-sm" style="width:auto" title="Change status" aria-label="Change status">
@@ -28,8 +33,10 @@
         <option value="{{ val }}" {% if quote.status==val %}selected{% endif %}>{{ lbl }}</option>
         {% endfor %}
       </select>
+      {% if quote.status == 'approved' %}<input type="text" name="reason" class="form-control form-control-sm" style="width:11rem" maxlength="500" required placeholder="Reason to reopen" aria-label="Reason to reopen">{% endif %}
       <button class="btn btn-sm btn-warning text-dark flex-shrink-0"><i class="bi bi-check me-1"></i>Update</button>
     </form>
+    {% endif %}
     {# Edit Quote (2026-11-11): the New Quote form, prefilled; Approved / Rejected quotes are final #}
     {% if quote.status in ('approved', 'rejected') %}
     <span title="An {{ quote.status }} quote cannot be edited"><button class="btn btn-sm btn-outline-secondary" disabled><i class="bi bi-pencil me-1"></i>Edit Quote</button></span>

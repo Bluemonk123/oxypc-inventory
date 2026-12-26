@@ -1,0 +1,23 @@
+{# "Next Stage anyway" / "Mark WON anyway" (admin, with a reason) for _deal_checks.html — outside the dark card #}
+{% set _adm = (current_user.role.value if current_user.role.value is defined else current_user.role) == 'admin' %}
+{% if _ck_edit and ((next_stage and checks.next) or (dc.decide and checks.won)) %}
+{% if _adm %}
+{% for mid, title, action, extra, probs in [('ckNextModal', 'Next Stage anyway', _ck_base ~ '/next-stage', '', checks.next), ('ckWonModal', 'Mark WON anyway', _ck_base ~ '/stage', 'won', checks.won)] if probs %}
+<div class="modal fade" id="{{ mid }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{{ action }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+      {% if extra %}<input type="hidden" name="new_stage" value="{{ extra }}">{% endif %}
+      <div class="modal-header py-2"><h6 class="modal-title">{{ title }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <ul class="small ps-3">{% for p in probs %}<li>{{ p }}</li>{% endfor %}</ul>
+        <label class="form-label small fw-semibold mb-1" for="{{ mid }}R">Reason <span class="text-danger">*</span></label>
+        <textarea name="override_reason" id="{{ mid }}R" class="form-control form-control-sm" rows="2" maxlength="500" required placeholder="Saved in the deal's history"></textarea>
+      </div>
+      <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary btn-sm">{{ title }}</button></div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endif %}

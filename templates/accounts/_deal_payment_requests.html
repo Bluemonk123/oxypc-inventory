@@ -35,13 +35,13 @@
       <td><a href="{{ r.url }}" class="fw-semibold text-decoration-none font-monospace">{{ r.number }}</a></td>
       <td>{% if r.account %}<a href="/crm/contacts/{{ r.account.id }}" class="text-decoration-none">{{ r.account.company_name }}</a>{% else %}—{% endif %}</td>
       {% if mode == 'pending' and acc_layout %}
-      <td class="text-end text-nowrap">{% if _amt and r.amount %}&#8377;{{ r.amount | amt }}{% else %}—{% endif %}</td>
+      <td class="text-end text-nowrap">{% if _amt and r.amount %}&#8377;{{ r.amount | amt }}{% if r.paid %}<div class="text-muted" style="font-size:.72rem">balance · &#8377;{{ r.paid | amt }} paid</div>{% endif %}{% else %}—{% endif %}</td>
       <td><div>{{ user_names.get(r.assignee, r.assignee) if user_names is defined else r.assignee }}</div><div class="text-muted">{{ r.requested_at.strftime('%d-%m-%Y') if r.requested_at else '—' }}</div></td>
       {% endif %}
       {% if mode == 'pending' and not acc_layout %}
       <td>{{ r.requested_at.strftime('%d-%m-%Y') if r.requested_at else '—' }}</td>
       <td>{{ user_names.get(r.assignee, r.assignee) if user_names is defined else r.assignee }}</td>
-      {% if show_amount %}<td class="text-end">{% if _amt and r.amount %}&#8377;{{ r.amount | amt }}{% else %}—{% endif %}</td>{% endif %}
+      {% if show_amount %}<td class="text-end">{% if _amt and r.amount %}&#8377;{{ r.amount | amt }}{% if r.paid %}<div class="text-muted" style="font-size:.72rem">balance · &#8377;{{ r.paid | amt }} paid</div>{% endif %}{% else %}—{% endif %}</td>{% endif %}
       {% endif %}
       {% if mode == 'pending' %}
       <td class="text-end text-nowrap">
@@ -92,7 +92,7 @@
         </select>
         <label class="form-label fw-semibold">Payment Snapshot</label>
         <input type="file" name="payment_snapshot" accept="image/*,.pdf" class="form-control">
-        <div class="form-text">Saving marks this payment Verified and the deal's Payment stage Done.</div>
+        <div class="form-text">Saving marks this payment Verified. The deal's Payment stage is Done once the full amount is paid.</div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

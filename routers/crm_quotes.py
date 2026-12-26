@@ -26,7 +26,11 @@ router = APIRouter(prefix="/crm/quotes", tags=["crm-quotes"], dependencies=[Depe
 
 async def link_quote_to_deal(db, quote, kind: str, deal) -> None:
     """Link a quote to a Buyer Deal ("buyer") or Sourcing Deal ("supplier").
-    A deal still before the Quote stage moves to Quote (2026-11-01)."""
+    A deal still before the Quote stage moves to Quote (2026-11-01). A new quote
+    needs its own approval, so earlier quote approvals are asked again (2026-12-25)."""
+    if deal.stage not in ("won", "lost", "payment", "received", "closed"):
+        from services.deal_checks import reset_quote_approvals
+        await reset_quote_approvals(db, "customer" if kind == "buyer" else "supplier", deal)
     if kind == "buyer":
         quote.opportunity_id = deal.id
         quote.sourcing_deal_id = None
@@ -530,12 +534,17 @@ async def create_quote(
     if (create_deal or "").strip() == "now" and not quote.opportunity_id and not quote.sourcing_deal_id:
         contact = (await db.execute(select(CRMContact).where(CRMContact.id == quote.contact_id))).scalar_one_or_none() if quote.contact_id else None
         title = f"{contact.company_name if contact else 'Deal'} — {quote_number}"
+        from services.deal_checks import oem_of_quote   # Closing date + OEM on every deal (2026-12-25)
+        await db.flush()
+        if not quote.valid_until:
+            quote.valid_until = date.today() + timedelta(days=15)
         if (quote_kind or "buyer") == "supplier":
             from models.crm import CRMSourcingDeal
             from routers.crm_sourcing import _next_deal_number
             deal = CRMSourcingDeal(deal_number=await _next_deal_number(db), contact_id=quote.contact_id,
                                    from_entity=quote.from_entity,
                                    title=title, stage="quote", created_by=current_user.username,
+                                   expected_close_date=quote.valid_until, oem=await oem_of_quote(db, quote),
                                    assigned_to=current_user.username)
             db.add(deal); await db.flush()
             await link_quote_to_deal(db, quote, "supplier", deal)
@@ -546,6 +555,7 @@ async def create_quote(
         opp = CRMSalesOpportunity(opp_number=await _next_opp_number(db), contact_id=quote.contact_id,
                                   from_entity=quote.from_entity,
                                   title=title, stage="quote", created_by=current_user.username,
+                                  expected_close_date=quote.valid_until, oem=await oem_of_quote(db, quote),
                                   assigned_to=current_user.username)
         db.add(opp); await db.flush()
         await link_quote_to_deal(db, quote, "buyer", opp)
@@ -1145,6 +1155,7 @@ async def update_status(
     request: Request,
     quote_id: str,
     new_status: str = Form(...),
+    reason: str = Form(default=""),   # reopening an approved quote (2026-12-25)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1155,14 +1166,35 @@ async def update_status(
     from utils.quote_numbers import QUOTE_STATUS_KEYS
     if new_status not in QUOTE_STATUS_KEYS:   # Added / Negotiation / Approved / Rejected / Expired (2026-11-10)
         return RedirectResponse(url=f"/crm/quotes/{quote_id}?error=Unknown+status", status_code=302)
-    _old_status = quote.status
+    # Quote lock (2026-12-25): an approved quote changes only by an admin with a reason;
+    # a deal's quote is approved through the deal's Quote approvals, never by its creator.
+    from urllib.parse import quote_plus
+    from services.deal_checks import is_admin, deal_of_quote, quote_approved, reset_quote_approvals
+    _old_status, reason = quote.status, (reason or "").strip()[:500]
+    if new_status == _old_status:
+        return RedirectResponse(url=f"/crm/quotes/{quote_id}", status_code=302)
+    _stop, (_dk, _deal) = None, await deal_of_quote(db, quote)
+    if _old_status == "approved":
+        if not is_admin(current_user):
+            _stop = "This quote is approved and locked. Only an admin can reopen it"
+        elif not reason:
+            _stop = "Enter a reason to reopen an approved quote"
+    elif new_status == "approved":
+        if _deal is not None and not await quote_approved(db, _dk, _deal):
+            _stop = "This quote is approved through the Quote approvals on its deal"
+        elif _deal is None and quote.created_by == current_user.username:
+            _stop = "You created this quote, so someone else has to approve it"
+    if _stop:
+        return RedirectResponse(url=f"/crm/quotes/{quote_id}?error={quote_plus(_stop)}", status_code=302)
+    if _old_status == "approved" and _deal is not None and _deal.stage not in ("won", "lost", "payment", "received", "closed"):
+        await reset_quote_approvals(db, _dk, _deal)
     quote.status = new_status
     if new_status == "negotiation" and not quote.sent_at:
         quote.sent_at = app_now()   # first time it went to the customer for negotiation
     from services.audit_engine import audit
     await audit(db, action="CRM_QUOTE_STATUS_CHANGED", user=current_user, table_name="crm_quotes",
                 record_id=str(quote.id), old_value={"status": _old_status},
-                new_value={"status": new_status}, request=request)
+                new_value={"status": new_status, **({"reason": reason} if reason else {})}, request=request)
     await db.commit()
     return RedirectResponse(url=f"/crm/quotes/{quote_id}?success=Status+updated+to+{new_status}", status_code=302)
 

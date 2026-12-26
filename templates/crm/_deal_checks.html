@@ -1,0 +1,21 @@
+{# Checks between deal stages (2026-12-25, Pankaj): services/deal_checks.py.
+   Needs `checks`, `next_stage`, `dc`, `_ck_base` (/crm/…/<id>), `_ck_edit`. #}
+{% if _ck_edit and ((next_stage and checks.next) or (dc.decide and checks.won)) %}
+{% set _adm = current_user.role.value == 'admin' if current_user.role.value is defined else current_user.role == 'admin' %}
+<div class="border rounded p-2 mb-3 small" id="dealChecks">
+  {% if next_stage and checks.next %}
+  <div class="fw-semibold"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Before Next Stage</div>
+  <ul class="mb-1 ps-3">{% for p in checks.next %}<li>{{ p }}</li>{% endfor %}{% if checks.balance and next_stage == 'received' and _ck_price %}<li>Balance: &#8377;{{ checks.balance | amt }} of &#8377;{{ checks.due | amt }}</li>{% endif %}</ul>
+  {% endif %}
+  {% if dc.decide and checks.won %}
+  <div class="fw-semibold"><i class="bi bi-trophy text-muted me-1"></i>Before Mark WON</div>
+  <ul class="mb-1 ps-3">{% for p in checks.won %}<li>{{ p }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if _adm %}
+  <div class="d-flex gap-2 mt-1">
+    {% if next_stage and checks.next %}<button type="button" class="btn btn-sm btn-outline-light py-0" data-bs-toggle="modal" data-bs-target="#ckNextModal">Next Stage anyway</button>{% endif %}
+    {% if dc.decide and checks.won %}<button type="button" class="btn btn-sm btn-outline-light py-0" data-bs-toggle="modal" data-bs-target="#ckWonModal">Mark WON anyway</button>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}

@@ -42,6 +42,12 @@
       <input type="number" name="estimated_value" class="form-control cs-est" step="0.01" min="0"
         {{ price_input_attrs(current_user, 'crm_sales_opp', opp.estimated_value or '' if opp else '', 'Auto-calculated') }} readonly>
     </div>
+    {# Our Cost (2026-12-26): margin = (quote total - cost) / quote total; under 5% needs Quote Level 2 #}
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Our Cost, Total (₹)</label>
+      <input type="number" name="cost_total" class="form-control" step="0.01" min="0" title="Used for the margin. Left empty, the linked lot's cost is used."
+        {{ price_input_attrs(current_user, 'crm_sales_opp', (opp.cost_total if opp.cost_total is not none else '') if opp else '', '0.00') }}>
+    </div>
     {% endif %}
   </div>
 </div>

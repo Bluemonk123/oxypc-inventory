@@ -467,6 +467,7 @@ class CRMSalesOpportunity(Base):
     gtm                = Column(String(100), nullable=True)   # GTM (2026-12-09, approved)
     oem                = Column(String(100), nullable=True)   # OEM (2026-12-09, approved)
     estimated_value    = Column(Numeric(14, 2), nullable=True)
+    cost_total         = Column(Numeric(14, 2), nullable=True)   # Our Cost (2026-12-26, approved): margin when no lot is linked
     win_loss_reason    = Column(Text,        nullable=True)
     # Won / Lost before Payment, then Closed (2026-12-08, Pankaj — approved schema change)
     outcome            = Column(String(10),  nullable=True)   # won / lost

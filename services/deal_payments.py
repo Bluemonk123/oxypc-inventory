@@ -15,6 +15,7 @@ Payment approval Approved with the snapshot as its document, and the
 Payment stage is Done (the deal moves on). Reject asks for a reason and marks
 the approval Rejected. The deal page shows the same status and document.
 """
+from utils.amounts import inr as _inr
 from sqlalchemy import select
 
 KINDS = ("supplier", "customer")
@@ -69,9 +70,10 @@ async def payment_requests(db, kind) -> dict:
                                     .order_by(CRMSalesOrder.created_at))).scalars().all():
             amounts[so.deal_id] = float(so.total_amount or 0)
             orders[so.deal_id] = {"number": so.so_number, "url": f"/crm/sales-orders/{so.id}"}
-    payments = {}
+    payments, paid = {}, {}
     for p in (await db.execute(select(Pay).where(getattr(Pay, m["pay_fk"]).in_(ids), Pay.verified.is_(True))
                                .order_by(Pay.created_at))).scalars().all():
+        paid[getattr(p, m["pay_fk"])] = paid.get(getattr(p, m["pay_fk"]), 0.0) + float(p.amount or 0)
         payments[getattr(p, m["pay_fk"])] = p                # newest verified payment per deal
     for st, d in pairs:
         status = st.status if st.status in ("approved", "rejected") else "pending"
@@ -80,7 +82,10 @@ async def payment_requests(db, kind) -> dict:
         row = {"kind": kind, "deal": d, "number": getattr(d, m["num"]), "url": f"{m['url']}{d.id}",
                "account": accounts.get(d.contact_id), "assignee": st.assigned_to, "status": status,
                "acted_by": st.acted_by, "acted_at": st.acted_at, "note": st.note,
-               "requested_at": st.updated_at or st.created_at, "amount": amounts.get(d.id, 0.0), "order": orders.get(d.id),   # PO / SO ID under the name (2026-11-11)
+               "requested_at": st.updated_at or st.created_at,
+               # what is still to be paid; part payments already verified are shown under it (2026-12-25)
+               "amount": (max(amounts.get(d.id, 0.0) - paid.get(d.id, 0.0), 0.0) if status == "pending" else amounts.get(d.id, 0.0)),
+               "paid": paid.get(d.id, 0.0), "order": orders.get(d.id),   # PO / SO ID under the name (2026-11-11)
                "payment": payments.get(d.id) if status == "approved" else None}
         out["verified" if status == "approved" else status].append(row)
     for k in out:
@@ -107,7 +112,7 @@ async def verify_payment(db, kind, deal, user, *, pd, amt, mode, utr, snapshot, 
                   notes=f"Payment verified - {deal.deal_number}", payment_photo_path=snapshot or None,
                   created_by=user.username, verified=True, verified_by=user.username, verified_at=now)
         if po:
-            po.payment_status, po.utr_number = "paid", utr
+            po.utr_number = utr   # payment_status follows the balance below
             if snapshot:
                 po.payment_snapshot_path = snapshot
     else:
@@ -120,14 +125,25 @@ async def verify_payment(db, kind, deal, user, *, pd, amt, mode, utr, snapshot, 
     db.add(pay)
     await db.flush()
     old = {"status": step.status if step else None}
+    # A part payment is saved, but the Payment stage waits for the balance (2026-12-25)
+    from services.deal_checks import balance_of
+    due, paid, balance = await balance_of(db, kind, deal)
+    full = balance <= 0
+    if kind == "supplier" and po:
+        po.payment_status = "paid" if full else "pending"
     if step:
-        step.status, step.acted_by, step.acted_at = "approved", user.username, now
-        step.note = f"UTR {utr}"
+        if full:
+            step.status, step.acted_by, step.acted_at = "approved", user.username, now
+            step.note = f"UTR {utr}"
+        else:
+            step.status, step.acted_by, step.acted_at = "pending", None, None
+            step.note = f"Part payment: ₹{_inr(paid, 2).lstrip('₹')} of ₹{_inr(due, 2).lstrip('₹')} received, balance ₹{_inr(balance, 2).lstrip('₹')} (UTR {utr})"
     labels = dict(m["stages"])
     db.add(CRMActivity(contact_id=deal.contact_id, deal_id=deal.id, deal_type=m["deal_type"], activity_type="note",
-                       summary=f"Payment — Level 1: Verified by Accounts (₹{amt}, {mode.upper()}, UTR {utr})",
+                       summary=("Payment — Level 1: Verified by Accounts" if full else "Part payment verified by Accounts")
+                               + f" (₹{amt}, {mode.upper()}, UTR {utr})" + ("" if full else f" — balance ₹{_inr(balance, 2).lstrip('₹')}"),
                        performed_by=user.username, outcome="done"))
-    moved = advance(deal, "payment", m["stages"])
+    moved = advance(deal, "payment", m["stages"]) if full else None
     if moved:
         text = f"Stage moved to: {labels.get(moved[1], moved[1])} (payment verified by Accounts)"
         if await reopen_approvals(db, Step, deal.id, moved[1], m["stage_steps"]):
@@ -137,7 +153,7 @@ async def verify_payment(db, kind, deal, user, *, pd, amt, mode, utr, snapshot, 
     await audit(db, action="ACCOUNTS_DEAL_PAYMENT_VERIFIED", user=user,
                 table_name=("crm_sourcing_steps" if kind == "supplier" else "crm_sales_steps"),
                 record_id=str(deal.id), old_value=old,
-                new_value={"deal": getattr(deal, m["num"]), "status": "approved", "payment_id": str(pay.id),
+                new_value={"deal": getattr(deal, m["num"]), "status": "approved" if full else "part payment", "balance": str(balance), "payment_id": str(pay.id),
                            "amount": str(amt), "mode": mode, "utr": utr, "document": snapshot,
                            **({"stage": moved[1]} if moved else {})}, request=request)
     return pay, moved
@@ -162,3 +178,42 @@ async def reject_payment(db, kind, deal, user, reason, request=None):
                 record_id=str(deal.id), old_value=old,
                 new_value={"deal": getattr(deal, m["num"]), "status": "rejected", "reason": reason}, request=request)
     return True
+
+
+async def covered(db, Pay, cond, total, amount) -> tuple:
+    """(fully paid?, balance) after adding `amount` to the payments already saved."""
+    from decimal import Decimal
+    from sqlalchemy import func
+    from services.deal_checks import FULLY_PAID_TOLERANCE
+    before = (await db.execute(select(func.coalesce(func.sum(Pay.amount), 0)).where(cond))).scalar() or 0
+    left = Decimal(str(total or 0)) - Decimal(str(before)) - Decimal(str(amount or 0))
+    return left < FULLY_PAID_TOLERANCE, max(left, Decimal(0))
+
+
+async def settle_if_paid(db, kind, pay, user, request=None):
+    """A payment recorded on the Supplier / Customer Payment page was verified: when
+    the deal is now paid in full, its Payment approval and stage are Done."""
+    from utils.timezone import app_now
+    from models.crm import CRMActivity
+    from services.audit_engine import audit
+    from services.deal_checks import balance_of
+    from services.stage_advance import advance
+    m = _models(kind)
+    deal_id = getattr(pay, m["pay_fk"])
+    deal = (await db.execute(select(m["Deal"]).where(m["Deal"].id == deal_id))).scalar_one_or_none() if deal_id else None
+    if deal is None or deal.stage != "payment":
+        return None
+    due, _paid, balance = await balance_of(db, kind, deal)
+    if due <= 0 or balance > 0:
+        return None
+    step = (await db.execute(select(m["Step"]).where(m["Step"].deal_id == deal.id, m["Step"].step_key == "payment_l1"))).scalar_one_or_none()
+    if step:
+        step.status, step.acted_by, step.acted_at, step.note = "approved", user.username, app_now(), "Paid in full"
+    moved = advance(deal, "payment", m["stages"])
+    if moved:
+        db.add(CRMActivity(contact_id=deal.contact_id, deal_id=deal.id, deal_type=m["deal_type"], activity_type="note",
+                           summary=f"Paid in full — stage moved to: {dict(m['stages']).get(moved[1], moved[1])}",
+                           performed_by=user.username, outcome="done"))
+        await audit(db, action="ACCOUNTS_DEAL_PAID_IN_FULL", user=user, table_name=m["Deal"].__tablename__, record_id=str(deal.id),
+                    old_value={"stage": moved[0]}, new_value={"deal": getattr(deal, m["num"]), "stage": moved[1]}, request=request)
+    return moved

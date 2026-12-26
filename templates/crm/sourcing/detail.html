@@ -60,10 +60,11 @@
         {% if st and st.assigned_to %}
           <span class="fw-semibold">{{ user_names.get(st.assigned_to, st.assigned_to) }}</span>
         {% else %}<span class="text-muted">—</span>{% endif %}
-        {% if _sd_edit %}<button type="button" class="sd-icon-btn sd-assign-btn" title="Assign user"
+        {% if _sd_edit and not (key == 'quote_l2' and not checks.l2_needed) %}<button type="button" class="sd-icon-btn sd-assign-btn" title="Assign user"
             data-step="{{ key }}" data-label="{{ label }}{% if kind == 'approval' %} approval{% endif %}"
             data-current="{{ st.assigned_to if st and st.assigned_to else '' }}"><i class="bi bi-person-plus"></i></button>{% endif %}
       </div>
+      {% if key == 'quote_l2' and not (st and st.status == 'approved') %}<div class="sd-remark">{{ 'Mandatory: ' ~ checks.l2_reason if checks.l2_needed else 'Margin is ' ~ checks.min_margin ~ '% or more' }}</div>{% endif %}
       {% if st and st.note %}<div class="sd-remark">“{{ st.note }}”</div>{% endif %}
     {%- endmacro %}
     {# done=True (stage Done): the file still shows, no upload button (2026-11-11) #}
@@ -124,7 +125,7 @@
                        approved) carried forward with its file #}
                     {% if val == 'negotiation' %}
                     {% set _ql1, _ql2 = steps.get('quote_l1'), steps.get('quote_l2') %}
-                    {% set _qok = latest_quote and _ql1 and _ql2 and _ql1.status == 'approved' and _ql2.status == 'approved' %}
+                    {% set _qok = latest_quote and checks.quote_ok %}
                     <div class="sd-item">
                       {% if _qok %}<a href="/crm/quotes/{{ latest_quote.id }}{{ '/download' if can(current_user, 'crm_quotes', 'export') }}" class="text-decoration-none" title="Approved Quotation — {{ 'download the file' if can(current_user, 'crm_quotes', 'export') else 'open the quote' }}"><i class="bi bi-paperclip"></i>{{ latest_quote.quote_number }}</a>
                       {% else %}<span class="text-muted">Quotation: —</span>{% endif %}
@@ -192,7 +193,7 @@
                        per approver row — no Approve / Reject on the deal page; they are
                        decided on the Activity Board. #}
                     {% for k, l, kind in _people if kind == 'approval' %}{% set _s = steps.get(k) %}
-                    <div class="sd-item justify-content-end">{% if _s and _s.assigned_to %}{% if _s.status == 'approved' %}<span class="badge bg-success">{{ 'Verified' if k == 'payment_l1' else 'Approved' }}</span>{% elif _s.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}{% else %}&nbsp;{% endif %}</div>
+                    <div class="sd-item justify-content-end">{% if k == 'quote_l2' and not checks.l2_needed and not (_s and _s.status == 'approved') %}<span class="badge bg-secondary">Not Required</span>{% elif _s and _s.assigned_to %}{% if _s.status == 'approved' %}<span class="badge bg-success">{{ 'Verified' if k == 'payment_l1' else 'Approved' }}</span>{% elif _s.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}{% else %}&nbsp;{% endif %}</div>
                     {% endfor %}
                   </div>
                 </div>
@@ -218,6 +219,12 @@
            buttons used to sit under the card; the next stage's name is no
            longer shown on the button. #}
         {# Next Stage moved to the card header, right (2026-11-11, Pankaj) #}
+        {% set _ck_base = '/crm/sourcing/' ~ deal.id %}{% set _ck_edit = can(current_user, 'crm_sourcing', 'edit') %}
+        {% set _ck_price = can(current_user, 'crm_sourcing', 'pricing') %}
+        {% include 'crm/_deal_checks.html' %}
+        {% if checks.receipt and checks.receipt.ordered and deal.stage in ('payment', 'received') %}
+        <div class="border rounded p-2 mb-3 small"><i class="bi bi-box-seam me-1"></i>{% if checks.receipt_problem %}{{ checks.receipt_problem }}{% else %}{{ checks.receipt.po }}: all {{ checks.receipt.ordered }} received{% endif %}{% if checks.receipt.grns %} · GRN {{ checks.receipt.grns | join(', ') }}{% endif %}</div>
+        {% endif %}
         {# the other buttons on one row below Next Stage (2026-11-06) #}
         <div class="d-flex gap-2 flex-nowrap align-items-center">
         {# Link PO removed (2026-12-08, Pankaj) #}
@@ -243,7 +250,8 @@
         {% if dc.close and _dc_edit %}
         <form method="post" action="/crm/sourcing/{{ deal.id }}/close" class="d-inline">
           <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token', '') }}">
-          <button class="btn btn-sm btn-success" data-on-click="@confirm" data-confirm="Close {{ deal.deal_number }}? It moves to the final stage, Closed."><i class="bi bi-flag-fill me-1"></i>Close Deal</button>
+          {% if checks.receipt_problem and deal.stage == 'received' %}<button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#ckCloseModal"><i class="bi bi-flag-fill me-1"></i>Close Deal</button>{% else %}
+          <button class="btn btn-sm btn-success" data-on-click="@confirm" data-confirm="Close {{ deal.deal_number }}? It moves to the final stage, Closed."><i class="bi bi-flag-fill me-1"></i>Close Deal</button>{% endif %}
         </form>
         {% endif %}
         {% if dc.reopen %}
@@ -256,6 +264,24 @@
     </div>
 
     {# ── Stage Progress modals ── #}
+    {% include 'crm/_deal_checks_modals.html' %}
+    {# Received quantity differs from the PO: closing needs a reason (2026-12-26) #}
+    {% if dc.close and _ck_edit and checks.receipt_problem and deal.stage == 'received' %}
+    <div class="modal fade" id="ckCloseModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <form method="post" action="/crm/sourcing/{{ deal.id }}/close" class="modal-content">
+          <input type="hidden" name="csrf_token" value="{{ request.cookies.get('csrf_token','') }}">
+          <div class="modal-header py-2"><h6 class="modal-title">Close {{ deal.deal_number }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+          <div class="modal-body">
+            <p class="small mb-2">{{ checks.receipt_problem }}</p>
+            <label class="form-label small fw-semibold mb-1" for="ckCloseR">Reason <span class="text-danger">*</span></label>
+            <textarea name="reason" id="ckCloseR" class="form-control form-control-sm" rows="2" maxlength="500" required></textarea>
+          </div>
+          <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success btn-sm">Close Deal</button></div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
     <div class="modal fade" id="sdAssignModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-sm">
         <form method="post" id="sdAssignForm" class="modal-content">

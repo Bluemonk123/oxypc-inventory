@@ -43,8 +43,8 @@
       </div>
       {# Expected Close Date (2026-11-10, Pankaj) #}
       <div class="col-md-4">
-        <label class="form-label fw-semibold">Expected Close Date</label>
-        <input type="date" name="expected_close_date" class="form-control"
+        <label class="form-label fw-semibold">Expected Close Date <span class="text-danger">*</span></label>
+        <input type="date" name="expected_close_date" class="form-control" required
           value="{{ deal.expected_close_date.strftime('%Y-%m-%d') if deal and deal.expected_close_date else '' }}">
       </div>
       {# GTM + OEM (2026-12-09, Pankaj): GTM from Master Data "crm_gtm", OEM from Device Brands #}
@@ -57,11 +57,12 @@
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label fw-semibold">OEM</label>
-        <select name="oem" class="form-select">
+        <label class="form-label fw-semibold">OEM <span class="text-danger">*</span></label>
+        <select name="oem" class="form-select" required>
           <option value="">—</option>
+          {% if 'Mixed' not in master_options('brand') %}<option value="Mixed" {% if deal and deal.oem == 'Mixed' %}selected{% endif %}>Mixed (more than one)</option>{% endif %}
           {% for v in master_options('brand') %}<option value="{{ v }}" {% if deal and deal.oem == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
-          {% if deal and deal.oem and deal.oem not in master_options('brand') %}<option value="{{ deal.oem }}" selected>{{ deal.oem }}</option>{% endif %}
+          {% if deal and deal.oem and deal.oem != 'Mixed' and deal.oem not in master_options('brand') %}<option value="{{ deal.oem }}" selected>{{ deal.oem }}</option>{% endif %}
         </select>
       </div>
     </div>

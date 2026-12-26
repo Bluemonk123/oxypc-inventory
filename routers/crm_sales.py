@@ -204,6 +204,7 @@ async def create_opp(
     grade_required:      str = Form(default=None),
     budget_per_unit:     str = Form(default=None),
     estimated_value:     str = Form(default=None),
+    cost_total:          str = Form(default=None),   # Our Cost (2026-12-26)
     expected_close_date: str = Form(default=None),
     gtm: str = Form(default=""),                     # GTM (2026-12-09): Master Data "crm_gtm"
     oem: str = Form(default=""),                     # OEM (2026-12-09): Master Data Device Brands
@@ -238,10 +239,15 @@ async def create_opp(
                 f.write(content)
             saved_filename = safe_name
 
+    from services.deal_checks import missing_fields   # Closing date + OEM (2026-12-25)
+    _miss = missing_fields(_d(expected_close_date), oem)
+    if _miss:
+        from urllib.parse import quote_plus
+        return RedirectResponse(url="/crm/sales/new?error=" + quote_plus(_miss) + (f"&contact_id={contact_id}" if contact_id else ""), status_code=302)
     qty = _i(required_qty)
     from utils.price_export import can_add_prices as _cap   # Pricing Add (2026-11-03)
     if not _cap(current_user, 'crm_sales_opp'):
-        budget_per_unit = estimated_value = None
+        budget_per_unit = estimated_value = cost_total = None
     bpu = _n(budget_per_unit)
     est = _n(estimated_value) or (round(qty * bpu, 2) if qty and bpu else None)
 
@@ -258,7 +264,7 @@ async def create_opp(
         material_type=material_type or None,
         grade_required=grade_required or None,
         budget_per_unit=bpu,
-        estimated_value=est,
+        estimated_value=est, cost_total=_n(cost_total),
         expected_close_date=_d(expected_close_date),
         gtm=(gtm or "").strip()[:100] or None,
         oem=(oem or "").strip()[:100] or None,
@@ -383,6 +389,8 @@ async def opp_detail(
 
     from services.record_history import record_history   # History card (2026-11-09)
     _history = await record_history(db, opp.id)
+    from services.deal_checks import page_checks   # Checks between stages (2026-12-25)
+    _checks = await page_checks(db, "customer", opp, next_stage, dc["decide"])
     # Booking/Bidding Details card (2026-11-15): deals opened from the partner portal
     _partner_origin = None
     try:
@@ -393,7 +401,7 @@ async def opp_detail(
         import logging
         logging.getLogger(__name__).exception("Booking/Bidding Details failed for %s", opp.id)
     return templates.TemplateResponse("crm/sales/detail.html", {
-        "history": _history, "partner_origin": _partner_origin,
+        "history": _history, "checks": _checks, "partner_origin": _partner_origin,
         "request": request, "current_user": current_user,
         "opp": opp, "contact": contact, "quote": quote, "activities": activities,
         "lot": lot,
@@ -423,6 +431,7 @@ async def move_stage(
     opp_id: str,
     new_stage: str = Form(...),
     win_loss_reason: str = Form(default=None),
+    override_reason: str = Form(default=""),   # admin going ahead (2026-12-25)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -437,10 +446,25 @@ async def move_stage(
             ok, msg = False, "Use Close Deal to close this deal"
         else:
             from services.deal_close import mark
-            ok, msg = await mark(db, "customer", opp, new_stage, current_user, win_loss_reason, request)
+            ok, msg = await mark(db, "customer", opp, new_stage, current_user, win_loss_reason, request, override_reason)
             if ok:
                 await db.commit()
         return RedirectResponse(url=f"/crm/sales/{opp_id}?{'success' if ok else 'error'}={quote_plus(msg)}", status_code=302)
+    # One stage forward at a time, with its approvals done (2026-12-25); an admin may go ahead with a reason
+    from services.deal_checks import next_problems, stop_message, may_override
+    from services.stage_advance import payment_blocked
+    _order = [k for k, _ in SALES_STAGES if k not in ("won", "lost", "closed")]
+    if new_stage not in _order or opp.stage not in _order:
+        return _back(opp_id, "This stage move is not possible", ok=False)
+    if payment_blocked(opp, new_stage):
+        return _back(opp_id, "Mark the deal WON (or LOST) before Payment", ok=False)
+    _problems = []
+    if _order.index(new_stage) > _order.index(opp.stage):
+        _problems = await next_problems(db, "customer", opp)
+        if _order.index(new_stage) > _order.index(opp.stage) + 1:
+            _problems.append("Stages in between would be skipped")
+    if _problems and not may_override(current_user, override_reason):
+        return _back(opp_id, stop_message(_problems, current_user), ok=False)
     _old_stage = opp.stage
     opp.stage = new_stage
     if win_loss_reason:
@@ -448,7 +472,7 @@ async def move_stage(
     activity = CRMActivity(
         contact_id=opp.contact_id, deal_id=opp.id, deal_type="sales",
         activity_type="note",
-        summary=f"Stage moved to: {dict(SALES_STAGES).get(new_stage, new_stage)}",
+        summary=f"Stage moved to: {dict(SALES_STAGES).get(new_stage, new_stage)}" + (f" — by admin without: {'; '.join(_problems)}. Reason: {override_reason.strip()[:500]}" if _problems else ""),
         performed_by=current_user.username, outcome="done",
     )
     db.add(activity)
@@ -546,6 +570,13 @@ async def assign_step(
                                                 User.status == True))).scalar_one_or_none()  # noqa: E712
     if not user:
         return _back(opp_id, "Select an active user", ok=False)
+    if kind == "approval":   # nobody approves their own work (2026-12-25)
+        from services.deal_checks import own_work, not_required, NOT_REQUIRED
+        if await not_required(db, "customer", opp, step_key):
+            return _back(opp_id, NOT_REQUIRED, ok=False)
+        _own = await own_work(db, "customer", opp, step_key, user.username)
+        if _own:
+            return _back(opp_id, f"{user.full_name or user.username} {_own} — choose another approver", ok=False)
     old = {"assigned_to": step.assigned_to, "status": step.status} if step else None
     if not step:
         step = CRMSalesStep(deal_id=opp.id, stage=stage, step_key=step_key, created_by=current_user.username)
@@ -595,6 +626,15 @@ async def decide_step(
         return _bk(opp_id, "Only the assigned approver can approve or reject", ok=False)
     if decision not in ("approved", "rejected"):
         return _bk(opp_id, "Choose Approve or Reject", ok=False)
+    from services.deal_checks import not_required, NOT_REQUIRED
+    if await not_required(db, "customer", opp, step_key):
+        return _bk(opp_id, NOT_REQUIRED, ok=False)
+    _override = None
+    if decision == "approved":   # own work, supplier KYC (2026-12-25)
+        from services.deal_checks import approve_stop
+        _stop, _override = await approve_stop(db, "customer", opp, step_key, current_user, note)
+        if _stop:
+            return _bk(opp_id, _stop, ok=False)
     old = {"status": step.status, "note": step.note}
     step.status = decision
     step.note = (note or "").strip() or None
@@ -602,7 +642,8 @@ async def decide_step(
     step.acted_at = app_now()
     stage, label, _k = SALES_STEP_INDEX[step_key]
     db.add(_note(opp, current_user, f"{_stage_label(stage)} — {label}: {decision.title()}"
-                                    + (f" — {step.note}" if step.note else "")))
+                                    + (f" — {step.note}" if step.note else "")
+                                     + (f" ({_override})" if _override else "")))
     await audit(db, action="CRM_SALES_STEP_DECIDED", user=current_user, table_name="crm_sales_steps",
                 record_id=str(opp.id), old_value=old,
                 new_value={"step": step_key, "status": decision, "note": step.note}, request=request)
@@ -611,12 +652,18 @@ async def decide_step(
     if moved:
         db.add(_note(opp, current_user, "Negotiation rejected — deal moved back to Pricing Approval"))
         so_msg = " — back to Pricing Approval"
+    # Quote approved (Level 1, and Level 2 when the margin asks for it): the quote is locked (2026-12-25)
+    from services.deal_checks import QUOTE_KEYS, approval_problems, lock_quote
+    _stage_ok = decision == "approved" and not await approval_problems(db, "customer", opp, stage)
+    _quote_ok = step_key in QUOTE_KEYS and _stage_ok
+    if _quote_ok:
+        await lock_quote(db, "customer", opp, current_user, request)
     # Approved on the Activity Board and every level of the stage approved ->
     # the stage is Done and the deal moves on (2026-11-11)
     if _ret and decision == "approved":
-        from services.stage_advance import advance, all_approvals_done
+        from services.stage_advance import advance
         _stage = SALES_STEP_INDEX.get(step_key, (None,))[0]
-        if _stage and await all_approvals_done(db, CRMSalesStep, opp.id, _stage, SALES_STAGE_STEPS):
+        if _stage and _stage_ok:
             _mv = advance(opp, _stage, SALES_STAGES)
             if _mv:
                 db.add(_note(opp, current_user, f"Stage moved to: {dict(SALES_STAGES).get(_mv[1], _mv[1])} (approved on Activity Board)"))
@@ -624,11 +671,9 @@ async def decide_step(
                 if await reopen_approvals(db, CRMSalesStep, opp.id, _mv[1], SALES_STAGE_STEPS):
                     db.add(_note(opp, current_user, f"{dict(SALES_STAGES).get(_mv[1], _mv[1])} approvals reset to Pending — approve again"))
                 so_msg = f" — moved to {dict(SALES_STAGES).get(_mv[1], _mv[1])}"
-    # Sales Order once BOTH quote levels have approved, in either order (2026-11-11)
-    _other = {"quote_l1": "quote_l2", "quote_l2": "quote_l1"}.get(step_key)
-    _other_ok = bool(_other) and (await db.execute(select(CRMSalesStep.status).where(
-        CRMSalesStep.deal_id == opp.id, CRMSalesStep.step_key == _other))).scalar_one_or_none() == "approved"
-    if _other and decision == "approved" and _other_ok:
+    # Sales Order once every needed quote level has approved, in either order
+    # (Level 2 only when the margin asks for it, 2026-12-25)
+    if _quote_ok:
         from services.sales_orders import create_sales_order_from_deal
         so = await create_sales_order_from_deal(db, opp, current_user, request)
         if so:
@@ -686,6 +731,7 @@ async def next_stage(
     request: Request,
     opp_id: str,
     outcome: str = Form(default=""),
+    override_reason: str = Form(default=""),   # admin going ahead (2026-12-25)
     win_loss_reason: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -713,6 +759,11 @@ async def next_stage(
     from services.stage_advance import payment_blocked
     if payment_blocked(opp, new):
         return back("Mark the deal WON (or LOST) before Payment", ok=False)
+    # Approvals of this stage first (2026-12-25); an admin may go ahead with a reason
+    from services.deal_checks import next_problems, stop_message, may_override
+    problems = await next_problems(db, "customer", opp)
+    if problems and not may_override(current_user, override_reason):
+        return _back(opp_id, stop_message(problems, current_user), ok=False)
     old = opp.stage
     opp.stage = new
     labels = dict(SALES_STAGES)
@@ -776,6 +827,7 @@ async def update_opp(
     grade_required:      str = Form(default=None),
     budget_per_unit:     str = Form(default=None),
     estimated_value:     str = Form(default=None),
+    cost_total:          str = Form(default=None),   # Our Cost (2026-12-26)
     expected_close_date: str = Form(default=None),
     gtm: str = Form(default=""),                     # GTM (2026-12-09): Master Data "crm_gtm"
     oem: str = Form(default=""),                     # OEM (2026-12-09): Master Data Device Brands
@@ -828,9 +880,11 @@ async def update_opp(
         opp.budget_per_unit = _n(budget_per_unit)
     if not _pu(current_user, 'crm_sales_opp', estimated_value):
         opp.estimated_value = _n(estimated_value)
-    opp.expected_close_date = _d(expected_close_date)
+    if cost_total is not None and not _pu(current_user, 'crm_sales_opp', cost_total):
+        opp.cost_total = _n(cost_total)
+    opp.expected_close_date = _d(expected_close_date) or opp.expected_close_date   # never blanked again (2026-12-25)
     opp.gtm = (gtm or "").strip()[:100] or None
-    opp.oem = (oem or "").strip()[:100] or None
+    opp.oem = (oem or "").strip()[:100] or opp.oem
     opp.priority = priority
     opp.assigned_to = assigned_to
     opp.notes = notes or None
@@ -850,7 +904,7 @@ async def update_opp(
 def _price_snapshot(opp):
     """The pricing values that resubmit Pricing Approval when they change."""
     f = lambda v: None if v is None else round(float(v), 2)  # noqa: E731
-    return (opp.required_qty, f(opp.budget_per_unit), f(opp.estimated_value))
+    return (opp.required_qty, f(opp.budget_per_unit), f(opp.estimated_value), f(opp.cost_total))
 
 
 @router.post("/{opp_id}/pricing")
@@ -862,6 +916,7 @@ async def save_pricing(
     required_qty:    str = Form(default=None),
     budget_per_unit: str = Form(default=None),
     estimated_value: str = Form(default=None),
+    cost_total:      str = Form(default=None),   # Our Cost (2026-12-26)
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -897,6 +952,8 @@ async def save_pricing(
         opp.estimated_value = round(float(opp.budget_per_unit) * opp.required_qty, 2)
     elif not _pu(current_user, 'crm_sales_opp', estimated_value):
         opp.estimated_value = _n(estimated_value)
+    if cost_total is not None and not _pu(current_user, 'crm_sales_opp', cost_total):
+        opp.cost_total = _n(cost_total)
     changed = _price_snapshot(opp) != before
     from services.deal_pricing import record_pricing_saved
     from services.audit_engine import audit
@@ -972,7 +1029,9 @@ async def link_sale_submit(
     # auto-advance stage if still early
     # 2026-10-27: new stage list — linking a sale moves an early deal to
     # Invoice / Sales Order ("invoiced" no longer exists).
-    if opp.stage in ("lead", "contacted", "screening", "quote", "negotiation"):
+    # Linking keeps the stage unless the quote is approved (2026-12-25)
+    from services.deal_checks import quote_approved
+    if opp.stage in ("lead", "contacted", "screening", "quote", "negotiation") and await quote_approved(db, "customer", opp):
         opp.stage = "sales_order"
 
     activity = CRMActivity(

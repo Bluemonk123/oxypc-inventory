@@ -55,4 +55,7 @@ async def reopen_approvals(db, Step, deal_id, stage, stage_steps) -> list:
         if s.status in ("approved", "rejected"):
             s.status, s.note, s.acted_by, s.acted_at = "pending", None, None, None
             out.append(s.step_key)
+    if out and stage == "quote":   # the approved quote can be edited again (2026-12-25)
+        from services.deal_checks import unlock_quote
+        await unlock_quote(db, "supplier" if Step.__tablename__ == "crm_sourcing_steps" else "customer", deal_id)
     return out

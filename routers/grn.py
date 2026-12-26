@@ -1123,6 +1123,38 @@ def _missing_required(values: dict) -> list:
             if values.get(key) is not None and not str(values.get(key)).strip()]
 
 
+async def _link_po(db, g) -> str:
+    """Link the GRN to the CRM Purchase Order its PO Number names (2026-12-26).
+    Returns the text for the saved message: received against ordered so far."""
+    from services.deal_checks import po_by_number, receipt_of_po
+    po = await po_by_number(db, g.po_number)
+    g.crm_po_id = po.id if po else None
+    if not po:
+        return ""
+    await db.flush()
+    r = await receipt_of_po(db, po)
+    if not r["ordered"]:
+        return f" — linked to {po.po_number}"
+    diff = r["received"] - r["ordered"]
+    note = "" if not diff else f" ({abs(diff)} {'extra' if diff > 0 else 'short'})"
+    return f" — linked to {po.po_number}: received {r['received']} of {r['ordered']}{note}"
+
+
+@router.get("/po-options")
+async def grn_po_options(db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
+    """Open Purchase Orders for the PO Number box: number, supplier, quantity."""
+    from sqlalchemy import func as _f
+    from models.crm import CRMPurchaseOrder, CRMPOLineItem, CRMContact
+    rows = (await db.execute(
+        select(CRMPurchaseOrder.po_number, CRMContact.company_name, _f.coalesce(_f.sum(CRMPOLineItem.quantity), 0))
+        .outerjoin(CRMContact, CRMContact.id == CRMPurchaseOrder.contact_id)
+        .outerjoin(CRMPOLineItem, CRMPOLineItem.po_id == CRMPurchaseOrder.id)
+        .where(CRMPurchaseOrder.status.is_distinct_from("cancelled"))
+        .group_by(CRMPurchaseOrder.id, CRMContact.company_name)
+        .order_by(CRMPurchaseOrder.created_at.desc()).limit(500))).all()
+    return JSONResponse([{"po": p, "supplier": c or "", "qty": int(q or 0)} for p, c, q in rows])
+
+
 @router.post("/create-manual")
 async def grn_create_manual(
     request: Request,
@@ -1284,6 +1316,7 @@ async def grn_create_manual(
         db, g.entity, g.vendor_state, g.amount)
     db.add(g)
     await db.flush()
+    po_msg = await _link_po(db, g)
     linked, created, refused = await _map_lots_to_grn(
         db, g, _split_lot_numbers(lot_numbers), current_user.username)
     await audit(db, user=current_user, action="GRN_CREATED_MANUAL",
@@ -1293,7 +1326,7 @@ async def grn_create_manual(
                            "lots_linked": linked, "lots_created": created},
                 request=request)
     await db.commit()
-    msg = f"GRN {grn_number} created"
+    msg = f"GRN {grn_number} created{po_msg}"
     if linked or created:
         msg += f" — lots mapped: {', '.join(linked + created)}"
         if created:
@@ -1498,6 +1531,7 @@ async def grn_edit(
             if keep:
                 g.lot_id, g.lot_number = keep[0].id, keep[0].lot_number[:60]
 
+    po_msg = await _link_po(db, g)
     await audit(db, user=current_user, action="GRN_EDITED", table_name="grn_imports",
                 record_id=g.grn_number, old_value=old,
                 new_value={"invoice_number": g.invoice_number, "entity": g.entity,
@@ -1514,7 +1548,7 @@ async def grn_edit(
     # GRN Records page.
     base = ("/trade-partner/manage-lots" if g.source == EXTERNAL_PARTNER_TEST_GRN_SOURCE
             else "/grn/post-iqc")
-    msg = f"GRN {g.grn_number} updated"
+    msg = f"GRN {g.grn_number} updated{po_msg}"
     if linked or created:
         msg += f" — lots mapped: {', '.join(linked + created)}"
         if created:

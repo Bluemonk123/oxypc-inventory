@@ -60,10 +60,11 @@
         {% if st and st.assigned_to %}
           <span class="fw-semibold">{{ user_names.get(st.assigned_to, st.assigned_to) }}</span>
         {% else %}<span class="text-muted">—</span>{% endif %}
-        {% if _sd_edit %}<button type="button" class="sd-icon-btn sd-assign-btn" title="Assign user"
+        {% if _sd_edit and not (key == 'quote_l2' and not checks.l2_needed) %}<button type="button" class="sd-icon-btn sd-assign-btn" title="Assign user"
             data-step="{{ key }}" data-label="{{ label }}{% if kind == 'approval' %} approval{% endif %}"
             data-current="{{ st.assigned_to if st and st.assigned_to else '' }}"><i class="bi bi-person-plus"></i></button>{% endif %}
       </div>
+      {% if key == 'quote_l2' and not (st and st.status == 'approved') %}<div class="sd-remark">{{ 'Mandatory: ' ~ checks.l2_reason if checks.l2_needed else 'Margin is ' ~ checks.min_margin ~ '% or more' }}</div>{% endif %}
       {% if st and st.note %}<div class="sd-remark">“{{ st.note }}”</div>{% endif %}
     {%- endmacro %}
     {# done=True (stage Done): the file still shows, no upload button (2026-11-11) #}
@@ -124,7 +125,7 @@
                        approved) carried forward with its file #}
                     {% if val == 'negotiation' %}
                     {% set _ql1, _ql2 = steps.get('quote_l1'), steps.get('quote_l2') %}
-                    {% set _qok = latest_quote and _ql1 and _ql2 and _ql1.status == 'approved' and _ql2.status == 'approved' %}
+                    {% set _qok = latest_quote and checks.quote_ok %}
                     <div class="sd-item">
                       {% if _qok %}<a href="/crm/quotes/{{ latest_quote.id }}{{ '/download' if can(current_user, 'crm_quotes', 'export') }}" class="text-decoration-none" title="Approved Quotation — {{ 'download the file' if can(current_user, 'crm_quotes', 'export') else 'open the quote' }}"><i class="bi bi-paperclip"></i>{{ latest_quote.quote_number }}</a>
                       {% else %}<span class="text-muted">Quotation: —</span>{% endif %}
@@ -193,7 +194,7 @@
                        per approver row — no Approve / Reject on the deal page; they are
                        decided on the Activity Board. #}
                     {% for k, l, kind in _people if kind == 'approval' %}{% set _s = steps.get(k) %}
-                    <div class="sd-item justify-content-end">{% if _s and _s.assigned_to %}{% if _s.status == 'approved' %}<span class="badge bg-success">{{ 'Verified' if k == 'payment_l1' else 'Approved' }}</span>{% elif _s.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}{% else %}&nbsp;{% endif %}</div>
+                    <div class="sd-item justify-content-end">{% if k == 'quote_l2' and not checks.l2_needed and not (_s and _s.status == 'approved') %}<span class="badge bg-secondary">Not Required</span>{% elif _s and _s.assigned_to %}{% if _s.status == 'approved' %}<span class="badge bg-success">{{ 'Verified' if k == 'payment_l1' else 'Approved' }}</span>{% elif _s.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}{% else %}&nbsp;{% endif %}</div>
                     {% endfor %}
                   </div>
                 </div>
@@ -219,6 +220,9 @@
            buttons used to sit under the card; the next stage's name is no
            longer shown on the button. #}
         {# Next Stage moved to the card header, right (2026-11-11, Pankaj) #}
+        {% set _ck_base = '/crm/sales/' ~ opp.id %}{% set _ck_edit = can(current_user, 'crm_sales_opp', 'edit') %}
+        {% set _ck_price = can(current_user, 'crm_sales_opp', 'pricing') %}
+        {% include 'crm/_deal_checks.html' %}
         {# the other buttons on one row below Next Stage (2026-11-06) #}
         <div class="d-flex gap-2 flex-nowrap align-items-center">
         {# Quote button (View Quote) and Link Sale removed (2026-12-08, Pankaj); the Linked
@@ -257,6 +261,7 @@
     </div>
 
     {# ── Stage Progress modals ── #}
+    {% include 'crm/_deal_checks_modals.html' %}
     <div class="modal fade" id="sdAssignModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-sm">
         <form method="post" id="sdAssignForm" class="modal-content">

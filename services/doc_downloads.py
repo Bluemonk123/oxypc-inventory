@@ -84,6 +84,9 @@ async def so_downloads(db, orders) -> dict:
     return {str(o.id): [_f("Sales Order", f"/crm/sales-orders/{o.id}/print")] for o in orders}
 
 
+from services.deal_checks import quote_approved   # noqa: E402 — Level 2 only when the margin asks for it (2026-12-25)
+
+
 async def sourcing_downloads(db, deals) -> dict:
     ids = [d.id for d in deals]
     steps = await _steps(db, CRMSourcingStep, ids)
@@ -96,7 +99,7 @@ async def sourcing_downloads(db, deals) -> dict:
         st, files = steps.get(str(d.id), {}), []
         if _file(st, "inspection_report"):
             files.append(_f("Inspection Report", _crm(_file(st, "inspection_report"))))
-        if _file(st, "quote_file") and _ok(st, "quote_l1") and _ok(st, "quote_l2"):   # both levels, any order (2026-11-11)
+        if _file(st, "quote_file") and _ok(st, "quote_l1") and (_ok(st, "quote_l2") or await quote_approved(db, "supplier", d)):   # both levels, any order (2026-11-11)
             files.append(_f("Quote", _crm(_file(st, "quote_file"))))
         if _file(st, "negotiation_quote") and _ok(st, "negotiation_l1"):
             files.append(_f("Updated Quote", _crm(_file(st, "negotiation_quote"))))
@@ -129,7 +132,7 @@ async def sales_downloads(db, opps) -> dict:
         if _file(st, "screening_report"):
             files.append(_f("Screening Report", _crm(_file(st, "screening_report"))))
         q = latest_quote.get(str(o.id))
-        if q and _ok(st, "quote_l1") and _ok(st, "quote_l2"):   # both levels, any order (2026-11-11)
+        if q and _ok(st, "quote_l1") and (_ok(st, "quote_l2") or await quote_approved(db, "customer", o)):   # both levels, any order (2026-11-11)
             files.append(_f("Quote", f"/crm/quotes/{q.id}/print"))
         if _file(st, "negotiation_quote") and _ok(st, "negotiation_l1"):
             files.append(_f("Updated Quote", _crm(_file(st, "negotiation_quote"))))

@@ -53,6 +53,11 @@ def test_complete_payment_saves_date_amount_mode(app_client, make_user):  # noqa
         assert "success=" in r.headers["location"], r.headers["location"]
         row = _sql(f"select payment_date, amount, payment_mode, reference_no from supplier_payments where po_id='{po_id}'")
         assert row == f"2026-11-08|49500.50|neft|UTR{sfx}", row
+        # 49,500.50 of 50,000 is a part payment; Paid once the balance is in (2026-12-25)
+        assert _sql(f"select payment_status from crm_purchase_orders where id='{po_id}'") == "pending"
+        app_client.post(f"/accounts/po/{po_id}/complete-payment", headers=h, follow_redirects=False,
+                        data={"csrf_token": csrf, "payment_date": "2026-11-09", "payment_amount": "499.50",
+                              "utr_number": f"BAL{sfx}", "payment_mode": "neft"})
         assert _sql(f"select payment_status from crm_purchase_orders where id='{po_id}'") == "paid"
 
         r = app_client.post(f"/accounts/quote/{q_id}/complete-payment", headers=h, follow_redirects=False,

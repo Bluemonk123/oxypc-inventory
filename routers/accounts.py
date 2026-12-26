@@ -10,6 +10,7 @@ from html import escape as esc
 from uuid import UUID
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, UploadFile, File
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, JSONResponse
+from utils.amounts import inr as _inr
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -934,7 +935,10 @@ async def complete_po_payment(
     snap_name = await _save_upload(payment_snapshot)
     if snap_name:
         po.payment_snapshot_path = snap_name
-    po.payment_status = "paid"
+    # Paid only once the payments cover the PO (2026-12-25)
+    from services.deal_payments import covered
+    _full, _left = await covered(db, SupplierPayment, SupplierPayment.po_id == po.id, po.total_amount, amt)
+    po.payment_status = "paid" if _full else "pending"
     # The payment itself is saved as a Supplier Payment for this PO (date,
     # amount, mode, UTR) - listed under Payments and verified on Accounts.
     sp = SupplierPayment(po_id=po.id, contact_id=po.contact_id, sourcing_deal_id=po.deal_id,
@@ -948,7 +952,7 @@ async def complete_po_payment(
                 new_value={"utr_number": po.utr_number, "payment_date": pd.isoformat(), "amount": str(amt),
                            "payment_mode": mode, "supplier_payment_id": str(sp.id)}, request=request)
     await db.commit()
-    return RedirectResponse(url="/accounts/supplier-payments?success=Payment+completed", status_code=302)
+    return RedirectResponse(url="/accounts/supplier-payments?success=" + quote_plus("Payment completed" if _full else f"Part payment saved — balance ₹{_inr(_left, 2).lstrip('₹')}"), status_code=302)
 
 
 @router.post("/po/{po_id}/upload-invoice")
@@ -1001,7 +1005,10 @@ async def complete_quote_payment(
     snap_name = await _save_upload(payment_snapshot)
     if snap_name:
         quote.payment_snapshot_path = snap_name
-    quote.payment_status = "paid"
+    from services.deal_payments import covered   # paid only once the payments cover it (2026-12-25)
+    _cond = CustomerReceipt.notes == f"Complete Payment - {quote.quote_number}"
+    _full, _left = await covered(db, CustomerReceipt, _cond, quote.total_amount, amt)
+    quote.payment_status = "paid" if _full else "pending"
     # Saved as a Customer Receipt (date, amount, mode, UTR), linked to the
     # quote's Sales Order when there is one, and to its deal.
     so_id = (await db.execute(select(CRMSalesOrder.id).where(CRMSalesOrder.quote_id == quote.id)
@@ -1017,7 +1024,7 @@ async def complete_quote_payment(
                 new_value={"utr_number": quote.utr_number, "payment_date": pd.isoformat(), "amount": str(amt),
                            "payment_mode": mode, "customer_receipt_id": str(cr.id)}, request=request)
     await db.commit()
-    return RedirectResponse(url="/accounts/customer-receipts?success=Payment+completed", status_code=302)
+    return RedirectResponse(url="/accounts/customer-receipts?success=" + quote_plus("Payment completed" if _full else f"Part payment saved — balance ₹{_inr(_left, 2).lstrip('₹')}"), status_code=302)
 
 
 @router.post("/quote/{quote_id}/upload-invoice")
@@ -1095,8 +1102,10 @@ async def verify_deal_payment(
     _pay, moved = await verify_payment(db, kind, deal, current_user, pd=pd, amt=amt, mode=mode,
                                        utr=utr_number.strip()[:100], snapshot=snap, request=request)
     await db.commit()
+    from services.deal_checks import balance_of
+    _bal = (await balance_of(db, kind, deal))[2]
     num = getattr(deal, "deal_number", None) or getattr(deal, "opp_number", "")
-    return _deal_pay_back(return_to, kind, f"{num}: payment verified" + (" — Payment stage Done" if moved else ""))
+    return _deal_pay_back(return_to, kind, f"{num}: payment verified" + (" — Payment stage Done" if moved else (f" — part payment, balance ₹{_inr(_bal, 2).lstrip('₹')}" if _bal > 0 else "")))
 
 
 @router.post("/deal-payment/{kind}/{deal_id}/reject")
@@ -1160,6 +1169,10 @@ async def accounts_verify(
         rec.verified_at = app_now()
         await audit(db, user=current_user, action=action, table_name=table,
                     record_id=str(rec.id), new_value={"verified": True}, request=request)
+        if kind in ("supplier", "customer"):   # the last part payment completes the deal's Payment stage (2026-12-25)
+            from services.deal_payments import settle_if_paid
+            await db.flush()
+            await settle_if_paid(db, kind, rec, current_user, request)
         if kind == "so":   # partner deal: attach the SO + tell the partner (2026-11-16)
             try:
                 from services.partner_deals import sales_order_approved

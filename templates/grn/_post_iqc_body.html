@@ -54,7 +54,7 @@
 </div>
 <div class="row g-2 mt-1">
   <div class="col-md-4"><label class="form-label fw-semibold">PO Number {{ R | safe }}</label>
-    <input type="text" name="po_number" id="{{ p }}po" class="form-control" {{ req }}></div>
+    <input type="text" name="po_number" id="{{ p }}po" class="form-control" list="grnPoList" autocomplete="off" data-po-qty="{{ p }}po_qty" {{ req }}></div>
   <div class="col-md-4"><label class="form-label fw-semibold">PO Date {{ R | safe }}</label>
     <input type="date" name="purchase_date" id="{{ p }}purchase_date" class="form-control" {{ req }}></div>
   <div class="col-md-4"><label class="form-label fw-semibold">PO Upload</label>
@@ -502,3 +502,27 @@
   </div>
 </div>
 
+
+{# PO Number suggests the CRM Purchase Orders and fills PO Quantity (2026-12-26) #}
+<datalist id="grnPoList"></datalist>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var pos = null;
+  function load() {
+    if (pos) return; pos = {};
+    fetch('/grn/po-options', {headers: {'Accept': 'application/json'}}).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      var list = document.getElementById('grnPoList');
+      rows.forEach(function (x) {
+        pos[x.po.toLowerCase()] = x;
+        var o = document.createElement('option'); o.value = x.po; o.label = x.supplier + (x.qty ? ' · ' + x.qty + ' pcs' : ''); list.appendChild(o);
+      });
+    }).catch(function () { pos = null; });
+  }
+  document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('input[data-po-qty]')) load(); });
+  document.addEventListener('input', function (e) {
+    if (!e.target.matches || !e.target.matches('input[data-po-qty]') || !pos) return;
+    var hit = pos[e.target.value.trim().toLowerCase()], q = document.getElementById(e.target.dataset.poQty);
+    if (hit && hit.qty && q) q.value = hit.qty;
+  });
+})();
+</script>
