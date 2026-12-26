@@ -1,3 +1,5 @@
+7d22389a|2026-12-26|Team Productivity: one Completed Date for a Cosmetic Pass / Fail, and only this visit's engineer
+57d79e04|2026-12-25|Cosmetic Pass counts on the day a tag moves to Final QC
 ce917031|2026-12-25|Cosmetic Pass counts on the day a tag moves to Final QC
 4ffbb590|2026-12-23|Complaint on a tag, Change Stage from ticked tags, Ticket button, Call Log chart polish
 85fe2b48|2026-12-23|Call Log Performance card; Move to Sold keeps the sale; admin-only permissions; Final QC waiting; assistant filters

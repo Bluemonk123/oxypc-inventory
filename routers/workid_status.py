@@ -503,6 +503,29 @@ _COSMETIC_WORK_STAGES = [DeviceStage.cleaning, DeviceStage.putty, DeviceStage.dr
                          DeviceStage.masking, DeviceStage.painting, DeviceStage.water_sanding]
 
 
+async def _cosmetic_visits(db, device_ids) -> dict:
+    """device_id -> the times it came INTO Cosmetic from another stage, oldest first."""
+    cos = [DeviceStage(v) for v in _COSMETIC_VALUES]
+    out: dict = {}
+    ids = list(device_ids)
+    for i in range(0, len(ids), 2000):
+        for did, frm, at in (await db.execute(
+                select(StageMovement.device_id, StageMovement.from_stage, StageMovement.moved_at)
+                .where(StageMovement.device_id.in_(ids[i:i + 2000]), StageMovement.to_stage.in_(cos))
+                .order_by(StageMovement.moved_at))).all():
+            if at and frm not in cos:
+                out.setdefault(did, []).append(at)
+    return out
+
+
+def _this_visit(entries, at, created, completed) -> bool:
+    """Was a Cosmetic WorkID part of the visit that ended at `at`? (2026-12-26, Pankaj)
+    One finished on an earlier visit is not: its engineer didn't work on the tag this
+    time. 5 minutes' slack: the WorkID may be saved just before the move."""
+    start = max((e for e in entries or () if e <= at), default=None)
+    return start is None or created >= start - timedelta(minutes=5) or completed is None or completed >= start
+
+
 def _cosmetic_result(wo, dev_movements, now):
     """(result, at) for a Cosmetic WorkID (2026-10-28): the tag LEFT Cosmetic
     while this WorkID was its WorkID — on to Final QC = "pass", back to L1/L2
@@ -2023,14 +2046,15 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         _wos: dict = {}
         _dids = list({r[0] for r in _mv})
         for i in range(0, len(_dids), 2000):
-            for did, uname, cat, wid, wst in (await db.execute(
+            for did, uname, cat, wid, wst, done in (await db.execute(
                     select(WorkOrder.device_id, WorkOrder.assigned_username, WorkOrder.created_at,
-                           WorkOrder.work_id, WorkOrder.stage)
+                           WorkOrder.work_id, WorkOrder.stage, WorkOrder.completed_at)
                     .where(WorkOrder.device_id.in_(_dids[i:i + 2000]),
                            WorkOrder.stage.in_(_cos_codes),
                            WorkOrder.assigned_username.isnot(None)))).all():
                 _st = _code_stage.get(wst)
-                _wos.setdefault(did, []).append((cat, uname, wid, getattr(_st, "value", _st)))
+                _wos.setdefault(did, []).append((cat, uname, wid, getattr(_st, "value", _st), done))
+        _visits = await _cosmetic_visits(db, _dids)
         # One credit per tag and verdict (its latest such move): distinct
         # tags moved to Final QC = Pass, back to L1/L2 / L3/L4 = Fail.
         _last: dict = {}
@@ -2047,7 +2071,8 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         _pass = _fail = 0
         _exited: set = set()        # laptops that left Cosmetic in the range (2026-11-21)
         for (did, _to), (at, mover, v, frm_v) in _last.items():
-            prior = [w for w in _wos.get(did, ()) if w[0] and w[0] <= at]
+            prior = [w for w in _wos.get(did, ()) if w[0] and w[0] <= at
+                     and _this_visit(_visits.get(did), at, w[0], w[4])]
             top = max(prior, key=lambda w: w[0]) if prior else None
             who = top[1] if top else (mover or "—")
             if _allowed is not None and who not in _allowed:
@@ -2214,16 +2239,18 @@ async def _workid_status_page(*, request, db, current_user, workid="", tag="", e
         _cw: dict = {}
         _pd = list({k[0] for k in _pday})
         for i in range(0, len(_pd), 2000):
-            for _did, _un, _ca, _wid in (await db.execute(
+            for _did, _un, _ca, _wid, _dn in (await db.execute(
                     select(WorkOrder.device_id, WorkOrder.assigned_username, WorkOrder.created_at,
-                           WorkOrder.work_id)
+                           WorkOrder.work_id, WorkOrder.completed_at)
                     .where(WorkOrder.device_id.in_(_pd[i:i + 2000]), WorkOrder.stage.in_(_ccodes),
                            WorkOrder.assigned_username.isnot(None)))).all():
-                _cw.setdefault(_did, []).append((_ca, _un, _wid))
+                _cw.setdefault(_did, []).append((_ca, _un, _wid, _dn))
+        _pvisits = await _cosmetic_visits(db, _pd)
         _p_allowed = {engineer} if engineer else (None if is_admin else visible_usernames)
         _pcredit = []
         for (_did, _d), (_at, _by) in sorted(_pday.items(), key=lambda e: e[1][0]):
-            _prior = [w for w in _cw.get(_did, ()) if w[0] and w[0] <= _at]
+            _prior = [w for w in _cw.get(_did, ()) if w[0] and w[0] <= _at
+                      and _this_visit(_pvisits.get(_did), _at, w[0], w[3])]
             _top = max(_prior, key=lambda w: w[0]) if _prior else None
             _who = _top[1] if _top else (_by or "—")
             if _p_allowed is not None and _who not in _p_allowed:
@@ -2502,6 +2529,9 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             return _cos_result(it, idx)
         return {"pass": "Pass", "fail": "Fail"}.get(card_counted.get((g, it.get("work_id"))) or "", "")
 
+    def _cos_day(idx):
+        return (_cos_row.get(idx) or (None, None))[1]
+
     def _counted_text(it, idx=None):
         """Counted in Card (2026-12-16, Pankaj): only Pass / Fail / No.
         Status says why a row is No."""
@@ -2521,6 +2551,8 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             return "Reassigned"
         if it.get("scrap"):
             return "Scrap"
+        if idx in _cos_row:         # left Cosmetic in the dates, even if the WorkID closed later (2026-12-26)
+            return _card_verdict(it, idx)
         if _count_status(it) != "completed":
             return "Open" + _at
         v = _card_verdict(it, idx)
@@ -2554,7 +2586,9 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
             it.get("moved_at"),
             it.get("assigned_date"),
             # A reassigned WorkID has no Completed Date: "Reassigned" (2026-11-22).
-            "Reassigned" if it.get("reassigned_at") else it.get("completed_at"),
+            # Cosmetic Pass / Fail: the day the tag left Cosmetic (2026-12-26, Pankaj),
+            # the day it counts on, never the earlier day the work finished.
+            "Reassigned" if it.get("reassigned_at") else (_cos_day(_ix) or it.get("completed_at")),
             _status_text(it, _ix),   # Status = one word (2026-12-16, Pankaj)
             it.get("scrap") or it.get("scrap_later") or "",   # a later scrap decision still shows (2026-12-07)
             # Stress Result / Final QC Result (2026-10-28): each filled only on
@@ -2604,7 +2638,7 @@ async def workid_status_export(request: Request, db: AsyncSession = Depends(get_
                 (_mn.get(who) or "").strip() or who or "",
                 (STAGE_LABELS.get(st, getattr(st, "value", wo.stage or "")) if st else (wo.stage or ""))
                 if wo else "Cosmetic (no WorkID)",
-                at, (wo.assigned_at or wo.created_at) if wo else None, wo.completed_at if wo else None,
+                at, (wo.assigned_at or wo.created_at) if wo else None, at,   # Completed = the day of the move (2026-12-26)
                 V,   # Status = Pass / Fail like every counted row (2026-12-16)
                 "", "", "", V, "No", "", V, "",
                 (d.grn_number if d else "") or "",
