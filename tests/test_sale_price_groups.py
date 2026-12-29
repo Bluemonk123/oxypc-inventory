@@ -82,11 +82,16 @@ def test_tag_info_endpoint_labels_tags_with_category_and_model():
             _D("C", None, None, None, None, DeviceStage.l1)]
 
     class _R:
+        def __init__(self, rows): self.rows = rows
         def scalars(self): return self
-        def all(self): return devs
+        def all(self): return self.rows
 
     class _DB:
-        async def execute(self, *_a, **_k): return _R()
+        calls = 0
+
+        async def execute(self, *_a, **_k):       # only the first lookup finds tags; ZZ is then
+            self.calls += 1                       # looked up ignoring capitals: nothing (2026-12-29)
+            return _R(devs if self.calls == 1 else [])
 
     resp = asyncio.run(sale_new_tag_info(barcodes="A, B ,C,ZZ,A", db=_DB(), current_user=None))
     tags = json.loads(resp.body)["tags"]
@@ -114,7 +119,9 @@ def test_ready_to_sale_has_new_buttons_and_old_ones_remain():
     lots = open(templates.env.get_template("sales/ready_lots.html").filename, encoding="utf-8").read()
     # new
     # Label "Bulk-Sale" since 2026-12-01 (was "Add Bulk Sale", 2026-11-08).
-    assert 'id="newBulkSaleBtn"' in src and "Bulk-Sale (" in src
+    # "Bulk Sell", always visible, since 2026-12-29; Multi-Sell hidden for now.
+    assert 'id="newBulkSaleBtn"' in src and "Bulk Sell<span" in src
+    assert '<button hidden type="button" id="multiSellBtn"' in src
     assert 'action="/sales/new-tag-sale/prefill"' in src
     assert "as-is-lot-newsell-btn" in lots and ">New Sell</button>" in lots
     assert 'action="/sales/new-tag-sale/prefill"' in lots

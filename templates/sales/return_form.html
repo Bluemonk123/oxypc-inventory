@@ -718,6 +718,7 @@
   if (!scan) return;
   var listEl = document.getElementById('rrList'), msgEl = document.getElementById('rrMsg');
   var details = document.getElementById('rrDetails'), received = document.getElementById('rrReceived');
+  var wasZero = false;
   var rental = null, tags = [];   // tags: [{barcode, make, model}]
 
   function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
@@ -743,6 +744,15 @@
     document.getElementById('rrDaily').textContent = inr(daily);
     document.getElementById('rrExtra').textContent = extra;
     document.getElementById('rrOutstanding').textContent = inr(daily * extra * n);
+    // Nothing owed -> Waive Off picked by itself; owed again -> Payment Due
+    // (2026-12-29). Only when that changes, so a choice made by hand stays.
+    // No price shown (null) -> judged by the extra days alone.
+    var zero = n > 0 && (extra === 0 || (rental.total_price != null && Number((daily * extra * n).toFixed(2)) === 0));
+    if (zero !== wasZero) {
+      wasZero = zero;
+      var pick = document.getElementById(zero ? 'rrWaive' : 'rrDue');
+      if (!pick.checked) { pick.checked = true; pick.dispatchEvent(new Event('change')); }
+    }
   }
 
   function render() {
@@ -865,6 +875,20 @@ document.querySelectorAll('.charge-choice').forEach(function (box) {
     box.querySelector('.waiver-reason').classList.toggle('d-none', !w);
   }
   box.querySelectorAll('input[name="charge_decision"]').forEach(function (r) { r.addEventListener('change', sync); });
+  // Paid Repair of 0 -> Waive Off picked by itself (2026-12-29), same as Rental Return.
+  var amt = box.dataset.prefix && box.closest('form').querySelector('input[name="paid_repair"], input[name="refund_amount"]');
+  if (amt) {
+    var wasZero = false;
+    var auto = function () {
+      var zero = !(parseFloat(amt.value) > 0);
+      if (zero === wasZero) return;
+      wasZero = zero;
+      box.querySelector('input[value="' + (zero ? 'waive_off' : 'payment_due') + '"]').checked = true;
+      sync();
+    };
+    amt.addEventListener('input', auto);
+    auto();
+  }
   sync();
 });
 

@@ -1703,6 +1703,25 @@ def _sale_back(value) -> str | None:
     return v if v in _SALE_BACK_PAGES else None
 
 
+async def _stored_tags(db, codes) -> dict:
+    """{typed tag: tag as saved} — capitals ignored, like the other pages
+    (2026-12-29, Pankaj: 4366030326L0040 showed "not found" here only). The
+    exact spelling wins; the same tag saved twice with different capitals ->
+    the live, unsold one. A tag that doesn't exist is left as typed."""
+    exact = set()
+    for part in _chunks(codes):
+        exact.update((await db.execute(select(Device.barcode).where(Device.barcode.in_(part)))).scalars().all())
+    missing = list({c.upper() for c in codes if c not in exact})
+    alt = {}
+    for part in _chunks(missing):
+        rows = (await db.execute(
+            select(Device.barcode, Device.is_trashed, Device.current_stage)
+            .where(func.upper(Device.barcode).in_(part)).order_by(Device.created_at))).all()
+        for bc, _t, _s in sorted(rows, key=lambda r: (bool(r[1]), r[2] == DeviceStage.sold)):
+            alt.setdefault(bc.upper(), bc)
+    return {c: c if c in exact else alt.get(c.upper(), c) for c in codes}
+
+
 async def _billing_companies(db, user):
     """Billing From on New Sale / New Tag Sale (2026-11-28, Pankaj): the active
     companies of the seller's entities (all active ones if none match), and the
@@ -1748,6 +1767,7 @@ async def _sale_new_response(request: Request, barcode: str, barcodes: str, qty:
             c = c.strip()
             if c and c not in seen:
                 seen.add(c); codes.append(c)
+        codes = list(dict.fromkeys((await _stored_tags(db, codes)).values()))
         if codes:
             prefill_barcode = ",".join(codes)
             prefill_qty = qty or len(codes)
@@ -1762,6 +1782,7 @@ async def _sale_new_response(request: Request, barcode: str, barcodes: str, qty:
             if rows:
                 device, lot = rows[0]  # representative device for the info alert
     elif barcode:
+        barcode = (await _stored_tags(db, [barcode.strip()]))[barcode.strip()]
         result = await db.execute(select(Device).where(Device.barcode == barcode))
         device = result.scalar_one_or_none()
         if device:
@@ -1836,6 +1857,12 @@ async def sale_new_tag_info(barcodes: str = Form(""),
     for part in _chunks(codes):
         for d in (await db.execute(select(Device).where(Device.barcode.in_(part)))).scalars().all():
             rows[d.barcode] = d
+    missing = [c for c in codes if c not in rows]
+    if missing:      # saved with other capitals?
+        stored = {c: b for c, b in (await _stored_tags(db, missing)).items() if b != c}
+        for part in _chunks(list(set(stored.values()))):
+            for d in (await db.execute(select(Device).where(Device.barcode.in_(part)))).scalars().all():
+                rows.update({c: d for c, b in stored.items() if b == d.barcode})
     out = []
     for c in codes:
         d = rows.get(c)
@@ -2044,6 +2071,13 @@ async def create_sale(
             c = c.strip()
             if c and c not in _seen:
                 _seen.add(c); codes.append(c)
+    # Typed capitals don't matter: carry on with each tag as it is saved.
+    _stored = await _stored_tags(db, codes)
+    if price_by_code:
+        _typed, price_by_code = price_by_code, {}
+        for c, p in _typed.items():
+            price_by_code.setdefault(_stored[c], p)
+    codes = list(dict.fromkeys(_stored.values()))
     is_multi = len(codes) > 1
 
     if qty > 1 and not is_multi and not price_by_code:
@@ -2108,7 +2142,9 @@ async def create_sale(
         company_by_entity.setdefault(c.company_entity, c)
     fallback_company = active_companies[0] if active_companies else None
     # Billing From (2026-11-28, Pankaj): the company picked on the form bills
-    # every tag of this sale. Tags of another entity are refused below.
+    # every tag of this sale, whatever entity the tag belongs to, and the tag's
+    # entity becomes the Billing From entity (2026-12-29, Pankaj). Internal
+    # Only tags keep theirs until the ReGRN.
     # Callers that send no Billing From keep the per-tag-entity company.
     billing_company = None
     if (billing_company_id or "").strip():
@@ -2162,11 +2198,6 @@ async def create_sale(
                 f"Incorrect entity — tag {d.barcode} belongs to '{dev_entity or 'no entity'}'"
                 + (f", your {'entities are' if len(_ents) > 1 else 'entity is'} '{user_entity}'." if user_entity
                    else "; your user profile has no entity set, so you can't sell tags.")))
-        _bent = (getattr(billing_company, "company_entity", None) or "").strip()
-        if _bent and dev_entity.lower() != _bent.lower():
-            raise HTTPException(status_code=403, detail=(
-                f"Tag {d.barcode} belongs to '{dev_entity or 'no entity'}' — Billing From is "
-                f"{billing_company.company_name} ({_bent}). Pick the matching Billing From."))
         if d.id in block_items:
             return  # Block hold waived for this block's own tags.
         await validate_sale_allowed(d)
@@ -2224,6 +2255,7 @@ async def create_sale(
     # all sold tags are remembered in ONE call after the loop — a savepoint per
     # tag flushed the whole session every time (a 6,000-tag sale took ~53 s).
     _grn_remember = []
+    _to_showroom = []
     for code in codes:
         device = devices_by_code.get(code)
         if not device:
@@ -2238,8 +2270,9 @@ async def create_sale(
         except HTTPException as e:
             if not is_multi:
                 return await _fail(e.detail, device=device)
+            # Say the real reason: "blocked" only for a Block Tags hold (2026-12-29).
             skipped.append(f"{code} (incorrect entity)" if str(e.detail).startswith("Incorrect entity")
-                           else f"{code} (blocked)")
+                           else f"{code} (held in Block Tags)")
             continue
 
         if device.id in internal_done:
@@ -2285,11 +2318,17 @@ async def create_sale(
         db.add(sale)
 
         prev = device.current_stage
+        _ent_moved = {}
         if not internal:      # Internal Only: the tag stays in its stage (inter-company sale)
             prev_mv = open_moves.get((device.id, prev))
             if prev_mv:
                 prev_mv.exited_at = app_now()
             device.current_stage = DeviceStage.sold
+            _to_showroom.append(device)
+            _new_ent = (getattr(billing_company, "company_entity", None) or "").strip()
+            if _new_ent and _new_ent != (device.entity or ""):
+                _ent_moved = {"entity": device.entity}
+                device.entity = _new_ent
         device.updated_at    = app_now()
         # Sale's Invoice Number replaces the tag's Invoice Number (Pankaj,
         # 2026-10-21). The previous (purchase/GRN) invoice is kept in the
@@ -2313,8 +2352,9 @@ async def create_sale(
 
         await audit(db, user=current_user, action="SALE_CREATED",
                     table_name="sales", record_id=str(device.id),
-                    old_value=({"invoice_number": _prev_inv} if _sale_inv else None),
+                    old_value=(({"invoice_number": _prev_inv} if _sale_inv else {}) | _ent_moved) or None,
                     new_value={"sale_number": sale_num, "price": str(price),
+                               **({"entity": device.entity} if _ent_moved else {}),
                                "below_cost": bool(w),
                                **({"invoice_number": _sale_inv} if _sale_inv else {}),
                                **({"block_id": block_rec.block_id} if block_item is not None else {}),
@@ -2338,6 +2378,11 @@ async def create_sale(
 
     if _grn_remember:
         await _remember_grn_stock(db, _grn_remember)
+    # A sold tag's location becomes the Showroom, wherever it was sold from
+    # (2026-12-29, Pankaj). Internal Only tags keep stage and location.
+    if _to_showroom:
+        from routers.rentals import _back_to_showroom
+        await _back_to_showroom(db, _to_showroom, current_user, "Sold — moved to Showroom")
     await db.commit()
     for payload in events:
         publish(EventType.SALE_COMPLETED, payload, background_tasks)

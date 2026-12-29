@@ -233,14 +233,16 @@
               title="Download the QC report of every ticked tag (zip)">
         <i class="bi bi-download me-1"></i>QC (<span id="readySelCount5">0</span>)
       </button>
-      <button {% if _ps or not can(current_user, _pm, 'add') or not can(current_user, _pm, 'pricing_add') %}hidden {% endif %}type="button" id="multiSellBtn" class="btn btn-sm btn-outline-success d-none" disabled>
+      {# Multi-Sell hidden for now (2026-12-29, Pankaj): to bring it back, put the
+         Bulk Sell button's condition around "hidden" again. #}
+      <button hidden type="button" id="multiSellBtn" class="btn btn-sm btn-outline-success d-none" disabled>
         <i class="bi bi-cart-plus me-1"></i>Multi-Sell (<span id="readySelCount2">0</span>)
       </button>
-      {# New Bulk Sale: same selection as Multi-Sell, opens the separate New Tag Sale
-         page (per-tag prices, no quantity cap). Multi-Sell above is unchanged. #}
-      <button {% if _ps or not can(current_user, _pm, 'add') or not can(current_user, _pm, 'pricing_add') %}hidden {% endif %}type="button" id="newBulkSaleBtn" class="btn btn-sm btn-success d-none" disabled
-              title="Open the New Tag Sale page with the selected tags">
-        <i class="bi bi-plus-circle me-1"></i>Bulk-Sale (<span id="readySelCount4">0</span>)
+      {# Bulk Sell: always visible (2026-12-29, Pankaj). Tags ticked -> the Tag Sale
+         page with them filled in; none ticked -> the empty Tag Sale page. #}
+      <button {% if _ps or not can(current_user, _pm, 'add') or not can(current_user, _pm, 'pricing_add') %}hidden {% endif %}type="button" id="newBulkSaleBtn" class="btn btn-sm btn-success"
+              title="Open the Tag Sale page, with the ticked tags if any">
+        <i class="bi bi-plus-circle me-1"></i>Bulk Sell<span id="readySelCount4"></span>
       </button>
       {# Assign to Pre-Sale (2026-10-29): queues the ticked tags for Pre-Sale
          IQC; nothing changes on this page. Shown to everyone on Ready for
@@ -843,17 +845,16 @@ function updateReadySel(){
   $('#readySelCount').text(n);
   $('#readySelCount2').text(n);
   $('#readySelCount3').text(n);
-  $('#readySelCount4').text(n);
+  $('#readySelCount4').text(n ? ' (' + n + ')' : '');
   $('#readySelCount5').text(n);
   $('#bulkQcBtn').prop('disabled', n === 0).toggleClass('d-none', n === 0);
-  $('#newBulkSaleBtn').prop('disabled', n === 0);
   $('#multiRequestBtn').prop('disabled', n === 0);
   $('#multiSellBtn').prop('disabled', n === 0);
   $('#bulkSetPriceBtn').prop('disabled', n === 0);
-  // Multi-Sell, New Bulk Sale and Set Price only show once a tag is ticked
-  // (2026-10-27). Buttons the user has no permission for stay hidden via
+  // Multi-Sell and Set Price only show once a tag is ticked (2026-10-27).
+  // Bulk Sell always shows (2026-12-29). Buttons the user has no permission for stay hidden via
   // their own `hidden` attribute.
-  $('#multiSellBtn, #newBulkSaleBtn, #bulkSetPriceBtn').toggleClass('d-none', n === 0);
+  $('#multiSellBtn, #bulkSetPriceBtn').toggleClass('d-none', n === 0);
   $('#psiqcSelCount').text(n);
   $('#readySelCount6').text(n);
   $('#assignPsiqcBtn').prop('disabled', n === 0).toggleClass('d-none', n === 0);
@@ -978,7 +979,9 @@ function tagSaleBarcodesList(bcs){
   _submitShowingBar(document.getElementById('tagSaleForm'));
 }
 document.getElementById('newBulkSaleBtn').addEventListener('click', function(){
-  tagSaleBarcodesList(selectedReadyBarcodes());
+  var bcs = selectedReadyBarcodes();
+  if (bcs.length) tagSaleBarcodesList(bcs);
+  else window.location = '/sales/new-tag-sale?back=/sales/ready';
 });
 // As-Is Lot / Model Summary "Sell" buttons carry a potentially large
 // barcode list too (a whole sub-lot or an entire model's stock) — same 414

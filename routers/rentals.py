@@ -319,6 +319,55 @@ async def _back_to_showroom(db, devices, user, note):
         await _move_location(db, devices, await db.get(StorageLocation, sid), user, note)
 
 
+async def _undo_rental(db, devices, user, note, now) -> dict:
+    """Cancel (2026-12-29, Pankaj): each tag goes back to the stage it was in
+    before the rental. Ready to Sale tags go to the Showroom as before. Returns {stage label: count}."""
+    from models.location import DeviceLocationLog, LocationAction, StorageLocation, ZoneType
+    from services.repair_location import REPAIR_STAGES
+    if not devices:
+        return {}
+    ids = [d.id for d in devices]
+    came_from = {}
+    for did, st in (await db.execute(
+        select(StageMovement.device_id, StageMovement.from_stage)
+        .where(StageMovement.device_id.in_(ids), StageMovement.to_stage == DeviceStage.on_rent)
+        .order_by(StageMovement.moved_at))).all():
+        came_from[did] = st                     # the latest move to On Rent wins
+    groups = {}
+    for d in devices:
+        st = came_from.get(d.id)
+        if st in (None, DeviceStage.on_rent, DeviceStage.sold):
+            st = DeviceStage.ready_to_sale
+        groups.setdefault(st, []).append(d)
+    for st, ds in groups.items():
+        await _move_stage(db, ds, st, user.username, note, now)
+    await _back_to_showroom(db, groups.get(DeviceStage.ready_to_sale, []), user, note)
+    # Repair stages: services/repair_location.py puts the tag on TRC Floor by
+    # itself. Any other stage: back to its last location before the rental —
+    # never the Showroom, which would turn it into Ready to Sale
+    # (services/showroom_rule.py); no such location -> location cleared.
+    others = [d for st, ds in groups.items()
+              if st != DeviceStage.ready_to_sale and st not in REPAIR_STAGES for d in ds]
+    if others:
+        old = {}
+        for did, loc in (await db.execute(
+            select(DeviceLocationLog.device_id, StorageLocation)
+            .join(StorageLocation, StorageLocation.id == DeviceLocationLog.location_id)
+            .where(DeviceLocationLog.device_id.in_([d.id for d in others]),
+                   StorageLocation.zone.notin_([ZoneType.rental, ZoneType.returnable, ZoneType.showroom]))
+            .order_by(DeviceLocationLog.logged_at))).all():
+            old[did] = loc
+        for d in others:
+            if d.id in old:
+                await _move_location(db, [d], old[d.id], user, note)
+            else:
+                d.location_id = d.warehouse = d.bin_location = None
+                db.add(DeviceLocationLog(device_id=d.id, location_id=None, action=LocationAction.moved, actor_id=user.id,
+                                         actor_name=user.full_name or user.username, notes=note))
+    from models.device import STAGE_LABELS
+    return {STAGE_LABELS.get(st, STAGE_LABELS.get(st.value, st.value)): len(ds) for st, ds in groups.items()}
+
+
 async def _items_of(db, rental_ids) -> dict:
     out: dict = {}
     if not rental_ids:
@@ -334,14 +383,44 @@ async def _items_of(db, rental_ids) -> dict:
 
 # Rental Records tabs (2026-10-24): tab -> statuses shown. "returned" (old Mark
 # Returned) counts as Complete.
+# Active / Payment Due (2026-12-29, Pankaj): once the End Date passes, extra-day
+# billing starts, so a rental still out moves from Active to Payment Due by
+# itself (its stored status stays "active"; see _tab_cond). Extending the End
+# Date brings it back to Active.
 RENTAL_TABS = [("active", "Active", ("active",)), ("complete", "Complete", ("complete", "returned")),
                ("cancelled", "Cancelled", ("cancelled",)), ("payment_due", "Payment Due", ("payment_due",))]
-# Returnables sub tabs (2026-11-28, Pankaj): Active = out (overdue ones
-# included, like Rentals — the separate Due tab was dropped 2026-12-11);
-# Completed = returned; Cancelled = cancelled.
+# Returnables sub tabs (2026-11-28, Pankaj): Completed = returned; Cancelled =
+# cancelled; Payment Due since 2026-12-29, same rule as Rentals.
 RETURNABLE_TABS = [("active", "Active", ("active",)), ("complete", "Completed", ("complete", "returned")),
-                   ("cancelled", "Cancelled", ("cancelled",))]
+                   ("cancelled", "Cancelled", ("cancelled",)), ("payment_due", "Payment Due", ("payment_due",))]
 RETURNABLE_DAYS = (5, 10, 15)
+
+
+def _is_overdue(r) -> bool:
+    return r.status == "active" and r.end_date < app_today()
+
+
+def _tab_cond(tab: str, statuses):
+    late = and_(RentalRecord.status == "active", RentalRecord.end_date < app_today())
+    if tab == "payment_due":
+        return or_(RentalRecord.status == "payment_due", late)
+    if tab == "active":
+        return and_(RentalRecord.status == "active", RentalRecord.end_date >= app_today())
+    return RentalRecord.status.in_(statuses)
+
+
+def _list_url(r, tab: str = "") -> str:
+    """The list page on this record's own tab; ends ready for &success= / &error=."""
+    tab = tab or ("payment_due" if r.status == "payment_due" or _is_overdue(r)
+                  else {"returned": "complete"}.get(r.status, r.status))
+    return f"/rentals?tab={tab}" + ("&kind=returnable" if r.rental_type == "returnable" else "")
+
+
+def _accrued(r, out_count: int) -> Decimal:
+    """Extra-day charge so far for the tags still out past the End Date."""
+    if not out_count or r.status not in OPEN_STATUSES or r.end_date >= app_today():
+        return Decimal("0")
+    return _return_amounts(r, out_count, app_today())["outstanding"]
 
 
 def _is_returnable():
@@ -366,25 +445,25 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
         tab = "active"
     today = app_today()
     overdue = RentalRecord.end_date < today
-    counts = dict((await db.execute(
-        select(RentalRecord.status, func.count()).where(kind_cond).group_by(RentalRecord.status))).all())
-    tab_counts = {k: sum(counts.get(x, 0) for x in st) for k, st in tabs.items()}
+    tab_counts = {k: (await db.execute(select(func.count()).where(kind_cond, _tab_cond(k, st)))).scalar() or 0
+                  for k, st in tabs.items()}
     kind_counts = {}
     for _k, _c in (("rental", or_(RentalRecord.rental_type.is_(None), RentalRecord.rental_type != "returnable")),
                    ("returnable", _is_returnable())):
         kind_counts[_k] = (await db.execute(select(func.count()).where(_c))).scalar() or 0
     # Summary tiles (2026-12-11, Pankaj), both kinds:
     #   Active  = status Active, return date not passed;
-    #   Due     = status Payment Due (returned, money still owed);
-    #   Overdue = status Active, return date passed.
+    #   Due     = the Payment Due tab: returned with money owed, or out past the
+    #             return date (2026-12-29);
+    #   Overdue = status Active, return date passed (part of Due).
     _rent_c = or_(RentalRecord.rental_type.is_(None), RentalRecord.rental_type != "returnable")
     _out = RentalRecord.status == "active"
     tiles = {}
     for _k, _c in (("rental", _rent_c), ("returnable", _is_returnable())):
-        for _n, _w in (("active", and_(_out, ~overdue)), ("due", RentalRecord.status == "payment_due"),
+        for _n, _w in (("active", and_(_out, ~overdue)), ("due", _tab_cond("payment_due", ())),
                        ("overdue", and_(_out, overdue))):
             tiles[f"{_k}_{_n}"] = (await db.execute(select(func.count()).where(_c, _w))).scalar() or 0
-    q = (select(RentalRecord).where(kind_cond, RentalRecord.status.in_(tabs[tab]))
+    q = (select(RentalRecord).where(kind_cond, _tab_cond(tab, tabs[tab]))
          .order_by(RentalRecord.created_at.desc()))
     if od:
         q = (select(RentalRecord).where(kind_cond, _out, overdue)
@@ -401,17 +480,19 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
         due = [x for x in rets if x.decision in DUE_DECISIONS and x.paid_at is None]
         ent = _entity(r, companies.get(r.billing_company_id))
         summary = _model_summary([_item_dict(i) for i in its])
-        rows.append({"r": r, "ent": ent, "duration": _duration_text(r), "models": summary,
+        out_count = len([i for i in its if i.device_id not in returned_ids.get(r.id, set())])
+        accrued = _accrued(r, out_count)
+        rows.append({"r": r, "accrued": accrued, "ent": ent, "duration": _duration_text(r), "models": summary,
                      "tags": [i.barcode for i in its],
                      "returns": rets, "due": due,
                      "due_total": sum((x.outstanding_amount for x in due), Decimal("0")),
-                     "out_count": len([i for i in its if i.device_id not in returned_ids.get(r.id, set())]),
+                     "out_count": out_count,
                      "refs": list(dict.fromkeys(x.payment_reference for x in rets if x.payment_reference)),
                      "export": {
                          "Rental ID": r.rental_number,
                          **({"DC No.": r.delivery_challan or ""} if kind == "returnable" else {"Invoice No.": r.invoice_number or ""}),
                          "Created On": r.created_at.strftime("%d-%m-%Y") if r.created_at else "",
-                         "Status": dict(RENTAL_STATUSES).get(r.status, r.status),
+                         "Status": "Overdue" if _is_overdue(r) else dict(RENTAL_STATUSES).get(r.status, r.status),
                          "Bill Type": dict(BILL_TYPES).get(r.bill_type, r.bill_type),
                          "Billing Entity": ent["name"],
                          "Billing Entity GSTIN": ent["gstin"],
@@ -443,6 +524,7 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
                          "Closed By": r.closed_by or "",
                          "Returns": " ".join(x.return_number for x in rets),
                          "Outstanding Due": str(sum((x.outstanding_amount for x in due), Decimal("0"))),
+                         "Overdue Billing till Today": str(accrued),
                          "Invoice / UTR": "; ".join(dict.fromkeys(x.payment_reference for x in rets
                                                                   if x.payment_reference)),
                      }})
@@ -848,6 +930,9 @@ async def rental_return_submit(
         return back("Received Date can't be before the Rental Start Date.")
 
     amt = _return_amounts(rental, len(devices), received)
+    # Nothing owed: never Payment Due of Rs 0, close it as Waive Off (2026-12-29).
+    if decision == "payment_due" and amt["outstanding"] <= 0:
+        decision = "waive_off"
     now = app_now()
     ret = None
     for _attempt in range(3):
@@ -895,13 +980,12 @@ async def rental_return_submit(
                            "waiver_reason": ret.waiver_reason},
                 request=request)
     await db.commit()
-    tab = "payment_due" if rental.status == "payment_due" else ("complete" if rental.status == "complete" else "active")
     msg = (f"{ret.return_number}: {len(devices)} tag(s) of {rental.rental_number} received back — "
            + ((f"₹{ret.outstanding_amount:,.2f} Payment Due" if _cvp_r(current_user, "rentals") else "Payment Due")
               + (" (Custom Price)" if decision == "custom_price" else "")
-              if decision in DUE_DECISIONS else "Waived Off")
+              if decision in DUE_DECISIONS else ("Waived Off" if amt["outstanding"] > 0 else "nothing due"))
            + (f". {rental.rental_number} is still Active (tags still out)." if rental.status == "active" else "."))
-    return RedirectResponse(url=f"/rentals?tab={tab}&success=" + quote(msg), status_code=302)
+    return RedirectResponse(url=_list_url(rental) + "&success=" + quote(msg), status_code=302)
 
 
 @router.get("/returns/{return_id}/receipt", response_class=HTMLResponse)
@@ -937,12 +1021,12 @@ async def rental_mark_paid(request: Request, rental_id: str, payment_reference: 
     r = await _get_rental(db, rental_id)
     ref = payment_reference.strip()[:100]
     if not ref:
-        return RedirectResponse(url="/rentals?tab=payment_due&error=" + quote("Enter the Invoice or UTR number."),
+        return RedirectResponse(url=_list_url(r) + "&error=" + quote("Enter the Invoice or UTR number."),
                                 status_code=302)
     unpaid = [x for x in (await _returns_of(db, [r.id])).get(r.id, [])
               if x.decision in DUE_DECISIONS and x.paid_at is None]
     if not unpaid:
-        return RedirectResponse(url="/rentals?tab=payment_due&error=" + quote(f"{r.rental_number} has nothing due."),
+        return RedirectResponse(url=_list_url(r) + "&error=" + quote(f"{r.rental_number} has nothing due."),
                                 status_code=302)
     now = app_now()
     for x in unpaid:
@@ -958,8 +1042,7 @@ async def rental_mark_paid(request: Request, rental_id: str, payment_reference: 
                            "rental_status": r.status},
                 request=request)
     await db.commit()
-    tab = "complete" if r.status == "complete" else "active"
-    return RedirectResponse(url=f"/rentals?tab={tab}&success=" + quote(
+    return RedirectResponse(url=_list_url(r) + "&success=" + quote(
         f"{r.rental_number} marked paid ({ref}) — now {dict(RENTAL_STATUSES).get(r.status, r.status)}."),
         status_code=302)
 
@@ -1030,7 +1113,7 @@ async def rental_view(request: Request, rental_id: str, db: AsyncSession = Depen
     its = (await _items_of(db, [r.id])).get(r.id, [])
     company = (await _companies_by_id(db, [r])).get(r.billing_company_id)
     return templates.TemplateResponse("rentals/detail.html", {
-        "request": request, "current_user": current_user, "r": r, "items": its,
+        "request": request, "current_user": current_user, "r": r, "items": its, "overdue": _is_overdue(r),
         "ent": _entity(r, company), "can_convert": _can_convert(r),
         "summary": _model_summary([_item_dict(i) for i in its]), "duration": _duration_text(r),
         "bill_types": dict(BILL_TYPES), "statuses": dict(RENTAL_STATUSES),
@@ -1168,20 +1251,24 @@ async def _close(request, rental_id, new_status, db, current_user):
     now = app_now()
     label = "Returned" if new_status == "returned" else "Cancelled"
     on_rent = [d for d in devices if d.current_stage == DeviceStage.on_rent]   # others moved on since — left untouched
-    await _move_stage(db, on_rent, DeviceStage.ready_to_sale, current_user.username,
-                      f"Rental {label} — {r.rental_number}", now)
-    await _back_to_showroom(db, on_rent, current_user, f"Rental {label} — {r.rental_number}")
-    back = len(on_rent)
+    note = f"Rental {label} — {r.rental_number}"
+    if new_status == "cancelled":
+        went = await _undo_rental(db, on_rent, current_user, note, now)
+    else:
+        await _move_stage(db, on_rent, DeviceStage.ready_to_sale, current_user.username, note, now)
+        await _back_to_showroom(db, on_rent, current_user, note)
+        went = {"Ready to Sale": len(on_rent)}
     r.status = new_status
     r.closed_at = now
     r.closed_by = current_user.username
     await audit(db, user=current_user, action=f"RENTAL_{new_status.upper()}", table_name="rental_records",
                 record_id=r.rental_number,
                 old_value={"status": "active"},
-                new_value={"status": new_status, "tags_back_to_ready_to_sale": back}, request=request)
+                new_value={"status": new_status, "tags_back_to": went}, request=request)
     await db.commit()
-    return RedirectResponse(url=f"/rentals?tab={'cancelled' if new_status == 'cancelled' else 'complete'}&success="
-                            + quote(f"Rental {r.rental_number} {label.lower()} — {back} tag(s) back to Ready to Sale"),
+    where = ", ".join(f"{n} tag(s) back to {s}" for s, n in went.items()) or "no tags to move"
+    return RedirectResponse(url=_list_url(r) + "&success="
+                            + quote(f"Rental {r.rental_number} {label.lower()} — {where}"),
                             status_code=302)
 
 

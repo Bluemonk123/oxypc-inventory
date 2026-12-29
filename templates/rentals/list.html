@@ -17,9 +17,9 @@
 {% import "_tiles.html" as tl %}
 <div class="oxt-row mb-2">
   {{ tl.single(tiles.rental_active, 'Rental Active', '#0d6efd', 'bi-calendar2-range', variant='dark', title_attr='Rentals out, return date not passed', href='/rentals') }}
-  {{ tl.single(tiles.rental_due, 'Rental Due', '#fd7e14', 'bi-hourglass-split', variant='dark', title_attr='Rentals with Payment Due', href='/rentals?tab=payment_due') }}
+  {{ tl.single(tiles.rental_due, 'Rental Due', '#fd7e14', 'bi-hourglass-split', variant='dark', title_attr='Rentals in Payment Due: out past the return date, or returned with money owed', href='/rentals?tab=payment_due') }}
   {{ tl.single(tiles.returnable_active, 'Returnable Active', '#0F7A37', 'bi-arrow-left-right', variant='dark', title_attr='Returnables out, return date not passed', href='/rentals?kind=returnable') }}
-  {{ tl.single(tiles.returnable_due, 'Returnable Due', '#6f42c1', 'bi-hourglass-split', variant='dark', title_attr='Returnables with Payment Due') }}
+  {{ tl.single(tiles.returnable_due, 'Returnable Due', '#6f42c1', 'bi-hourglass-split', variant='dark', title_attr='Returnables in Payment Due: out past the return date, or returned with money owed', href='/rentals?kind=returnable&tab=payment_due') }}
 </div>
 <div class="oxt-row mb-3">
   {% for k, lbl in [('rental', 'Rental Overdue'), ('returnable', 'Returnable Overdue')] %}
@@ -108,7 +108,7 @@
               <span data-bs-toggle="tooltip" data-bs-html="true"
                     title="Start: {{ r.start_date.strftime('%d-%m-%Y') }}<br>End: {{ r.end_date.strftime('%d-%m-%Y') }}"
                     style="border-bottom:1px dotted #888;cursor:help">{{ row.duration }}</span>
-              {% if r.status == 'active' and r.end_date < today %}<span class="badge bg-danger-subtle text-danger ms-1">Overdue</span>
+              {% if r.status == 'active' and r.end_date < today %}
               {#- Extend (2026-12-11, Pankaj): new return date + note -#}
               {% if can(current_user, 'rentals', 'edit') %}<button type="button" class="btn btn-sm btn-outline-danger ms-1" title="Extend return date"
                       data-bs-toggle="modal" data-bs-target="#rentalExtendModal"
@@ -128,7 +128,10 @@
             </td>
             <td class="text-end text-nowrap" data-order="{{ r.total_price if can(current_user, 'rentals', 'pricing') else 0 }}">{% if can(current_user, 'rentals', 'pricing') %}₹{{ r.total_price | amt }}{% else %}—{% endif %}</td>
             <td>
-              <span class="badge bg-{{ status_badge.get(r.status, 'secondary') }}">{{ status_labels.get(r.status, r.status) }}</span>
+              {% if r.status == 'active' and r.end_date < today %}<span class="badge bg-danger">Overdue</span>
+              {% else %}<span class="badge bg-{{ status_badge.get(r.status, 'secondary') }}">{{ status_labels.get(r.status, r.status) }}</span>{% endif %}
+              {# Extra-day billing so far, for the tags still out (2026-12-29) #}
+              {% if row.accrued and can(current_user, 'rentals', 'pricing') %}<div class="text-danger fw-semibold" style="font-size:.75rem" title="Extra days after the End Date, for the tags still out">₹{{ row.accrued | amt(2) }} till today</div>{% endif %}
               {% if row.due %}<div class="text-danger fw-semibold" style="font-size:.75rem">Due{% if can(current_user, 'rentals', 'pricing') %} ₹{{ row.due_total | amt(2) }}{% endif %}</div>{% endif %}
               {% if r.status in ('active', 'payment_due') and row.returns %}<div class="text-muted" style="font-size:.75rem">{{ row.out_count }} of {{ r.total_quantity }} still out</div>{% endif %}
               {% for ref in row.refs %}<div class="text-muted" style="font-size:.75rem" title="Invoice / UTR">Paid: {{ ref }}</div>{% endfor %}
@@ -174,7 +177,7 @@
               {% if r.status == 'active' and not row.returns %}
               {% if can(current_user, 'rentals', 'edit') %}
               <form method="post" action="/rentals/{{ r.id }}/cancel" class="d-inline"
-                    data-on-submit="@confirm" data-args-submit='[{{ ("Cancel " ~ (r.rental_number)|string ~ "? Its tags go back to Ready to Sale.")|tojson }}]'>
+                    data-on-submit="@confirm" data-args-submit='[{{ ("Cancel " ~ (r.rental_number)|string ~ "? Its tags go back to the stage they were in before.")|tojson }}]'>
                 <input type="hidden" name="csrf_token" value="{{ csrf }}">
                 <button class="btn btn-sm btn-outline-danger" title="Cancel"><i class="bi bi-x-lg"></i></button>
               </form>
