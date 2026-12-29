@@ -409,6 +409,7 @@ async def rental_records(request: Request, tab: str = Query(default="active"),
                      "refs": list(dict.fromkeys(x.payment_reference for x in rets if x.payment_reference)),
                      "export": {
                          "Rental ID": r.rental_number,
+                         **({"DC No.": r.delivery_challan or ""} if kind == "returnable" else {"Invoice No.": r.invoice_number or ""}),
                          "Created On": r.created_at.strftime("%d-%m-%Y") if r.created_at else "",
                          "Status": dict(RENTAL_STATUSES).get(r.status, r.status),
                          "Bill Type": dict(BILL_TYPES).get(r.bill_type, r.bill_type),
@@ -523,6 +524,7 @@ async def rental_create(
     notes: str = Form(""),
     rental_type: str = Form("rental"),
     delivery_challan: str = Form(""),
+    invoice_number: str = Form(""),           # Finance's invoice no., Rentals (2026-12-29)
     dispatch_location_id: str = Form(""),     # Dispatch From (2026-12-10)
     ship_to_different: str = Form(""),        # Ship To (2026-12-10)
     ship_address: str = Form(""),
@@ -606,6 +608,7 @@ async def rental_create(
             notes=notes.strip() or None, created_by=current_user.username,
             rental_type="returnable" if returnable else "rental",
             delivery_challan=(delivery_challan.strip()[:50] or None) if returnable else None,
+            invoice_number=None if returnable else (invoice_number.strip()[:50] or None),
             **_dispatch, **_ship,
         )
         db.add(r)
@@ -638,7 +641,8 @@ async def rental_create(
                            "start_date": start.isoformat(), "suggested_price": str(suggested),
                            "total_price": str(r.total_price),
                            "rental_type": r.rental_type,
-                           **({"delivery_challan": r.delivery_challan} if r.delivery_challan else {})},
+                           **({"delivery_challan": r.delivery_challan} if r.delivery_challan else {}),
+                           **({"invoice_number": r.invoice_number} if r.invoice_number else {})},
                 request=request)
     await db.commit()
     return RedirectResponse(url=("/rentals?kind=returnable&success=" if returnable else "/rentals?success=") + quote(
@@ -997,6 +1001,26 @@ async def rental_extend(request: Request, rental_id: str, new_end_date: str = Fo
     await db.commit()
     return RedirectResponse(url=back + "&success=" + quote(
         f"{r.rental_number}: return date extended to {new_end.strftime('%d-%m-%Y')}."), status_code=302)
+
+
+@router.post("/{rental_id}/doc-number")
+async def rental_doc_number(request: Request, rental_id: str, number: str = Form(""),
+                            db: AsyncSession = Depends(get_db), current_user: User = Depends(allowed)):
+    """Add / correct the number after the record is made (2026-12-29, Pankaj):
+    a Rental's Invoice Number (from Finance) or a Returnable's DC number."""
+    r = await _get_rental(db, rental_id)
+    returnable = r.rental_type == "returnable"
+    field, label = ("delivery_challan", "DC number") if returnable else ("invoice_number", "Invoice number")
+    url = f"/rentals/{r.id}"
+    if r.status == "cancelled":
+        return RedirectResponse(url=f"{url}?error=" + quote(f"{r.rental_number} is cancelled."), status_code=302)
+    old, new = getattr(r, field), " ".join(number.split())[:50] or None
+    if new != old:
+        setattr(r, field, new)
+        await audit(db, user=current_user, action="RENTAL_DOC_NUMBER_CHANGED", table_name="rental_records",
+                    record_id=r.rental_number, old_value={field: old}, new_value={field: new}, request=request)
+        await db.commit()
+    return RedirectResponse(url=f"{url}?success=" + quote(f"{label} {'saved' if new else 'removed'}"), status_code=302)
 
 
 @router.get("/{rental_id}", response_class=HTMLResponse)

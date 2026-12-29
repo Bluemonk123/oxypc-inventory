@@ -39,6 +39,7 @@ class RentalRecord(Base):
     # NULL (rows before this) = rental.
     rental_type = Column(String(20), nullable=True, default="rental", index=True)   # rental | returnable
     delivery_challan = Column(String(50), nullable=True)                              # DC number (returnable)
+    invoice_number = Column(String(50), nullable=True)                                # Finance's invoice no. (rental, 2026-12-29)
     # Dispatch From (2026-12-10, approved): see models/dispatch_location.py
     dispatch_location_id = Column(UUID(as_uuid=True), ForeignKey("dispatch_locations.id"), nullable=True)
     dispatch_name        = Column(String(200), nullable=True)

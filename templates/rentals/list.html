@@ -67,6 +67,7 @@
             <th class="text-end">Quantity</th>
             <th class="text-end">Price</th>
             <th>Status</th>
+            <th>{{ 'DC No.' if kind == 'returnable' else 'Invoice No.' }}</th>{# 2026-12-29 #}
             <th>Download</th>
             <th>Action</th>
           </tr>
@@ -75,7 +76,10 @@
           {% for row in rows %}
           {% set r = row.r %}
           <tr data-idx="{{ loop.index0 }}">
-            <td class="fw-semibold"><a href="/rentals/{{ r.id }}" class="text-decoration-none">{{ r.rental_number }}</a>
+            {# The search box also finds every tag, the DC / Invoice No. (system = Rental ID, and the typed one)
+               and return numbers, not only what the row shows (2026-12-29, Pankaj). #}
+            <td class="fw-semibold" data-order="{{ r.rental_number }}"
+                data-search="{{ ([r.rental_number, r.created_at | ist_date, r.delivery_challan, r.invoice_number] + row.tags + (row.returns | map(attribute='return_number') | list)) | select | join(' ') }}"><a href="/rentals/{{ r.id }}" class="text-decoration-none">{{ r.rental_number }}</a>
               <div class="text-muted" style="font-size:.75rem">{{ r.created_at | ist_date }}</div></td>
             <td>{{ bill_types.get(r.bill_type, r.bill_type) }}</td>
             <td>
@@ -133,6 +137,7 @@
               <div style="font-size:.75rem"><span class="badge bg-secondary">Waived Off</span>{% if x.waiver_reason %} <span class="text-muted" title="Waiver reason">{{ x.waiver_reason }}</span>{% endif %}</div>
               {% endfor %}
             </td>
+            <td>{{ (r.delivery_challan if r.rental_type == 'returnable' else r.invoice_number) or '—' }}</td>
             <td class="text-nowrap">
               {% if can(current_user, 'rentals', 'export') %}<div class="dropdown">
                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button">
@@ -355,7 +360,7 @@ $(document).ready(function () {
   var dt = initGlobalTable('#rentalTable', {
     order: [],
     pageLength: 25,
-    columnDefs: [{ orderable: false, targets: [10, 11] }],
+    columnDefs: [{ orderable: false, targets: [11, 12] }],
     language: { emptyTable: 'No rentals yet — click New Rental to create one.' },
     drawCallback: function () {
       // boundary: body (2026-10-24) — inside the scrolling table the tall
