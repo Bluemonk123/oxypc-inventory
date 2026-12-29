@@ -103,6 +103,7 @@
           <dl class="kv">
             <dt>Date</dt><dd>{{ r.created_at | ist_date }}</dd>
             {% if r.delivery_challan %}<dt>DC No.</dt><dd>{{ r.delivery_challan }}</dd>{% endif %}
+            {% if r.invoice_number and r.rental_type != 'returnable' %}<dt>Invoice No.</dt><dd>{{ r.invoice_number }}</dd>{% endif %}
             <dt>Tags</dt><dd>{{ items | length }}</dd>
             <dt>Start</dt><dd>{{ r.start_date.strftime('%d/%m/%Y') }}</dd>
             <dt>{{ 'Return by' if r.rental_type == 'returnable' else 'End' }}</dt><dd>{{ r.end_date.strftime('%d/%m/%Y') }}</dd>

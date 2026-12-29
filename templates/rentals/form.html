@@ -94,20 +94,24 @@
       <div class="card-body">
         <input type="hidden" name="rental_type" id="fType" value="rental">
         <div class="row g-2">
-          <div class="col-md-7 term-rental">
+          <div class="col-md-4 term-rental">
             <label class="form-label small mb-0">Rental Duration <span class="text-danger">*</span></label>
             <div class="input-group input-group-sm" id="durGroup">
-              <input type="number" name="duration_value" id="fDur" class="form-control" min="1" step="1" required placeholder="e.g. 6">
-              <select name="duration_unit" id="fUnit" class="form-select" style="max-width:110px">
+              <input type="number" name="duration_value" id="fDur" class="form-control px-2" min="1" step="1" required placeholder="e.g. 6">
+              <select name="duration_unit" id="fUnit" class="form-select" style="flex:0 0 84px;padding-left:.4rem;padding-right:1.4rem;background-position:right .4rem center">
                 {% for val, label in units %}
                 <option value="{{ val }}" {% if val == 'months' %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
               </select>
             </div>
           </div>
-          <div class="col-md-5 term-rental">
+          <div class="col-md-4 term-rental">
             <label class="form-label small mb-0">Start Date</label>
             <input type="date" name="start_date" id="fStart" class="form-control form-control-sm" value="{{ today }}">
+          </div>
+          <div class="col-md-4 term-rental">
+            <label class="form-label small mb-0" for="fInv">Invoice Number</label>
+            <input type="text" name="invoice_number" id="fInv" class="form-control form-control-sm" maxlength="50" placeholder="Invoice Number">
           </div>
           <div class="col-md-4 term-returnable d-none">
             <label class="form-label small mb-0">Returnable Duration <span class="text-danger">*</span></label>

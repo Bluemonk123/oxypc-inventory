@@ -493,7 +493,7 @@ def build():
     RN = M["RentalRecord"]
     cat("rental", label="Rentals / Returnables", icon="bi-calendar2-range", model=RN, mods=("rentals",),
         words=["rental", "rentals", "returnable", "returnables", "rent", "challan", "dc", "delivery challan"],
-        ids=[RN.rental_number, RN.delivery_challan], text=[RN.rental_number, RN.customer_company, RN.person_name, RN.phone],
+        ids=[RN.rental_number, RN.delivery_challan, RN.invoice_number], text=[RN.rental_number, RN.customer_company, RN.person_name, RN.phone],
         date=RN.created_at, status=RN.status,
         row=lambda o: (o.rental_number, " · ".join(x for x in (o.customer_company or o.person_name,
                                                              f"{o.total_quantity or 0} pcs") if x), nice(o.status)),

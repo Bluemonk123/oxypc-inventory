@@ -78,6 +78,10 @@
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-transparent fw-semibold"><i class="bi bi-receipt me-2"></i>Rental Terms</div>
       <div class="card-body small">
+        {# DC No. (Returnable) / Invoice No. (Rental): add or correct it here (2026-12-29) #}
+        {% set _dl, _dv = ('DC No.', r.delivery_challan) if r.rental_type == 'returnable' else ('Invoice No.', r.invoice_number) %}
+        <div><span class="text-muted">{{ _dl }}:</span> <span class="fw-semibold">{{ _dv or '—' }}</span>
+          {% if r.status != 'cancelled' and can(current_user, 'rentals', 'edit') %}<button type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" data-bs-toggle="modal" data-bs-target="#docNoModal" title="{{ 'Edit' if _dv else 'Add' }} {{ _dl }}" aria-label="{{ 'Edit' if _dv else 'Add' }} {{ _dl }}"><i class="bi bi-pencil"></i></button>{% endif %}</div>
         <div><span class="text-muted">Duration:</span> <span class="fw-semibold">{{ duration }}</span></div>
         <div><span class="text-muted">Start Date:</span> {{ r.start_date.strftime('%d-%m-%Y') }}</div>
         <div><span class="text-muted">End Date:</span> {{ r.end_date.strftime('%d-%m-%Y') }}</div>
@@ -94,6 +98,23 @@
     </div>
   </div>
 </div>
+
+{% if r.status != 'cancelled' and can(current_user, 'rentals', 'edit') %}
+{% set _dl, _dv = ('DC No.', r.delivery_challan) if r.rental_type == 'returnable' else ('Invoice No.', r.invoice_number) %}
+<div class="modal fade" id="docNoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-sm">
+    <form method="post" action="/rentals/{{ r.id }}/doc-number" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="modal-header py-2"><h6 class="modal-title">{{ r.rental_number }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <label class="form-label small mb-1" for="docNo">{{ _dl }}</label>
+        <input type="text" name="number" id="docNo" class="form-control form-control-sm" maxlength="50" value="{{ _dv or '' }}">
+      </div>
+      <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary btn-sm">Save</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
 
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-header bg-transparent fw-semibold"><i class="bi bi-grid-3x3-gap me-2"></i>Model Summary</div>
