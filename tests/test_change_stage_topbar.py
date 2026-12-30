@@ -15,8 +15,8 @@ def test_topbar_change_stage_admin(app_client, make_user):  # noqa: F811
     _login(app_client, u, p)
     html = app_client.get("/devices").text
     bar = _bar(html)
-    # 2026-12-23: the button reads "Ticket"; Change Stage and Complaint sit in the profile menu
-    assert 'class="tb-txt">Ticket</span>' in bar
+    # 2026-12-23: the Ticket button (icon only since 2026-12-30); Change Stage and Complaint sit in the profile menu
+    assert 'id="tbTicketBtn"' in bar
     assert 'id="tbChangeStageBtn"' not in bar and 'id="tbComplaintBtn"' not in bar
     menu = html.split('aria-labelledby="userMenuToggle"', 1)[1].split("</ul>", 1)[0]
     assert menu.index('id="tbChangeStageBtn"') < menu.index('id="tbComplaintBtn"') < menu.index("My Profile")

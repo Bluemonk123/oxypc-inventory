@@ -81,7 +81,7 @@
     #serverStatusBadge[data-state="up"] { background:transparent; border-color:transparent; }  /* plain text + icon (2026-11-10) */
     #serverStatusBadge[data-state="down"] { background:color-mix(in srgb, var(--bs-danger, #c62f3e) 12%, var(--oxy-surface, #fff)); border-color:color-mix(in srgb, var(--bs-danger, #c62f3e) 30%, var(--oxy-surface, #fff));
       box-shadow:0 0 0 3px rgba(220,53,69,.12); }
-    /* Disconnected animation (2026-10-27): soft red stripes drift across the
+    /* Offline animation (2026-10-27): soft red stripes drift across the
        pill, a red ring pulses out from it, and the broken-cloud icon dims in
        and out — hard to miss without being loud. Stripes kept very light
        (.06, was .13) so the label stays easy to read. Off for users who ask their
@@ -1129,6 +1129,10 @@
     </script>
     <div class="sidebar-footer px-3 py-2">
       <small class="text-muted">{{ app_version() }} &bull; BlueMonk</small>
+      {# Server status (2026-12-30, Pankaj; was in the top bar): /health polling, see the watchdog script near </body> #}
+      <span id="serverStatusBadge" style="color:var(--bs-secondary, #5c636a)" title="Live connection to the application server">
+        <i class="bi bi-arrow-repeat me-1"></i>CONNECTING
+      </span>
     </div>
   </nav>
   <script nonce="{{ csp_nonce() }}">
@@ -1155,8 +1159,8 @@
          already does via its own position:sticky in app.css. -->
     <nav class="navbar navbar-expand topbar px-3 sticky-top">
       {# Two groups (2026-12-04, Pankaj; was three with the search centred):
-         left (menu, history, title, connection status), right (search, bell,
-         buttons, user). #}
+         left (menu, history, title, search box since 2026-12-30), right
+         (Dashboard / Data switch, Ticket, bell, alarm, assistant, user). #}
       <div class="tb-left d-flex align-items-center min-w-0">
       {% set _home_path = '/dashboard' if role == 'admin' else '/attendance' %}
       {# Logo before the menu button while the sidebar is closed (2026-12-08, Pankaj): opens this user's home page #}
@@ -1180,30 +1184,35 @@
       {# Optional page-specific badge right after the title (e.g. User
          Management's "Today Login"). Empty on every other page. #}
       {% block page_title_extra %}{% endblock %}
-      <!-- Server connection status (next to the page title since 2026-12-04, Pankaj) —
-           real /health polling, see watchdog script near the closing </body>. -->
-      <span id="serverStatusBadge" class="ms-0" style="color:var(--bs-secondary, #5c636a)" title="Live connection to the application server">
-        <i class="bi bi-arrow-repeat me-1"></i>CONNECTING
-      </span>
+      <!-- Search / Scan (2026-10-24) — static/js/topbar-search.js. Tag / Serial,
+           and document barcodes: Invoice, Rental / Returnable, Block / Hold ID.
+           On phones the box is hidden behind a search icon and floats over
+           the second row when opened (2026-12-04, Pankaj). -->
+      <button type="button" class="btn tb-search-btn" id="tbSearchOpen" title="Search" aria-label="Open search"><i class="bi bi-search tb-mob-ico" aria-hidden="true"></i></button>
+      <div id="tbSearchWrap">
+        <i class="bi bi-upc-scan tbs-ico"></i>
+        <input type="search" id="tbSearch" class="form-control form-control-sm font-monospace"
+               placeholder="Serial or Barcode (Device or Document)" autocomplete="off" spellcheck="false"
+               aria-label="Search a Serial Number or a Device or Document barcode">
+        <button type="button" class="tbs-close" id="tbSearchClose" title="Close search" aria-label="Close search"><i class="bi bi-x-lg"></i></button>
+      </div>
       {# OxyPC Assistant on phones (2026-12-08, Pankaj): next to the server status; the desktop one sits after the bell #}
       {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top oxa-top-m" id="oxaTopBtnM" title="{{ site_brand.assistant_name }}" aria-label="Open {{ site_brand.assistant_name }}"></button>{% endif %}
       </div>
       <div class="tb-right ms-auto d-flex align-items-center gap-3">
-        {# Order (2026-12-04, Pankaj): search, bell, Raise Ticket, "+", Change Stage
-           (the connection status moved next to the page title). Phones: see the
-           "Top bar on phones" block in app.css. #}
-        <!-- Search / Scan (2026-10-24) — static/js/topbar-search.js. Tag / Serial,
-             and document barcodes: Invoice, Rental / Returnable, Block / Hold ID.
-             On phones the box is hidden behind a search icon and floats over
-             the second row when opened (2026-12-04, Pankaj). -->
-        <button type="button" class="btn tb-search-btn" id="tbSearchOpen" title="Search" aria-label="Open search"><i class="bi bi-search tb-mob-ico" aria-hidden="true"></i></button>
-        <div id="tbSearchWrap">
-          <i class="bi bi-upc-scan tbs-ico"></i>
-          <input type="search" id="tbSearch" class="form-control form-control-sm font-monospace"
-                 placeholder="Serial or Barcode (Device or Document)" autocomplete="off" spellcheck="false"
-                 aria-label="Search a Serial Number or a Device or Document barcode">
-          <button type="button" class="tbs-close" id="tbSearchClose" title="Close search" aria-label="Close search"><i class="bi bi-x-lg"></i></button>
-        </div>
+        {# Order (2026-12-30, Pankaj): Dashboard / Data switch
+           (put here by the script near the end of this file), Ticket, bell, alarm, assistant, user.
+           Tablets and phones set their own order in app.css ("Top bar on phones"). #}
+        {# Server status is at the bottom of the side menu (2026-12-30, Pankaj). This one
+           shows only when the server is OFFLINE and the side menu is closed (app.css). #}
+        <span id="srvOffTop" role="alert" title="The server cannot be reached"><i class="bi bi-cloud-slash-fill" aria-hidden="true"></i>OFFLINE</span>
+        {# Ticket: icon only, before the bell and styled like it at every size (2026-12-30, Pankaj).
+           Change Stage and Complaint are in the profile menu. #}
+        <button type="button" class="btn btn-warning btn-sm fw-semibold" id="tbTicketBtn"
+                data-bs-toggle="modal" data-bs-target="#raiseTicketModal"
+                title="Ticket" aria-label="Raise a support ticket">
+          <i class="bi bi-headset tb-mob-ico tb-tk-ico" aria-hidden="true"></i>
+        </button>
         <!-- Notification Bell -->
         <div class="position-relative d-inline-block">
           <button type="button" class="btn btn-link text-dark p-1 text-decoration-none" title="Alerts" data-on-click="openNotifPanel">
@@ -1232,12 +1241,6 @@
         </div>
         {# OxyPC Assistant (2026-12-08, Pankaj): opens the assistant side panel; icon drawn by static/js/assistant.js #}
         {% if not module_hidden('assistant') and not module_hidden('assistant_topbar') %}<button type="button" class="oxa-top" id="oxaTopBtn" data-user="{{ current_user.username if current_user else '' }}" title="{{ site_brand.assistant_name }} (Ctrl+/)" aria-label="Open {{ site_brand.assistant_name }}"></button>{% endif %}
-        {# "Ticket" since 2026-12-23 (was Raise Ticket). Change Stage and Complaint are in the profile menu. #}
-        <button type="button" class="btn btn-warning btn-sm fw-semibold"
-                data-bs-toggle="modal" data-bs-target="#raiseTicketModal"
-                title="Raise a support ticket">
-          <i class="bi bi-headset tb-mob-ico tb-tk-ico" aria-hidden="true"></i><span class="tb-txt">Ticket</span>
-        </button>
         {# Quick Add "+" (2026-11-08): every Add this user's Permission Matrix
            allows (services/quick_add.py). Hidden when there is none. #}
         {# Hidden (2026-12-01, Pankaj): the "+" is off the top bar; set
@@ -1815,7 +1818,7 @@ $.extend(true, $.fn.dataTable.defaults, {
   // prevents an inactive page from surfacing a stale-form error instead of a
   // clean re-login prompt.
   function recheckExpiry() {
-    // While the server status badge shows "Disconnected" the backend is
+    // While the server status shows "Offline" the backend is
     // unreachable, so an expiry bounce would throw the user at a login page
     // that cannot load either — and lose their work on the way. Wait.
     var badge = document.getElementById('serverStatusBadge');
@@ -1986,8 +1989,8 @@ $.extend(true, $.fn.dataTable.defaults, {
 </script>
 <script nonce="{{ csp_nonce() }}">
 /* Connection watchdog — polls GET /health in the background and reflects
-   the real state in the topbar's Server Status badge (Connecting on first
-   load, Connected once /health answers ok, Disconnected if it fails or
+   the real state in the side menu's server status (Connecting on first
+   load, Online once /health answers ok, Offline if it fails or
    times out). Replaces the old full-screen "Reconnecting…" overlay — the
    user keeps working; the badge is the only signal. Runs on every page
    since it's in base.html. */
@@ -2357,14 +2360,15 @@ window.showFlash = function (type, message) {
    and the Production Manager page's own button (change_stage_page). #}
 {% if can_change_stage(current_user) or (change_stage_page is defined and change_stage_page) %}{% include "_change_stage_modal.html" %}{% endif %}
 {# A2 design (2026-12-02): the dashboard pages' View Data / View Dashboard
-   switch moves from the page header into the top bar, next to the page title.
+   switch moves from the page header into the top bar, first in the right
+   group (2026-12-30; was next to the page title).
    Same element, so static/js/dash.js (delegated click) keeps working and the
    switch shows on exactly the pages that had it. #}
 <script nonce="{{ csp_nonce() }}">
 (function () {
   var t = document.querySelector('.dash-hero [data-dash-toggle]');
-  var brand = document.querySelector('.topbar .navbar-brand');
-  if (t && brand) brand.insertAdjacentElement('afterend', t);
+  var right = document.querySelector('.topbar .tb-right');
+  if (t && right) right.insertAdjacentElement('afterbegin', t);
 })();
 </script>
 {# Login attendance prompt (2026-12-02, Pankaj): after login (att_prompt cookie

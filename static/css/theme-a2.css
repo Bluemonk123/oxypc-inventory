@@ -285,7 +285,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
    under it — it gives way first (title ends in "…"), and the search box is
    narrower on smaller screens. */
 @media (min-width: 1180px) {   /* desktop top bar from 1180px (2026-12-07) */
-  .topbar > .tb-left { min-width: 0; overflow: hidden; }
+  .topbar > .tb-left { min-width: 0; }   /* not clipped: the search results list opens from here (2026-12-30); the title alone shortens with "…" */
   .topbar > .tb-left .navbar-brand { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
   .topbar > .tb-left > :not(.navbar-brand) { flex-shrink: 0; }
 }
@@ -302,9 +302,7 @@ html:not(.dash-show-data) .dash-hero:has(.dash-hero-filters > [data-view-only]):
   #tbSearchWrap #tbSearch { text-overflow: ellipsis; }
   .topbar.tb-search-wide #tbSearchWrap { width: 240px !important; max-width: 240px !important; }
   .topbar .tb-right { gap: .5rem !important; }
-  /* ONLINE shows as the cloud icon only, like mobile; OFFLINE stays spelled out */
-  #serverStatusBadge:not([data-state="down"]) { font-size: 0 !important; padding: 0 .2rem !important; }
-  #serverStatusBadge:not([data-state="down"]) .srv-ico { width: 22px !important; height: 22px !important; margin: 0 !important; }
+  /* ONLINE is spelled out here too, like wider desktops (2026-12-30, Pankaj; was the icon only) */
 }
 
 

@@ -131,6 +131,20 @@ body {
   color: #fff;
 }
 .sidebar-footer small { color: rgba(255,255,255,0.85) !important; }
+/* Server status beside the version (2026-12-30, Pankaj; was in the top bar) */
+#sidebar > .sidebar-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; }
+#sidebar > .sidebar-footer > small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#sidebar > .sidebar-footer > #serverStatusBadge { flex-shrink: 0; padding: 0 !important; line-height: 1.5; background-color: transparent; border-color: transparent; }
+#sidebar > .sidebar-footer > #serverStatusBadge[data-state="down"] { padding: 0 .45rem !important; color: var(--bs-danger, #c62f3e) !important; }
+:root #sidebar > .sidebar-footer > #serverStatusBadge[data-state="up"] { color: var(--oxy-success-text, #2fb463) !important; }
+:root #sidebar > .sidebar-footer > #serverStatusBadge * { color: inherit !important; }
+[data-bs-theme=dark] #sidebar > .sidebar-footer > #serverStatusBadge[data-state="up"] { color: #8ff0b5 !important; }   /* readable on the blue footer */
+[data-bs-theme=dark] #sidebar > .sidebar-footer > #serverStatusBadge[data-state="down"] { color: #ffc2c7 !important; }
+/* OFFLINE in the top bar: only while the side menu that carries the status is closed */
+#srvOffTop { display: none; align-items: center; gap: .3rem; flex-shrink: 0; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--bs-danger, #c62f3e); }
+#srvOffTop .bi { font-size: 1.1rem; line-height: 1; }
+#srvOffTop .bi::before { display: block; vertical-align: 0; }
+body:has(#serverStatusBadge[data-state="down"]):has(#sidebar.collapsed) #srvOffTop { display: inline-flex; }
 /* Fixed sidebar header and footer (2026-11-08, Pankaj): the logo header stays
    at the top and the version footer at the bottom while the menu scrolls
    between them. Sticky inside #sidebar (the scroll box), so the saved sidebar
@@ -2061,8 +2075,14 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
             row (X closes it).
    Both groups use display:contents so their items line up in these rows. */
 .topbar .tb-mob-ico, #tbSearchOpen, #tbSearchClose { display: none; }
-/* Ticket keeps its icon beside the word on desktop too (2026-12-29); icon alone on small screens. */
-.topbar .tb-tk-ico { display: inline-block; margin-right: .35rem; }
+/* Ticket is its icon alone at every size (2026-12-30): a plain icon just before the bell, no orange button. */
+.topbar .tb-tk-ico { display: block; line-height: 1; }
+.topbar .tb-tk-ico::before { display: block; vertical-align: 0; }
+:root .topbar > .tb-right > #tbTicketBtn, :root .topbar > .tb-right > #tbTicketBtn:hover, :root .topbar > .tb-right > #tbTicketBtn:focus-visible {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--oxy-text-main, #0b1220) !important;
+  display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: .25rem !important; }
+:root .topbar > .tb-right > #tbTicketBtn:hover { color: var(--bs-primary, #1d4ed8) !important; }
+@media (min-width: 1180px) { :root .topbar > .tb-right > #tbTicketBtn .bi { font-size: 22px; } }
 @media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {   /* phones, portrait or landscape */
   .topbar { display: flex !important; flex-wrap: wrap; align-items: center; height: auto !important; min-height: 0 !important;
     padding: 10px 10px !important; row-gap: 4px; column-gap: 8px; position: sticky; }
@@ -2072,12 +2092,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar .nav-history-group { display: none !important; }
   .topbar .navbar-brand { order: 1; flex: 1 1 0 !important; display: block; font-size: 1.05rem !important; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 !important; }
-  /* ONLINE / OFFLINE spelled out next to the icon on mobile too (2026-12-07, Pankaj) */
-  #serverStatusBadge { order: 2; font-size: 12px !important; font-weight: 700; padding: 0 .3rem !important; gap: .25rem;
-    margin: 0 !important; flex-shrink: 0; white-space: nowrap; }
-  #serverStatusBadge i { font-size: 15px; margin: 0 !important; }
-  #serverStatusBadge .srv-ico { width: 22px !important; height: 22px !important; margin: 0 !important; }
-  #serverStatusBadge[data-state="down"] { padding: 0 .45rem !important; }
+  #srvOffTop { order: 2; }
   .topbar::after { content: ""; order: 5; flex-basis: 100%; height: 0; margin-top: -8px; }   /* row break */
   /* row 2 */
   #tbSearchOpen { display: none !important; }
@@ -2091,7 +2106,6 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar > .tb-right > .btn { width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important;
     display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; flex-shrink: 0; }   /* all row-2 items 36px tall */
   .topbar .tb-mob-ico { display: block !important; line-height: 1; }
-  .topbar .tb-tk-ico { margin-right: 0; }
   .topbar .tb-mob-ico::before { vertical-align: 0; display: block; }   /* centred in the button */
   .topbar > .tb-right > .btn .tb-mob-ico { font-size: 1.1rem; }
   .topbar .tb-txt { display: none !important; }
@@ -2129,7 +2143,6 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar > .tb-right > .position-relative > .btn:active { background: color-mix(in srgb, var(--bs-primary) 10%, transparent); }
   .topbar #sidebarToggle > i, .topbar > .tb-right > .position-relative .bi-bell { display: block; line-height: 1; }
   .topbar #sidebarToggle > i::before, .topbar > .tb-right > .position-relative .bi-bell::before { display: block; }
-  #serverStatusBadge { height: 36px; align-items: center; }
   #userMenuToggle { height: 36px; align-items: center; }
   .topbar.tb-search-open #tbSearchClose { display: inline-flex; }
   /* just after the X closes the box, the buttons that were under it ignore
@@ -2163,6 +2176,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar > .tb-right > .position-relative { order: 4; margin-left: 0; }
   .topbar .oxa-top.oxa-top-m { order: 5; }
   .topbar > .tb-right > .btn { order: 6; }
+  .topbar > .tb-right > #tbTicketBtn { order: 4; }   /* before the bell */
   .topbar > .tb-right > .dropdown { order: 7; }
   #tbSearchWrap { flex: 1 1 100% !important; }
 }
@@ -2172,7 +2186,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
 @media (max-width: 767.98px) {
   .topbar > .tb-right > .position-relative { order: 3; margin-left: -6px; }   /* tighter to the status and each other */
   .topbar > .tb-right > .position-relative > .btn { width: 30px !important; }
-  #serverStatusBadge { padding-right: 0 !important; }
+  .topbar > .tb-right > #tbTicketBtn { order: 3; width: 30px !important; }   /* before the bell */
   .topbar .oxa-top.oxa-top-m { order: 13; margin-left: 0; width: 36px; height: 36px; }
 }
 /* Card headers on phones + tablets, option C (2026-12-06, Pankaj; roles tagged by
@@ -2251,7 +2265,8 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
    top bar: both views, the active one on a blue pill; icons only on phones. */
 .topbar .dash-toggle.dash-seg { position: relative; display: inline-flex; align-items: center; gap: 0; padding: 3px !important;
   border: 0 !important; border-radius: 999px; background: color-mix(in srgb, var(--bs-primary, #1d4ed8) 12%, var(--oxy-surface, #fff)) !important; box-shadow: inset 0 0 4px #0a235033;
-  text-decoration: none; margin-left: 12px; flex-shrink: 0; }
+  text-decoration: none; flex-shrink: 0; }
+@media (min-width: 1180px) { .topbar .tb-left > #tbSearchWrap { margin-left: 8px; } }   /* after the page title */
 .topbar .dash-seg .seg-o { display: inline-flex; align-items: center; gap: 6px; padding: .5rem .75rem; border-radius: 999px;
   font-size: 12.5px; font-weight: 600; color: var(--bs-secondary, #475569); line-height: 1.2; transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
 .topbar .dash-seg .seg-o i { display: none; line-height: 1; }   /* words only (2026-12-30); phones have room for the icons only, see below */
@@ -2598,6 +2613,7 @@ table.gtable2.calllog-table td.calllog-disc { white-space: normal; min-width: 22
 .tb-logo:hover { opacity: .85; }
 body:has(#sidebar.collapsed) .tb-logo { display: inline-flex; }
 @media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {
+  body:has(#serverStatusBadge[data-state="down"]):not(:has(#sidebar.show)) #srvOffTop { display: inline-flex; }
   body:not(:has(#sidebar.show)) .tb-logo { display: inline-flex; order: 0; margin-right: 2px; }
 }
 
