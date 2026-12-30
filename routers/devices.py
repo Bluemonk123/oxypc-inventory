@@ -2367,6 +2367,30 @@ async def export_devices_selected(
 
 # ── 2. DEVICE DETAIL ─────────────────────────────────────────────────────────
 
+async def _passed_qc_report_id(db, d):
+    """Latest Stress / QC result of a tag that passed Final QC, for the Device
+    Header's green "QC Report" download (2026-12-30). None when there is no
+    saved report or the latest one isn't a Pass (the header then says Pass)."""
+    if d.final_qc_status != "pass":
+        return None
+    from models.stress import StressTestResult as R
+    r = (await db.execute(select(R.id, R.overall_status).where(R.barcode == d.barcode)
+                          .order_by(R.run_at.desc(), R.id.desc()).limit(1))).first()
+    return r.id if r and (r.overall_status or "").upper() == "PASS" else None
+
+
+def _head_specs(d) -> list:
+    """CPU + generation, RAM, storage for the Device Header's second line
+    (2026-12-30), read like the exports; empty or zero sizes left out."""
+    from utils.device_spec import ram_text, storage_display
+    ram, hdd = (ram_text(d) or "").strip(), storage_display(d).strip()
+    if ram.startswith("0 ") or ram == "0":
+        ram = ""
+    if ram and "ram" not in ram.lower():
+        ram += " RAM"
+    return [x for x in (" ".join(v.strip() for v in (d.cpu, d.generation) if (v or "").strip()), ram, hdd) if x]
+
+
 @router.get("/{barcode}", response_class=HTMLResponse)
 async def device_detail(
     barcode: str,
@@ -2744,6 +2768,8 @@ async def device_detail(
         # Hardware Specification card's "Changed" badges + Updated Parts list
         "changed_parts": (await changed_parts_by_device(db, [device.id])).get(str(device.id)),
         "parts_badges": await parts_badge_map(db, [device.id]),
+        "head_specs": _head_specs(device),
+        "qc_report_id": await _passed_qc_report_id(db, device),
         "all_spare_parts": all_spare_parts,
         "work_orders": work_orders,
         "wo_stage_labels": wo_stage_labels,

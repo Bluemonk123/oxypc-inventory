@@ -18,6 +18,7 @@ from sqlalchemy import select, update, func
 
 from urllib.parse import quote, quote_plus
 
+from utils.client_ip import client_ip
 from database import get_db
 from templates_config import templates
 from models.dealers import Dealer
@@ -119,7 +120,7 @@ async def login(
         dealer = result.scalar_one_or_none()
 
     ua = (request.headers.get("user-agent") or "")[:300]
-    ip = request.client.host if request.client else None
+    ip = client_ip(request)
 
     if dealer:
         cutoff = app_now() - timedelta(minutes=LOCKOUT_MINUTES)

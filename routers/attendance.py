@@ -1,5 +1,6 @@
-from templates_config import templates
+from templates_config import templates, _role_display
 from datetime import datetime, date, timedelta
+from utils.client_ip import client_ip
 from utils.timezone import app_now
 import calendar
 import io
@@ -295,12 +296,12 @@ async def checkin(
 
     now = app_now()
     status = _checkin_status(now, mode)
-    client_ip = request.client.host if request.client else "unknown"
+    seen_ip = client_ip(request) or "unknown"
 
     if existing:
         # Record existed but check_in was None (admin pre-created absent record)
         existing.check_in = now
-        existing.check_in_ip = client_ip
+        existing.check_in_ip = seen_ip
         existing.status = status
     else:
         record = Attendance(
@@ -309,7 +310,7 @@ async def checkin(
             full_name=current_user.full_name,
             date=today,
             check_in=now,
-            check_in_ip=client_ip,
+            check_in_ip=seen_ip,
             status=status,
         )
         db.add(record)
@@ -357,7 +358,7 @@ async def checkout(
 
     now = app_now()
     record.check_out = now
-    record.check_out_ip = request.client.host if request.client else "unknown"
+    record.check_out_ip = client_ip(request) or "unknown"
     # Status (present/wfh/half_day/absent) is fully determined at
     # check-in time per the configured thresholds — not re-derived here.
 
@@ -543,19 +544,29 @@ async def report(
 
     # CSV export
     if export == "csv":
+        # Role and Report To instead of Username (2026-12-30, Pankaj), named as
+        # on the page. Times are India time, as saved (the header said UTC).
+        names = list({r.username for r in records if r.username})
+        people = {u: (_role_display(role) if role else "", rt or "") for u, role, rt in (await db.execute(
+            select(User.username, User.role, User.reports_to).where(User.username.in_(names)))).all()} if names else {}
+        bosses = list({rt for _, rt in people.values() if rt})
+        boss_names = dict((await db.execute(
+            select(User.username, User.full_name).where(User.username.in_(bosses)))).all()) if bosses else {}
         output = io.StringIO()
         writer = csv.writer(output)
         writer.writerow([
-            "Date", "Username", "Full Name",
-            "Check In (UTC)", "Check Out (UTC)",
+            "Date", "Full Name", "Role", "Report To",
+            "Check In", "Check Out",
             "Duration", "Status", "Notes", "Marked By",
         ])
         for row in report_rows:
             r = row["record"]
+            role, boss = people.get(r.username, ("", ""))
             writer.writerow([
                 r.date.isoformat(),
-                r.username,
-                r.full_name or "",
+                r.full_name or r.username or "",
+                role,
+                boss_names.get(boss) or boss,
                 r.check_in.strftime("%H:%M") if r.check_in else "",
                 r.check_out.strftime("%H:%M") if r.check_out else "",
                 row["duration"],

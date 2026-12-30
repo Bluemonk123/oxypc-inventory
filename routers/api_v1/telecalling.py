@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timedelta
+from utils.client_ip import client_ip
 from utils.timezone import app_now
 from typing import Optional
 
@@ -216,7 +217,7 @@ async def create_call(
             actor_user_id=user.id,
             idempotency_key=idempotency_key,
             device_id=x_device_id,
-            ip_address=(request.client.host if request.client else None),
+            ip_address=client_ip(request),
             background_tasks=background_tasks,
         )
         return result

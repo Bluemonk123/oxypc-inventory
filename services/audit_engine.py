@@ -35,12 +35,8 @@ async def audit(
     Create and persist an AuditLog entry.
     Does NOT call db.commit() — caller is responsible for committing.
     """
-    ip = None
-    if request:
-        forwarded = request.headers.get("X-Forwarded-For")
-        ip = forwarded.split(",")[0].strip() if forwarded else (
-            request.client.host if request.client else None
-        )
+    from utils.client_ip import client_ip
+    ip = client_ip(request)
 
     # audit_logs.record_id is VARCHAR(50). A bulk action that joins several
     # ids (e.g. a Credit Note for 6 tags, 95 chars) made the INSERT fail and

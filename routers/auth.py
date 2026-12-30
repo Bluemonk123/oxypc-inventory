@@ -2,6 +2,7 @@ import secrets
 import time
 from templates_config import templates
 from datetime import datetime, timedelta
+from utils.client_ip import client_ip
 from utils.timezone import app_now
 from fastapi import APIRouter, Depends, Form, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -108,7 +109,7 @@ async def login(
         )
         if (fail_r.scalar() or 0) >= MAX_FAILED_ATTEMPTS:
             from services.security_alerts import account_locked   # E9 (2026-11-29)
-            await account_locked(db, user.username, request.client.host)
+            await account_locked(db, user.username, client_ip(request))
             return _login_error_resp(request,
                 f"Account locked — too many failed attempts. "
                 f"Try again in {LOCKOUT_MINUTES} minutes.")
@@ -118,7 +119,7 @@ async def login(
         # avoids user-enumeration via different error text)
         if user:
             db.add(LoginLog(user_id=user.id, action="login_failed",
-                            ip_address=request.client.host))
+                            ip_address=client_ip(request)))
             await db.commit()
             from services.security_alerts import check_failed_login_spike   # E9 (2026-11-29)
             await check_failed_login_spike(db)
@@ -146,7 +147,7 @@ async def _start_session(db, request, user, note=None, response=None):
     await db.execute(
         update(User).where(User.id == user.id).values(last_login=app_now())
     )
-    log = LoginLog(user_id=user.id, action="login", ip_address=request.client.host, notes=note)
+    log = LoginLog(user_id=user.id, action="login", ip_address=client_ip(request), notes=note)
     db.add(log)
     await db.commit()
 
@@ -248,7 +249,7 @@ async def mfa_verify(request: Request, code: str = Form(""), remember: str = For
     elif _mfa.use_backup_code(user, code):
         note = f"2-step: backup code ({_mfa.backup_codes_left(user)} left)"
     if note is None:
-        db.add(LoginLog(user_id=user.id, action="mfa_failed", ip_address=request.client.host))
+        db.add(LoginLog(user_id=user.id, action="mfa_failed", ip_address=client_ip(request)))
         await db.commit()
         from services.security_alerts import check_failed_login_spike   # E9
         await check_failed_login_spike(db)
@@ -451,7 +452,7 @@ async def set_password_save(request: Request, new_password: str = Form(""), conf
     await db.execute(update(User).where(User.id == current_user.id).values(
         password_hash=await hash_password_async(new_password)))
     await _pwr.clear(db, current_user.id)
-    db.add(LoginLog(user_id=current_user.id, action="password_set", ip_address=request.client.host,
+    db.add(LoginLog(user_id=current_user.id, action="password_set", ip_address=client_ip(request),
                     notes="Own password set at first login" if why == "new" else "Own password set after admin reset"))
     await db.commit()
     from services.landing import landing_for

@@ -315,7 +315,7 @@ async def export_selected_lots_csv(
             device.brand or "",
             device.model or "",
             lot_number,
-            device.grade or "",
+            getattr(device.grade, "value", device.grade) or "",
             device.ram_gb or "",
             device.storage_gb or "",
             device.storage_type or "",
@@ -961,7 +961,7 @@ async def stock_in_data(
              f'<a href="/locations/device/{d.id}" class="btn btn-xs btn-outline-primary py-0 px-2" '
              f'style="font-size:.75rem;">Assign</a>'),
             esc(d.brand or "—"), esc(d.model or "—"), esc(d.device_type or "—"),
-            esc(d.grade or "—"),
+            esc(getattr(d.grade, "value", d.grade) or "—"),
             f'<span class="bkt-cell" data-barcode="{esc(d.barcode)}"><span class="text-muted">—</span></span>',
             returned_cell(return_map.get(str(d.id))),
             # Every row here is already at Stock In (see _stock_filters), so

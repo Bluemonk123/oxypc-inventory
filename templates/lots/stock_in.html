@@ -91,7 +91,9 @@
   <span class="badge bg-light text-dark border" title="{{ e }}">{{ e | entity_label }}: <strong>{{ c }}</strong></span>
   {% endfor %}
 </div>
-<button {% if not can(current_user, 'stock', 'edit') %}hidden {% endif %}type="button" id="assignBucketBtn" class="d-none btn btn-sm btn-success me-2" disabled
+{# Assign Bucket: no longer used, hidden (2026-12-30, Pankaj). To bring it back,
+   put the permission check around "hidden" again, like the buttons near it. #}
+<button hidden type="button" id="assignBucketBtn" class="d-none btn btn-sm btn-success me-2" disabled
         data-bs-toggle="modal" data-bs-target="#addToBucketModal">
   <i class="bi bi-box me-1"></i>Assign Bucket (<span id="bktSelCount">0</span>)
 </button>
@@ -753,11 +755,10 @@ $(document).ready(function(){
   // box top right, inside the table wrapper.
   $('#entityBadgeArea').append($('#entityBadges').removeClass('d-none'));
   // Table action buttons live in the card header, right side, in this order:
-  // Flag Items, Assign Bucket, Customise, then Bulk Move to L1/L2 — the
+  // Flag Items, Customise, then Bulk Move to L1/L2 — the
   // primary action — far right (2026-11-09).
   $('#stkHeaderBtns').prepend(
-    $('#flagItemsBtn').removeClass('d-none me-2'),
-    $('#assignBucketBtn').removeClass('d-none me-2')
+    $('#flagItemsBtn').removeClass('d-none me-2')
   ).append($('#bulkMoveL1L2Btn').removeClass('d-none'));
   if (window.retidyCardHeader) window.retidyCardHeader(document.querySelector('#stkInvTab .card-header'));
   // Scan box, View dropdown and count beside the card title, like every table (2026-12-03).
