@@ -126,7 +126,7 @@ def test_floor_matrix_entities_scan_done_and_export(app_client, make_user):  # n
         r = app_client.post("/audits/submit", data={**base, "barcode": "ZZ-X", "my_entity": "Deshwal"},
                             headers={"X-CSRF-Token": csrf}).json()
         assert not r["ok"]                                                  # not an audited entity
-        for el in ('id="fmScanDone"', 'id="fmRefresh"', 'id="fmExport"', 'id="fmReports"', "Refresh - Data Update",
+        for el in ('id="fmScanDone"', 'id="fmRefresh"', 'id="fmExport"', 'id="fmReports"', "Refresh with new data",
                    'id="auditMyEntity"'):
             assert el in page, el
         assert page.index('id="auditMyLocation"') < page.index('id="auditMyEntity"') < page.index('id="auditBarcodeInput"')

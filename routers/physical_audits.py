@@ -9,7 +9,6 @@ that feature's code from here.
 
 "Assigned By" sourcing note (see AuditRecordItem.assigned_by_user_id):
 Device.assigned_to_user_id (WHO a tag is currently assigned to) is written
-import asyncio
 from several different flows (routers/grn.py Post-IQC, routers/transfers.py
 Move Bucket/Move Lot/Move Item) and none of them record a matching "assigned
 by" user id anywhere on Device — the closest candidates are
@@ -19,6 +18,7 @@ and DeviceLocationLog.actor_id (who performed a *location* move, not a tag
 holder" source, so assigned_by_user_id is always left NULL here and the UI
 renders "-" for it, per this feature's spec.
 """
+import asyncio
 import csv
 import io
 import uuid as uuid_module
@@ -486,7 +486,7 @@ async def submit_audit(
         return JSONResponse({"ok": False, "error": "Enter a Tag Number."})
     ent = await _audit_entity(db, my_entity)
     if ent is False:
-        return JSONResponse({"ok": False, "error": "Select Audit/Physical Entity."})
+        return JSONResponse({"ok": False, "error": "Audit/Physical Entity is not one of the audited entities."})
     result, audit_record = await _record_tag(db, r_date, bc, my_stage_enum, my_loc_uuid, pna_group, current_user,
                                              my_entity=ent)
     if result == "already":
@@ -515,14 +515,23 @@ async def _audit_entities(db: AsyncSession) -> list:
 
 async def _audit_entity(db: AsyncSession, raw: str):
     """Audit/Physical Entity picked in Perform Audit (2026-12-03): one of the
-    audited entities, or False when blank / not one of them."""
+    audited entities; None when left empty (optional since 2026-12-30: each tag
+    then counts under its own entity); False when not one of them."""
     v = (raw or "").strip()
     if not v:
-        return False
+        return None
     for e in await _audit_entities(db):
         if e.lower() == v.lower():
             return e
     return False
+
+
+async def _own_entity(db: AsyncSession):
+    """fn(device) -> the tag's own audited entity, saved on the scan when no
+    entity was picked, so a later entity change (e.g. on sale) doesn't move an
+    old audit. None for a tag of an entity that isn't audited: not counted."""
+    ents = {e.lower(): e for e in await _audit_entities(db)}
+    return lambda d: ents.get((d.entity or "").strip().lower())
 
 
 def _parse_audit_target(report_date, my_stage, my_location_id, pna):
@@ -615,7 +624,7 @@ async def _record_tag(db: AsyncSession, r_date, bc, my_stage_enum, my_loc_uuid, 
         lot_number=lot_number, brand=device.brand, model=device.model, serial_no=device.serial_no,
         category=device.sub_category, system_stage=device.current_stage,
         system_location_id=system_location_id, my_stage=my_stage_enum, my_location_id=my_loc_uuid,
-        my_entity=my_entity,
+        my_entity=my_entity or (await _own_entity(db))(device),
         assigned_by_user_id=None,   # see module docstring
         assigned_to_user_id=device.assigned_to_user_id, audited_by_user_id=current_user.id,
     ))
@@ -726,7 +735,7 @@ async def upload_tags(
         return JSONResponse({"ok": False, "error": "Select Audit/Physical Location first."})
     ent = await _audit_entity(db, my_entity)
     if ent is False:
-        return JSONResponse({"ok": False, "error": "Select Audit/Physical Entity first."})
+        return JSONResponse({"ok": False, "error": "Audit/Physical Entity is not one of the audited entities."})
     parsed = _parse_audit_target(report_date, my_stage, my_location_id, pna)
     if isinstance(parsed, str):
         return JSONResponse({"ok": False, "error": parsed})
@@ -790,6 +799,7 @@ async def upload_tags(
                 my_stage=my_stage_enum, my_location_id=my_loc_uuid, my_entity=ent,
                 audited_by_user_id=current_user.id,
             ))
+        own = await _own_entity(db)
         for d in found:
             info = loc_map.get(str(d.id))
             sys_loc = info.get("location_id") if info is not None else d.location_id
@@ -798,7 +808,7 @@ async def upload_tags(
                 lot_number=lots.get(d.lot_id), brand=d.brand, model=d.model, serial_no=d.serial_no,
                 category=d.sub_category, system_stage=d.current_stage,
                 system_location_id=sys_loc, my_stage=my_stage_enum, my_location_id=my_loc_uuid,
-                my_entity=ent,
+                my_entity=ent or own(d),
                 assigned_by_user_id=None,   # see module docstring
                 assigned_to_user_id=d.assigned_to_user_id, audited_by_user_id=current_user.id,
             ))
@@ -1244,6 +1254,7 @@ def _parse_day(report_date: str):
 
 
 UNASSIGNED = "Unassigned"     # any tag outside the audited entities: not counted
+NO_ENTITY = "No entity"       # Missing (not in system) tag scanned without picking an entity
 
 
 def _ent_key(raw, ents_lower: dict) -> str:
@@ -1327,7 +1338,7 @@ async def _floor_data(db: AsyncSession, r_date, devs=None) -> dict:
         if f is None:
             continue
         e = (_ent_key(it.my_entity, ents_lower) if it.my_entity
-             else dev_ent.get(it.device_id, UNASSIGNED))
+             else dev_ent.get(it.device_id, UNASSIGNED) if it.device_id else NO_ENTITY)
         if e == UNASSIGNED:
             continue
         cell(e, f)["missing" if it.device_id is None else "scanned"].append(it)
@@ -1368,7 +1379,10 @@ def _matrix_payload(data) -> dict:
         t = [sum(v[i] for v in per[(e, "trc")].values()) for i in range(3)]
         s_ = [sum(v[i] for v in per[(e, "showroom")].values()) for i in range(3)]
         total[e] = five(t, s_)
-    missing = {e: sum(len(cells.get((e, f), _EMPTY_CELL)["missing"]) for f, _ in FLOOR_GROUPS) for e in ents}
+    missing = {e: sum(len(cells.get((e, f), _EMPTY_CELL)["missing"]) for f, _ in FLOOR_GROUPS)
+               for e in ents + [NO_ENTITY]}
+    if not missing[NO_ENTITY]:
+        del missing[NO_ENTITY]
     return {"entities": ents, "rows": rows, "total": total, "missing": missing}
 
 
@@ -1639,7 +1653,7 @@ async def floor_matrix_export(
     data = await _floor_data(db, r_date)
     locs, ents, cells = data["_locs"], data["_ents"], data["cells"]
     day = r_date.strftime("%d-%m-%Y")
-    pairs = [(e, f) for e in ents for f in floors]
+    pairs = [(e, f) for e in ents + [NO_ENTITY] for f in floors]   # NO_ENTITY: Missing tags only
     allc = lambda k: [x for p_ in pairs for x in cells.get(p_, _EMPTY_CELL)[k]]
 
     lot_ids = {d.lot_id for d in allc("current") if d.lot_id}

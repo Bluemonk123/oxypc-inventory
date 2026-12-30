@@ -1,6 +1,8 @@
-4535eba6|2026-12-29|Sales: any tag, Billing From entity; Rentals Payment Due and Cancel
+3ac7f5db|2026-12-30|Physical Audits: export fixed, entity optional; Ticket / Complaint icons
+30686ba4|2026-12-29|Sales: any tag, Billing From entity; Rentals Payment Due and Cancel
 89c2a0fe|2026-12-29|Rentals: Invoice Number, DC Number edits and wider search
 80cc30f3|2026-12-29|Rentals: Invoice Number, DC Number edits and wider search
+4535eba6|2026-12-29|Sales: any tag, Billing From entity; Rentals Payment Due and Cancel
 e15c9e42|2026-12-29|Rentals: Invoice Number, DC Number edits and wider search
 a7d3c7fd|2026-12-26|Sourcing and Opportunity Deals: checks between stages
 6207588f|2026-12-26|Team Productivity: one Completed Date for a Cosmetic Pass / Fail, and only this visit's engineer

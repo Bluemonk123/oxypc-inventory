@@ -2061,6 +2061,8 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
             row (X closes it).
    Both groups use display:contents so their items line up in these rows. */
 .topbar .tb-mob-ico, #tbSearchOpen, #tbSearchClose { display: none; }
+/* Ticket keeps its icon beside the word on desktop too (2026-12-29); icon alone on small screens. */
+.topbar .tb-tk-ico { display: inline-block; margin-right: .35rem; }
 @media (max-width: 1179.98px), (pointer: coarse) and (max-height: 500px) {   /* phones, portrait or landscape */
   .topbar { display: flex !important; flex-wrap: wrap; align-items: center; height: auto !important; min-height: 0 !important;
     padding: 10px 10px !important; row-gap: 4px; column-gap: 8px; position: sticky; }
@@ -2089,6 +2091,7 @@ body .card .card-body.card-body:has(> .dataTables_wrapper:first-child) { padding
   .topbar > .tb-right > .btn { width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important;
     display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; flex-shrink: 0; }   /* all row-2 items 36px tall */
   .topbar .tb-mob-ico { display: block !important; line-height: 1; }
+  .topbar .tb-tk-ico { margin-right: 0; }
   .topbar .tb-mob-ico::before { vertical-align: 0; display: block; }   /* centred in the button */
   .topbar > .tb-right > .btn .tb-mob-ico { font-size: 1.1rem; }
   .topbar .tb-txt { display: none !important; }

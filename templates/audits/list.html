@@ -23,6 +23,11 @@
   .fm-table th.fm-ent, #fmReports th.fm-ent { border-bottom:2px solid var(--bs-success, #1f7a4d); color:var(--oxy-success-text, #1f5f3f); }
   #fmReports th, #fmReports td { white-space:nowrap; }
   .fm-table thead th { white-space:nowrap; font-size:.72rem; }
+  /* Refresh with new data: pulsing shadow while it shows (2026-12-30) */
+  @keyframes fm-pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb, var(--bs-primary, #1d4ed8) 65%, transparent); }
+                        70%, 100% { box-shadow:0 0 0 12px transparent; } }
+  #fmRefresh.fm-pulse { animation:fm-pulse 1.5s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) { #fmRefresh.fm-pulse { animation:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--bs-primary, #1d4ed8) 35%, transparent); } }
   #auditRecordsTable tbody td.ac-diff,     .gtable-cards table.gtable#auditRecordsTable tbody tr:hover td.ac-diff     { background-color:#fd7e14 !important; color:#fff !important; }
 </style>
 <div class="row g-4">
@@ -95,11 +100,12 @@
           </div>
           {# Audit/Physical Entity (2026-12-03, Pankaj): the entity the tag is
              physically counted under — saved on each scan / upload, and its
-             column set in the Floor Audit matrix. Required for Validate / Upload. #}
+             column set in the Floor Audit matrix. Optional since 2026-12-30: left
+             empty, each tag counts under its own entity. #}
           <div class="col-md-2">
-            <label class="form-label fw-semibold small">Audit/Physical Entity</label>
+            <label class="form-label fw-semibold small">Audit/Physical Entity <span class="text-muted fw-normal">(optional)</span></label>
             <select id="auditMyEntity" class="form-select">
-              <option value="">— Select Entity —</option>
+              <option value="">Tag's own entity</option>
               {% for e in entity_options %}
               <option value="{{ e }}">{{ e }}</option>
               {% endfor %}
@@ -274,12 +280,12 @@
           </button>
           {# Shown only when tag data changed since the matrix loaded (2026-12-03):
              the page checks GET /audits/matrix/version every 30 s. #}
-          <button type="button" class="btn btn-sm btn-primary text-nowrap d-none" id="fmRefresh" title="Tag data has changed — reload the counts">
-            <i class="bi bi-arrow-clockwise me-1"></i>Refresh - Data Update
+          <button type="button" class="btn btn-sm btn-primary text-nowrap fm-pulse d-none" id="fmRefresh" title="Tag data has changed — reload the counts">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh with new data
           </button>
         </div>
       </div>
-      <div class="card-body p-0">
+      <div class="card-body p-0 card-body-flush">{# table edge to edge (2026-12-30) #}
         <div id="fmMsg" class="alert py-2 small m-3 mb-0 d-none no-autohide"></div>
         <div class="table-responsive">
           {# Stage x, per entity (OxyPC Computers, Renew Circuits … 2026-12-03):
@@ -381,11 +387,6 @@ function auditDoLookup() {
     return;
   }
   var entSel = document.getElementById('auditMyEntity');
-  if (!entSel.value) {
-    err.textContent = 'Select Audit/Physical Entity first.';
-    err.classList.remove('d-none');
-    return;
-  }
   if (!bc) {
     err.textContent = 'Enter a Tag Number first.';
     err.classList.remove('d-none');
@@ -590,7 +591,6 @@ function auditDoLookup() {
     var msg = !reportDateVal ? 'Select a Report Date first.'
             : !stageSel.value ? 'Select Audit/Physical Stage first.'
             : !locSel.value ? 'Select Audit/Physical Location first.'
-            : !document.getElementById('auditMyEntity').value ? 'Select Audit/Physical Entity first.'
             : !(fileInp.files && fileInp.files.length) ? 'Choose a file of tag numbers first.' : '';
     if (msg) { err.textContent = msg; err.classList.remove('d-none'); return; }
     var fd = new FormData();
@@ -768,9 +768,14 @@ $(function () {
     }).join('');
     return '<tr>' + r1 + '</tr><tr>' + r2 + '</tr>';
   }
-  function fmSet(v) {
+  // Difference = tags not scanned: a dash until the day's first scan (2026-12-30).
+  function fmWait(status, col) { return status === 'Not Start Yet' && col === 'difference'; }
+  function fmSet(v, status) {
     v = v || {};
-    return FM_COLS.map(function (c, i) { return fmCell(v[c[0]], c[2], i === 0); }).join('');
+    return FM_COLS.map(function (c, i) {
+      return fmWait(status, c[0]) ? '<td class="fm-c fm-zero" title="Shown once scanning starts">—</td>'
+                                  : fmCell(v[c[0]], c[2], i === 0);
+    }).join('');
   }
   function fmMsg(text, ok) {
     var m = document.getElementById('fmMsg');
@@ -798,14 +803,14 @@ $(function () {
         document.getElementById('fmBody').innerHTML = d.rows.map(function (r) {
           var empty = !ents.some(function (e) { var v = r.ents[e]; return v && (v.current || v.physical || v.difference); });
           return '<tr' + (empty ? ' class="fm-empty"' : '') + '><td class="text-nowrap">' + fmEsc(r.stage) + '</td>' +
-            ents.map(function (e) { return fmSet(r.ents[e]); }).join('') + '</tr>';
+            ents.map(function (e) { return fmSet(r.ents[e], d.status); }).join('') + '</tr>';
         }).join('');
         document.getElementById('fmFoot').innerHTML = '<tr><td class="text-end">Total</td>' + ents.map(function (e) {
           var t = d.total[e] || {};
-          return FM_COLS.map(function (c, i) { return '<td class="text-center' + (i === 0 ? ' fm-sep' : '') + '">' + fmN(t[c[0]]) + '</td>'; }).join('');
+          return FM_COLS.map(function (c, i) { return '<td class="text-center' + (i === 0 ? ' fm-sep' : '') + '">' + (fmWait(d.status, c[0]) ? '—' : fmN(t[c[0]])) + '</td>'; }).join('');
         }).join('') + '</tr>';
         var miss = 0, parts = [];
-        ents.forEach(function (e) { var n = d.missing[e] || 0; miss += n; if (n) parts.push(e + ' ' + n); });
+        Object.keys(d.missing).forEach(function (e) { var n = d.missing[e] || 0; miss += n; if (n) parts.push(e + ' ' + n); });
         var mb = document.getElementById('fmMissing');
         mb.textContent = 'Missing ' + miss + (parts.length ? ' (' + parts.join(' · ') + ')' : '');
         mb.classList.toggle('d-none', !miss);
@@ -837,7 +842,7 @@ $(function () {
             repEnts.map(function (e) {
               var v = (r.ents || {})[e];
               return FM_COLS.map(function (c, i) {
-                return '<td class="text-center fw-semibold' + (i === 0 ? ' fm-sep' : '') + '">' + (v ? fmN(v[c[0]]) : '—') + '</td>';
+                return '<td class="text-center fw-semibold' + (i === 0 ? ' fm-sep' : '') + '">' + (v && !fmWait(r.status, c[0]) ? fmN(v[c[0]]) : '—') + '</td>';
               }).join('');
             }).join('') +
             '<td class="small text-muted fm-sep">' + (r.done_at ? fmEsc(r.done_at + ' · ' + r.done_by) : '—') + '</td>' +
@@ -900,7 +905,7 @@ $(function () {
     } catch (err) { alert('Could not delete: ' + err.message); b.disabled = false; }
   });
   document.getElementById('fmRefresh').addEventListener('click', loadFloorMatrix);
-  // Refresh - Data Update appears only when any tag's data changed (new tag,
+  // Refresh with new data appears only when any tag's data changed (new tag,
   // edit, stage / location move, audit scan) since the counts were loaded.
   function fmCheckVersion() {
     if (document.hidden || !fmVersion) return;

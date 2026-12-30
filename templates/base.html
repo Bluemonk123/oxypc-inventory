@@ -1236,7 +1236,7 @@
         <button type="button" class="btn btn-warning btn-sm fw-semibold"
                 data-bs-toggle="modal" data-bs-target="#raiseTicketModal"
                 title="Raise a support ticket">
-          <i class="bi bi-ticket-perforated tb-mob-ico" aria-hidden="true"></i><span class="tb-txt">Ticket</span>
+          <i class="bi bi-headset tb-mob-ico tb-tk-ico" aria-hidden="true"></i><span class="tb-txt">Ticket</span>
         </button>
         {# Quick Add "+" (2026-11-08): every Add this user's Permission Matrix
            allows (services/quick_add.py). Hidden when there is none. #}
@@ -1267,7 +1267,7 @@
             <div class="qa-foot">
               <span class="qa-foot-label">You can raise ticket for issue/feedback</span>
               <button type="button" class="btn btn-warning btn-sm fw-semibold"
-                      data-bs-toggle="modal" data-bs-target="#raiseTicketModal" title="Raise a support ticket">Raise Ticket</button>
+                      data-bs-toggle="modal" data-bs-target="#raiseTicketModal" title="Raise a support ticket"><i class="bi bi-headset me-1" aria-hidden="true"></i>Raise Ticket</button>
             </div>
           </div>
         </div>
@@ -1301,7 +1301,7 @@
             {% if can_change_stage(current_user) %}
             <li><button type="button" class="dropdown-item" id="tbChangeStageBtn" data-on-click="openChangeEngineerModal"><i class="bi bi-signpost-split me-2"></i>Change Stage</button></li>
             {% endif %}
-            <li><button type="button" class="dropdown-item" id="tbComplaintBtn" data-bs-toggle="modal" data-bs-target="#complaintModal"><i class="bi bi-emoji-frown me-2"></i>Complaint</button></li>
+            <li><button type="button" class="dropdown-item" id="tbComplaintBtn" data-bs-toggle="modal" data-bs-target="#complaintModal"><i class="bi bi-tools me-2"></i>Complaint</button></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="/auth/profile"><i class="bi bi-person-circle me-2"></i>My Profile</a></li>
             <li><a class="dropdown-item" href="/auth/profile#password"><i class="bi bi-key me-2"></i>Password</a></li>
@@ -1554,7 +1554,7 @@ $.extend(true, $.fn.dataTable.defaults, {
     <div class="modal-content">
       <div class="modal-header bg-warning bg-opacity-25">
         <h6 class="modal-title fw-semibold" id="raiseTicketModalLabel">
-          <i class="bi bi-ticket-detailed me-2 text-warning"></i>Raise Support Ticket
+          <i class="bi bi-headset me-2 text-warning"></i>Raise Support Ticket
         </h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
