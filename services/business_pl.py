@@ -9,6 +9,7 @@ extracted here so a future change to either only has to happen once.
 from sqlalchemy import select, func, extract
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from utils.sales_person import counted_sale
 from models.device import DeviceStage, StageMovement, COSMETIC_STAGES
 from models.sales import Sale
 from models.spare_parts import SparePart
@@ -58,7 +59,7 @@ async def compute_year_parts_labour_cogs(db: AsyncSession, year: int) -> tuple[l
         .join(Sale, Sale.device_id == PartRequest.device_id)
         .outerjoin(SparePart, PartRequest.part_id == SparePart.id)
         .where(PartRequest.status == "received")
-        .where(extract("year", Sale.sold_at) == year)
+        .where(extract("year", Sale.sold_at) == year, counted_sale())
         .group_by(extract("month", Sale.sold_at))
     )
     parts_by_month = {int(r.month): float(r.parts_cost) for r in parts_result}
@@ -77,7 +78,7 @@ async def compute_year_parts_labour_cogs(db: AsyncSession, year: int) -> tuple[l
         select(extract("month", Sale.sold_at).label("month"), Device.id, Device.device_type,
                Device.sub_category, Device.sub_lot_number)
         .join(Device, Sale.device_id == Device.id)
-        .where(extract("year", Sale.sold_at) == year)
+        .where(extract("year", Sale.sold_at) == year, counted_sale())
     )).all()
     labour_by_month = await _repair_cost_by(db, [(int(r.month), r) for r in sold])
     monthly_labour_cogs = [labour_by_month.get(m, 0.0) for m in range(1, 13)]
@@ -109,7 +110,7 @@ async def compute_year_device_cogs(db: AsyncSession, year: int) -> list:
         select(extract("month", Sale.sold_at).label("month"),
                func.coalesce(func.sum(Device.device_price), 0).label("device_cogs"))
         .join(Device, Sale.device_id == Device.id)
-        .where(extract("year", Sale.sold_at) == year)
+        .where(extract("year", Sale.sold_at) == year, counted_sale())
         .group_by(extract("month", Sale.sold_at))
     )
     by_month = {int(r.month): float(r.device_cogs) for r in rows}
@@ -128,7 +129,7 @@ async def compute_year_revenue(db: AsyncSession, year: int) -> list:
     rows = await db.execute(
         select(extract("month", Sale.sold_at).label("month"),
                func.coalesce(func.sum(Sale.sale_price), 0).label("revenue"))
-        .where(extract("year", Sale.sold_at) == year)
+        .where(extract("year", Sale.sold_at) == year, counted_sale())
         .group_by(extract("month", Sale.sold_at))
     )
     by_month = {int(r.month): float(r.revenue) for r in rows}
@@ -195,7 +196,7 @@ async def compute_range_revenue_profit(db: AsyncSession, start=None, end=None, d
             w.append(col <= end)
         return w
 
-    sales_where = [*in_range(Sale.sold_at), *device_where]
+    sales_where = [counted_sale(), *in_range(Sale.sold_at), *device_where]
     rev, dev = (await db.execute(
         select(func.coalesce(func.sum(Sale.sale_price), 0), func.coalesce(func.sum(Device.device_price), 0))
         .select_from(Sale).join(Device, Sale.device_id == Device.id).where(*sales_where)

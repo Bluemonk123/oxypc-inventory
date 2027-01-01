@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, date
 
 from sqlalchemy import select
 
+from utils.sales_person import counted_sale
 from models.sales import Sale
 from services import dash_widgets as dw
 from utils.timezone import app_now
@@ -30,7 +31,7 @@ async def build(db, from_dt, to_dt):
     since = min(from_dt, fy0, m6, datetime.combine(today - timedelta(weeks=8), datetime.min.time()))
     rows = (await db.execute(select(Sale.sold_at, Sale.sale_price, Sale.customer_name, Sale.customer_state, Sale.payment_mode,
                                     Sale.invoice_no, Sale.sale_number)
-                             .where(Sale.sold_at >= since, Sale.sold_at <= max(to_dt, now)))).all()
+                             .where(counted_sale(), Sale.sold_at >= since, Sale.sold_at <= max(to_dt, now)))).all()
     per = [r for r in rows if r[0] and from_dt <= r[0] <= to_dt]
     rev = sum(float(r[1] or 0) for r in per)
     inv = {}

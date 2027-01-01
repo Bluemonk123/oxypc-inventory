@@ -529,17 +529,17 @@
 </div>{# .dash-data #}
 </div>{# .dash #}
 
-{# Recently added -> View (2026-11-14): tags of one model + grade (/devices/recent-tags). #}
+{# As-Is lots -> lot number, Recently added -> model name (2026-12-31): the tags behind that row (/devices/recent-tags). #}
 <div class="modal fade" id="recentTagsModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header py-2"><h6 class="modal-title" id="rtTitle">Recently added</h6>
+      <div class="modal-header py-2"><div><h6 class="modal-title" id="rtTitle">Recently added</h6><div class="small text-muted" id="rtSub"></div></div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
       <div class="modal-body p-2">
         <div class="gtable2-wrap" style="max-height:65vh">
           <table class="gtable2" id="rtTable" data-total-label="Total">
-            <thead><tr><th>Date Added</th><th data-total="count">Tag Number</th><th>GRN</th><th>Lot</th><th>Make</th><th>Model</th><th>CPU</th><th>CPU Gen</th><th>RAM</th><th>Storage</th><th>Grade</th></tr></thead>
-            <tbody id="rtBody"><tr><td colspan="11" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+            <thead><tr><th>Date Added</th><th data-total="count">Tag Number</th><th>Stage</th><th>GRN</th><th>Lot</th><th>Make</th><th>Model</th><th>CPU</th><th>CPU Gen</th><th>RAM</th><th>Storage</th><th>Grade</th></tr></thead>
+            <tbody id="rtBody"><tr><td colspan="12" class="text-center text-muted py-3">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -550,22 +550,27 @@
 document.addEventListener('show.bs.modal', function (e) {
   if (e.target.id !== 'recentTagsModal' || !e.relatedTarget) return;
   var b = e.relatedTarget, model = b.getAttribute('data-model') || '', grade = b.getAttribute('data-grade') || '';
-  document.getElementById('rtTitle').textContent = (model || '—') + ' · Grade ' + (grade || '—');
+  var subLot = b.getAttribute('data-sub-lot') || '', sub = document.getElementById('rtSub');
+  document.getElementById('rtTitle').textContent = subLot ? 'As-Is lot ' + subLot : (model || 'No model') + ' · Grade ' + (grade || '—');
+  sub.textContent = '';
   var body = document.getElementById('rtBody');
-  body.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-3">Loading…</td></tr>';
-  var ent = new URLSearchParams(location.search).get('entity') || '';
+  body.innerHTML = '<tr><td colspan="12" class="text-center text-muted py-3">Loading…</td></tr>';
   var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
-  fetch('/devices/recent-tags?' + new URLSearchParams({ model: model, grade: grade, since: b.getAttribute('data-since') || '', entity: ent }))
+  fetch('/devices/recent-tags?' + new URLSearchParams({ model: model, grade: grade, since: b.getAttribute('data-since') || '', sub_lot: subLot, pf: location.search }))
     .then(function (r) { return r.json(); })
     .then(function (j) {
+      // "9 tags: IQC 9" — where the tags are now
+      var by = {}; j.rows.forEach(function (r) { by[r.stage] = (by[r.stage] || 0) + 1; });
+      sub.textContent = j.rows.length + (j.rows.length === 1 ? ' tag: ' : ' tags: ') +
+        Object.keys(by).sort(function (x, y) { return by[y] - by[x]; }).map(function (k) { return k + ' ' + by[k]; }).join(', ');
       body.innerHTML = j.rows.length ? j.rows.map(function (r) {
-        return '<tr><td>' + esc(r.added) + '</td><td><a href="/devices/' + encodeURIComponent(r.tag) + '" class="fw-semibold">' + esc(r.tag) + '</a></td><td>' +
+        return '<tr><td>' + esc(r.added) + '</td><td><a href="/devices/' + encodeURIComponent(r.tag) + '" class="fw-semibold">' + esc(r.tag) + '</a></td><td>' + esc(r.stage) + '</td><td>' +
           esc(r.grn) + '</td><td>' + esc(r.lot) + '</td><td>' + esc(r.make) + '</td><td>' + esc(r.model) + '</td><td>' + esc(r.cpu) + '</td><td>' +
           esc(r.gen) + '</td><td>' + esc(r.ram) + '</td><td>' + esc(r.storage) + '</td><td>' + esc(r.grade) + '</td></tr>';
-      }).join('') : '<tr><td colspan="11" class="text-center text-muted py-3">No tags</td></tr>';
+      }).join('') : '<tr><td colspan="12" class="text-center text-muted py-3">No tags</td></tr>';
       if (window.gt2Refresh) window.gt2Refresh(document.getElementById('rtTable'));
     })
-    .catch(function () { body.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-3">Could not load the tags</td></tr>'; });
+    .catch(function () { body.innerHTML = '<tr><td colspan="12" class="text-center text-danger py-3">Could not load the tags</td></tr>'; });
 });
 </script>
 {# Model cards: in the Model Cards tab since 2026-12-04 (#invCardsTab above). #}

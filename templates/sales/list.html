@@ -21,7 +21,7 @@
     {# Sale# filter removed (2026-10-22); Stock Type + Sale Type added. #}
     {#- Multi-select (2026-12-16): each posts "a,b" under its name. -#}
     {{ ms.multiselect_inline('stock_type', 'Stock Types', [('finish_good', 'Finish Good'), ('as_is', 'As-Is')], stock_type) }}
-    {{ ms.multiselect_inline('sale_type', 'Sale Types', [('normal', 'Normal'), ('replaced', 'Replaced'), ('credit_note', 'Credit Note')], sale_type) }}
+    {{ ms.multiselect_inline('sale_type', 'Sale Types', [('normal', 'Normal'), ('replaced', 'Replaced'), ('credit_note', 'Credit Note'), ('repaired', 'Repaired'), ('back_repair', 'Back for Repair')], sale_type) }}
     {# One invoice (2026-11-12): set by links from the TeleSales Dashboard. #}
     {% if invoice %}
     <div class="d-flex align-items-center">

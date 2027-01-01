@@ -75,6 +75,86 @@ def not_internal_sale():
                Sale.sales_person_username.isnot(None))
 
 
+EXTERNAL_RETURN_SALE_NOTE = "Placeholder sale — External Tag return"
+CREDIT_NOTE_SALE_NOTE = "Placeholder sale — Credit Note tag"      # made until 2026-10-22
+
+
+def real_sale():
+    """SQL: not a ₹0 record that only holds a return's details (2026-12-31, Pankaj).
+    Left out of sales lists, counts and reports:
+      * External Tag return — the tag was never sold here (it is in RMA Devices).
+      * Older Credit Note record whose credit note is not finished: at Payment
+        Invoice Done it gets Payment Mode "Credit Note" and is a Credit Note sale.
+    Normal, Replaced (₹0) and Credit Note (₹0) sales all stay. The records stay in
+    the database: Ready to Dispatch copies the customer from them, and that new
+    sale shows. Given a price later, a record counts as a sale."""
+    from sqlalchemy import and_, func, not_, or_
+    from models.sales import Sale
+    note = func.coalesce(Sale.notes, "")
+    return or_(func.coalesce(Sale.sale_price, 0) > 0,
+               and_(not_(note.like(EXTERNAL_RETURN_SALE_NOTE + "%")),
+                    or_(not_(note.like(CREDIT_NOTE_SALE_NOTE + "%")),
+                        func.coalesce(Sale.payment_mode, "") == "Credit Note")))
+
+
+RESALE_NOTE = "Re-sale after customer return (Return "
+
+
+def is_repaired_sale(sale) -> bool:
+    """The same laptop handed back to its customer after repair (Ready to
+    Dispatch) — not a new sale. An RMA replacement tag's sale has the same note
+    plus "— replacement for <tag>" and is a Replaced sale instead."""
+    n = sale.notes or ""
+    return n.startswith(RESALE_NOTE) and "— replacement for " not in n
+
+
+def repaired_sale():
+    """SQL for is_repaired_sale."""
+    from sqlalchemy import and_, func, not_
+    from models.sales import Sale
+    n = func.coalesce(Sale.notes, "")
+    return and_(n.like(RESALE_NOTE + "%"), not_(n.like("%— replacement for %")))
+
+
+def counted_sale():
+    """SQL: a sale that counts in sold totals, revenue and P&L (2026-12-31,
+    Pankaj): a real sale, and not the ₹0 row of a repaired laptop handed back to
+    its customer — its first sale already carries the price. Hand-back rows from
+    before that date still carry the full price and count until the admin sets
+    them to ₹0 (Data Fixes -> Repaired laptops counted twice)."""
+    from sqlalchemy import and_, func, not_
+    from models.sales import Sale
+    return and_(real_sale(), not_(and_(repaired_sale(), func.coalesce(Sale.sale_price, 0) == 0)))
+
+
+def handed_back_return():
+    """SQL: this Return's laptop was repaired and handed back at ₹0, so its first
+    sale stands and Lot P&L must not take the money off."""
+    from sqlalchemy import String, cast, exists, func
+    from sqlalchemy.orm import aliased
+    from models.sales import Return, Sale
+    s = aliased(Sale)
+    return exists().where(s.device_id == Return.device_id, func.coalesce(s.sale_price, 0) == 0,
+                          s.notes == RESALE_NOTE + cast(Return.id, String) + ")").correlate(Return)
+
+
+def back_for_repair_sale():
+    """SQL: this sale's laptop came back for repair and is still with us
+    (2026-12-31, Pankaj). Ends when it is handed back, replaced or stocked in."""
+    from sqlalchemy import func, select
+    from models.device import Device, DeviceStage as S
+    from models.sales import Return, Sale
+    return Sale.id.in_(
+        select(Return.sale_id).join(Device, Device.id == Return.device_id)
+        .where(Return.sale_id.isnot(None), Return.cn_stage.is_(None),
+               func.coalesce(Return.approval_status, "") != "rejected",
+               func.coalesce(Return.action_taken, "") != "stock_in_only",
+               Device.return_status == True,  # noqa: E712
+               func.coalesce(Device.tag_return_status, "Return for Repair") == "Return for Repair",
+               Device.current_stage.notin_([S.sold, S.scrapped, S.scrap_for_sale, S.ready_to_sale]))
+        .correlate(None))
+
+
 async def internal_buyer_options(db) -> list[dict]:
     """Buyer entities for an Internal Only sale (2026-11-18, Pankaj): each
     Master Data entity with its Company Settings row (matched by

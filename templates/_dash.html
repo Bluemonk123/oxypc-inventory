@@ -223,7 +223,7 @@
                     <span style="padding: 8px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: {{c.fw}}">
                       {% if c.b %}<span class="dash-b{% if r.bg %} dash-b-solid{% endif %}" style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: {% if r.bg %}linear-gradient({{c.bc}}, {{c.bc}}), #ffffff{% else %}{{c.bc}}{% endif %}; --c: {{c.bt}}; color: var(--c)">{{c.x}}</span>{% endif %}
                       {% if c.nb %}{{c.x}}{% endif %}
-                      {% if c.lk %}<a href="{{ c.href or '#' }}" {% if c.modal %}data-bs-toggle="modal" data-bs-target="{{ c.modal }}" {% endif %}{% for k, v in (c.data or {}).items() %}data-{{ k }}="{{ v }}" {% endfor %}class="dash-link">{{c.x}}</a>{% endif %}
+                      {% if c.lk %}<a href="{{ c.href or '#' }}" {% if c.modal %}data-bs-toggle="modal" data-bs-target="{{ c.modal }}" {% endif %}{% for k, v in (c.data or {}).items() %}data-{{ k }}="{{ v }}" {% endfor %}class="dash-link" title="{{ c.x }}">{{c.x}}</a>{% endif %}
                       {% if c.bt2 %}<a href="{{ c.href or '#' }}" {% if c.modal %}data-bs-toggle="modal" data-bs-target="{{ c.modal }}" {% endif %}{% for k, v in (c.data or {}).items() %}data-{{ k }}="{{ v }}" {% endfor %}class="dash-view-btn"><i class="bi bi-eye"></i> {{c.x}}</a>{% endif %}
                     </span>
                   {% endfor %}

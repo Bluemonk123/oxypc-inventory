@@ -2764,16 +2764,18 @@ def _parse_simple_date(s: str):
 
 
 def _sales_filters(q, sale_no, sold_by_filter, customer, grade, lot_id, date_from="", date_to="",
-                   stock_type="", sale_type="", invoice=""):
+                   stock_type="", sale_type="", invoice="", all_records=False):
     """Filter clauses shared by the Sales list page, its data endpoint, and
     its CSV export, so none of the three can ever disagree about what the
-    filters mean."""
+    filters mean. ₹0 return records are left out (real_sale) unless
+    all_records — for callers that only want the filters the user picked."""
     from sqlalchemy import or_ as _or, and_ as _and, not_ as _not
     import uuid as _uuid
+    from utils.sales_person import back_for_repair_sale, real_sale, repaired_sale
 
     def _many(v):    # multi-select filters post "a,b,c" (2026-12-16)
         return [x.strip() for x in str(v or "").split(",") if x.strip()]
-    w = []
+    w = [] if all_records else [real_sale()]
     if q:
         # One search box (2026-12-16, Pankaj): Tag Number, Brand, Model,
         # Customer, Invoice Number and Sale#.
@@ -2814,18 +2816,22 @@ def _sales_filters(q, sale_no, sold_by_filter, customer, grade, lot_id, date_fro
     # Stock Type / Sale Type (2026-10-22) — same rules as the table's Stock
     # Type and Invoice columns: As-Is = the tag has a Sub-Lot Number;
     # Replaced = a ₹0 sale on a tag marked "Replaced with …"; Credit Note =
-    # Payment Mode "Credit Note"; Normal = everything else.
+    # Payment Mode "Credit Note"; Repaired (2026-12-31) = the same laptop given back
+    # to its customer after repair; Back for Repair = the sold laptop is with us for
+    # repair now; Normal = everything else (no badge).
     sub_lot = func.coalesce(func.trim(Device.sub_lot_number), "")
     st = set(_many(stock_type))
     if st and not st >= {"as_is", "finish_good"}:
         w.append(sub_lot != "" if "as_is" in st else sub_lot == "")
-    is_replaced = _and(func.coalesce(func.trim(Device.replaced), "").ilike("Replaced with %"),
+    is_replaced = _and(_not(repaired_sale()), func.coalesce(func.trim(Device.replaced), "").ilike("Replaced with %"),
                        func.coalesce(Sale.sale_price, 0) == 0)
     is_cn = func.coalesce(Sale.payment_mode, "") == "Credit Note"
-    kinds = {"replaced": is_replaced, "credit_note": is_cn,
-             "normal": _and(_not(is_replaced), _not(is_cn))}
+    kinds = {"replaced": is_replaced, "credit_note": is_cn, "repaired": _and(repaired_sale(), _not(is_cn)),
+             "back_repair": back_for_repair_sale(),
+             "normal": _and(_not(is_replaced), _not(is_cn), _not(repaired_sale()),
+                            _not(back_for_repair_sale()))}
     stp = [kinds[k] for k in _many(sale_type) if k in kinds]
-    if stp and len(stp) < 3:
+    if stp and len(stp) < len(kinds):
         w.append(_or(*stp))
     return w
 
@@ -2838,7 +2844,7 @@ def _sales_tile_conds(q="", sale_no="", sold_by_filter="", customer="", grade=""
     Type, dates, invoice, customer) can only match a tag through its sale, so then
     by_sale is True and only tags with a matching sale are counted."""
     sale_only = _sales_filters("", sale_no, sold_by_filter, customer, "", "", date_from, date_to,
-                               "", sale_type, invoice=invoice)
+                               "", sale_type, invoice=invoice, all_records=True)
     if sale_only:
         ids = (select(Sale.device_id).select_from(Sale)
                .join(Device, Sale.device_id == Device.id).join(Lot, Device.lot_id == Lot.id)
@@ -2846,7 +2852,7 @@ def _sales_tile_conds(q="", sale_no="", sold_by_filter="", customer="", grade=""
                                       stock_type, sale_type, invoice=invoice))
                .correlate(None))
         return [Device.id.in_(ids)], True
-    w = _sales_filters("", "", "", "", grade, lot_id, "", "", stock_type, "")
+    w = _sales_filters("", "", "", "", grade, lot_id, "", "", stock_type, "", all_records=True)
     if q:
         like = f"%{q.strip()}%"
         w.append(or_(Device.barcode.ilike(like), Device.brand.ilike(like), Device.model.ilike(like),
@@ -2985,7 +2991,7 @@ async def sales_list_data(
 
     parts_badges = await parts_badge_map(db, [r.device_id for r in rows])
     block_by_sale = await block_id_by_sale_number(db, [r.Sale.sale_number for r in rows])
-    from utils.sales_person import linked_name_map, sales_person_display as _sp_display
+    from utils.sales_person import is_repaired_sale, linked_name_map, sales_person_display as _sp_display
     _sp_names = await linked_name_map(db)
 
     def esc(v):
@@ -2998,7 +3004,7 @@ async def sales_list_data(
     _orig_tags = {}
     for r in rows:
         _rt = (r.replaced or "").strip()
-        if _rt.startswith("Replaced with ") and not float(r.Sale.sale_price or 0):
+        if _rt.startswith("Replaced with ") and not float(r.Sale.sale_price or 0) and not is_repaired_sale(r.Sale):
             _orig_tags[r.Sale.id] = _rt[len("Replaced with "):].strip().upper()
     orig_invoice = {}
     if _orig_tags:
@@ -3011,6 +3017,10 @@ async def sales_list_data(
         )).all():
             orig_invoice.setdefault(_bc, _inv)
 
+    from utils.sales_person import back_for_repair_sale
+    back_for_repair = set((await db.execute(select(Sale.id).where(
+        Sale.id.in_([r.Sale.id for r in rows]), back_for_repair_sale()))).scalars().all()) if rows else set()
+
     data = []
     for r in rows:
         s = r.Sale
@@ -3018,7 +3028,8 @@ async def sales_list_data(
         # Replace Now (Product Return) replacement sale: same test the Returns
         # page uses — Device.replaced "Replaced with <tag>" and a ₹0 sale.
         repl_text = (r.replaced or "").strip()
-        is_replacement = repl_text.startswith("Replaced with ") and not float(s.sale_price or 0)
+        is_replacement = (repl_text.startswith("Replaced with ") and not float(s.sale_price or 0)
+                          and not is_repaired_sale(s))
         invoice_cell = (f'<span class="font-monospace">{esc(s.invoice_no)}</span>' if s.invoice_no
                         else '<span class="text-muted">—</span>')
         if is_replacement:
@@ -3035,6 +3046,16 @@ async def sales_list_data(
             cn_badge = '<span class="badge bg-warning text-dark">Credit Note</span>'
             invoice_cell = (f'<span class="font-monospace">{esc(s.invoice_no)}</span><br>{cn_badge}'
                             if s.invoice_no else cn_badge)
+        elif is_repaired_sale(s):
+            rp_badge = ('<span class="badge bg-success-subtle text-success-emphasis" '
+                        'title="Same laptop handed back to the customer after repair">Repaired</span>')
+            invoice_cell = (f'<span class="font-monospace">{esc(s.invoice_no)}</span><br>{rp_badge}'
+                            if s.invoice_no else rp_badge)
+        if s.id in back_for_repair:      # beside a Replaced / Repaired badge when the sale has one
+            bk_badge = ('<span class="badge bg-warning-subtle text-warning-emphasis" '
+                        'title="The customer sent this laptop back; it is with us for repair">Back for Repair</span>')
+            invoice_cell = (invoice_cell + "<br>" + bk_badge
+                            if s.invoice_no or 'class="badge' in invoice_cell else bk_badge)
         cells = [
             f'<input type="checkbox" class="row-check" value="{s.id}">',
             (f'<a href="/sales/{s.id}" class="text-decoration-none fw-semibold text-nowrap">{esc(s.sale_number)}</a>'
@@ -4116,13 +4137,14 @@ async def process_external_return(
     except Exception:
         paid_repair_amount = Decimal("0")
 
+    from utils.sales_person import EXTERNAL_RETURN_SALE_NOTE
     sale_num = await _next_sale_number(db)
     placeholder_sale = Sale(
         sale_number=sale_num, device_id=device.id, sale_price=Decimal("0"),
         customer_name=customer_name.strip() or None, customer_phone=customer_phone.strip() or None,
         customer_address=customer_address.strip() or None, payment_mode=None,
         sold_by=current_user.username, sold_at=app_now(), warranty_type="none",
-        notes="Placeholder sale — External Tag return, no prior sale in system",   # no Sales Person (2026-11-19)
+        notes=EXTERNAL_RETURN_SALE_NOTE + ", no prior sale in system",   # no Sales Person (2026-11-19)
     )
     db.add(placeholder_sale)
     await db.flush()
@@ -4428,7 +4450,7 @@ async def _reset_device_return_flags_if_orphaned(db: AsyncSession, device_id) ->
         device.tag_return_status = None
 
 
-_CN_PLACEHOLDER_NOTE = "Placeholder sale — Credit Note tag"
+from utils.sales_person import CREDIT_NOTE_SALE_NOTE as _CN_PLACEHOLDER_NOTE  # noqa: E402
 
 
 async def _cn_complete_old_tag(db, ret: Return, current_user, request) -> str | None:

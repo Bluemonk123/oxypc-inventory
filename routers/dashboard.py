@@ -2,6 +2,7 @@ import logging
 import re
 import time as _time
 import uuid
+from utils.sales_person import counted_sale
 from templates_config import templates
 from datetime import datetime, date
 from utils.timezone import app_now
@@ -831,7 +832,7 @@ async def dashboard(
                 select(Device.id, Device.entity, _resolved_location_id, Device.sub_category)
                 .select_from(Sale).join(Device, Device.id == Sale.device_id)
                 .outerjoin(_loc_latest, _loc_latest.c.device_id == Device.id)
-                .where(*_abase, *_rng(Sale.sold_at)).distinct()
+                .where(*_abase, *_rng(Sale.sold_at), counted_sale()).distinct()
             )).all():
                 _tags["sold"][did] = (ent, _zl(loc_id), subcat)
 
@@ -919,7 +920,7 @@ async def dashboard(
         elif role in (UserRole.sales, UserRole.sales_manager, UserRole.telecaller):
             user_queue["ready_to_sale"] = stage_counts.get(DeviceStage.ready_to_sale.value, 0)
             ts_result = await db.execute(
-                select(func.count(Sale.id)).where(func.date(Sale.sold_at) == today)
+                select(func.count(Sale.id)).where(func.date(Sale.sold_at) == today, counted_sale())
             )
             user_queue["today_sales"] = ts_result.scalar() or 0
             mr_result = await db.execute(
@@ -975,7 +976,7 @@ async def dashboard(
             user_queue["qc_pending"]     = stage_counts.get(DeviceStage.qc_check.value, 0)
             user_queue["ready_to_sale"]  = stage_counts.get(DeviceStage.ready_to_sale.value, 0)
             ts_result = await db.execute(
-                select(func.count(Sale.id)).where(func.date(Sale.sold_at) == today)
+                select(func.count(Sale.id)).where(func.date(Sale.sold_at) == today, counted_sale())
             )
             user_queue["today_sales"] = ts_result.scalar() or 0
             mr_result = await db.execute(

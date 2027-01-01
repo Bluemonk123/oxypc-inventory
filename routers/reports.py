@@ -1,3 +1,4 @@
+from utils.sales_person import counted_sale, handed_back_return, real_sale
 from templates_config import templates
 import csv
 import io
@@ -100,7 +101,8 @@ async def lot_pl_report(request: Request, db: AsyncSession = Depends(get_db), cu
                func.coalesce(func.sum(func.coalesce(Return.refund_amount, Sale.sale_price)), 0).label("returned"))
         .join(Return, Return.device_id == Device.id)
         .join(Sale, Sale.id == Return.sale_id)
-        .where(live_dev, func.coalesce(Return.approval_status, "pending") != "rejected")
+        .where(live_dev, func.coalesce(Return.approval_status, "pending") != "rejected",
+               ~handed_back_return())     # repaired and handed back: the first sale stands
         .group_by(Device.lot_id))}
 
     # Parts cost per lot (booked to the lot), and per sold device
@@ -1070,7 +1072,7 @@ async def sales_report(request: Request, db: AsyncSession = Depends(get_db), cur
                Device.barcode, Device.brand, Device.model, Device.grade, Lot.lot_number)
         .join(Device, Sale.device_id == Device.id)
         .join(Lot, Device.lot_id == Lot.id)
-        .where(Sale.sold_at >= from_dt, Sale.sold_at <= to_dt)
+        .where(real_sale(), Sale.sold_at >= from_dt, Sale.sold_at <= to_dt)
         .order_by(Sale.sold_at.desc())
     )
     rows = [{
@@ -1261,7 +1263,7 @@ async def business_pl_export_month(
         select(Device, Lot.lot_number, Sale.sale_price)
         .join(Sale, Sale.device_id == Device.id)
         .outerjoin(Lot, Lot.id == Device.lot_id)
-        .where(extract("year", Sale.sold_at) == year, extract("month", Sale.sold_at) == month)
+        .where(extract("year", Sale.sold_at) == year, extract("month", Sale.sold_at) == month, counted_sale())
         .order_by(Sale.sold_at, Device.barcode)
     )).all()
     names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -1281,7 +1283,7 @@ async def business_pl_export_fy(
         select(Device, Lot.lot_number, Sale.sale_price)
         .join(Sale, Sale.device_id == Device.id)
         .outerjoin(Lot, Lot.id == Device.lot_id)
-        .where(Sale.sold_at >= datetime(fy, 4, 1), Sale.sold_at < datetime(fy + 1, 4, 1))
+        .where(counted_sale(), Sale.sold_at >= datetime(fy, 4, 1), Sale.sold_at < datetime(fy + 1, 4, 1))
         .order_by(Sale.sold_at, Device.barcode)
     )).all()
     return await _strip_prices(await _tag_export_csv(db, rows, f"business_pl_FY_{fy}-{str(fy + 1)[-2:]}_tags.csv"),
@@ -1313,7 +1315,7 @@ async def lot_pl_export_lot(
     for i in range(0, len(ids), 20000):
         for did, price in (await db.execute(
             select(Sale.device_id, Sale.sale_price)
-            .where(Sale.device_id.in_(ids[i:i + 20000]))
+            .where(Sale.device_id.in_(ids[i:i + 20000]), counted_sale())
             .order_by(Sale.sold_at.desc())
         )).all():
             latest_sale.setdefault(did, price)
@@ -1364,6 +1366,7 @@ async def _sales_csv(db: AsyncSession, from_dt=None, to_dt=None, tags=None) -> R
                Device.sub_category, Lot.lot_number)
         .join(Device, Sale.device_id == Device.id)
         .join(Lot, Device.lot_id == Lot.id)
+        .where(real_sale())
     )
     if from_dt is not None:
         q = q.where(Sale.sold_at >= from_dt, Sale.sold_at <= to_dt)
@@ -1492,7 +1495,7 @@ async def business_pl(
     total_revenue = sum(monthly_rev)
     total_sales_ct = (await db.execute(
         select(func.count(Sale.id))
-        .where(Sale.sold_at >= fy_from, Sale.sold_at < fy_to)
+        .where(counted_sale(), Sale.sold_at >= fy_from, Sale.sold_at < fy_to)
     )).scalar() or 0
     inv_value = float((await db.execute(
         select(func.coalesce(func.sum(Device.device_price), 0))

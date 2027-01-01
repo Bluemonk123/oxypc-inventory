@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select, func
 
+from utils.sales_person import counted_sale
 from models.device import Device
 from models.sales import Sale, Return
 from services import dash_widgets as dw
@@ -45,7 +46,7 @@ async def build(db, can_price=True, ret_conds=(), dev_conds=()):
                                        func.coalesce(Return.approval_status, "pending") != "rejected", *ret_conds)
                                 .order_by(Return.return_date.asc()))).all()
     mtd = [r for r in rows if r[1] and r[1] >= month0]
-    _sq = select(func.count(Sale.id)).where(Sale.sold_at >= month0)
+    _sq = select(func.count(Sale.id)).where(counted_sale(), Sale.sold_at >= month0)
     if dev_conds:
         _sq = _sq.join(Device, Device.id == Sale.device_id).where(*dev_conds)
     sold_m = (await db.execute(_sq)).scalar() or 0

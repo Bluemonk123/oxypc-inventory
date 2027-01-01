@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select, func, desc
 
+from utils.sales_person import counted_sale
 from models.device import Device
 from models.lot import Lot
 from models.sales import Sale, Return
@@ -38,7 +39,7 @@ async def build(db, filters, d_from=None, d_to=None, can_price=True):
                    Sale.sales_person, Sale.sales_person_username, Sale.sale_number, Sale.invoice_no, Sale.payment_mode,
                    Device.device_price, Device.sub_category, Device.device_type)
             .join(Device, Sale.device_id == Device.id).join(Lot, Device.lot_id == Lot.id)
-            .where(*filters, Sale.sold_at >= since, Sale.sold_at <= max(p1, now)))
+            .where(*filters, counted_sale(), Sale.sold_at >= since, Sale.sold_at <= max(p1, now)))
     rows = (await db.execute(base)).all()
     per = [r for r in rows if r[0] and p0 <= r[0] <= p1]
     rev = sum(float(r[1] or 0) for r in per)

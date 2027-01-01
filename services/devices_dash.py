@@ -1,8 +1,9 @@
 """Inventory Board (/devices) — Option C dashboard (2026-11-14, Pankaj).
 
 KPIs, where every device is, device types, top brands, As-Is lots, brand x
-grade, and "Recently added" grouped by model + grade (View opens the tags —
-/devices/recent-tags). Uses the page's own filters (the list passed in is
+grade, and "Recently added" grouped by model + grade. The lot number and the
+model name open their tags (/devices/recent-tags; 2026-12-31: no Status column
+and no View button). Uses the page's own filters (the list passed in is
 _device_search_filters(); queries join Lot like the page does).
 
 As-Is: a device on a sub-lot (Device.sub_lot_number set) — sold in the same
@@ -12,6 +13,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select, func, desc, literal_column
 
+from utils.sales_person import counted_sale
 from models.device import Device, DeviceStage, STAGE_LABELS
 from models.lot import Lot
 from models.sales import Sale
@@ -51,7 +53,7 @@ async def build(db, filters, sold_filters):
     scrapped = by_stage.get("scrapped", 0) + by_stage.get("scrap_for_sale", 0)
     sold_mtd = (await db.execute(select(func.count(Sale.id)).select_from(Sale).join(Device, Device.id == Sale.device_id)
                                  .join(Lot, Device.lot_id == Lot.id)
-                                 .where(Device.is_trashed == False, Sale.sold_at >= month_start, *sold_filters))).scalar() or 0  # noqa: E712
+                                 .where(Device.is_trashed == False, counted_sale(), Sale.sold_at >= month_start, *sold_filters))).scalar() or 0  # noqa: E712
     as_is_lots_n = (await db.execute(base(func.count(func.distinct(Device.lot_id))).where(AS_IS))).scalar() or 0
 
     kpis = [dw.kpi("Total devices", dw.num(total), "with these filters", True, "blue"),
@@ -76,18 +78,22 @@ async def build(db, filters, sold_filters):
     brand_w = (dw.hbars("Top brands", 3, [(b, c) for b, c in brands], color="blue", lw="80px", sub="In stock")
                if brands else dw.insight("Top brands", 3, [("i", "Nothing in stock.", "slate")]))
 
-    # One row per As-Is sub-lot (Device.sub_lot_number), newest first.
+    # One row per As-Is sub-lot (Device.sub_lot_number), newest first — only the
+    # lots the As-Is Lot table (Ready for Sale) lists: at least one tag Ready to
+    # Sale now (2026-12-31, Pankaj; sold-out and not-ready lots were shown too).
     base_all = lambda *cols: select(*cols).select_from(Device).join(Lot, Device.lot_id == Lot.id).where(  # noqa: E731
         Device.is_trashed == False, *sold_filters)  # noqa: E712  (sold kept, so Sold counts)
     asis_rows = (await db.execute(
         base_all(Device.sub_lot_number, func.max(Lot.supplier_name), func.count(Device.id),
              func.count().filter(Device.current_stage == DeviceStage.sold))
-        .where(AS_IS).group_by(Device.sub_lot_number).order_by(desc(func.max(Device.created_at))).limit(7))).all()
-    asis_table = dw.table("As-Is lots", 4, [("As-Is lot", 0.9), ("Supplier", 1.4), ("Units", 0.6), ("Sold", 0.6), ("Status", 0.9)],
-                          [[ln or "—", sup or "—", dw.num(n), dw.num(s or 0),
-                            ("Sold out", "green") if (s or 0) >= n else (("Selling", "blue") if s else ("Not sold yet", "amber"))]
-                           for ln, sup, n, s in asis_rows] or [["—", "No As-Is lots", "", "", ""]],
-                          sub="Sold in the same condition as bought — no repair", tag="As-Is", tagc="amber")
+        .where(AS_IS).group_by(Device.sub_lot_number)
+        .having(func.count().filter(Device.current_stage == DeviceStage.ready_to_sale) > 0)
+        .order_by(desc(func.max(Device.created_at))).limit(7))).all()
+    asis_table = dw.table("As-Is lots", 4, [("As-Is lot", 1.3), ("Supplier", 1.3), ("Units", 0.7), ("Sold", 0.7)],
+                          [[{"x": ln, "modal": "#recentTagsModal", "data": {"sub-lot": ln}},
+                            sup or "—", dw.num(n), dw.num(s or 0)]
+                           for ln, sup, n, s in asis_rows] or [["—", "No As-Is lots", "", ""]],
+                          sub="Lots with tags Ready to Sale now — sold as bought, no repair", tag="As-Is", tagc="amber")
 
     since = now - timedelta(days=1)
     recent = (await db.execute(
@@ -106,12 +112,12 @@ async def build(db, filters, sold_filters):
     rows = []
     for model, g, c, st, _at in recent:
         gv = _sv(g) or ""
-        rows.append([model or "—", dw.num(c), (gv or "—", gcol.get(gv, "slate")),
-                     STAGE_LABELS.get(st, _sv(st) or "—") if st is not None else "—",
-                     {"x": "View", "kind": "btn", "modal": "#recentTagsModal",
-                      "data": {"model": model or "", "grade": gv, "since": since.strftime("%Y-%m-%dT%H:%M:%S")}}])
-    recent_w = dw.table("Recently added", 5, [("Model", 1.7), ("Tags", 0.6), ("Grade", 0.6), ("Stage", 0.9), ("", 0.7)],
-                        rows or [["Nothing added recently", "", "", "", ""]],
+        rows.append([{"x": model or "No model", "modal": "#recentTagsModal",
+                      "data": {"model": model or "", "grade": gv, "since": since.isoformat()}},
+                     dw.num(c), (gv or "—", gcol.get(gv, "slate")),
+                     STAGE_LABELS.get(st, _sv(st) or "—") if st is not None else "—"])
+    recent_w = dw.table("Recently added", 5, [("Model", 1.7), ("Tags", 0.7), ("Grade", 0.8), ("Stage", 1.2)],
+                        rows or [["Nothing added recently", "", "", ""]],
                         sub="Since %s · one row per model + grade" % since.strftime("%d %b %H:%M"))
     # One row: Top brands | As-Is lots | Recently added (2026-11-18).
     widgets = dw.layout([(170, [stack]), (430, [brand_w, asis_table, recent_w])])

@@ -2605,6 +2605,7 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         l2_tags = await _l2_tags(db)             # tags in the retired L2 stage (2026-11-26)
         l1_ret = await _l1_return_tags(db)       # customer returns still in L1/L2 (2026-11-27)
         rma_wait = await _rma_replacements_waiting(db)   # replacements with no charge due (2026-12-21)
+        rep_dbl = await _repaired_double_sales(db)       # repaired laptops counted twice (2026-12-31)
         from services.iqc_backfill import counts as _iqc_hist_counts
         iqc_hist = await _iqc_hist_counts(db)    # Rebuild old IQC history card (2026-11-22)
         from services.iqc_backfill import STATE as _iqc_state
@@ -2648,6 +2649,8 @@ async def data_fixes_page(request: Request, done: str = "", missing_tags: str = 
         "l2_tags": l2_tags[:300], "l2_total": len(l2_tags),
         "l1_ret": l1_ret[:300], "l1_ret_total": len(l1_ret),
         "rma_wait": rma_wait[:300], "rma_wait_total": len(rma_wait),
+        "rep_dbl": rep_dbl[:500], "rep_dbl_total": len(rep_dbl), "rep_dbl_amount": sum(r["price"] for r in rep_dbl),
+        "rep_dbl_months": _by_month(rep_dbl),
         "iqc_hist": iqc_hist, "iqc_run": iqc_run,
         "nh_done": nh_done,
         "rts_open": rts_open[:200], "rts_open_total": len(rts_open),
@@ -3057,6 +3060,68 @@ async def _rma_replacements_waiting(db):
                     "customer": cust or "", "replaced_by": mv[0] if mv else "",
                     "on": mv[1].strftime("%d-%m-%Y") if mv and mv[1] else ""})
     return out
+
+
+def _by_month(rows):
+    """[("Dec 2026", tags, amount)] newest first."""
+    out = {}
+    for r in rows:
+        k = r["at"].strftime("%Y-%m") if r["at"] else ""
+        n, a, lbl = out.get(k, (0, 0, r["at"].strftime("%b %Y") if r["at"] else "No date"))
+        out[k] = (n + 1, a + r["price"], lbl)
+    return [(v[2], v[0], v[1]) for _k, v in sorted(out.items(), reverse=True)]
+
+
+async def _repaired_double_sales(db):
+    """Hand-back rows of repaired laptops that still carry a price although the
+    same tag's own earlier sale has it too, so the money counts twice (until
+    2026-12-31 Ready to Dispatch copied the price). Newest first. Rows whose tag
+    has no other priced sale are left out: that price is the only one."""
+    from sqlalchemy import exists, func, select
+    from sqlalchemy.orm import aliased
+    from models.device import Device
+    from models.sales import Sale
+    from utils.sales_person import RESALE_NOTE, repaired_sale
+    first = aliased(Sale)
+    rows = (await db.execute(
+        select(Sale.id, Sale.sale_number, Sale.sold_at, Sale.sale_price, Sale.customer_name, Device.barcode)
+        .join(Device, Device.id == Sale.device_id)
+        .where(repaired_sale(), Sale.sale_price > 0,
+               exists().where(first.device_id == Sale.device_id, first.id != Sale.id, first.sale_price > 0,
+                              first.sold_at <= Sale.sold_at,
+                              func.coalesce(first.notes, "").notlike(RESALE_NOTE + "%")).correlate(Sale))
+        .order_by(Sale.sold_at.desc()))).all()
+    return [{"id": r.id, "sale": r.sale_number, "at": r.sold_at, "on": r.sold_at.strftime("%d-%m-%Y") if r.sold_at else "",
+             "price": float(r.sale_price), "customer": r.customer_name or "", "barcode": r.barcode} for r in rows]
+
+
+@router.post("/repaired-sales-zero")
+async def repaired_sales_zero(request: Request, current_user: User = Depends(admin_only)):
+    """Data Fixes → Repaired laptops counted twice (2026-12-31, Pankaj): the
+    hand-back row's price becomes ₹0; the first sale keeps its price. Every old
+    price goes in the audit log, so it can be put back."""
+    from sqlalchemy import update
+    from database import AsyncSessionLocal
+    from models.sales import Sale
+    from services.audit_engine import audit
+    async with AsyncSessionLocal() as db:
+        rows = await _repaired_double_sales(db)
+        total = sum(r["price"] for r in rows)
+        if rows:
+            await audit(db, user=current_user, action="REPAIRED_SALES_ZEROED", table_name="sales",
+                        record_id=f"{len(rows)} sales",
+                        old_value={"prices": {r["sale"]: r["price"] for r in rows}},
+                        new_value={"price": 0, "count": len(rows), "amount": total},
+                        notes="Repaired laptops handed back to their customers: the hand-back sale no longer repeats "
+                              "the price of the first sale.", request=request)
+            for i in range(0, len(rows), 5000):
+                await db.execute(update(Sale).where(Sale.id.in_([r["id"] for r in rows[i:i + 5000]]))
+                                 .values(sale_price=0).execution_options(synchronize_session=False))
+        await db.commit()
+    back = _back_to_page(await request.form(), f"Repaired laptops set to ₹0: {len(rows):,} sale(s), ₹{total:,.0f}.")
+    if back:
+        return back
+    return JSONResponse({"ok": True, "changed": len(rows), "amount": total})
 
 
 @router.post("/rma-replacements-sell")

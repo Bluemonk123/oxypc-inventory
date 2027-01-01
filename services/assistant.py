@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import Integer, String, and_, case, func, literal_column, or_, select
 
+from utils.sales_person import real_sale
 from utils.timezone import app_now
 
 PAGE = 5
@@ -285,7 +286,7 @@ def build():
         words=["sale", "sales", "sold", "sell", "invoice", "invoices", "bill", "bills", "dispatch", "dispatched"],
         ids=[Sale.sale_number, Sale.invoice_no, Sale.tracking_number],
         text=[Sale.customer_name, Sale.customer_phone, Sale.invoice_no, Sale.sale_number, Sale.sales_person],
-        date=Sale.sold_at, status=Sale.delivery_status,
+        date=Sale.sold_at, status=Sale.delivery_status, base=lambda: [real_sale()],
         fk={"device": Sale.device_id, "user": Sale.sold_by},
         row=lambda o: (o.sale_number or o.invoice_no or "Sale", " · ".join(
             x for x in (o.customer_name, money(o.sale_price), o.invoice_no and f"Inv {o.invoice_no}",

@@ -1,6 +1,7 @@
 """TeleSales Dashboard — Business Snapshot analysing Dealers, Device Requested
 (TelecallerDispatchRequest), Sales List, and Returns. Moved out of the
 Telecalling Dashboard into its own page."""
+from utils.sales_person import counted_sale, real_sale
 from templates_config import templates
 from utils.timezone import app_now
 from fastapi import APIRouter, Depends, Request
@@ -110,7 +111,7 @@ async def telesales_dashboard(
         func.coalesce(func.sum(sa_case((func.date(Sale.sold_at) == today, Sale.sale_price), else_=0)), 0),
         func.count(sa_case((Sale.sold_at >= month_start, 1))),
         func.coalesce(func.sum(sa_case((Sale.sold_at >= month_start, Sale.sale_price), else_=0)), 0),
-    )
+    ).where(counted_sale())
     if not view_all:
         sales_stmt = sales_stmt.where(Sale.sold_by.in_(scope_team))
     sales_row = (await db.execute(sales_stmt)).one()
@@ -120,7 +121,7 @@ async def telesales_dashboard(
         "month_count":   int(sales_row[2] or 0),
         "month_revenue": float(sales_row[3] or 0),
     }
-    recent_sales_stmt = select(Sale).order_by(Sale.sold_at.desc()).limit(8)
+    recent_sales_stmt = select(Sale).where(real_sale()).order_by(Sale.sold_at.desc()).limit(8)
     if not view_all:
         recent_sales_stmt = recent_sales_stmt.where(Sale.sold_by.in_(scope_team))
     recent_sales = (await db.execute(recent_sales_stmt)).scalars().all()
@@ -325,7 +326,7 @@ async def _sales_month_data(db, month: str, today, team, with_price: bool, entit
         cur = date(cur.year - (cur.month == 1), (cur.month - 2) % 12 + 1, 1)
 
     q = (select(Sale, Device).join(Device, Sale.device_id == Device.id)
-         .where(Sale.sold_at >= _dt.combine(start, _dt.min.time()),
+         .where(counted_sale(), Sale.sold_at >= _dt.combine(start, _dt.min.time()),
                 Sale.sold_at < _dt.combine(end, _dt.min.time()))
          .order_by(Sale.sold_at))
     if entities:

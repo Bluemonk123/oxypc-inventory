@@ -1098,30 +1098,42 @@ async def device_upload_tags(
 # ── 1. INVENTORY SEARCH ──────────────────────────────────────────────────────
 
 @router.get("/recent-tags")
-async def recent_tags(model: str = "", grade: str = "", since: str = "", entity: str = "",
+async def recent_tags(model: str = "", grade: str = "", since: str = "", sub_lot: str = "", pf: str = "",
                       db: AsyncSession = Depends(get_db), current_user: User = Depends(view_allowed)):
-    """Inventory Board dashboard, Recently added -> View (2026-11-14): the tags
-    of one model + grade added since `since`."""
+    """Inventory Board dashboard cards (2026-11-14, 2026-12-31): the tags behind
+    one row — As-Is lots (`sub_lot`) or Recently added (`model` + `grade` added
+    since `since`). `pf` is the page's own query string, so the same filters
+    apply and the list matches the number on the card."""
     from datetime import datetime as _dt
+    from urllib.parse import parse_qsl
+    p = dict(parse_qsl(pf.lstrip("?")))
+    g = lambda k: p.get(k, "")  # noqa: E731
+    page_filters = _device_search_filters(
+        g("q"), g("stage"), g("lot"), g("grade"), g("category"), g("device_type"), g("date_from"), g("date_to"), entity=g("entity"),
+        # the As-Is card counts sold tags too (its Sold column)
+        exclude_sold=False if sub_lot else _exclude_sold(g("exclude_sold"), g("fs")),
+        stock_type=g("stock_type"), pna=g("pna"), zone=g("zone"))
     try:
         since_dt = _dt.fromisoformat(since) if since else None
     except ValueError:
         since_dt = None
     qy = (select(Device, Lot).join(Lot, Device.lot_id == Lot.id)
-          .where(Device.is_trashed == False, func.coalesce(Device.model, "") == model))  # noqa: E712
-    qy = qy.where(Device.grade == grade) if grade else qy.where(Device.grade.is_(None))
-    if since_dt:
-        qy = qy.where(Device.created_at >= since_dt)
-    ents = [e.strip() for e in entity.split(",") if e.strip()]
-    if ents:
-        qy = qy.where(Device.entity.in_(ents))
-    rows = (await db.execute(qy.order_by(Device.created_at.desc()).limit(1000))).all()
+          .where(Device.is_trashed == False, *page_filters))  # noqa: E712
+    if sub_lot:
+        qy = qy.where(Device.sub_lot_number == sub_lot)
+    else:
+        qy = qy.where(func.coalesce(Device.model, "") == model)
+        qy = qy.where(Device.grade == grade) if grade else qy.where(Device.grade.is_(None))
+        if since_dt:
+            qy = qy.where(Device.created_at >= since_dt)
+    rows = (await db.execute(qy.order_by(Device.created_at.desc()).limit(3000))).all()
     from utils.device_spec import gb_text_spaced
     return JSONResponse({"rows": [{
         "added": d.created_at.strftime("%Y-%m-%d %H:%M") if d.created_at else "", "tag": d.barcode,
         "grn": d.grn_number or l.grn_number_new or l.grn_system_number or "", "lot": l.lot_number or "",
         "make": d.brand or "", "model": d.model or "", "cpu": d.cpu or "", "gen": d.generation or "",
         "ram": gb_text_spaced(d.ram_gb) or "", "storage": gb_text_spaced(d.storage_gb) or "",
+        "stage": STAGE_LABELS.get(d.current_stage, "—") if d.current_stage else "—",
         "grade": (getattr(d.grade, "value", d.grade) or "") if d.grade else ""} for d, l in rows]})
 
 

@@ -11,6 +11,7 @@ from datetime import datetime
 
 from sqlalchemy import select
 
+from utils.sales_person import counted_sale
 from models.device import Device
 from models.sales import Sale
 from services import dash_widgets as dw
@@ -51,7 +52,7 @@ async def build(db, fy, month_rows, rev, dev, parts, labour, inv_value):
     fy0, fy1 = datetime(fy, 4, 1), datetime(fy + 1, 4, 1)
     rows = (await db.execute(select(Sale.sold_at, Sale.sale_price, Device.device_price, Device.sub_category, Device.device_type)
                              .join(Device, Sale.device_id == Device.id)
-                             .where(Sale.sold_at >= fy0, Sale.sold_at < fy1))).all()
+                             .where(counted_sale(), Sale.sold_at >= fy0, Sale.sold_at < fy1))).all()
     cat, cm = {}, {}
     for at, sp, cost, sub, dt in rows:
         k = _cat(sub, dt)

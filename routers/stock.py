@@ -1921,7 +1921,7 @@ async def resell_after_return(db: AsyncSession, device, ret, current_user, note:
     sale_num = await _gen_sale_number(db)
     new_sale = Sale(
         sale_number=sale_num, device_id=device.id,
-        sale_price=Decimal("0") if _repl_for else orig_sale.sale_price,
+        sale_price=Decimal("0"),     # same laptop handed back (2026-12-31, was the old price again): the first sale has the money
         customer_name=orig_sale.customer_name, customer_phone=orig_sale.customer_phone,
         customer_state=orig_sale.customer_state, customer_address=orig_sale.customer_address,
         payment_mode=orig_sale.payment_mode, sold_by=current_user.username,

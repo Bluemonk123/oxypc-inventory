@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select, func, case, and_, literal_column
 
+from utils.sales_person import counted_sale
 from models.device import Device, DeviceStage, StageMovement
 from models.sales import Sale
 from services import dash_widgets as dw
@@ -56,7 +57,7 @@ async def build(db, device_where, stage_counts, category_counts, categories, *, 
     # ── Sold this FY + 8-week inflow / outflow ───────────────────────────
     fy_start = datetime(fy, 4, 1)
     sold_fy = (await db.execute(select(func.count(Sale.id)).join(Device, Device.id == Sale.device_id)
-                                .where(Sale.sold_at >= fy_start, *device_where))).scalar() or 0
+                                .where(counted_sale(), Sale.sold_at >= fy_start, *device_where))).scalar() or 0
     wk0 = datetime.combine(today - timedelta(days=today.weekday()) - timedelta(weeks=7), datetime.min.time())
     weeks = [wk0 + timedelta(weeks=i) for i in range(8)]
     wk_idx = lambda dt: min(7, max(0, (dt - wk0).days // 7))      # noqa: E731
@@ -67,7 +68,7 @@ async def build(db, device_where, stage_counts, category_counts, categories, *, 
         recv[wk_idx(dt)] += c
     for dt, c in (await db.execute(select(func.date_trunc(literal_column("'week'"), Sale.sold_at), func.count(Sale.id))
                                    .join(Device, Device.id == Sale.device_id)
-                                   .where(Sale.sold_at >= wk0, *device_where)
+                                   .where(counted_sale(), Sale.sold_at >= wk0, *device_where)
                                    .group_by(func.date_trunc(literal_column("'week'"), Sale.sold_at)))).all():
         sold[wk_idx(dt)] += c
     for dt, c in (await db.execute(select(func.date_trunc(literal_column("'week'"), StageMovement.moved_at), func.count(StageMovement.id))
@@ -77,7 +78,7 @@ async def build(db, device_where, stage_counts, category_counts, categories, *, 
                                    .group_by(func.date_trunc(literal_column("'week'"), StageMovement.moved_at)))).all():
         scrap[wk_idx(dt)] += c
     sold_12m = (await db.execute(select(func.count(Sale.id)).join(Device, Device.id == Sale.device_id)
-                                 .where(Sale.sold_at >= now - timedelta(days=365), *device_where))).scalar() or 0
+                                 .where(counted_sale(), Sale.sold_at >= now - timedelta(days=365), *device_where))).scalar() or 0
 
     # ── Days in current stage (latest movement into it) ──────────────────
     live = [s for _, g in AGE_GROUPS for s in g]

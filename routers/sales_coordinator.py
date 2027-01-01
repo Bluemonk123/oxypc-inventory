@@ -79,8 +79,8 @@ def _multi(v: str) -> list:
 
 
 def _not_internal():
-    from utils.sales_person import not_internal_sale
-    return not_internal_sale()
+    from utils.sales_person import not_internal_sale, real_sale
+    return and_(not_internal_sale(), real_sale())
 
 
 def _is_admin(user) -> bool:
@@ -119,7 +119,8 @@ class Filters:
         return out
 
     def sale(self):
-        return [Sale.sales_person.in_(self.sales_person)] if self.sales_person else []
+        from utils.sales_person import real_sale
+        return [real_sale()] + ([Sale.sales_person.in_(self.sales_person)] if self.sales_person else [])
 
 
 def _showroom_cond():

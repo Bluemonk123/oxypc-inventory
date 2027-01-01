@@ -9,6 +9,7 @@ from datetime import timedelta
 
 from sqlalchemy import select, func, desc, case, literal_column
 
+from utils.sales_person import counted_sale
 from models.device import Device, DeviceStage
 from models.lot import Lot
 from models.sales import Sale
@@ -45,7 +46,7 @@ async def build(db, entity="", device_type="", lot_number="", can_price=True):
                                          .where(*where, Device.created_at < now - timedelta(days=60)))).one()
     wk = (await db.execute(select(func.count(Device.id)).where(Device.is_trashed == False,  # noqa: E712
                                                                Device.created_at >= now - timedelta(days=7)))).scalar() or 0
-    sold_12m = (await db.execute(select(func.count(Sale.id)).where(Sale.sold_at >= now - timedelta(days=365)))).scalar() or 0
+    sold_12m = (await db.execute(select(func.count(Sale.id)).where(counted_sale(), Sale.sold_at >= now - timedelta(days=365)))).scalar() or 0
     turns = sold_12m / units if units else 0
     kpis = [dw.kpi("Stock value", money(value), "at device price", True, "green", style="spark"),
             dw.kpi("Units", dw.num(units), "in stock", True, "blue", style="spark"),
